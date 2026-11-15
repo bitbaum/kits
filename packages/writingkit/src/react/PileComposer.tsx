@@ -30,7 +30,11 @@ export interface PileTransport {
     items: PileItem[],
     options: { signal: AbortSignal },
   ) => Promise<PileResult | { problem: string }>;
-  /** Store a picture; resolve its served address. Omit to accept no pictures. */
+  /**
+   * Store a picture; resolve its served address. Throw an Error whose message
+   * says why (too large, wrong format) and it is shown to the writer.
+   * Omit to accept no pictures.
+   */
   uploadImage?: (file: File) => Promise<{ src: string; description?: string } | null>;
   /** Text of a PDF or other document the browser cannot read itself. */
   extractText?: (file: File) => Promise<string | null>;
@@ -50,6 +54,8 @@ export interface PileLabels {
   needSomething: string;
   failed: string;
   unreadable: string;
+  /** A picture that could not be stored, when the app gave no reason. */
+  uploadFailed: string;
   tooMany: string;
 }
 
@@ -68,6 +74,7 @@ export const DEFAULT_PILE_LABELS: PileLabels = {
   failed: "Something went wrong while writing. Your material is still here: try again.",
   unreadable:
     "could not be read here. Paste its text into the box instead, or attach it as a PDF.",
+  uploadFailed: "could not be added. Try it again, or use a JPEG or PNG under 10 MB.",
   tooMany: "Only the first links are read; paste the text of the rest.",
 };
 
@@ -123,9 +130,18 @@ export function PileComposer({
           if (!content?.trim()) throw new Error();
           setAttachments((a) => [...a, { id, kind: "document", name: file.name, text: content }]);
         } else throw new Error();
-      } catch {
+      } catch (error) {
         setAttachments((a) => a.filter((x) => x.id !== id));
-        setProblem(`${file.name} ${labels.unreadable}`);
+        const isImage = file.type.startsWith("image/") && transport.uploadImage;
+        // The app's own reason (size, format) is the actionable one; ours is the fallback.
+        const reason = error instanceof Error && error.message ? error.message : null;
+        setProblem(
+          isImage
+            ? reason
+              ? `${file.name}: ${reason}`
+              : `${file.name} ${labels.uploadFailed}`
+            : `${file.name} ${labels.unreadable}`,
+        );
       }
     }
   }

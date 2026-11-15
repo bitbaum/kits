@@ -416,6 +416,17 @@ try {
     await page.waitForSelector(".wk-pile [role=alert]:has-text('No model answered')");
     const kept = await page.locator(".wk-pile textarea.ck-field-input").inputValue();
     check(kept === "please fail", "pile: a failed compose keeps the material and says what to do");
+    await page.locator('.wk-pile input[type="file"]').setInputFiles({
+      name: "huge.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from([0xff, 0xd8, 0xff]),
+    });
+    await page.waitForSelector(".wk-pile [role=alert]:has-text('huge.jpg')");
+    const upload = await page.locator(".wk-pile [role=alert]").textContent();
+    check(
+      upload === "huge.jpg: the picture is over 10 MB. Use a smaller one.",
+      `pile: a failed picture says the app's reason (${upload})`,
+    );
     await page.close();
   }
 } finally {

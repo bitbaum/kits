@@ -17,6 +17,7 @@ export const DEFAULT_PILE_LABELS = {
     needSomething: "Add some thoughts, links, documents or pictures first.",
     failed: "Something went wrong while writing. Your material is still here: try again.",
     unreadable: "could not be read here. Paste its text into the box instead, or attach it as a PDF.",
+    uploadFailed: "could not be added. Try it again, or use a JPEG or PNG under 10 MB.",
     tooMany: "Only the first links are read; paste the text of the rest.",
 };
 const TEXT_TYPES = /^(text\/|application\/(json|xml|markdown))/;
@@ -58,9 +59,16 @@ export function PileComposer({ transport, onComposed, voice = {}, labels: custom
                 else
                     throw new Error();
             }
-            catch {
+            catch (error) {
                 setAttachments((a) => a.filter((x) => x.id !== id));
-                setProblem(`${file.name} ${labels.unreadable}`);
+                const isImage = file.type.startsWith("image/") && transport.uploadImage;
+                // The app's own reason (size, format) is the actionable one; ours is the fallback.
+                const reason = error instanceof Error && error.message ? error.message : null;
+                setProblem(isImage
+                    ? reason
+                        ? `${file.name}: ${reason}`
+                        : `${file.name} ${labels.uploadFailed}`
+                    : `${file.name} ${labels.unreadable}`);
             }
         }
     }

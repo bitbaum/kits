@@ -24,7 +24,11 @@ export interface PileTransport {
     }) => Promise<PileResult | {
         problem: string;
     }>;
-    /** Store a picture; resolve its served address. Omit to accept no pictures. */
+    /**
+     * Store a picture; resolve its served address. Throw an Error whose message
+     * says why (too large, wrong format) and it is shown to the writer.
+     * Omit to accept no pictures.
+     */
     uploadImage?: (file: File) => Promise<{
         src: string;
         description?: string;
@@ -46,6 +50,8 @@ export interface PileLabels {
     needSomething: string;
     failed: string;
     unreadable: string;
+    /** A picture that could not be stored, when the app gave no reason. */
+    uploadFailed: string;
     tooMany: string;
 }
 export declare const DEFAULT_PILE_LABELS: PileLabels;

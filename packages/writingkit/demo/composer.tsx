@@ -23,7 +23,10 @@ function PileFixture() {
         voice={{ transcribeUrl: "/api/transcribe" }}
         onComposed={setArticle}
         transport={{
-          uploadImage: async (file) => ({ src: `https://example.org/${file.name}` }),
+          uploadImage: async (file) => {
+            if (/huge/.test(file.name)) throw new Error("the picture is over 10 MB. Use a smaller one.");
+            return { src: `https://example.org/${file.name}` };
+          },
           compose: async (items) => {
             await new Promise((r) => setTimeout(r, 60));
             const text = items.find((i) => i.kind === "text");

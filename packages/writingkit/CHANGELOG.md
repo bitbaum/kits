@@ -15,6 +15,9 @@
   chart is kept only if it draws numbers that are in the material. One bad
   answer is repaired, and every failure says what to do. No provider or fetch
   here.
+- A picture that cannot be stored shows the app's own reason (the `Error`
+  thrown by `uploadImage`), else `labels.uploadFailed`; it no longer reads as
+  an unreadable document.
 - Prompted by OrangeCat on 15 Nov 2026, where a pasted chat with links was
   refused and, once accepted, its links would not have been read.
 
