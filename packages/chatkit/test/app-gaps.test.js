@@ -309,3 +309,29 @@ test("attach.sources: a text-only app refuses a picture with the wrongType note"
     "a.pdf: text only",
   );
 });
+
+test("host list: no rail, no drawer and no Chats button when the product draws the list", () => {
+  const own = renderToStaticMarkup(
+    h(ChatApp, { transport: async () => "ok", store: memoryConversationStore() }),
+  );
+  assert.match(
+    own,
+    /aria-label="Chats"|ck-app-drawer|ck-app-rail/,
+    "the default keeps its own list",
+  );
+  const hosted = renderToStaticMarkup(
+    h(ChatApp, {
+      transport: async () => "ok",
+      store: memoryConversationStore(),
+      hostList: true,
+      onListChange: () => {},
+    }),
+  );
+  assert.doesNotMatch(hosted, /ck-app-rail|ck-app-drawer/);
+  assert.doesNotMatch(
+    hosted,
+    new RegExp(`aria-label="${DEFAULT_CHAT_APP_LABELS.openChats}"`),
+    "no button opens a list that is not here",
+  );
+  assert.match(hosted, /class="ck-input"/, "the chat itself is still drawn");
+});

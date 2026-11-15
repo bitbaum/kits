@@ -90,7 +90,7 @@ let fallbackStore = null;
  * `store` that keeps chats (or nothing: the device then keeps them) — plus
  * its words. Everything a person sees and does is the same in every product.
  */
-export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStore, placeholder = "Ask anything", name = "", makeTitle, starters, startersTitle, empty, composer, thread, footnote, fill = "viewport", temporaryChats = true, onShare, conversationId, onConversationChange, rememberKey = "ck-chat:open", search, headerStart, headerEnd, locale, railQuery = "(min-width: 64rem)", labels: labelOverrides, className, initialMessage, deepLinkParam, deepLinkAutoSend = false, stopKeepsPartial, failureMessage, onTemporaryEnd, chipsFor, historySlot, historyEmpty, }, ref) {
+export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStore, placeholder = "Ask anything", name = "", makeTitle, starters, startersTitle, empty, composer, thread, footnote, fill = "viewport", temporaryChats = true, onShare, conversationId, onConversationChange, rememberKey = "ck-chat:open", search, headerStart, headerEnd, locale, railQuery = "(min-width: 64rem)", labels: labelOverrides, className, initialMessage, deepLinkParam, deepLinkAutoSend = false, stopKeepsPartial, failureMessage, onTemporaryEnd, chipsFor, historySlot, historyEmpty, hostList = false, onListChange, }, ref) {
     const labels = {
         ...DEFAULT_CHAT_APP_LABELS,
         ...labelOverrides,
@@ -193,7 +193,22 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
     }, [app.ready]);
     const rootRef = useRef(null);
     useViewportHeight(rootRef, fill === "viewport");
-    const wide = useMediaQuery(railQuery);
+    const railWide = useMediaQuery(railQuery);
+    // A host-drawn list: neither rail nor drawer, as if always wide.
+    const wide = hostList || railWide;
+    // `app.busyIds` is a new Set every render: the effect keys on its members,
+    // so a host that stores the list in state does not render forever.
+    const listChange = useRef(onListChange);
+    listChange.current = onListChange;
+    const busyKey = [...app.busyIds].sort().join("\n");
+    useEffect(() => {
+        listChange.current?.({
+            conversations: app.list,
+            state: app.listState,
+            activeId: app.activeId,
+            busyIds: new Set(busyKey ? busyKey.split("\n") : []),
+        });
+    }, [app.list, app.listState, app.activeId, busyKey]);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const drawerRef = useRef(null);
     useEffect(() => {
@@ -281,7 +296,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
         cls.push("ck-app-wide");
     if (className)
         cls.push(className);
-    return (_jsxs("div", { ref: rootRef, className: cls.join(" "), children: [wide ? (_jsx("aside", { className: "ck-app-rail", children: history })) : (_jsx("dialog", { ref: drawerRef, className: "ck-app-drawer", "aria-label": labels.chats, onClose: () => setDrawerOpen(false), onClick: (e) => {
+    return (_jsxs("div", { ref: rootRef, className: cls.join(" "), children: [hostList ? null : wide ? (_jsx("aside", { className: "ck-app-rail", children: history })) : (_jsx("dialog", { ref: drawerRef, className: "ck-app-drawer", "aria-label": labels.chats, onClose: () => setDrawerOpen(false), onClick: (e) => {
                     if (e.target === e.currentTarget)
                         setDrawerOpen(false);
                 }, children: drawerOpen && _jsx("div", { className: "ck-app-drawer-panel", children: history }) })), _jsx(ChatScreen, { fill: "parent", className: "ck-app-screen", header: header, composer: dock, footnote: footnote, renderers: thread?.renderers, children: _jsx(ChatThread, { messages: app.messages, loading: app.loading, live: app.live, stopped: app.stopped, onStop: app.stop, unanswered: unanswered, onRetry: lastFailed || app.stopped || unanswered ? app.retry : undefined, onReply: (text) => void app.send(text), renderLink: thread?.renderLink, renderFooter: renderFooter

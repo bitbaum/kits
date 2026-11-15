@@ -38,7 +38,7 @@ export { RichAnswerBlock, ChartTableFigure } from "./RichBlock.js";
 export { RichRenderersContext, useRichRenderers } from "./renderers.js";
 export type { RichRenderers } from "./renderers.js";
 export { ChatApp, DEFAULT_CHAT_APP_LABELS, takeDeepLink } from "./ChatApp.js";
-export type { ChatAppProps, ChatAppLabels, ChatAppHandle, ChatAppFooterInfo, InitialMessage, } from "./ChatApp.js";
+export type { ChatAppProps, ChatAppLabels, ChatAppHandle, ChatAppFooterInfo, ChatListState, InitialMessage, } from "./ChatApp.js";
 export { ChatHistory } from "./ChatHistory.js";
 export type { ChatHistoryProps } from "./ChatHistory.js";
 export { useChatApp, isTemporaryId, ChatTurnError, chatTurnFailure } from "./use-chat-app.js";

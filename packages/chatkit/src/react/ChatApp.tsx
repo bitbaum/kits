@@ -244,6 +244,22 @@ export type ChatAppProps = {
   historySlot?: ReactNode;
   /** In the chat list, instead of "No chats yet…" when there are none. */
   historyEmpty?: ReactNode;
+  /** The product draws the chat list itself, in its own sidebar (one lane
+   *  for bots and their chats): no rail, no drawer and no Chats button here.
+   *  Read the list from `onListChange`; open and start chats through the
+   *  handle (`openConversation`, `newChat`). Default false. */
+  hostList?: boolean;
+  /** The chat list as it changes: rows, load state, the open chat and the
+   *  chats with a turn running. Called on every change, `hostList` or not. */
+  onListChange?: (list: ChatListState) => void;
+};
+
+/** What `onListChange` hands the product. */
+export type ChatListState = {
+  conversations: readonly ConversationSummary[];
+  state: "loading" | "ready" | "error";
+  activeId: string | null;
+  busyIds: ReadonlySet<string>;
 };
 
 /** The words a `?q=`-style link carries, and the address without them. Pure. */
@@ -323,6 +339,8 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
     chipsFor,
     historySlot,
     historyEmpty,
+    hostList = false,
+    onListChange,
   }: ChatAppProps,
   ref,
 ) {
@@ -436,7 +454,23 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
   }, [app.ready]);
   const rootRef = useRef<HTMLDivElement | null>(null);
   useViewportHeight(rootRef, fill === "viewport");
-  const wide = useMediaQuery(railQuery);
+  const railWide = useMediaQuery(railQuery);
+  // A host-drawn list: neither rail nor drawer, as if always wide.
+  const wide = hostList || railWide;
+
+  // `app.busyIds` is a new Set every render: the effect keys on its members,
+  // so a host that stores the list in state does not render forever.
+  const listChange = useRef(onListChange);
+  listChange.current = onListChange;
+  const busyKey = [...app.busyIds].sort().join("\n");
+  useEffect(() => {
+    listChange.current?.({
+      conversations: app.list,
+      state: app.listState,
+      activeId: app.activeId,
+      busyIds: new Set(busyKey ? busyKey.split("\n") : []),
+    });
+  }, [app.list, app.listState, app.activeId, busyKey]);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerRef = useRef<HTMLDialogElement | null>(null);
@@ -663,7 +697,7 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
 
   return (
     <div ref={rootRef} className={cls.join(" ")}>
-      {wide ? (
+      {hostList ? null : wide ? (
         <aside className="ck-app-rail">{history}</aside>
       ) : (
         <dialog

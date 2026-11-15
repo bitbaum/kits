@@ -262,6 +262,19 @@ the chats; `historyEmpty` replaces "No chats yet…".
   historyEmpty={<p>What you ask is kept here.</p>} />
 ```
 
+**The product draws the list.** A product whose own sidebar already lists
+bots, people or rooms can put each one's chats there, in one lane, instead of
+a second column beside it. `hostList` drops the rail, the drawer and the Chats
+button; `onListChange` hands over the rows, the load state, the open chat and
+the chats with a turn running; the handle opens and starts chats.
+
+```tsx
+const chat = useRef<ChatAppHandle>(null);
+<ChatApp ref={chat} transport={transport} hostList onListChange={setChats} />
+// in the product's sidebar:
+<button onClick={() => chat.current?.openConversation(id)}>{title}</button>
+```
+
 **Product rows in the attach sheet.** `composer.attachExtras` — `{ id,
 label, detail?, icon?, onPick }[]` — are rows under Camera · Photos · Files,
 one anatomy (icon, label, second line), in the same sheet. With `attach:

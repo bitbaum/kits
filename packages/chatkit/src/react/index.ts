@@ -84,6 +84,7 @@ export type {
   ChatAppLabels,
   ChatAppHandle,
   ChatAppFooterInfo,
+  ChatListState,
   InitialMessage,
 } from "./ChatApp.js";
 export { ChatHistory } from "./ChatHistory.js";

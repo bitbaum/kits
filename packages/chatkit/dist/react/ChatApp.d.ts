@@ -176,6 +176,21 @@ export type ChatAppProps = {
     historySlot?: ReactNode;
     /** In the chat list, instead of "No chats yet…" when there are none. */
     historyEmpty?: ReactNode;
+    /** The product draws the chat list itself, in its own sidebar (one lane
+     *  for bots and their chats): no rail, no drawer and no Chats button here.
+     *  Read the list from `onListChange`; open and start chats through the
+     *  handle (`openConversation`, `newChat`). Default false. */
+    hostList?: boolean;
+    /** The chat list as it changes: rows, load state, the open chat and the
+     *  chats with a turn running. Called on every change, `hostList` or not. */
+    onListChange?: (list: ChatListState) => void;
+};
+/** What `onListChange` hands the product. */
+export type ChatListState = {
+    conversations: readonly ConversationSummary[];
+    state: "loading" | "ready" | "error";
+    activeId: string | null;
+    busyIds: ReadonlySet<string>;
 };
 /** The words a `?q=`-style link carries, and the address without them. Pure. */
 export declare function takeDeepLink(href: string, param: string): {
