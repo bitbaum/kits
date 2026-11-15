@@ -2,6 +2,7 @@
 // way an app mounts it, with stub transports so the checks are deterministic.
 import { createRoot } from "react-dom/client";
 import { ArticleComposer } from "../src/react/index.js";
+import { ArticleChart } from "../src/react/ArticleChart.js";
 
 const params = new URLSearchParams(location.search);
 const signedIn = params.get("anon") === null;
@@ -17,6 +18,7 @@ function Fixture() {
         signedIn={signedIn}
         signInHref="/sign-in"
         authorName="Ana"
+        renderChart={(chart) => <ArticleChart chart={chart} />}
         voice={{ transcribeUrl: "/api/transcribe" }}
         photos={(pick) => (
           <button

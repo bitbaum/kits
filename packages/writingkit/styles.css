@@ -170,3 +170,73 @@
     grid-auto-columns: auto;
   }
 }
+
+/* A suggestion: what changes, then "Use this" / "Keep mine". */
+.wk-suggestion {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.875rem;
+  border: 1px solid var(--ck-line);
+  border-radius: var(--ck-radius, 0.5rem);
+  background: var(--ck-raised);
+}
+.wk-diff {
+  max-height: 20rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  line-height: 1.6;
+  font-size: 1rem;
+}
+.wk-diff ins {
+  text-decoration: none;
+  background: var(--ck-accent-soft);
+  border-radius: 2px;
+}
+.wk-replaces {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+.wk-diff ins:only-child,
+.wk-replaces + ins {
+  background: none;
+}
+.wk-diff del {
+  color: var(--ck-muted);
+  text-decoration: line-through;
+}
+.wk-options {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.wk-option {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  overflow-wrap: break-word;
+}
+.wk-option input {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* A chart inside the article (chartkit draws it and its caption). */
+.wk-chart {
+  margin: 1.5rem 0;
+  min-width: 0;
+}
+.wk-chart-problem {
+  margin: 1rem 0;
+  padding: 0.75rem;
+  border: 1px dashed var(--ck-line);
+  border-radius: var(--ck-radius, 0.5rem);
+  color: var(--ck-muted);
+  font-size: 0.875rem;
+}

@@ -25,6 +25,13 @@ import { restoreDraft, writeDraft, type DraftStorage } from "../drafts.js";
 import { ASSIST_LIMITS, type AssistMode } from "../assist.js";
 import { DEFAULT_COMPOSER_LABELS, type ComposerLabels } from "./labels.js";
 import { ChartPanel, SpeakPanel } from "./ComposerPanels.js";
+import {
+  chartTableMarkdown,
+  splitChartBlocks,
+  type ArticleChart,
+} from "../chart.js";
+import { applySuggestion, type Suggestion } from "../suggest.js";
+import { SuggestionCard } from "./SuggestionCard.js";
 
 export type ArticleStatus = "published" | "draft";
 export interface ArticleContent {
@@ -98,6 +105,12 @@ export interface ArticleComposerProps {
   bodyRef?: React.MutableRefObject<HTMLTextAreaElement | null>;
   /** How the preview draws Markdown. Default: chatkit's `Markdown`. */
   renderPreview?: (markdown: string) => ReactNode;
+  /**
+   * How the preview draws a ` ```chart ` block. Pass
+   * `chart => <ArticleChart chart={chart} />` from
+   * `@bitbaum/writingkit/react/chart`; left out, the numbers show as a table.
+   */
+  renderChart?: (chart: ArticleChart) => ReactNode;
   /** Formats the time of a restored draft for the person. */
   formatTime?: (iso: string) => string;
   limits?: { title: number; body: number };
@@ -132,6 +145,7 @@ export function ArticleComposer({
   extraActions,
   bodyRef: externalBodyRef,
   renderPreview,
+  renderChart,
   formatTime = (iso) => new Date(iso).toLocaleString(),
   limits = { title: 160, body: ASSIST_LIMITS.body },
   labels: overrides,
@@ -147,6 +161,10 @@ export function ArticleComposer({
   const [restored, setRestored] = useState<string | null>(null);
   const [kept, setKept] = useState(false);
   const [undo, setUndo] = useState<ArticleContent | null>(null);
+  const [proposal, setProposal] = useState<{
+    suggestion: Suggestion;
+    title: string;
+  } | null>(null);
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
   const hasInitial = Boolean(initial?.title || initial?.body);
 
@@ -246,11 +264,36 @@ export function ArticleComposer({
       setProblems([labels.assistFailed]);
       return;
     }
-    setUndo({ title, body });
-    setTitle(answer.title || title);
-    setBody(answer.body);
+    // A proposal, never a silent rewrite: the writer sees it and chooses.
+    setProposal({
+      suggestion: {
+        id: String(Date.now()),
+        field: "body",
+        label: labels.speakWrite,
+        before: body,
+        after: answer.body,
+      },
+      title: answer.title || title,
+    });
     setTab("write");
     setPanel(null);
+  };
+
+  const acceptProposal = (chosen: string) => {
+    if (!proposal) return;
+    const next = applySuggestion(
+      { title, excerpt: "", body },
+      proposal.suggestion,
+      chosen,
+    );
+    setProposal(null);
+    if (!next) {
+      setProblems([labels.suggestionStale]);
+      return;
+    }
+    setUndo({ title, body });
+    setTitle(proposal.title);
+    setBody(next.body);
   };
 
   const canAssist = signedIn && Boolean(transport.assist);
@@ -462,11 +505,37 @@ export function ArticleComposer({
         ) : (
           <div className="wk-preview" aria-label={labels.tabPreview}>
             {body.trim() ? (
-              (renderPreview ?? ((md: string) => <Markdown text={md} />))(body)
+              splitChartBlocks(body).map((segment, i) => {
+                const draw =
+                  renderPreview ?? ((md: string) => <Markdown text={md} />);
+                if (segment.kind === "markdown")
+                  return <div key={i}>{draw(segment.text)}</div>;
+                if (!segment.parsed.ok)
+                  return (
+                    <p key={i} className="wk-chart-problem" role="note">
+                      {labels.chartProblem(segment.parsed.problem)}
+                    </p>
+                  );
+                return (
+                  <div key={i}>
+                    {renderChart
+                      ? renderChart(segment.parsed.chart)
+                      : draw(chartTableMarkdown(segment.parsed.chart))}
+                  </div>
+                );
+              })
             ) : (
               <p className="wk-meta">{labels.previewEmpty}</p>
             )}
           </div>
+        )}
+        {proposal && (
+          <SuggestionCard
+            suggestion={proposal.suggestion}
+            onAccept={acceptProposal}
+            onReject={() => setProposal(null)}
+            labels={{ accept: labels.suggestionAccept, reject: labels.suggestionReject }}
+          />
         )}
         {undo && (
           <p className="wk-meta" role="status">

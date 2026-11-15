@@ -201,16 +201,21 @@ try {
     await page
       .waitForFunction(
         () =>
-          document
-            .querySelector("textarea.ck-field-input")
-            .value.startsWith("Drafted from"),
+          document.querySelector(".wk-suggestion") !== null,
         null,
         { timeout: 5000 },
       )
       .catch(() => {});
     check(
-      (await title.inputValue()) === "Drafted title",
-      "speak: the brief becomes a titled article",
+      (await body.inputValue()) === "Original text that is long enough." &&
+        (await page.locator(".wk-suggestion").count()) === 1,
+      "speak: the article is proposed, the text is not touched yet",
+    );
+    await page.getByRole("button", { name: "Use this" }).click();
+    check(
+      (await title.inputValue()) === "Drafted title" &&
+        (await body.inputValue()).startsWith("Drafted from"),
+      "speak: Use this turns the brief into a titled article",
     );
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     check(
@@ -225,6 +230,22 @@ try {
       (await page.locator(".wk-preview").innerText()).includes("Original text"),
       "preview: shows the article",
     );
+    await page.getByRole("tab", { name: "Write" }).click();
+    await body.fill(
+      "Numbers.\n\n```chart\ntitle: Boxes sold\nyear,Boxes\n2024,120\n2025,340\n```",
+    );
+    await page.getByRole("tab", { name: "Preview" }).click();
+    const chartBox = await page.locator(".wk-preview .ck-chart").boundingBox();
+    const previewBox = await page.locator(".wk-preview").boundingBox();
+    check(
+      chartBox !== null &&
+        previewBox !== null &&
+        chartBox.width <= previewBox.width + 1,
+      "preview: a chart block is drawn by chartkit, inside the column",
+    );
+    await page.getByRole("tab", { name: "Write" }).click();
+    await body.fill("Original text that is long enough.");
+    await page.getByRole("tab", { name: "Preview" }).click();
     await page.getByRole("tab", { name: "Write" }).click();
 
     // The draft survives a reload.

@@ -29,6 +29,11 @@ export interface ComposerLabels {
     chartTitle: string;
     chartHelp: string;
     chartInsert: string;
+    chartProblem: (problem: string) => string;
+    /** Suggestions (writing help proposes; the writer decides) */
+    suggestionAccept: string;
+    suggestionReject: string;
+    suggestionStale: string;
     /** Title / body writing help */
     improveSuggestionsBody: readonly string[];
     improveSuggestionsTitle: readonly string[];

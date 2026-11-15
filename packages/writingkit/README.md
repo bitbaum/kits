@@ -48,6 +48,27 @@ import '@bitbaum/writingkit/styles.css'; // chatkit's --ck-* tokens; nothing new
   as instructions, and forbid invented facts), plus `restoreDraft`/`writeDraft`,
   `insertBlock`/`wrapRange`, `figureMarkdown`.
 - Labels are overridable (`labels`), so a product translates words, not layout.
+- **Charts**: a ` ```chart ` block in the text. Pass
+  `renderChart={c => <ArticleChart chart={c} />}` (from
+  `@bitbaum/writingkit/react/chart`, needs `@bitbaum/chartkit` and its
+  `styles.css`) and the preview draws it; the reading page draws the same
+  block with `ArticleChartBlock`. Where nothing can draw (RSS, a share card),
+  `chartsToTables(markdown)` turns every chart into its table.
+
+  ````md
+  ```chart
+  title: Members by year
+  kind: line
+  source: Annual report 2025
+  year,Members
+  2024,120
+  2025,180
+  ```
+  ````
+- **Suggestions, not rewrites**: writing help returns a `Suggestion`; show it
+  with `SuggestionCard` and apply the writer's choice with `applySuggestion`,
+  which returns `null` when the text moved on in the meantime. `suggestMedia`
+  says where a chart (numbers) or an illustration (no numbers) would help.
 
 ## Use
 

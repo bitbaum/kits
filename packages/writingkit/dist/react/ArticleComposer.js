@@ -7,6 +7,9 @@ import { restoreDraft, writeDraft } from "../drafts.js";
 import { ASSIST_LIMITS } from "../assist.js";
 import { DEFAULT_COMPOSER_LABELS } from "./labels.js";
 import { ChartPanel, SpeakPanel } from "./ComposerPanels.js";
+import { chartTableMarkdown, splitChartBlocks, } from "../chart.js";
+import { applySuggestion } from "../suggest.js";
+import { SuggestionCard } from "./SuggestionCard.js";
 /**
  * One place to write, the same in every product: a title and a text that both
  * have the microphone and writing help, a speak-to-write panel, photos and
@@ -15,7 +18,7 @@ import { ChartPanel, SpeakPanel } from "./ComposerPanels.js";
  * same microphone as in every chat. Apps pass transports and context, never a
  * second composer.
  */
-export function ArticleComposer({ transport, initial, draftKey, anonymousDraftKey, storage, signedIn, signInHref, authorName, canPublish = true, editingPublished = false, voice = {}, photos, above, below, extraActions, bodyRef: externalBodyRef, renderPreview, formatTime = (iso) => new Date(iso).toLocaleString(), limits = { title: 160, body: ASSIST_LIMITS.body }, labels: overrides, }) {
+export function ArticleComposer({ transport, initial, draftKey, anonymousDraftKey, storage, signedIn, signInHref, authorName, canPublish = true, editingPublished = false, voice = {}, photos, above, below, extraActions, bodyRef: externalBodyRef, renderPreview, renderChart, formatTime = (iso) => new Date(iso).toLocaleString(), limits = { title: 160, body: ASSIST_LIMITS.body }, labels: overrides, }) {
     const labels = { ...DEFAULT_COMPOSER_LABELS, ...overrides };
     const [title, setTitle] = useState(initial?.title ?? "");
     const [body, setBody] = useState(initial?.body ?? "");
@@ -27,6 +30,7 @@ export function ArticleComposer({ transport, initial, draftKey, anonymousDraftKe
     const [restored, setRestored] = useState(null);
     const [kept, setKept] = useState(false);
     const [undo, setUndo] = useState(null);
+    const [proposal, setProposal] = useState(null);
     const areaRef = useRef(null);
     const hasInitial = Boolean(initial?.title || initial?.body);
     const store = () => {
@@ -122,11 +126,32 @@ export function ArticleComposer({ transport, initial, draftKey, anonymousDraftKe
             setProblems([labels.assistFailed]);
             return;
         }
-        setUndo({ title, body });
-        setTitle(answer.title || title);
-        setBody(answer.body);
+        // A proposal, never a silent rewrite: the writer sees it and chooses.
+        setProposal({
+            suggestion: {
+                id: String(Date.now()),
+                field: "body",
+                label: labels.speakWrite,
+                before: body,
+                after: answer.body,
+            },
+            title: answer.title || title,
+        });
         setTab("write");
         setPanel(null);
+    };
+    const acceptProposal = (chosen) => {
+        if (!proposal)
+            return;
+        const next = applySuggestion({ title, excerpt: "", body }, proposal.suggestion, chosen);
+        setProposal(null);
+        if (!next) {
+            setProblems([labels.suggestionStale]);
+            return;
+        }
+        setUndo({ title, body });
+        setTitle(proposal.title);
+        setBody(next.body);
     };
     const canAssist = signedIn && Boolean(transport.assist);
     const improveBody = canAssist
@@ -202,7 +227,16 @@ export function ArticleComposer({ transport, initial, draftKey, anonymousDraftKe
                         return;
                     }
                     void save("published");
-                }, children: [_jsx(DictationField, { label: labels.titleLabel, className: "wk-title", value: title, onValueChange: setTitle, multiline: false, maxLength: limits.title, placeholder: labels.titlePlaceholder, voice: voice, improve: improveTitle, disabled: Boolean(busy) || assisting }), _jsxs("div", { className: "wk-editor-head", children: [_jsx("div", { className: "wk-tabs", role: "tablist", "aria-label": `${labels.tabWrite} / ${labels.tabPreview}`, children: ["write", "preview"].map((which) => (_jsx("button", { type: "button", role: "tab", "aria-selected": tab === which, className: "wk-tab", onClick: () => setTab(which), children: which === "write" ? labels.tabWrite : labels.tabPreview }, which))) }), _jsxs("div", { className: "wk-tools", role: "toolbar", "aria-label": labels.toolsLabel, children: [_jsx("button", { type: "button", className: "wk-tool", "aria-pressed": panel === "speak", onClick: () => toggle("speak"), children: labels.speak }), photos && (_jsx("button", { type: "button", className: "wk-tool", "aria-pressed": panel === "photo", onClick: () => toggle("photo"), children: labels.photo })), _jsx("button", { type: "button", className: "wk-tool", "aria-pressed": panel === "chart", onClick: () => toggle("chart"), children: labels.chart })] })] }), _jsx("div", { className: "wk-format", role: "toolbar", "aria-label": labels.formatLabel, children: format.map(([glyph, name, before, after, placeholder]) => (_jsx("button", { type: "button", className: "wk-tool", title: name, "aria-label": name, disabled: tab !== "write", onClick: () => wrap(before, after, placeholder), children: glyph }, name))) }), panel === "speak" && (_jsx(SpeakPanel, { labels: labels, voice: voice, busy: assisting, canDraft: canAssist, signInHref: signInHref, onBrief: (brief) => void draftFromBrief(brief), onInsert: insert })), panel === "photo" && photos && (_jsx("div", { className: "wk-panel", children: photos((photo) => insert(figureMarkdown(photo))) })), panel === "chart" && _jsx(ChartPanel, { labels: labels, onInsert: insert }), tab === "write" ? (_jsx(DictationField, { label: _jsx("span", { className: "wk-sr", children: labels.bodyLabel }), className: "wk-body", value: body, onValueChange: setBody, rows: 12, maxLength: limits.body, placeholder: labels.bodyPlaceholder, voice: voice, improve: improveBody, inputRef: setArea, disabled: Boolean(busy) || assisting })) : (_jsx("div", { className: "wk-preview", "aria-label": labels.tabPreview, children: body.trim() ? ((renderPreview ?? ((md) => _jsx(Markdown, { text: md })))(body)) : (_jsx("p", { className: "wk-meta", children: labels.previewEmpty })) })), undo && (_jsxs("p", { className: "wk-meta", role: "status", children: [labels.assistChanged, " ", _jsx("button", { type: "button", className: "wk-link", onClick: () => {
+                }, children: [_jsx(DictationField, { label: labels.titleLabel, className: "wk-title", value: title, onValueChange: setTitle, multiline: false, maxLength: limits.title, placeholder: labels.titlePlaceholder, voice: voice, improve: improveTitle, disabled: Boolean(busy) || assisting }), _jsxs("div", { className: "wk-editor-head", children: [_jsx("div", { className: "wk-tabs", role: "tablist", "aria-label": `${labels.tabWrite} / ${labels.tabPreview}`, children: ["write", "preview"].map((which) => (_jsx("button", { type: "button", role: "tab", "aria-selected": tab === which, className: "wk-tab", onClick: () => setTab(which), children: which === "write" ? labels.tabWrite : labels.tabPreview }, which))) }), _jsxs("div", { className: "wk-tools", role: "toolbar", "aria-label": labels.toolsLabel, children: [_jsx("button", { type: "button", className: "wk-tool", "aria-pressed": panel === "speak", onClick: () => toggle("speak"), children: labels.speak }), photos && (_jsx("button", { type: "button", className: "wk-tool", "aria-pressed": panel === "photo", onClick: () => toggle("photo"), children: labels.photo })), _jsx("button", { type: "button", className: "wk-tool", "aria-pressed": panel === "chart", onClick: () => toggle("chart"), children: labels.chart })] })] }), _jsx("div", { className: "wk-format", role: "toolbar", "aria-label": labels.formatLabel, children: format.map(([glyph, name, before, after, placeholder]) => (_jsx("button", { type: "button", className: "wk-tool", title: name, "aria-label": name, disabled: tab !== "write", onClick: () => wrap(before, after, placeholder), children: glyph }, name))) }), panel === "speak" && (_jsx(SpeakPanel, { labels: labels, voice: voice, busy: assisting, canDraft: canAssist, signInHref: signInHref, onBrief: (brief) => void draftFromBrief(brief), onInsert: insert })), panel === "photo" && photos && (_jsx("div", { className: "wk-panel", children: photos((photo) => insert(figureMarkdown(photo))) })), panel === "chart" && _jsx(ChartPanel, { labels: labels, onInsert: insert }), tab === "write" ? (_jsx(DictationField, { label: _jsx("span", { className: "wk-sr", children: labels.bodyLabel }), className: "wk-body", value: body, onValueChange: setBody, rows: 12, maxLength: limits.body, placeholder: labels.bodyPlaceholder, voice: voice, improve: improveBody, inputRef: setArea, disabled: Boolean(busy) || assisting })) : (_jsx("div", { className: "wk-preview", "aria-label": labels.tabPreview, children: body.trim() ? (splitChartBlocks(body).map((segment, i) => {
+                            const draw = renderPreview ?? ((md) => _jsx(Markdown, { text: md }));
+                            if (segment.kind === "markdown")
+                                return _jsx("div", { children: draw(segment.text) }, i);
+                            if (!segment.parsed.ok)
+                                return (_jsx("p", { className: "wk-chart-problem", role: "note", children: labels.chartProblem(segment.parsed.problem) }, i));
+                            return (_jsx("div", { children: renderChart
+                                    ? renderChart(segment.parsed.chart)
+                                    : draw(chartTableMarkdown(segment.parsed.chart)) }, i));
+                        })) : (_jsx("p", { className: "wk-meta", children: labels.previewEmpty })) })), proposal && (_jsx(SuggestionCard, { suggestion: proposal.suggestion, onAccept: acceptProposal, onReject: () => setProposal(null), labels: { accept: labels.suggestionAccept, reject: labels.suggestionReject } })), undo && (_jsxs("p", { className: "wk-meta", role: "status", children: [labels.assistChanged, " ", _jsx("button", { type: "button", className: "wk-link", onClick: () => {
                                     setTitle(undo.title);
                                     setBody(undo.body);
                                     setUndo(null);

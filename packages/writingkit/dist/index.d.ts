@@ -41,3 +41,6 @@ export declare class WritingSession {
 export * from "./assist.js";
 export * from "./text-edit.js";
 export * from "./drafts.js";
+export * from "./chart.js";
+export * from "./suggest.js";
+export * from "./media.js";

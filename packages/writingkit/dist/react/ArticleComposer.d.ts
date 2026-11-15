@@ -3,6 +3,7 @@ import { type ComposerVoice } from "@bitbaum/chatkit/react";
 import { type DraftStorage } from "../drafts.js";
 import { type AssistMode } from "../assist.js";
 import { type ComposerLabels } from "./labels.js";
+import { type ArticleChart } from "../chart.js";
 export type ArticleStatus = "published" | "draft";
 export interface ArticleContent {
     title: string;
@@ -71,6 +72,12 @@ export interface ArticleComposerProps {
     bodyRef?: React.MutableRefObject<HTMLTextAreaElement | null>;
     /** How the preview draws Markdown. Default: chatkit's `Markdown`. */
     renderPreview?: (markdown: string) => ReactNode;
+    /**
+     * How the preview draws a ` ```chart ` block. Pass
+     * `chart => <ArticleChart chart={chart} />` from
+     * `@bitbaum/writingkit/react/chart`; left out, the numbers show as a table.
+     */
+    renderChart?: (chart: ArticleChart) => ReactNode;
     /** Formats the time of a restored draft for the person. */
     formatTime?: (iso: string) => string;
     limits?: {
@@ -87,4 +94,4 @@ export interface ArticleComposerProps {
  * same microphone as in every chat. Apps pass transports and context, never a
  * second composer.
  */
-export declare function ArticleComposer({ transport, initial, draftKey, anonymousDraftKey, storage, signedIn, signInHref, authorName, canPublish, editingPublished, voice, photos, above, below, extraActions, bodyRef: externalBodyRef, renderPreview, formatTime, limits, labels: overrides, }: ArticleComposerProps): import("react").JSX.Element;
+export declare function ArticleComposer({ transport, initial, draftKey, anonymousDraftKey, storage, signedIn, signInHref, authorName, canPublish, editingPublished, voice, photos, above, below, extraActions, bodyRef: externalBodyRef, renderPreview, renderChart, formatTime, limits, labels: overrides, }: ArticleComposerProps): import("react").JSX.Element;
