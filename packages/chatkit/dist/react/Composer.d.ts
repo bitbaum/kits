@@ -2,9 +2,10 @@ import { type ReactNode, type Ref, type RefObject } from "react";
 import { type ComposerMode, type ComposerSendResult } from "../composer.js";
 import type { DictationProblem } from "../dictation.js";
 import type { Attachment, AttachOptions, AttachmentNotes } from "../attachments.js";
-import { type UseDictationOptions } from "./use-dictation.js";
-import { type AttachExtra, type AttachMenuLabels } from "./AttachMenu.js";
-import { type TypingAttachLabelOverrides } from "./typing.js";
+import type { UseDictationOptions } from "./use-dictation.js";
+import type { AttachmentsController } from "./use-attachments.js";
+import type { AttachExtra, AttachMenuLabels } from "./AttachMenu.js";
+import { type TypingAttachLabelOverrides, type TypingHandle } from "./typing.js";
 export type ComposerLabels = {
     send: string;
     stop: string;
@@ -29,17 +30,11 @@ export type ComposerLabels = {
 };
 export declare const DEFAULT_COMPOSER_LABELS: ComposerLabels;
 export type ComposerVoice = Omit<UseDictationOptions, "onText">;
-/** What a page can do to a composer it does not type into (`handleRef`). */
-export type ComposerHandle = {
-    /** Replace the draft with these words. */
-    setText: (text: string) => void;
-    /** Stage files exactly as the paperclip would (limits, shrinking, notes). */
-    addFiles: (files: FileList | File[]) => void;
-    /** Put the cursor in the box. */
-    focus: () => void;
-    /** Press Send: what `Enter` does, with the same checks. */
-    submit: () => Promise<void>;
-};
+/** What a page can do to a composer it does not type into (`handleRef`):
+ *  `setText` replaces the draft, `addFiles` stages as the paperclip would,
+ *  `focus`, and `submit` presses Send with the same checks as `Enter`. The
+ *  same shape as `DictationFieldHandle`. */
+export type ComposerHandle = TypingHandle;
 /** Overrides: every label is optional, including each dictation and attachment note. */
 export type ComposerLabelOverrides = Partial<Omit<ComposerLabels, "dictation" | "attachNotes" | "attachMenu">> & {
     dictation?: Partial<ComposerLabels["dictation"]>;
@@ -76,6 +71,12 @@ export type ComposerProps = {
      *  see `@bitbaum/chatkit/pdf`). Off by default: only offer what the app's
      *  API accepts. */
     attach?: boolean | AttachOptions;
+    /** The staged files, held by the APP (0.43): `const files =
+     *  useAttachments(opts)`, passed here, so the app can read or stage them
+     *  outside the box. The composer still sends them with `onSend` and clears
+     *  them after a send it may clear. Without it the composer stages into its
+     *  own — `DictationField`'s `attachments`, the same prop. */
+    attachments?: AttachmentsController;
     /** The app's own rows in the same attach sheet, under Camera · Photos ·
      *  Files (one of the person's things, a saved note). With `attach: false`
      *  the paperclip opens a sheet of only these rows. */
@@ -144,5 +145,5 @@ export type ComposerProps = {
  * Extracted from loki `components/composer/Composer.tsx` (itself the merge of
  * four composers in one app), with heidi's microphone and orangecat's lessons.
  */
-export declare function Composer({ onSend, placeholder, ariaLabel, disabled, sendBlockedReason, emptyAction, sending, onStop, attachmentOnlyText, heldAttachments, queue, attach, attachExtras, handleRef, voice, modes, mode, onModeChange, onEmptySlash, value, onValueChange, defaultValue, inputRef, density, layout, attachmentsAlone, above, header, tools, trailing, footer, hint, stagedPosition, labels: labelOverrides, autoFocus, }: ComposerProps): import("react").JSX.Element;
+export declare function Composer({ onSend, placeholder, ariaLabel, disabled, sendBlockedReason, emptyAction, sending, onStop, attachmentOnlyText, heldAttachments, queue, attach, attachments: attachmentsGiven, attachExtras, handleRef, voice, modes, mode, onModeChange, onEmptySlash, value, onValueChange, defaultValue, inputRef, density, layout, attachmentsAlone, above, header, tools, trailing, footer, hint, stagedPosition, labels: labelOverrides, autoFocus, }: ComposerProps): import("react").JSX.Element;
 //# sourceMappingURL=Composer.d.ts.map

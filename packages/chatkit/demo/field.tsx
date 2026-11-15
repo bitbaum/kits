@@ -1,13 +1,14 @@
 // The fixture behind demo/field.html and test/browser-field.mjs: DictationField
 // (one line and many, with writing help) and CommentThread, the way an app
 // would mount them. The "model" is a stub so the test is deterministic.
-import { StrictMode, useState } from "react";
+import { StrictMode, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   CommentThread,
   DictationField,
   useAttachments,
   type CommentItem,
+  type DictationFieldHandle,
 } from "../src/react/index.js";
 import type { Attachment } from "../src/index.js";
 import { applyHostileHost } from "./hostile-host.js";
@@ -164,15 +165,22 @@ function FormFixture() {
 declare global {
   interface Window {
     __added: { text: string; files: Attachment[] }[];
+    __handled: string[];
   }
 }
 window.__added = [];
+window.__handled = [];
 
 function AttachFixture() {
   const [task, setTask] = useState("");
   const [note, setNote] = useState("");
   const files = useAttachments();
   const noteFiles = useAttachments();
+  // The composer's controls on a field (0.43): a handle to fill and submit it
+  // from outside, and the app's own rows in the paperclip's sheet.
+  const handle = useRef<DictationFieldHandle>(null);
+  const [handled, setHandled] = useState("");
+  const [picked, setPicked] = useState("");
   const add = () => {
     window.__added.push({ text: task, files: files.toWire() });
     setTask("");
@@ -203,6 +211,36 @@ function AttachFixture() {
         attach={{ maxFiles: 2 }}
         attachments={noteFiles}
       />
+      <DictationField
+        id="handled"
+        label="Handled"
+        value={handled}
+        onValueChange={setHandled}
+        multiline={false}
+        voice={{ transcribeUrl: "/api/transcribe" }}
+        attachExtras={[{ id: "saved", label: "A saved note", onPick: () => setPicked("saved") }]}
+        handleRef={handle}
+        onSubmit={() => window.__handled.push(handled)}
+      />
+      <p id="picked">{picked}</p>
+      <div style={{ display: "flex", gap: 8 }}>
+        <button
+          type="button"
+          id="fill"
+          onClick={() => handle.current?.setText("Filled from outside")}
+          style={{ minHeight: 44 }}
+        >
+          Fill
+        </button>
+        <button
+          type="button"
+          id="press"
+          onClick={() => void handle.current?.submit()}
+          style={{ minHeight: 44 }}
+        >
+          Submit
+        </button>
+      </div>
       <DictationField
         id="plain"
         label="Plain"

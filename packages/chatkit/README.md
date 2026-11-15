@@ -446,8 +446,10 @@ One way a person types, everywhere in the fleet. Two exports, one rule:
 
 Both carry the same microphone and, when asked (`attach`), the same paperclip:
 the same Camera · Photos · Files sheet, the same paste-to-attach and drop, the
-same staged previews with Remove, the same limits and notes. That wiring lives
-once (`src/react/typing.tsx`), so the two cannot drift. Never build a third.
+same staged previews with Remove, the same limits and notes, the same
+app-owned `attachments`, `attachExtras` and `handleRef`, the same submit-key
+rule. Since 0.43 the whole box lives once (`src/react/typing.tsx`, see "One
+box" below), so the two cannot drift. Never build a third.
 
 ### Any other text box — `DictationField` (0.23)
 
@@ -572,34 +574,57 @@ const add = async () => {
   file dropped on it is a file picked; a recording picked through Files is
   transcribed into the words, as in the composer.
 - Labels: `attach`, `attachMenu`, `remove`, `attachNotes` — the composer's.
+- `attachExtras?: readonly AttachExtra[]` (0.43) — the app's own rows in the
+  paperclip's sheet, as on `Composer`. With `attach` off the paperclip opens a
+  sheet of only these rows. Never on a read-only field.
+- `handleRef?: Ref<DictationFieldHandle>` (0.43) — fill, stage, focus or
+  submit from outside: `setText(text)` (kept within `maxLength`),
+  `addFiles(files)`, `focus()`, `submit()` (runs `onSubmit` with the submit
+  key's checks). The same shape as `ComposerHandle`.
 
-#### One box, two shapes — what is shared, what is next
+#### One box (0.43) — what is shared
 
-Shared since 0.41 (`src/react/typing.tsx`, internal): the paperclip's whole
-behaviour (`useTypingAttach`: staging, `take`, paste, drop, recordings to the
-microphone's server leg), the staged strip (`AttachmentStrip`), the microphone
-button (`MicButton`), and the microphone's and paperclip's words
-(`DEFAULT_TYPING_VOICE_LABELS`, `DEFAULT_TYPING_ATTACH_LABELS`). `VoiceBar`,
-`VoiceProblem`, `useDictation` and `useAttachments` were already one.
+The rule: **`Composer` sends a message in a conversation; `DictationField` is
+every other place a person types.** They are two shapes of one box, not two
+boxes: everything a person meets while typing is one implementation in
+`src/react/typing.tsx` (internal), and the two exports only fill its slots.
 
-Still drawn twice, and the plan to make them one (each step a release with
-the existing `Composer` and `DictationField` tests unchanged):
+- **One frame — `TypingBox`.** The voice bar, the box (a dropped file is a
+  file picked), the staged strip, the text, the tools row, the take's
+  problem in words under it. `Composer` passes its modes, `header`,
+  `footer`, send slot and `above`; `DictationField` its label, error,
+  Improve and hint. The tools row is the composer's `ck-tools` in both, so
+  the paperclip and the microphone are the same bare icons everywhere (until
+  0.42 a field drew them as bordered circles). The frame and the text share
+  one set of rules in `styles.css` (`.ck-field, .ck-composer` and
+  `.ck-field-input, .ck-input`); each shape keeps only its differences — a
+  form field's tighter padding and radius and its focus ring, the composer's
+  15rem cap on its text. The class names stay each shape's (`ck-composer…`,
+  `ck-field…`): apps theme them, and renaming them would break that.
+- **One text hookup — `useTypingText`.** The box's words and the microphone
+  that adds to them: what was said joins the latest words with one space
+  (`appendTranscript`), within `maxLength` (`clipToMaxLength`), even when the
+  take ends after more typing.
+- **One submit key — `submitKeyAction` (exported from
+  `@bitbaum/chatkit`).** A composer: Enter sends, Shift+Enter breaks the
+  line. A multi-line field: Cmd/Ctrl+Enter submits. A one-line field: Enter
+  submits, Shift/Alt+Enter is swallowed. In every box: never during an IME
+  composition, and never while a take is recorded or transcribed (the key is
+  swallowed, so nothing is sent without the words). A custom box asks it:
+  `submitKeyAction(event, { shape: "composer" | "multiline" | "single", busy, locked })`
+  → `"submit" | "block" | "type"`.
+- **The same controls on both.** The paperclip (`attach`, `AttachOptions`),
+  an app-owned `attachments` controller (`useAttachments`), the app's rows in
+  the attach sheet (`attachExtras`), and a `handleRef` (`setText`,
+  `addFiles`, `focus`, `submit`; `ComposerHandle` and `DictationFieldHandle`
+  are one type). On `Composer`, `attachments` lets the app see or stage what
+  the composer will send; it still goes out with `onSend` and is cleared
+  after. On `DictationField`, `handleRef.setText` keeps within `maxLength`
+  and `submit` runs `onSubmit` with the submit key's checks.
 
-1. **One frame.** A `TypingBox` in `typing.tsx` that draws the voice bar, the
-   box, the text, the strip and the tools row, and the take's problem under
-   it. `Composer` passes its send slot, modes and `header`/`footer`;
-   `DictationField` its label, error, hint and Improve. Today each draws that
-   frame itself (`.ck-composer` and `.ck-field`), so their CSS is two copies
-   of one look; the frame step merges them onto one set of classes.
-2. **One text hookup.** `useDictation` with "append what was said" and the
-   latest-text ref (`appendTranscript`, `clipToMaxLength`) as one hook.
-3. **One submit-key rule.** Enter sends in a composer; Enter in a one-line
-   field and Cmd/Ctrl+Enter in a multi-line one. One function in
-   `composer.ts` that takes the box's shape and decides, IME and a running
-   take included.
-4. **The same controls on both.** `Composer` accepts an app-owned
-   `attachments` controller; `DictationField` gets `handleRef` (`setText`,
-   `addFiles`, `focus`, `submit`) and `attachExtras`.
+`VoiceBar`, `VoiceProblem`, `MicButton`, `AttachmentStrip`, `useDictation`
+and `useAttachments` are the same pieces in both. A third box is never built:
+a box that needs something neither shape does is a new slot on this one.
 
 ### Comments — `CommentThread` (0.23)
 

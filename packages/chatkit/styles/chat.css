@@ -88,6 +88,7 @@
   position: relative;
   min-width: 0;
 }
+.ck-field,
 .ck-composer {
   display: flex;
   flex-direction: column;
@@ -108,10 +109,9 @@
   padding: 0.5rem;
   border-radius: calc(var(--ck-radius) * 0.75);
 }
-/* One row — attach · the words · mic · send — for a box between people
-   (`layout="inline"`). The row grows upward with the text and the buttons
-   stay on its last line. `dense` lets the tools take the cell to the left of
-   the textarea although they come after it in the markup. */
+/* One row — attach · words · mic · send — for a box between people
+   (`layout="inline"`), growing upward with the text; the buttons stay on its
+   last line. `dense` puts the tools left of the textarea they follow. */
 .ck-composer-inline {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -144,6 +144,7 @@
   border-color: transparent;
   background: transparent;
 }
+.ck-field-input,
 .ck-input {
   display: block;
   width: 100%;

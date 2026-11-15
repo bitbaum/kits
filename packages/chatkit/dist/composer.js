@@ -50,6 +50,36 @@ export function clipToMaxLength(text, maxLength) {
     // Back to the last whole word when that loses little (under 24 characters).
     return lastSpace > 0 && maxLength - lastSpace <= 24 ? cut.slice(0, lastSpace) : cut;
 }
+/**
+ * THE submit-key rule, the same in every box of every app:
+ *  - a composer: Enter sends, Shift+Enter breaks the line;
+ *  - a multi-line field: Cmd+Enter or Ctrl+Enter submits, Enter breaks the line;
+ *  - a one-line field: Enter submits; Shift+Enter and Alt+Enter do nothing
+ *    (the browser would otherwise post the native form).
+ * Never during an IME composition (an Enter that chooses a word is left to
+ * the browser), and never while a take is recorded or transcribed (`busy`) or
+ * the box may not change (`locked`: disabled, read-only) — then the key that
+ * would submit is swallowed, so a form is not posted mid-take without the
+ * words.
+ */
+export function submitKeyAction(event, { shape, busy = false, locked = false }) {
+    if (event.key !== "Enter")
+        return "type";
+    if (event.isComposing || event.keyCode === 229)
+        return "type";
+    if (shape === "composer") {
+        if (event.shiftKey)
+            return "type";
+        return busy || locked ? "block" : "submit";
+    }
+    if (shape === "multiline" && !(event.metaKey || event.ctrlKey))
+        return "type";
+    if (busy || locked)
+        return "block";
+    if (shape === "single" && (event.shiftKey || event.altKey))
+        return "block";
+    return "submit";
+}
 /** `75` → `1:15`. The recording timer. */
 export function formatElapsed(seconds) {
     const s = Math.max(0, Math.floor(seconds));

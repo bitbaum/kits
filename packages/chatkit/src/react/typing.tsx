@@ -10,10 +10,25 @@
  * transcribed into the words rather than staged. Everything here is wiring the
  * two components used to keep twice; it lives once, so they cannot drift.
  *
+ * Since 0.43 the whole box is here too: the frame (`TypingBox`), the text and
+ * the microphone that adds to it (`useTypingText`), and the submit key
+ * (`submitKeyAction` in composer.ts). `Composer` and `DictationField` are two
+ * shapes of this one box: they differ only in what they put in its slots.
+ *
  * Internal: not exported from the package. The public pieces stay where they
- * were (`AttachMenu`, `useAttachments`, `AttachOptions`).
+ * were (`AttachMenu`, `useAttachments`, `AttachOptions`, `submitKeyAction`).
  */
-import type { ClipboardEvent, DragEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  type ClipboardEvent,
+  type DragEvent,
+  type FocusEventHandler,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
+import { appendTranscript, clipToMaxLength, type SubmitKeyEvent } from "../composer.js";
 import { DEFAULT_DICTATION_MESSAGES, isAudioFile, type DictationProblem } from "../dictation.js";
 import {
   DEFAULT_ATTACHMENT_NOTES,
@@ -22,8 +37,18 @@ import {
   type AttachmentNotes,
 } from "../attachments.js";
 import { useAttachments, type AttachmentsController } from "./use-attachments.js";
-import type { DictationController } from "./use-dictation.js";
-import { DEFAULT_ATTACH_MENU_LABELS, type AttachMenuLabels } from "./AttachMenu.js";
+import {
+  useDictation,
+  type DictationController,
+  type UseDictationOptions,
+} from "./use-dictation.js";
+import {
+  AttachMenu,
+  DEFAULT_ATTACH_MENU_LABELS,
+  type AttachExtra,
+  type AttachMenuLabels,
+} from "./AttachMenu.js";
+import { VoiceBar, VoiceProblem, type VoiceLabels } from "./Voice.js";
 import { IconFile, IconMic, IconSpinner, IconX } from "./icons.js";
 
 /** The words of the microphone and its take, the same in every box. */
@@ -277,5 +302,201 @@ export function MicButton({
     >
       {transcribing ? <IconSpinner /> : <IconMic />}
     </button>
+  );
+}
+
+/**
+ * What a page can do to a box it does not type into: `Composer`'s and
+ * `DictationField`'s `handleRef`, one shape.
+ */
+export type TypingHandle = {
+  /** Replace the words with these. */
+  setText: (text: string) => void;
+  /** Stage files exactly as the paperclip would (limits, shrinking, notes). */
+  addFiles: (files: FileList | File[]) => void;
+  /** Put the cursor in the box. */
+  focus: () => void;
+  /** Press submit: what the submit key does, with the same checks. */
+  submit: () => Promise<void>;
+};
+
+/** A key press as the submit rule reads it (`submitKeyAction`). */
+export function submitKeyOf(e: KeyboardEvent): SubmitKeyEvent {
+  return {
+    key: e.key,
+    shiftKey: e.shiftKey,
+    altKey: e.altKey,
+    metaKey: e.metaKey,
+    ctrlKey: e.ctrlKey,
+    isComposing: e.nativeEvent.isComposing,
+    keyCode: e.keyCode,
+  };
+}
+
+/** `handleRef`'s `addFiles`: what the paperclip would do with these files. */
+export function addFilesThroughPaperclip(paperclip: TypingAttach, files: FileList | File[]) {
+  if (!paperclip.on) return;
+  if (paperclip.take) paperclip.take(Array.from(files));
+  else paperclip.attachments.addFiles(files);
+}
+
+/**
+ * The text of a box and the microphone that adds to it: one hookup for every
+ * box. What was said joins the words with one space (`appendTranscript`) and
+ * stays within `maxLength` (`clipToMaxLength`); a take that ends after more
+ * typing joins the LATEST words, never the ones the take started on.
+ *
+ * `commit` applies a new text (the box's own state, the app's
+ * `onValueChange`); `setText` is the only way the box changes its words.
+ */
+export function useTypingText({
+  text,
+  commit,
+  voice,
+  maxLength,
+  onSaid,
+}: {
+  text: string;
+  commit: (next: string) => void;
+  voice: Omit<UseDictationOptions, "onText"> | false;
+  maxLength?: number;
+  /** Runs before what was said lands (a field drops its Undo). */
+  onSaid?: () => void;
+}) {
+  // Mirrored so a take or an async send reads the CURRENT words, not the ones
+  // its closure captured. Written in an effect, never during render.
+  const textRef = useRef(text);
+  useEffect(() => {
+    textRef.current = text;
+  });
+  const setText = (next: string | ((prev: string) => string)) => {
+    const resolved = typeof next === "function" ? next(textRef.current) : next;
+    textRef.current = resolved;
+    commit(resolved);
+  };
+  const dictation = useDictation({
+    ...(voice || {}),
+    onText: (said) => {
+      onSaid?.();
+      setText(clipToMaxLength(appendTranscript(textRef.current, said), maxLength));
+    },
+  });
+  return { textRef, setText, dictation };
+}
+
+/** THE paperclip button: the same sheet, sources and app rows in every box. */
+export function PaperclipButton({
+  paperclip,
+  extras,
+  disabled,
+  labels,
+}: {
+  paperclip: TypingAttach;
+  extras: readonly AttachExtra[];
+  disabled: boolean;
+  labels: Pick<TypingAttachLabels, "attach" | "attachMenu">;
+}) {
+  if (!paperclip.on && extras.length === 0) return null;
+  return (
+    <AttachMenu
+      onFiles={paperclip.onFiles}
+      disabled={disabled || (paperclip.attachments.full && extras.length === 0)}
+      labels={{ attach: labels.attach, ...labels.attachMenu }}
+      sources={paperclip.on ? paperclip.sources : []}
+      accept={paperclip.accept}
+      rows={extras}
+    />
+  );
+}
+
+/**
+ * THE box a person types in, drawn once for `Composer` and `DictationField`:
+ *
+ *   wrap
+ *     above            (composer: suggestion chips; field: its label)
+ *     frame
+ *       voice bar      (covers the box while a take is live)
+ *       box            (a dropped file is a file picked)
+ *         header       (composer: modes, the app's header)
+ *         strip        (staged files, when `stagedPosition` is "above")
+ *         input        (the textarea or one-line input)
+ *         strip        (staged files, below: the default)
+ *         tools        (the tools row: paperclip, microphone, the rest)
+ *         footer
+ *     below            (field: its error, Improve's panel, Undo)
+ *     the take's problem, in words
+ *     after            (field: its hint)
+ *
+ * The class names are each shape's public hooks (`ck-composer…`, `ck-field…`)
+ * and stay as they were; the tools row is `ck-tools` in both, so a tool looks
+ * the same in every box.
+ */
+export function TypingBox({
+  wrapClassName,
+  wrapRef,
+  onWrapFocus,
+  onWrapBlur,
+  frameClassName,
+  boxClassName,
+  dictation,
+  voiceLabels,
+  paperclip,
+  removeLabel,
+  stagedPosition = "below",
+  above,
+  header,
+  input,
+  tools,
+  footer,
+  below,
+  after,
+}: {
+  wrapClassName: string;
+  wrapRef?: Ref<HTMLDivElement>;
+  onWrapFocus?: FocusEventHandler<HTMLDivElement>;
+  onWrapBlur?: FocusEventHandler<HTMLDivElement>;
+  frameClassName: string;
+  boxClassName: string;
+  dictation: DictationController;
+  voiceLabels: VoiceLabels;
+  paperclip: TypingAttach;
+  removeLabel: (name: string) => string;
+  stagedPosition?: "above" | "below";
+  above?: ReactNode;
+  header?: ReactNode;
+  input: ReactNode;
+  tools: ReactNode;
+  footer?: ReactNode;
+  below?: ReactNode;
+  after?: ReactNode;
+}) {
+  const strip = paperclip.on && (
+    <AttachmentStrip attachments={paperclip.attachments} remove={removeLabel} />
+  );
+  return (
+    <div ref={wrapRef} className={wrapClassName} onFocus={onWrapFocus} onBlur={onWrapBlur}>
+      {above}
+      <div className={frameClassName}>
+        <VoiceBar dictation={dictation} labels={voiceLabels} />
+        <div
+          className={boxClassName}
+          // A file dragged onto the box is a file picked: the same path, the
+          // same limits. Only files are taken; dragged text lands in the text
+          // box as the browser always did.
+          onDragOver={paperclip.onDragOver}
+          onDrop={paperclip.onDrop}
+        >
+          {header}
+          {stagedPosition === "above" && strip}
+          {input}
+          {stagedPosition === "below" && strip}
+          {tools}
+          {footer}
+        </div>
+      </div>
+      {below}
+      <VoiceProblem dictation={dictation} labels={voiceLabels} />
+      {after}
+    </div>
   );
 }

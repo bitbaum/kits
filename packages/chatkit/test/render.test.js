@@ -632,3 +632,40 @@ test("DictationField: attach is off by default; on, the composer's own paperclip
   );
   assert.doesNotMatch(ro, /data-ck-source/);
 });
+
+test("one box: the composer takes the app's attachments; the field takes attachExtras", () => {
+  // A controller the app holds: the composer draws ITS staged files.
+  const staged = [{ kind: "text", name: "plan.txt", content: "x" }];
+  const controller = {
+    attachments: staged,
+    note: null,
+    clearNote: () => {},
+    addFiles: () => {},
+    addFromPaste: () => false,
+    remove: () => {},
+    clear: () => {},
+    toWire: () => staged,
+    keyOf: (a) => a.name,
+    full: false,
+    limits: {},
+  };
+  const composer = renderToStaticMarkup(
+    h(Composer, { onSend: () => {}, placeholder: "Ask", attach: true, attachments: controller }),
+  );
+  assert.match(composer, /class="ck-attach-strip"/);
+  assert.match(composer, /plan\.txt/);
+  assert.match(composer, /aria-label="Remove plan\.txt"/);
+  // The field's app rows: a paperclip with no file sources opens a sheet of them.
+  const base = { value: "", onValueChange: () => {}, ariaLabel: "Note" };
+  const rows = [{ id: "saved", label: "A saved note", onPick: () => {} }];
+  const extras = renderToStaticMarkup(h(DictationField, { ...base, attachExtras: rows }));
+  assert.match(extras, /aria-haspopup="dialog"/, "the paperclip offers the app's rows");
+  assert.doesNotMatch(extras, /data-ck-source/, "and no file sources without attach");
+  const ro = renderToStaticMarkup(
+    h(DictationField, { ...base, value: "x", readOnly: true, attachExtras: rows }),
+  );
+  assert.doesNotMatch(ro, /aria-haspopup/, "read-only has nothing to add to");
+  // The tools row is the composer's in both, so a tool looks the same.
+  assert.match(extras, /class="ck-field-actions ck-tools"/);
+  assert.match(composer, /class="ck-tools"/);
+});

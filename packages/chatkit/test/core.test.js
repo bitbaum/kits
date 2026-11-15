@@ -10,6 +10,7 @@ import {
   deadRecogniserStillTrusted,
   fallbackCanRescue,
   formatElapsed,
+  submitKeyAction,
   liveWords,
   isFollowing,
   mayKeepWaitingForPermission,
@@ -555,4 +556,33 @@ test("a refused transcription maps its status to a problem", () => {
   for (const k of ["signIn", "busy"]) {
     assert.ok(DEFAULT_DICTATION_MESSAGES[k], `${k} has a default label`);
   }
+});
+
+test("one submit-key rule for every box: composer, multi-line field, one-line field", () => {
+  const enter = { key: "Enter" };
+  const run = (event, shape, extra = {}) => submitKeyAction(event, { shape, ...extra });
+  // A composer: Enter sends, Shift+Enter breaks the line.
+  assert.equal(run(enter, "composer"), "submit");
+  assert.equal(run({ ...enter, shiftKey: true }, "composer"), "type");
+  assert.equal(run({ ...enter, metaKey: true }, "composer"), "submit");
+  // A multi-line field: Enter is a new line; Cmd or Ctrl+Enter submits.
+  assert.equal(run(enter, "multiline"), "type");
+  assert.equal(run({ ...enter, metaKey: true }, "multiline"), "submit");
+  assert.equal(run({ ...enter, ctrlKey: true }, "multiline"), "submit");
+  // A one-line field: Enter submits; Shift/Alt+Enter is swallowed (no native post).
+  assert.equal(run(enter, "single"), "submit");
+  assert.equal(run({ ...enter, shiftKey: true }, "single"), "block");
+  assert.equal(run({ ...enter, altKey: true }, "single"), "block");
+  // Never mid-word in an IME, in any box.
+  for (const shape of ["composer", "multiline", "single"]) {
+    const chord = { ...enter, metaKey: shape === "multiline" };
+    assert.equal(run({ ...chord, isComposing: true }, shape), "type", shape);
+    assert.equal(run({ ...chord, keyCode: 229 }, shape), "type", shape);
+    // Never while a take runs or the box is locked: swallowed, not posted.
+    assert.equal(run(chord, shape, { busy: true }), "block", shape);
+    assert.equal(run(chord, shape, { locked: true }), "block", shape);
+  }
+  // Other keys are the browser's.
+  assert.equal(run({ key: "a" }, "single"), "type");
+  assert.equal(run({ key: "Escape" }, "composer"), "type");
 });

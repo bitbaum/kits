@@ -659,6 +659,20 @@ try {
         .map((e) => e.getBoundingClientRect())
         .filter((r) => r.width > 0 && (r.width < 44 || r.height < 44)).length,
     }));
+    // One box: the field's paperclip and microphone are the composer's bare
+    // icons (test/browser.mjs measures the composer's the same way).
+    const fieldTools = await page.evaluate(() =>
+      [...document.querySelectorAll(".ck-field .ck-tools .ck-icon-btn:not(.ck-mic-on)")].map(
+        (e) => {
+          const s = getComputedStyle(e);
+          return `${s.backgroundColor}|${s.borderTopColor}`;
+        },
+      ),
+    );
+    check(
+      fieldTools.length >= 4 && fieldTools.every((c) => c === "rgba(0, 0, 0, 0)|rgba(0, 0, 0, 0)"),
+      `${name}: the field's ${fieldTools.length} tools are the composer's bare icons (${[...new Set(fieldTools)].join(", ")})`,
+    );
     check(m.overflow <= 0, `${name}: no horizontal scroll with files staged (${m.overflow}px)`);
     check(m.small === 0, `${name}: paperclip and mic >= 44px (${m.small} smaller)`);
     // The app's own submit (Enter in a one-line field) sends words and files,
@@ -679,6 +693,28 @@ try {
       (await task.locator(".ck-attach-item").count()) === 0 &&
         (await task.locator("#task").inputValue()) === "",
       `${name}: the app clears the staged files after`,
+    );
+    // The composer's controls on a field: handleRef fills and submits it from
+    // outside; attachExtras puts the app's rows in the paperclip's sheet.
+    const handledBox = page.locator("#handled");
+    await page.locator("#fill").click();
+    check(
+      (await handledBox.inputValue()) === "Filled from outside",
+      `${name}: handleRef.setText fills the field`,
+    );
+    await page.locator("#press").click();
+    await page.waitForTimeout(50);
+    const handledSent = await page.evaluate(() => window.__handled.slice());
+    check(
+      handledSent.length === 1 && handledSent[0] === "Filled from outside",
+      `${name}: handleRef.submit runs the field's onSubmit (${JSON.stringify(handledSent)})`,
+    );
+    const handledWrap = page.locator(".ck-field-wrap").filter({ has: handledBox });
+    await handledWrap.locator(clip).click();
+    await page.locator('[data-ck-extra="saved"]').click();
+    check(
+      (await page.locator("#picked").textContent()) === "saved",
+      `${name}: attachExtras puts the app's row in the field's sheet`,
     );
     check(errors.length === 0, `${name}: no page errors ${errors.join(" | ")}`);
     await page.close();

@@ -3,6 +3,7 @@
 import {
   useEffect,
   useId,
+  useImperativeHandle,
   useRef,
   useState,
   type ClipboardEvent,
@@ -11,25 +12,28 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { appendTranscript, clipToMaxLength } from "../composer.js";
+import { clipToMaxLength, submitKeyAction } from "../composer.js";
 import type { DictationProblem } from "../dictation.js";
-import { useDictation } from "./use-dictation.js";
 import { useAutoGrow } from "./hooks.js";
 import { useFieldFocus } from "./field-focus.js";
-import { VoiceBar, VoiceProblem } from "./Voice.js";
 import type { ComposerVoice } from "./Composer.js";
 import type { AttachOptions } from "../attachments.js";
 import type { AttachmentsController } from "./use-attachments.js";
-import { AttachMenu } from "./AttachMenu.js";
+import type { AttachExtra } from "./AttachMenu.js";
 import {
-  AttachmentStrip,
   DEFAULT_TYPING_ATTACH_LABELS,
   DEFAULT_TYPING_VOICE_LABELS,
   MicButton,
+  PaperclipButton,
+  TypingBox,
+  addFilesThroughPaperclip,
   mergeAttachLabels,
+  submitKeyOf,
   useTypingAttach,
+  useTypingText,
   type TypingAttachLabelOverrides,
   type TypingAttachLabels,
+  type TypingHandle,
 } from "./typing.js";
 
 export type DictationFieldLabels = TypingAttachLabels & {
@@ -74,6 +78,14 @@ export const DEFAULT_DICTATION_FIELD_LABELS: DictationFieldLabels = {
  * ships no model call and no prompt — the app (or `@bitbaum/writingkit`)
  * owns those — only the way a person asks, sees and takes it back.
  */
+/**
+ * What a page can do to a field it does not type into (`handleRef`, 0.43):
+ * `setText` replaces the words (kept within `maxLength`), `addFiles` stages
+ * as the paperclip would, `focus`, and `submit` runs `onSubmit` with the same
+ * checks as the submit key. The same shape as `ComposerHandle`.
+ */
+export type DictationFieldHandle = TypingHandle;
+
 export type ImproveRun = (text: string, instruction: string) => Promise<string | null | undefined>;
 
 /**
@@ -173,6 +185,15 @@ export type DictationFieldProps = {
    * decide what stages; `attach` decides what the paperclip offers).
    */
   attachments?: AttachmentsController;
+  /**
+   * The app's own rows in the paperclip's sheet, under Camera · Photos ·
+   * Files (one of the person's things, a saved note) — `Composer`'s
+   * `attachExtras`, the same prop. With `attach: false` the paperclip opens a
+   * sheet of only these rows. Never on a read-only field.
+   */
+  attachExtras?: readonly AttachExtra[];
+  /** Fill, stage, focus or submit from outside the field (see `DictationFieldHandle`). */
+  handleRef?: Ref<DictationFieldHandle>;
   /** Under the field: a count, a rule, an example. */
   hint?: ReactNode;
   inputRef?: Ref<HTMLTextAreaElement | HTMLInputElement>;
@@ -222,6 +243,8 @@ export function DictationField({
   improve,
   attach = false,
   attachments: attachmentsGiven,
+  attachExtras,
+  handleRef,
   hint,
   inputRef,
   labels: overrides,
@@ -236,26 +259,22 @@ export function DictationField({
   const autoId = useId();
   const fieldId = id ?? `ck-field-${autoId}`;
 
-  // The latest text, for a take that finishes after more typing.
-  const valueRef = useRef(value);
-  useEffect(() => {
-    valueRef.current = value;
+  // The words and the microphone that adds to them: every box's (typing.tsx).
+  // `valueRef` is the latest text, for a take that finishes after more typing.
+  const {
+    textRef: valueRef,
+    setText: set,
+    dictation,
+  } = useTypingText({
+    text: value,
+    commit: onValueChange,
+    voice,
+    maxLength,
+    onSaid: () => setUndo(null),
   });
-  const set = (next: string) => {
-    valueRef.current = next;
-    onValueChange(next);
-  };
 
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
   useAutoGrow(areaRef, multiline ? value : "");
-
-  const dictation = useDictation({
-    ...(voice || {}),
-    onText: (said) => {
-      setUndo(null);
-      set(clipToMaxLength(appendTranscript(valueRef.current, said), maxLength));
-    },
-  });
   const voiceOn = voice !== false && dictation.supported && !readOnly;
   const listening = dictation.status === "listening";
   const transcribing = dictation.status === "transcribing";
@@ -339,175 +358,201 @@ export function DictationField({
         }
       : {}),
   } as const;
+  const locked = disabled || readOnly;
+  const busy = dictation.status !== "idle";
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement | HTMLInputElement>) => {
     onKeyDown?.(e);
-    if (!onSubmit || e.defaultPrevented || e.key !== "Enter") return;
-    // An Enter that confirms an IME composition (Japanese, Chinese, Korean)
-    // is the person choosing a word, not sending.
-    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-    const chord = e.metaKey || e.ctrlKey;
-    if (multiline && !chord) return; // a new line
-    // From here the key is the package's: in a one-line field the browser
-    // would otherwise send the native form, mid-take, without the words.
+    if (!onSubmit || e.defaultPrevented) return;
+    // The one submit-key rule (composer.ts). A key that would submit and may
+    // not is still the package's: in a one-line field the browser would
+    // otherwise send the native form, mid-take, without the words.
+    const action = submitKeyAction(submitKeyOf(e), {
+      shape: multiline ? "multiline" : "single",
+      busy,
+      locked,
+    });
+    if (action === "type") return;
     e.preventDefault();
-    if (disabled || readOnly || dictation.status !== "idle") return;
-    if (!multiline && (e.shiftKey || e.altKey)) return;
-    onSubmit();
+    if (action === "submit") onSubmit();
   };
+
+  const extras = readOnly ? [] : (attachExtras ?? []);
+  const fieldRef = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
+  // The handle submits with the CURRENT props, never the first render's.
+  const submitRef = useRef(async () => {});
+  useEffect(() => {
+    submitRef.current = async () => {
+      if (!onSubmit || locked || busy) return;
+      onSubmit();
+    };
+  });
+  useImperativeHandle(handleRef, () => ({
+    setText: (next: string) => {
+      if (readOnly) return;
+      setUndo(null);
+      set(clipToMaxLength(next, maxLength));
+    },
+    addFiles: (files: FileList | File[]) => addFilesThroughPaperclip(paperclip, files),
+    focus: () => fieldRef.current?.focus(),
+    submit: () => submitRef.current(),
+  }));
   const onChange = (next: string) => {
     setUndo(null);
     set(next);
   };
 
   const setRefs = (el: HTMLTextAreaElement | HTMLInputElement | null) => {
+    fieldRef.current = el;
     if (multiline) areaRef.current = el as HTMLTextAreaElement | null;
     if (typeof inputRef === "function") inputRef(el);
     else if (inputRef) (inputRef as { current: unknown }).current = el;
   };
 
+  const input = multiline ? (
+    <textarea
+      {...inputProps}
+      {...common}
+      ref={setRefs}
+      rows={rows}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={handleKeyDown}
+    />
+  ) : (
+    <input
+      {...inputProps}
+      {...common}
+      ref={setRefs}
+      type="text"
+      enterKeyHint={inputProps?.enterKeyHint ?? "done"}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={handleKeyDown}
+    />
+  );
+
   return (
-    <div
-      ref={focus.wrapRef}
-      className={["ck-field-wrap", isInvalid && "ck-field-invalid", className]
+    <TypingBox
+      wrapRef={focus.wrapRef}
+      wrapClassName={["ck-field-wrap", isInvalid && "ck-field-invalid", className]
         .filter(Boolean)
         .join(" ")}
-      onFocus={focus.onFocus}
-      onBlur={focus.onBlur}
-    >
-      {label && (
-        <label className="ck-field-label" htmlFor={fieldId}>
-          {label}
-        </label>
-      )}
-      <div className="ck-field-frame">
-        <VoiceBar dictation={dictation} labels={labels} />
-        <div
-          className={multiline ? "ck-field" : "ck-field ck-field-single"}
-          onDragOver={attachOn ? paperclip.onDragOver : undefined}
-          onDrop={attachOn ? paperclip.onDrop : undefined}
-        >
-          {multiline ? (
-            <textarea
-              {...inputProps}
-              {...common}
-              ref={setRefs}
-              rows={rows}
-              onChange={(e) => onChange(e.target.value)}
-              onKeyDown={handleKeyDown}
-            />
-          ) : (
-            <input
-              {...inputProps}
-              {...common}
-              ref={setRefs}
-              type="text"
-              enterKeyHint={inputProps?.enterKeyHint ?? "done"}
-              onChange={(e) => onChange(e.target.value)}
-              onKeyDown={handleKeyDown}
-            />
-          )}
-          {attachOn && (
-            <AttachmentStrip attachments={paperclip.attachments} remove={labels.remove} />
-          )}
-          <div className="ck-field-actions">
-            {attachOn && (
-              <AttachMenu
-                onFiles={paperclip.onFiles}
-                disabled={disabled || paperclip.attachments.full}
-                labels={{ attach: labels.attach, ...labels.attachMenu }}
-                sources={paperclip.sources}
-                accept={paperclip.accept}
-              />
-            )}
-            {canImprove && (
-              <button
-                type="button"
-                className="ck-field-improve"
-                aria-expanded={open}
-                disabled={disabled || working}
-                onClick={() => setOpen((o) => !o)}
-              >
-                {labels.improve}
-              </button>
-            )}
-            {voiceOn && <MicButton dictation={dictation} disabled={disabled} labels={labels} />}
-          </div>
-        </div>
-      </div>
-
-      {errorId && (
-        <p id={errorId} className="ck-field-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      {open && improve && !readOnly && (
-        <div className="ck-field-improve-panel">
-          {improve.suggestions && improve.suggestions.length > 0 && (
-            <div className="ck-field-suggestions" role="group">
-              {improve.suggestions.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className="ck-field-suggestion"
-                  disabled={working}
-                  onClick={() => void run(s)}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="ck-field-improve-row">
-            <DictationField
-              value={instruction}
-              onValueChange={setInstruction}
-              multiline={false}
-              placeholder={labels.improveWhat}
-              ariaLabel={labels.improveWhat}
-              voice={voice}
-              disabled={working}
-              labels={overrides}
-              onSubmit={() => void run(instruction)}
-            />
+      onWrapFocus={focus.onFocus}
+      onWrapBlur={focus.onBlur}
+      frameClassName="ck-field-frame"
+      boxClassName={multiline ? "ck-field" : "ck-field ck-field-single"}
+      dictation={dictation}
+      voiceLabels={labels}
+      paperclip={paperclip}
+      removeLabel={labels.remove}
+      above={
+        label && (
+          <label className="ck-field-label" htmlFor={fieldId}>
+            {label}
+          </label>
+        )
+      }
+      input={input}
+      tools={
+        // `ck-tools`: the composer's tools row, so the paperclip and the
+        // microphone look the same in every box.
+        <div className="ck-field-actions ck-tools">
+          <PaperclipButton
+            paperclip={paperclip}
+            extras={extras}
+            disabled={disabled}
+            labels={labels}
+          />
+          {canImprove && (
             <button
               type="button"
-              className="ck-field-apply"
-              disabled={working || !instruction.trim()}
-              onClick={() => void run(instruction)}
+              className="ck-field-improve"
+              aria-expanded={open}
+              disabled={disabled || working}
+              onClick={() => setOpen((o) => !o)}
             >
-              {working ? labels.improveWorking : labels.improveApply}
+              {labels.improve}
             </button>
-          </div>
-          {failed && (
-            <p className="ck-problem" role="alert">
-              <span>{labels.improveFailed}</span>
+          )}
+          {voiceOn && <MicButton dictation={dictation} disabled={disabled} labels={labels} />}
+        </div>
+      }
+      below={
+        <>
+          {errorId && (
+            <p id={errorId} className="ck-field-error" role="alert">
+              {error}
             </p>
           )}
-        </div>
-      )}
 
-      {undo !== null && !readOnly && (
-        <p className="ck-field-undo" role="status">
-          <span>{labels.improved}</span>
-          <button
-            type="button"
-            className="ck-problem-retry"
-            onClick={() => {
-              set(undo);
-              setUndo(null);
-            }}
-          >
-            {labels.undo}
-          </button>
-        </p>
-      )}
-      <VoiceProblem dictation={dictation} labels={labels} />
-      {hint && (
-        <div id={hintId} className="ck-field-hint">
-          {hint}
-        </div>
-      )}
-    </div>
+          {open && improve && !readOnly && (
+            <div className="ck-field-improve-panel">
+              {improve.suggestions && improve.suggestions.length > 0 && (
+                <div className="ck-field-suggestions" role="group">
+                  {improve.suggestions.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className="ck-field-suggestion"
+                      disabled={working}
+                      onClick={() => void run(s)}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="ck-field-improve-row">
+                <DictationField
+                  value={instruction}
+                  onValueChange={setInstruction}
+                  multiline={false}
+                  placeholder={labels.improveWhat}
+                  ariaLabel={labels.improveWhat}
+                  voice={voice}
+                  disabled={working}
+                  labels={overrides}
+                  onSubmit={() => void run(instruction)}
+                />
+                <button
+                  type="button"
+                  className="ck-field-apply"
+                  disabled={working || !instruction.trim()}
+                  onClick={() => void run(instruction)}
+                >
+                  {working ? labels.improveWorking : labels.improveApply}
+                </button>
+              </div>
+              {failed && (
+                <p className="ck-problem" role="alert">
+                  <span>{labels.improveFailed}</span>
+                </p>
+              )}
+            </div>
+          )}
+
+          {undo !== null && !readOnly && (
+            <p className="ck-field-undo" role="status">
+              <span>{labels.improved}</span>
+              <button
+                type="button"
+                className="ck-problem-retry"
+                onClick={() => {
+                  set(undo);
+                  setUndo(null);
+                }}
+              >
+                {labels.undo}
+              </button>
+            </p>
+          )}
+        </>
+      }
+      after={
+        hint && (
+          <div id={hintId} className="ck-field-hint">
+            {hint}
+          </div>
+        )
+      }
+    />
   );
 }

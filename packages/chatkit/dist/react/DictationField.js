@@ -1,13 +1,10 @@
 "use client";
-import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useEffect, useId, useRef, useState, } from "react";
-import { appendTranscript, clipToMaxLength } from "../composer.js";
-import { useDictation } from "./use-dictation.js";
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { useEffect, useId, useImperativeHandle, useRef, useState, } from "react";
+import { clipToMaxLength, submitKeyAction } from "../composer.js";
 import { useAutoGrow } from "./hooks.js";
 import { useFieldFocus } from "./field-focus.js";
-import { VoiceBar, VoiceProblem } from "./Voice.js";
-import { AttachMenu } from "./AttachMenu.js";
-import { AttachmentStrip, DEFAULT_TYPING_ATTACH_LABELS, DEFAULT_TYPING_VOICE_LABELS, MicButton, mergeAttachLabels, useTypingAttach, } from "./typing.js";
+import { DEFAULT_TYPING_ATTACH_LABELS, DEFAULT_TYPING_VOICE_LABELS, MicButton, PaperclipButton, TypingBox, addFilesThroughPaperclip, mergeAttachLabels, submitKeyOf, useTypingAttach, useTypingText, } from "./typing.js";
 export const DEFAULT_DICTATION_FIELD_LABELS = {
     // The microphone's and the paperclip's words are every box's (typing.tsx).
     ...DEFAULT_TYPING_VOICE_LABELS,
@@ -34,7 +31,7 @@ export const DEFAULT_DICTATION_FIELD_LABELS = {
  * has text offers one more control: pick a suggestion or say or type what to
  * change, the text is replaced, and Undo puts it back until the next edit.
  */
-export function DictationField({ value, onValueChange, label, ariaLabel, id, placeholder, multiline = true, rows = 3, maxLength, disabled = false, required, name, autoFocus, readOnly = false, invalid = false, error, onKeyDown, onSubmit, onFocus, onBlur, inputProps, voice = {}, improve, attach = false, attachments: attachmentsGiven, hint, inputRef, labels: overrides, className, }) {
+export function DictationField({ value, onValueChange, label, ariaLabel, id, placeholder, multiline = true, rows = 3, maxLength, disabled = false, required, name, autoFocus, readOnly = false, invalid = false, error, onKeyDown, onSubmit, onFocus, onBlur, inputProps, voice = {}, improve, attach = false, attachments: attachmentsGiven, attachExtras, handleRef, hint, inputRef, labels: overrides, className, }) {
     const labels = {
         ...DEFAULT_DICTATION_FIELD_LABELS,
         ...overrides,
@@ -43,24 +40,17 @@ export function DictationField({ value, onValueChange, label, ariaLabel, id, pla
     };
     const autoId = useId();
     const fieldId = id ?? `ck-field-${autoId}`;
-    // The latest text, for a take that finishes after more typing.
-    const valueRef = useRef(value);
-    useEffect(() => {
-        valueRef.current = value;
+    // The words and the microphone that adds to them: every box's (typing.tsx).
+    // `valueRef` is the latest text, for a take that finishes after more typing.
+    const { textRef: valueRef, setText: set, dictation, } = useTypingText({
+        text: value,
+        commit: onValueChange,
+        voice,
+        maxLength,
+        onSaid: () => setUndo(null),
     });
-    const set = (next) => {
-        valueRef.current = next;
-        onValueChange(next);
-    };
     const areaRef = useRef(null);
     useAutoGrow(areaRef, multiline ? value : "");
-    const dictation = useDictation({
-        ...(voice || {}),
-        onText: (said) => {
-            setUndo(null);
-            set(clipToMaxLength(appendTranscript(valueRef.current, said), maxLength));
-        },
-    });
     const voiceOn = voice !== false && dictation.supported && !readOnly;
     const listening = dictation.status === "listening";
     const transcribing = dictation.status === "transcribing";
@@ -145,31 +135,54 @@ export function DictationField({ value, onValueChange, label, ariaLabel, id, pla
             }
             : {}),
     };
+    const locked = disabled || readOnly;
+    const busy = dictation.status !== "idle";
     const handleKeyDown = (e) => {
         onKeyDown?.(e);
-        if (!onSubmit || e.defaultPrevented || e.key !== "Enter")
+        if (!onSubmit || e.defaultPrevented)
             return;
-        // An Enter that confirms an IME composition (Japanese, Chinese, Korean)
-        // is the person choosing a word, not sending.
-        if (e.nativeEvent.isComposing || e.keyCode === 229)
+        // The one submit-key rule (composer.ts). A key that would submit and may
+        // not is still the package's: in a one-line field the browser would
+        // otherwise send the native form, mid-take, without the words.
+        const action = submitKeyAction(submitKeyOf(e), {
+            shape: multiline ? "multiline" : "single",
+            busy,
+            locked,
+        });
+        if (action === "type")
             return;
-        const chord = e.metaKey || e.ctrlKey;
-        if (multiline && !chord)
-            return; // a new line
-        // From here the key is the package's: in a one-line field the browser
-        // would otherwise send the native form, mid-take, without the words.
         e.preventDefault();
-        if (disabled || readOnly || dictation.status !== "idle")
-            return;
-        if (!multiline && (e.shiftKey || e.altKey))
-            return;
-        onSubmit();
+        if (action === "submit")
+            onSubmit();
     };
+    const extras = readOnly ? [] : (attachExtras ?? []);
+    const fieldRef = useRef(null);
+    // The handle submits with the CURRENT props, never the first render's.
+    const submitRef = useRef(async () => { });
+    useEffect(() => {
+        submitRef.current = async () => {
+            if (!onSubmit || locked || busy)
+                return;
+            onSubmit();
+        };
+    });
+    useImperativeHandle(handleRef, () => ({
+        setText: (next) => {
+            if (readOnly)
+                return;
+            setUndo(null);
+            set(clipToMaxLength(next, maxLength));
+        },
+        addFiles: (files) => addFilesThroughPaperclip(paperclip, files),
+        focus: () => fieldRef.current?.focus(),
+        submit: () => submitRef.current(),
+    }));
     const onChange = (next) => {
         setUndo(null);
         set(next);
     };
     const setRefs = (el) => {
+        fieldRef.current = el;
         if (multiline)
             areaRef.current = el;
         if (typeof inputRef === "function")
@@ -177,11 +190,12 @@ export function DictationField({ value, onValueChange, label, ariaLabel, id, pla
         else if (inputRef)
             inputRef.current = el;
     };
-    return (_jsxs("div", { ref: focus.wrapRef, className: ["ck-field-wrap", isInvalid && "ck-field-invalid", className]
+    const input = multiline ? (_jsx("textarea", { ...inputProps, ...common, ref: setRefs, rows: rows, onChange: (e) => onChange(e.target.value), onKeyDown: handleKeyDown })) : (_jsx("input", { ...inputProps, ...common, ref: setRefs, type: "text", enterKeyHint: inputProps?.enterKeyHint ?? "done", onChange: (e) => onChange(e.target.value), onKeyDown: handleKeyDown }));
+    return (_jsx(TypingBox, { wrapRef: focus.wrapRef, wrapClassName: ["ck-field-wrap", isInvalid && "ck-field-invalid", className]
             .filter(Boolean)
-            .join(" "), onFocus: focus.onFocus, onBlur: focus.onBlur, children: [label && (_jsx("label", { className: "ck-field-label", htmlFor: fieldId, children: label })), _jsxs("div", { className: "ck-field-frame", children: [_jsx(VoiceBar, { dictation: dictation, labels: labels }), _jsxs("div", { className: multiline ? "ck-field" : "ck-field ck-field-single", onDragOver: attachOn ? paperclip.onDragOver : undefined, onDrop: attachOn ? paperclip.onDrop : undefined, children: [multiline ? (_jsx("textarea", { ...inputProps, ...common, ref: setRefs, rows: rows, onChange: (e) => onChange(e.target.value), onKeyDown: handleKeyDown })) : (_jsx("input", { ...inputProps, ...common, ref: setRefs, type: "text", enterKeyHint: inputProps?.enterKeyHint ?? "done", onChange: (e) => onChange(e.target.value), onKeyDown: handleKeyDown })), attachOn && (_jsx(AttachmentStrip, { attachments: paperclip.attachments, remove: labels.remove })), _jsxs("div", { className: "ck-field-actions", children: [attachOn && (_jsx(AttachMenu, { onFiles: paperclip.onFiles, disabled: disabled || paperclip.attachments.full, labels: { attach: labels.attach, ...labels.attachMenu }, sources: paperclip.sources, accept: paperclip.accept })), canImprove && (_jsx("button", { type: "button", className: "ck-field-improve", "aria-expanded": open, disabled: disabled || working, onClick: () => setOpen((o) => !o), children: labels.improve })), voiceOn && _jsx(MicButton, { dictation: dictation, disabled: disabled, labels: labels })] })] })] }), errorId && (_jsx("p", { id: errorId, className: "ck-field-error", role: "alert", children: error })), open && improve && !readOnly && (_jsxs("div", { className: "ck-field-improve-panel", children: [improve.suggestions && improve.suggestions.length > 0 && (_jsx("div", { className: "ck-field-suggestions", role: "group", children: improve.suggestions.map((s) => (_jsx("button", { type: "button", className: "ck-field-suggestion", disabled: working, onClick: () => void run(s), children: s }, s))) })), _jsxs("div", { className: "ck-field-improve-row", children: [_jsx(DictationField, { value: instruction, onValueChange: setInstruction, multiline: false, placeholder: labels.improveWhat, ariaLabel: labels.improveWhat, voice: voice, disabled: working, labels: overrides, onSubmit: () => void run(instruction) }), _jsx("button", { type: "button", className: "ck-field-apply", disabled: working || !instruction.trim(), onClick: () => void run(instruction), children: working ? labels.improveWorking : labels.improveApply })] }), failed && (_jsx("p", { className: "ck-problem", role: "alert", children: _jsx("span", { children: labels.improveFailed }) }))] })), undo !== null && !readOnly && (_jsxs("p", { className: "ck-field-undo", role: "status", children: [_jsx("span", { children: labels.improved }), _jsx("button", { type: "button", className: "ck-problem-retry", onClick: () => {
-                            set(undo);
-                            setUndo(null);
-                        }, children: labels.undo })] })), _jsx(VoiceProblem, { dictation: dictation, labels: labels }), hint && (_jsx("div", { id: hintId, className: "ck-field-hint", children: hint }))] }));
+            .join(" "), onWrapFocus: focus.onFocus, onWrapBlur: focus.onBlur, frameClassName: "ck-field-frame", boxClassName: multiline ? "ck-field" : "ck-field ck-field-single", dictation: dictation, voiceLabels: labels, paperclip: paperclip, removeLabel: labels.remove, above: label && (_jsx("label", { className: "ck-field-label", htmlFor: fieldId, children: label })), input: input, tools: _jsxs("div", { className: "ck-field-actions ck-tools", children: [_jsx(PaperclipButton, { paperclip: paperclip, extras: extras, disabled: disabled, labels: labels }), canImprove && (_jsx("button", { type: "button", className: "ck-field-improve", "aria-expanded": open, disabled: disabled || working, onClick: () => setOpen((o) => !o), children: labels.improve })), voiceOn && _jsx(MicButton, { dictation: dictation, disabled: disabled, labels: labels })] }), below: _jsxs(_Fragment, { children: [errorId && (_jsx("p", { id: errorId, className: "ck-field-error", role: "alert", children: error })), open && improve && !readOnly && (_jsxs("div", { className: "ck-field-improve-panel", children: [improve.suggestions && improve.suggestions.length > 0 && (_jsx("div", { className: "ck-field-suggestions", role: "group", children: improve.suggestions.map((s) => (_jsx("button", { type: "button", className: "ck-field-suggestion", disabled: working, onClick: () => void run(s), children: s }, s))) })), _jsxs("div", { className: "ck-field-improve-row", children: [_jsx(DictationField, { value: instruction, onValueChange: setInstruction, multiline: false, placeholder: labels.improveWhat, ariaLabel: labels.improveWhat, voice: voice, disabled: working, labels: overrides, onSubmit: () => void run(instruction) }), _jsx("button", { type: "button", className: "ck-field-apply", disabled: working || !instruction.trim(), onClick: () => void run(instruction), children: working ? labels.improveWorking : labels.improveApply })] }), failed && (_jsx("p", { className: "ck-problem", role: "alert", children: _jsx("span", { children: labels.improveFailed }) }))] })), undo !== null && !readOnly && (_jsxs("p", { className: "ck-field-undo", role: "status", children: [_jsx("span", { children: labels.improved }), _jsx("button", { type: "button", className: "ck-problem-retry", onClick: () => {
+                                set(undo);
+                                setUndo(null);
+                            }, children: labels.undo })] }))] }), after: hint && (_jsx("div", { id: hintId, className: "ck-field-hint", children: hint })) }));
 }
 //# sourceMappingURL=DictationField.js.map

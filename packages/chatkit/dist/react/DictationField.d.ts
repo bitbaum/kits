@@ -3,7 +3,8 @@ import type { DictationProblem } from "../dictation.js";
 import type { ComposerVoice } from "./Composer.js";
 import type { AttachOptions } from "../attachments.js";
 import type { AttachmentsController } from "./use-attachments.js";
-import { type TypingAttachLabelOverrides, type TypingAttachLabels } from "./typing.js";
+import type { AttachExtra } from "./AttachMenu.js";
+import { type TypingAttachLabelOverrides, type TypingAttachLabels, type TypingHandle } from "./typing.js";
 export type DictationFieldLabels = TypingAttachLabels & {
     voice: string;
     voiceStop: string;
@@ -32,6 +33,13 @@ export declare const DEFAULT_DICTATION_FIELD_LABELS: DictationFieldLabels;
  * ships no model call and no prompt — the app (or `@bitbaum/writingkit`)
  * owns those — only the way a person asks, sees and takes it back.
  */
+/**
+ * What a page can do to a field it does not type into (`handleRef`, 0.43):
+ * `setText` replaces the words (kept within `maxLength`), `addFiles` stages
+ * as the paperclip would, `focus`, and `submit` runs `onSubmit` with the same
+ * checks as the submit key. The same shape as `ComposerHandle`.
+ */
+export type DictationFieldHandle = TypingHandle;
 export type ImproveRun = (text: string, instruction: string) => Promise<string | null | undefined>;
 /**
  * Props the component sets itself. `inputProps` cannot replace them: the
@@ -119,6 +127,15 @@ export type DictationFieldProps = {
      * decide what stages; `attach` decides what the paperclip offers).
      */
     attachments?: AttachmentsController;
+    /**
+     * The app's own rows in the paperclip's sheet, under Camera · Photos ·
+     * Files (one of the person's things, a saved note) — `Composer`'s
+     * `attachExtras`, the same prop. With `attach: false` the paperclip opens a
+     * sheet of only these rows. Never on a read-only field.
+     */
+    attachExtras?: readonly AttachExtra[];
+    /** Fill, stage, focus or submit from outside the field (see `DictationFieldHandle`). */
+    handleRef?: Ref<DictationFieldHandle>;
     /** Under the field: a count, a rule, an example. */
     hint?: ReactNode;
     inputRef?: Ref<HTMLTextAreaElement | HTMLInputElement>;
@@ -141,6 +158,6 @@ export type DictationFieldProps = {
  * has text offers one more control: pick a suggestion or say or type what to
  * change, the text is replaced, and Undo puts it back until the next edit.
  */
-export declare function DictationField({ value, onValueChange, label, ariaLabel, id, placeholder, multiline, rows, maxLength, disabled, required, name, autoFocus, readOnly, invalid, error, onKeyDown, onSubmit, onFocus, onBlur, inputProps, voice, improve, attach, attachments: attachmentsGiven, hint, inputRef, labels: overrides, className, }: DictationFieldProps): import("react").JSX.Element;
+export declare function DictationField({ value, onValueChange, label, ariaLabel, id, placeholder, multiline, rows, maxLength, disabled, required, name, autoFocus, readOnly, invalid, error, onKeyDown, onSubmit, onFocus, onBlur, inputProps, voice, improve, attach, attachments: attachmentsGiven, attachExtras, handleRef, hint, inputRef, labels: overrides, className, }: DictationFieldProps): import("react").JSX.Element;
 export {};
 //# sourceMappingURL=DictationField.d.ts.map

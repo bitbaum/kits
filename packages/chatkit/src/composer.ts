@@ -79,6 +79,61 @@ export function clipToMaxLength(text: string, maxLength: number | undefined): st
   return lastSpace > 0 && maxLength - lastSpace <= 24 ? cut.slice(0, lastSpace) : cut;
 }
 
+/**
+ * The three shapes a box takes, for its submit key: a `"composer"` sends a
+ * message in a conversation; a `"multiline"` field and a `"single"` (one-line)
+ * field are every other place a person types.
+ */
+export type TypingShape = "composer" | "multiline" | "single";
+
+/** The parts of a key press the submit rule reads (a React or DOM event fits). */
+export type SubmitKeyEvent = {
+  key: string;
+  shiftKey?: boolean;
+  altKey?: boolean;
+  metaKey?: boolean;
+  ctrlKey?: boolean;
+  /** An IME composition is running (`event.nativeEvent.isComposing`). */
+  isComposing?: boolean;
+  /** `229` is the IME's own key on browsers that do not set `isComposing`. */
+  keyCode?: number;
+};
+
+/**
+ * What a key does in a box. `"submit"`: prevent the browser's default and
+ * submit. `"block"`: prevent the default and do nothing (it would submit, but
+ * may not now). `"type"`: not the box's key; leave it to the browser.
+ */
+export type SubmitKeyAction = "submit" | "block" | "type";
+
+/**
+ * THE submit-key rule, the same in every box of every app:
+ *  - a composer: Enter sends, Shift+Enter breaks the line;
+ *  - a multi-line field: Cmd+Enter or Ctrl+Enter submits, Enter breaks the line;
+ *  - a one-line field: Enter submits; Shift+Enter and Alt+Enter do nothing
+ *    (the browser would otherwise post the native form).
+ * Never during an IME composition (an Enter that chooses a word is left to
+ * the browser), and never while a take is recorded or transcribed (`busy`) or
+ * the box may not change (`locked`: disabled, read-only) — then the key that
+ * would submit is swallowed, so a form is not posted mid-take without the
+ * words.
+ */
+export function submitKeyAction(
+  event: SubmitKeyEvent,
+  { shape, busy = false, locked = false }: { shape: TypingShape; busy?: boolean; locked?: boolean },
+): SubmitKeyAction {
+  if (event.key !== "Enter") return "type";
+  if (event.isComposing || event.keyCode === 229) return "type";
+  if (shape === "composer") {
+    if (event.shiftKey) return "type";
+    return busy || locked ? "block" : "submit";
+  }
+  if (shape === "multiline" && !(event.metaKey || event.ctrlKey)) return "type";
+  if (busy || locked) return "block";
+  if (shape === "single" && (event.shiftKey || event.altKey)) return "block";
+  return "submit";
+}
+
 /** `75` → `1:15`. The recording timer. */
 export function formatElapsed(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));

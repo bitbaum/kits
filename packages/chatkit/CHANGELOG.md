@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.43.0 — One box: `Composer` and `DictationField` are two shapes of one implementation
+
+Owner, 2026-11-15: one way a person types across every fleet app — the same microphone, the same paperclip, the same look, one implementation, so an agent building an app never picks between two half-equal things. The four steps 0.41 left in the README are done.
+
+- **One frame.** A `TypingBox` (internal, `src/react/typing.tsx`) draws the voice bar, the box, the staged strip, the text, the tools row and the take's problem for both. `Composer` passes its modes, header, footer and send slot; `DictationField` its label, error, Improve and hint. The DOM and class names of both are unchanged.
+- **One look for the tools.** The field's tools row is now the composer's (`ck-field-actions ck-tools`). **Visible change:** in a `DictationField` the paperclip and the microphone were bordered, filled circles; they are the composer's bare icons now (a recording microphone keeps its red). Nothing else moves. `test/browser-field.mjs` measures it at 390px, 320px dark and desktop.
+- **One set of rules.** The frame and the text share their rules in `styles.css` (`.ck-field, .ck-composer`, `.ck-field-input, .ck-input`); the field's section keeps only its differences. The embedded sheet stays inside its 11,000-byte gzip budget (10,986).
+- **One text hookup.** `useTypingText` (internal): the words, the latest-text ref and the microphone that appends to them (`appendTranscript`, `clipToMaxLength`), for both.
+- **One submit key.** New `submitKeyAction(event, { shape, busy, locked })` → `"submit" | "block" | "type"` in `@bitbaum/chatkit` (types `TypingShape`, `SubmitKeyEvent`, `SubmitKeyAction`). Both boxes use it. Two small changes in the composer, from the field's rule: an Enter that confirms an IME composition on a browser that reports only `keyCode` 229 no longer sends, and Enter while a take is being recorded or transcribed no longer sends the half-typed draft (the take's words land first; press Enter again).
+- **New `Composer` `attachments?: AttachmentsController`** — the staged files held by the app (`useAttachments`), as on `DictationField`. The composer still sends them with `onSend` and clears them after a send.
+- **New `DictationField` `attachExtras?: readonly AttachExtra[]`** — the app's rows in the paperclip's sheet, as on `Composer`. Never on a read-only field.
+- **New `DictationField` `handleRef?: Ref<DictationFieldHandle>`** — `setText` (kept within `maxLength`), `addFiles`, `focus`, `submit` (runs `onSubmit` with the submit key's checks). `DictationFieldHandle` is exported; `ComposerHandle` is now the same type.
+- README: "One box" — what is shared, and the rule: `Composer` sends a message in a conversation; `DictationField` is every other place a person types.
+- For a consumer: nothing breaks; every addition is optional. An app that themed the field's buttons through `.ck-field-actions .ck-icon-btn` keeps its override; drop it if it only copied the composer's look.
+
 ## 0.42.0 — `Messenger`: forward a message; pin and mute a conversation
 
 - **Forward.** A message's actions offer Forward (new `transport.forward(message, conversationIds)`): a sheet of the viewer's conversations, searchable, up to five (`FORWARD_MAX`), and one Send. The copy carries `forwarded: true` and the thread marks it "Forwarded" (`ForwardSheet`).

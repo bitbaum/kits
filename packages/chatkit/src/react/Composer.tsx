@@ -10,27 +10,32 @@ import {
   type RefObject,
 } from "react";
 import {
-  appendTranscript,
   composerCanSend,
   composerOutgoingText,
   shouldClearDraft,
+  submitKeyAction,
   type ComposerMode,
   type ComposerSendResult,
 } from "../composer.js";
 import type { DictationProblem } from "../dictation.js";
 import type { Attachment, AttachOptions, AttachmentNotes } from "../attachments.js";
-import { useDictation, type UseDictationOptions } from "./use-dictation.js";
-import { VoiceBar, VoiceProblem } from "./Voice.js";
+import type { UseDictationOptions } from "./use-dictation.js";
+import type { AttachmentsController } from "./use-attachments.js";
 import { useAutoGrow } from "./hooks.js";
-import { AttachMenu, type AttachExtra, type AttachMenuLabels } from "./AttachMenu.js";
+import type { AttachExtra, AttachMenuLabels } from "./AttachMenu.js";
 import {
-  AttachmentStrip,
   DEFAULT_TYPING_ATTACH_LABELS,
   DEFAULT_TYPING_VOICE_LABELS,
   MicButton,
+  PaperclipButton,
+  TypingBox,
+  submitKeyOf,
+  addFilesThroughPaperclip,
   mergeAttachLabels,
   useTypingAttach,
+  useTypingText,
   type TypingAttachLabelOverrides,
+  type TypingHandle,
 } from "./typing.js";
 import { IconArrowUp, IconSpinner, IconStop } from "./icons.js";
 
@@ -68,17 +73,11 @@ export const DEFAULT_COMPOSER_LABELS: ComposerLabels = {
 
 export type ComposerVoice = Omit<UseDictationOptions, "onText">;
 
-/** What a page can do to a composer it does not type into (`handleRef`). */
-export type ComposerHandle = {
-  /** Replace the draft with these words. */
-  setText: (text: string) => void;
-  /** Stage files exactly as the paperclip would (limits, shrinking, notes). */
-  addFiles: (files: FileList | File[]) => void;
-  /** Put the cursor in the box. */
-  focus: () => void;
-  /** Press Send: what `Enter` does, with the same checks. */
-  submit: () => Promise<void>;
-};
+/** What a page can do to a composer it does not type into (`handleRef`):
+ *  `setText` replaces the draft, `addFiles` stages as the paperclip would,
+ *  `focus`, and `submit` presses Send with the same checks as `Enter`. The
+ *  same shape as `DictationFieldHandle`. */
+export type ComposerHandle = TypingHandle;
 
 /** Overrides: every label is optional, including each dictation and attachment note. */
 export type ComposerLabelOverrides = Partial<
@@ -122,6 +121,12 @@ export type ComposerProps = {
    *  see `@bitbaum/chatkit/pdf`). Off by default: only offer what the app's
    *  API accepts. */
   attach?: boolean | AttachOptions;
+  /** The staged files, held by the APP (0.43): `const files =
+   *  useAttachments(opts)`, passed here, so the app can read or stage them
+   *  outside the box. The composer still sends them with `onSend` and clears
+   *  them after a send it may clear. Without it the composer stages into its
+   *  own — `DictationField`'s `attachments`, the same prop. */
+  attachments?: AttachmentsController;
   /** The app's own rows in the same attach sheet, under Camera · Photos ·
    *  Files (one of the person's things, a saved note). With `attach: false`
    *  the paperclip opens a sheet of only these rows. */
@@ -200,6 +205,7 @@ export function Composer({
   heldAttachments = 0,
   queue = false,
   attach = false,
+  attachments: attachmentsGiven,
   attachExtras,
   handleRef,
   voice = {},
@@ -233,27 +239,21 @@ export function Composer({
   const [ownText, setOwnText] = useState(defaultValue);
   const controlled = value !== undefined;
   const text = controlled ? value : ownText;
-  // Mirrored so an async send compares against the CURRENT draft, not the one
-  // its closure captured. Written in an effect, never during render.
-  const textRef = useRef(text);
-  useEffect(() => {
-    textRef.current = text;
+  // The words and the microphone that adds to them: every box's (typing.tsx).
+  // `textRef` is the CURRENT draft, for an async send.
+  const { textRef, setText, dictation } = useTypingText({
+    text,
+    commit: (next) => {
+      if (!controlled) setOwnText(next);
+      onValueChange?.(next);
+    },
+    voice,
   });
-  const setText = (next: string | ((prev: string) => string)) => {
-    const resolved = typeof next === "function" ? next(textRef.current) : next;
-    textRef.current = resolved;
-    if (!controlled) setOwnText(resolved);
-    onValueChange?.(resolved);
-  };
 
   const localRef = useRef<HTMLTextAreaElement | null>(null);
   const textareaRef = inputRef ?? localRef;
   useAutoGrow(textareaRef, text);
 
-  const dictation = useDictation({
-    ...(voice || {}),
-    onText: (said) => setText((prev) => appendTranscript(prev, said)),
-  });
   const voiceOn = voice !== false && dictation.supported;
   const listening = dictation.status === "listening";
   const transcribing = dictation.status === "transcribing";
@@ -262,12 +262,13 @@ export function Composer({
   // app takes the files itself, nothing is staged here.
   const paperclip = useTypingAttach({
     attach,
+    controller: attachmentsGiven,
     notes: labels.attachNotes,
     dictation,
     voiceOn: voice !== false,
     disabled,
   });
-  const { on: attachOn, attachments, take, onFiles } = paperclip;
+  const { on: attachOn, attachments } = paperclip;
 
   const attachCount =
     (attachOn ? attachments.attachments.length : 0) + Math.max(0, heldAttachments);
@@ -307,11 +308,7 @@ export function Composer({
   });
   useImperativeHandle(handleRef, () => ({
     setText: (next: string) => setText(next),
-    addFiles: (files: FileList | File[]) => {
-      if (!attachOn) return;
-      if (take) take(Array.from(files));
-      else attachments.addFiles(files);
-    },
+    addFiles: (files: FileList | File[]) => addFilesThroughPaperclip(paperclip, files),
     focus: () => textareaRef.current?.focus(),
     submit: () => submitRef.current(),
   }));
@@ -324,157 +321,153 @@ export function Composer({
   // stacked box, beside Send in an inline one (where the thumb is).
   const mic = <MicButton dictation={dictation} disabled={disabled} labels={labels} />;
 
+  const input = (
+    <textarea
+      ref={textareaRef}
+      className="ck-input"
+      rows={1}
+      value={text}
+      autoFocus={autoFocus}
+      disabled={disabled || transcribing}
+      placeholder={listening ? labels.listening : sending && queue ? labels.queue : placeholder}
+      aria-label={ariaLabel ?? placeholder}
+      enterKeyHint="send"
+      onChange={(e) => {
+        const next = e.target.value;
+        if (onEmptySlash && next === "/" && text === "") {
+          onEmptySlash();
+          return;
+        }
+        setText(next);
+      }}
+      onPaste={paperclip.onPaste}
+      onKeyDown={(e) => {
+        // The one submit-key rule (composer.ts): Enter sends, Shift+Enter
+        // breaks the line, never mid-word in an IME, never mid-take.
+        const action = submitKeyAction(submitKeyOf(e), {
+          shape: "composer",
+          busy: dictation.status !== "idle",
+        });
+        if (action === "type") return;
+        e.preventDefault();
+        if (action === "submit") void submit();
+      }}
+    />
+  );
+
+  const boxHeader = (showModes || header) && (
+    <>
+      {showModes && (
+        <div className="ck-modes" role="group">
+          {modes!.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className="ck-mode"
+              aria-pressed={m.id === mode}
+              title={m.hint}
+              onClick={() => onModeChange?.(m.id)}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {header}
+    </>
+  );
+
   return (
-    <div className="ck-composer-wrap">
-      {above}
-      <div className="ck-composer-frame">
-        <VoiceBar dictation={dictation} labels={labels} />
-
-        <div
-          className={[
-            "ck-composer",
-            density === "compact" ? "ck-composer-compact" : "",
-            inline ? "ck-composer-inline" : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          // A file dragged onto the box is a file picked: the same path, the
-          // same limits. Only files are taken; dragged text lands in the
-          // textarea as the browser always did.
-          onDragOver={paperclip.onDragOver}
-          onDrop={paperclip.onDrop}
-        >
-          {showModes && (
-            <div className="ck-modes" role="group">
-              {modes!.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  className="ck-mode"
-                  aria-pressed={m.id === mode}
-                  title={m.hint}
-                  onClick={() => onModeChange?.(m.id)}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          )}
-          {header}
-          {attachOn && stagedPosition === "above" && (
-            <AttachmentStrip attachments={attachments} remove={labels.remove} />
-          )}
-
-          <textarea
-            ref={textareaRef}
-            className="ck-input"
-            rows={1}
-            value={text}
-            autoFocus={autoFocus}
-            disabled={disabled || transcribing}
-            placeholder={
-              listening ? labels.listening : sending && queue ? labels.queue : placeholder
-            }
-            aria-label={ariaLabel ?? placeholder}
-            enterKeyHint="send"
-            onChange={(e) => {
-              const next = e.target.value;
-              if (onEmptySlash && next === "/" && text === "") {
-                onEmptySlash();
-                return;
-              }
-              setText(next);
-            }}
-            onPaste={paperclip.onPaste}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                void submit();
-              }
-            }}
-          />
-
-          {attachOn && stagedPosition === "below" && (
-            <AttachmentStrip attachments={attachments} remove={labels.remove} />
-          )}
-
-          <div className="ck-actions">
-            <div className="ck-tools">
-              {(attachOn || extras.length > 0) && (
-                <AttachMenu
-                  onFiles={onFiles}
-                  disabled={disabled || (attachments.full && extras.length === 0)}
-                  labels={{ attach: labels.attach, ...labels.attachMenu }}
-                  sources={attachOn ? paperclip.sources : []}
-                  accept={paperclip.accept}
-                  rows={extras}
-                />
-              )}
-              {voiceOn && !inline && mic}
-              {tools}
-              {hint && <span className="ck-hint">{hint}</span>}
-            </div>
-            <div className="ck-submit">
-              {trailing}
-              {voiceOn && inline && mic}
-              {/* Send and Stop share ONE slot, so the button you want never
+    <TypingBox
+      wrapClassName="ck-composer-wrap"
+      frameClassName="ck-composer-frame"
+      boxClassName={[
+        "ck-composer",
+        density === "compact" ? "ck-composer-compact" : "",
+        inline ? "ck-composer-inline" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      dictation={dictation}
+      voiceLabels={labels}
+      paperclip={paperclip}
+      removeLabel={labels.remove}
+      stagedPosition={stagedPosition}
+      above={above}
+      header={boxHeader}
+      input={input}
+      footer={footer}
+      tools={
+        <div className="ck-actions">
+          <div className="ck-tools">
+            <PaperclipButton
+              paperclip={paperclip}
+              extras={extras}
+              disabled={disabled}
+              labels={labels}
+            />
+            {voiceOn && !inline && mic}
+            {tools}
+            {hint && <span className="ck-hint">{hint}</span>}
+          </div>
+          <div className="ck-submit">
+            {trailing}
+            {voiceOn && inline && mic}
+            {/* Send and Stop share ONE slot, so the button you want never
                   moves depending on state. With `queue`, a message typed
                   while a turn runs keeps its Send, before Stop. */}
-              {sending && onStop ? (
-                <>
-                  {queue && canSend && (
-                    <button
-                      type="button"
-                      className="ck-send"
-                      onClick={() => void submit()}
-                      aria-label={labels.send}
-                      title={labels.send}
-                    >
-                      <IconArrowUp />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="ck-send ck-send-stop"
-                    onClick={onStop}
-                    aria-label={labels.stop}
-                    title={labels.stop}
-                  >
-                    <IconStop />
-                  </button>
-                </>
-              ) : (
-                !listening &&
-                (emptyAction && !canSend && !sending && !text.trim() ? (
-                  <button
-                    type="button"
-                    className="ck-send ck-send-empty"
-                    disabled={disabled}
-                    onClick={emptyAction.onPress}
-                    aria-label={emptyAction.label}
-                    title={emptyAction.label}
-                  >
-                    {emptyAction.icon}
-                  </button>
-                ) : (
+            {sending && onStop ? (
+              <>
+                {queue && canSend && (
                   <button
                     type="button"
                     className="ck-send"
-                    disabled={!canSend}
                     onClick={() => void submit()}
                     aria-label={labels.send}
-                    title={sendBlockedReason ?? labels.send}
+                    title={labels.send}
                   >
-                    {sending ? <IconSpinner /> : <IconArrowUp />}
+                    <IconArrowUp />
                   </button>
-                ))
-              )}
-            </div>
+                )}
+                <button
+                  type="button"
+                  className="ck-send ck-send-stop"
+                  onClick={onStop}
+                  aria-label={labels.stop}
+                  title={labels.stop}
+                >
+                  <IconStop />
+                </button>
+              </>
+            ) : (
+              !listening &&
+              (emptyAction && !canSend && !sending && !text.trim() ? (
+                <button
+                  type="button"
+                  className="ck-send ck-send-empty"
+                  disabled={disabled}
+                  onClick={emptyAction.onPress}
+                  aria-label={emptyAction.label}
+                  title={emptyAction.label}
+                >
+                  {emptyAction.icon}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="ck-send"
+                  disabled={!canSend}
+                  onClick={() => void submit()}
+                  aria-label={labels.send}
+                  title={sendBlockedReason ?? labels.send}
+                >
+                  {sending ? <IconSpinner /> : <IconArrowUp />}
+                </button>
+              ))
+            )}
           </div>
-          {footer}
         </div>
-      </div>
-      <VoiceProblem dictation={dictation} labels={labels} />
-    </div>
+      }
+    />
   );
 }
