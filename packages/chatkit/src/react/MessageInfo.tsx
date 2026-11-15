@@ -114,30 +114,36 @@ export function MessageInfo({
         {loaded.failed && <p className="ck-msgr-problem">{labels.infoFailed}</p>}
         {loaded.receipts && (
           <ul className="ck-msgr-info-list">
-            {loaded.receipts.map((receipt) => {
-              const who = person(receipt.actorId);
-              const name = who?.name ?? "";
-              return (
-                <li key={receipt.actorId} className="ck-msgr-info-row">
-                  <MessengerAvatar name={name} src={who?.avatarUrl} size="sm" />
-                  <span className="ck-msgr-info-who">
-                    <span className="ck-msgr-info-name ck-truncate">{name}</span>
-                    <span className="ck-msgr-info-when">
-                      {receipt.readAt
-                        ? labels.readAt.replace("{time}", at(receipt.readAt))
-                        : receipt.deliveredAt
-                          ? labels.deliveredAt.replace("{time}", at(receipt.deliveredAt))
-                          : labels.notDelivered}
-                    </span>
-                    {receipt.readAt && receipt.deliveredAt && (
+            {loaded.receipts
+              // An agent has what it is sent the moment it is stored: a row
+              // saying it was "not delivered" would be untrue.
+              .filter((receipt) => person(receipt.actorId)?.kind !== "ai")
+              .map((receipt) => {
+                const who = person(receipt.actorId);
+                const name = who?.name ?? "";
+                return (
+                  <li key={receipt.actorId} className="ck-msgr-info-row">
+                    <MessengerAvatar name={name} src={who?.avatarUrl} size="sm" />
+                    <span className="ck-msgr-info-who">
+                      <span className="ck-msgr-info-name ck-truncate">{name}</span>
                       <span className="ck-msgr-info-when">
-                        {labels.deliveredAt.replace("{time}", at(receipt.deliveredAt))}
+                        {receipt.readAt
+                          ? labels.readAt.replace("{time}", at(receipt.readAt))
+                          : receipt.deliveredAt
+                            ? labels.deliveredAt.replace("{time}", at(receipt.deliveredAt))
+                            : labels.notDelivered}
                       </span>
-                    )}
-                  </span>
-                </li>
-              );
-            })}
+                      {receipt.readAt &&
+                        receipt.deliveredAt &&
+                        receipt.deliveredAt.getTime() < receipt.readAt.getTime() && (
+                          <span className="ck-msgr-info-when">
+                            {labels.deliveredAt.replace("{time}", at(receipt.deliveredAt))}
+                          </span>
+                        )}
+                    </span>
+                  </li>
+                );
+              })}
           </ul>
         )}
         {loaded.edits && loaded.edits.length > 0 && (

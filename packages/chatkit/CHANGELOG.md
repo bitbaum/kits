@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.1 — `Messenger`: Info tells the truth about agents and order
+
+- **Fix:** Info no longer lists an agent as "Not delivered yet" (an agent has a message the moment it is stored), and shows a separate "Delivered" line only when it came before the read.
+
 ## 0.44.0 — `Messenger`: "Show text" under a voice message
 
 - New `transport.transcribe(attachment)`: with it, every voice message has "Show text" under its player. The words appear under it on a tap and hide on the next; they are asked for once per page (an `Error` with `userMessage` is shown as said, for a limit or a refusal). `VoiceNote` and `MessageAttachments` take `transcribe` for an app with its own arrangement.

@@ -174,7 +174,7 @@ const people: Record<string, MessengerParticipant> = {
     handle: "maya",
     online: true,
     lastReadAt: ago(1.9 * HOUR),
-    lastDeliveredAt: ago(0.5 * HOUR),
+    lastDeliveredAt: ago(2 * HOUR),
   }),
   ben: person("ben", "Ben Ito", { handle: "ben" }),
   zoe: person("zoe", "Zoë Brandt", { handle: "zoe" }),

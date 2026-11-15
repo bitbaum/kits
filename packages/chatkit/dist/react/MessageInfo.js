@@ -62,14 +62,20 @@ export function MessageInfo({ message, conversation, viewerId, transport, labels
     }, [message, viewerId, transport]);
     const person = (actorId) => conversation?.participants.find((p) => p.actorId === actorId);
     const at = (date) => receiptTime(date, locale, timeZone);
-    return (_jsx(Sheet, { open: message !== null, onClose: onClose, title: labels.infoTitle, closeLabel: labels.close, children: _jsxs("div", { className: "ck-msgr-info", children: [message?.body && _jsx("p", { className: "ck-msgr-info-quote", children: message.body }), loaded.failed && _jsx("p", { className: "ck-msgr-problem", children: labels.infoFailed }), loaded.receipts && (_jsx("ul", { className: "ck-msgr-info-list", children: loaded.receipts.map((receipt) => {
+    return (_jsx(Sheet, { open: message !== null, onClose: onClose, title: labels.infoTitle, closeLabel: labels.close, children: _jsxs("div", { className: "ck-msgr-info", children: [message?.body && _jsx("p", { className: "ck-msgr-info-quote", children: message.body }), loaded.failed && _jsx("p", { className: "ck-msgr-problem", children: labels.infoFailed }), loaded.receipts && (_jsx("ul", { className: "ck-msgr-info-list", children: loaded.receipts
+                        // An agent has what it is sent the moment it is stored: a row
+                        // saying it was "not delivered" would be untrue.
+                        .filter((receipt) => person(receipt.actorId)?.kind !== "ai")
+                        .map((receipt) => {
                         const who = person(receipt.actorId);
                         const name = who?.name ?? "";
                         return (_jsxs("li", { className: "ck-msgr-info-row", children: [_jsx(MessengerAvatar, { name: name, src: who?.avatarUrl, size: "sm" }), _jsxs("span", { className: "ck-msgr-info-who", children: [_jsx("span", { className: "ck-msgr-info-name ck-truncate", children: name }), _jsx("span", { className: "ck-msgr-info-when", children: receipt.readAt
                                                 ? labels.readAt.replace("{time}", at(receipt.readAt))
                                                 : receipt.deliveredAt
                                                     ? labels.deliveredAt.replace("{time}", at(receipt.deliveredAt))
-                                                    : labels.notDelivered }), receipt.readAt && receipt.deliveredAt && (_jsx("span", { className: "ck-msgr-info-when", children: labels.deliveredAt.replace("{time}", at(receipt.deliveredAt)) }))] })] }, receipt.actorId));
+                                                    : labels.notDelivered }), receipt.readAt &&
+                                            receipt.deliveredAt &&
+                                            receipt.deliveredAt.getTime() < receipt.readAt.getTime() && (_jsx("span", { className: "ck-msgr-info-when", children: labels.deliveredAt.replace("{time}", at(receipt.deliveredAt)) }))] })] }, receipt.actorId));
                     }) })), loaded.edits && loaded.edits.length > 0 && (_jsxs("section", { className: "ck-msgr-info-edits", "aria-label": labels.editHistory, children: [_jsx("h3", { className: "ck-msgr-info-heading", children: labels.editHistory }), _jsx("ol", { className: "ck-msgr-info-list", children: loaded.edits.map((edit, index) => (_jsxs("li", { className: "ck-msgr-info-edit", children: [_jsx("span", { className: "ck-msgr-info-body", children: edit.body }), _jsx("span", { className: "ck-msgr-info-when", children: labels.editedUntil.replace("{time}", at(edit.replacedAt)) })] }, index))) })] }))] }) }));
 }
 //# sourceMappingURL=MessageInfo.js.map
