@@ -149,6 +149,13 @@ export type MessengerLabels = {
     edit: string;
     remove: string;
     removeConfirm: string;
+    /** Under a voice message: show and hide its words. */
+    voiceTextShow: string;
+    voiceTextHide: string;
+    voiceTextLoading: string;
+    /** Nothing was heard in it. */
+    voiceTextEmpty: string;
+    voiceTextFailed: string;
     /** Forward a message to other conversations. */
     forward: string;
     forwardTitle: string;

@@ -168,6 +168,13 @@ export type MessengerLabels = {
   edit: string;
   remove: string;
   removeConfirm: string;
+  /** Under a voice message: show and hide its words. */
+  voiceTextShow: string;
+  voiceTextHide: string;
+  voiceTextLoading: string;
+  /** Nothing was heard in it. */
+  voiceTextEmpty: string;
+  voiceTextFailed: string;
   /** Forward a message to other conversations. */
   forward: string;
   forwardTitle: string;
@@ -367,6 +374,11 @@ export const DEFAULT_MESSENGER_LABELS: MessengerLabels = {
   edit: "Edit",
   remove: "Delete for everyone",
   removeConfirm: "Delete for everyone",
+  voiceTextShow: "Show text",
+  voiceTextHide: "Hide text",
+  voiceTextLoading: "Turning it into text…",
+  voiceTextEmpty: "Nothing was heard in this voice message.",
+  voiceTextFailed: "Could not turn this into text. Try again.",
   forward: "Forward",
   forwardTitle: "Forward to",
   forwardSearch: "Search conversations",

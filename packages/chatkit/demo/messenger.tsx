@@ -339,6 +339,10 @@ const transport: MessengerTransport = {
   async markDelivered() {
     calls.markDelivered++;
   },
+  async transcribe() {
+    await wait(60);
+    return "Meet at the bridge at six.";
+  },
   async pin(id, pinned) {
     await wait(40);
     const c = conversations.find((x) => x.id === id);

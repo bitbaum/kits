@@ -266,6 +266,11 @@ export type MessengerTransport = {
    * push, whether or not the conversation is open. Fire-and-forget.
    */
   markDelivered?(conversationId: string, at: Date): Promise<void>;
+  /**
+   * The words of a voice message: "Show text" under it. Made by the app (once,
+   * ideally, and kept). Throw an `Error` with `userMessage` to say why not.
+   */
+  transcribe?(attachment: MessengerAttachment): Promise<string>;
   /** Keep a conversation at the top of the viewer's list, or stop. Without it, no Pin. */
   pin?(conversationId: string, pinned: boolean): Promise<void>;
   /** Stop or restart notifications for a conversation. Without it, no Mute. */

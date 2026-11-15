@@ -729,6 +729,19 @@ try {
       Math.abs(lum(contrast.bubble) - lum(contrast.disc)) > 0.5,
       `voice: the play button stands out from its bubble (${contrast.disc} on ${contrast.bubble})`,
     );
+    // Show text: the words of a voice message, under it, and hidden again.
+    const wrap = page.locator(".ck-msgr-thread-wrap .ck-msgr-note-wrap").last();
+    await wrap.locator(".ck-msgr-note-text-toggle").tap();
+    await page.waitForSelector(".ck-msgr-note-words");
+    check(
+      (await wrap.locator(".ck-msgr-note-words").textContent()) === "Meet at the bridge at six.",
+      "voice: Show text shows the words under the voice message",
+    );
+    await wrap.locator(".ck-msgr-note-text-toggle").tap();
+    check(
+      (await wrap.locator(".ck-msgr-note-words").count()) === 0,
+      "voice: and Hide text hides them",
+    );
 
     // Delete while recording: nothing is sent, the microphone is closed.
     const sendsNow = await page.evaluate(() => window.ckMessenger.calls.send);
@@ -989,6 +1002,15 @@ try {
     const info = (await page.locator(".ck-msgr-info").textContent()) ?? "";
     check(info.includes("That we agree on."), "info: an edited message shows what it said before");
     check(info.includes("Maya Keller"), `info: and who it went to (${info.slice(0, 120)})`);
+    // Styled, not raw markup: the sheet's own rules reached the page (0.39 and
+    // 0.42 shipped them in a generated file the build overwrote).
+    check(
+      (await page
+        .locator(".ck-msgr-info-list")
+        .first()
+        .evaluate((el) => getComputedStyle(el).listStyleType)) === "none",
+      "info: the sheet is styled (its list has no bullets)",
+    );
     await page.locator(".ck-sheet[open] .ck-sheet-close").click();
     await page.waitForFunction(() => !document.querySelector(".ck-sheet[open]"));
 
@@ -1064,6 +1086,13 @@ try {
     await page.locator(".ck-msgr-other .ck-msgr-msg").first().dispatchEvent("contextmenu");
     await page.locator(".ck-sheet[open] .ck-attach-extra", { hasText: "Forward" }).tap();
     await page.waitForSelector(".ck-msgr-forward-row");
+    check(
+      (await page
+        .locator(".ck-msgr-forward-row")
+        .first()
+        .evaluate((el) => getComputedStyle(el).minHeight)) === "48px",
+      "forward: the rows are styled, a touch target each",
+    );
     await page.locator(".ck-msgr-forward-row", { hasText: "Ben Ito" }).tap();
     check(
       (await page.locator(".ck-msgr-forward .ck-msgr-btn-primary").textContent()) === "Send to 1",

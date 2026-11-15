@@ -15,6 +15,7 @@ import {
   threadItems,
   typingLabel,
   type MessengerAgent,
+  type MessengerAttachment,
   type MessengerConversation,
   type MessengerCard,
   type MessengerMessage,
@@ -65,6 +66,8 @@ export type MessageThreadProps = {
   onAction?: (message: MessengerMessage) => void;
   /** Open a message's Info (receipts, what it said before an edit). */
   onInfo?: (message: MessengerMessage) => void;
+  /** The words of a voice message: "Show text" under each voice note. */
+  transcribe?: (attachment: MessengerAttachment) => Promise<string>;
   /** Tap a reaction chip: put the same emoji on, or take the viewer's off. */
   onReact?: (message: MessengerMessage, emoji: string) => void;
   /** At the end of a card: what the app adds to it for this reader. */
@@ -207,6 +210,7 @@ export function MessageThread({
   onDiscard,
   onAction,
   onInfo,
+  transcribe,
   onReact,
   renderCardAction,
   onSeen,
@@ -522,6 +526,7 @@ export function MessageThread({
                             attachments={message.attachments}
                             labels={labels}
                             caption={`${item.own ? labels.you : name} · ${clockTime(message.createdAt, locale, timeZone)}`}
+                            transcribe={transcribe}
                           />
                         )}
                         {message.deletedAt && (

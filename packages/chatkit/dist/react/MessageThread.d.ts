@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { type MessengerAgent, type MessengerConversation, type MessengerCard, type MessengerMessage } from "../messenger.js";
+import { type MessengerAgent, type MessengerAttachment, type MessengerConversation, type MessengerCard, type MessengerMessage } from "../messenger.js";
 import type { MessengerAwaited } from "../messenger-state.js";
 import { type RenderLink } from "./Markdown.js";
 import { type MessengerLabels } from "./messenger-labels.js";
@@ -31,6 +31,8 @@ export type MessageThreadProps = {
     onAction?: (message: MessengerMessage) => void;
     /** Open a message's Info (receipts, what it said before an edit). */
     onInfo?: (message: MessengerMessage) => void;
+    /** The words of a voice message: "Show text" under each voice note. */
+    transcribe?: (attachment: MessengerAttachment) => Promise<string>;
     /** Tap a reaction chip: put the same emoji on, or take the viewer's off. */
     onReact?: (message: MessengerMessage, emoji: string) => void;
     /** At the end of a card: what the app adds to it for this reader. */
@@ -65,5 +67,5 @@ export type MessageThreadProps = {
  * only while the reader is at the end, and keeps its place when earlier
  * messages are loaded above.
  */
-export declare function MessageThread({ conversation, viewerId, messages, agents, status, onReload, hasOlder, loadingOlder, olderFailed, onLoadOlder, unreadFrom, typing, awaited, onDismissAgent, onRetry, onDiscard, onAction, onInfo, onReact, renderCardAction, onSeen, onFollowingChange, reveal, renderLink, agentMark, locale, timeZone, labels, }: MessageThreadProps): import("react").JSX.Element;
+export declare function MessageThread({ conversation, viewerId, messages, agents, status, onReload, hasOlder, loadingOlder, olderFailed, onLoadOlder, unreadFrom, typing, awaited, onDismissAgent, onRetry, onDiscard, onAction, onInfo, transcribe, onReact, renderCardAction, onSeen, onFollowingChange, reveal, renderLink, agentMark, locale, timeZone, labels, }: MessageThreadProps): import("react").JSX.Element;
 //# sourceMappingURL=MessageThread.d.ts.map

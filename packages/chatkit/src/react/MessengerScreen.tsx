@@ -1140,6 +1140,7 @@ export function Messenger({
                 onDiscard={controller.discard}
                 onAction={setActing}
                 onInfo={transport.receipts || transport.edits ? setInfoFor : undefined}
+                transcribe={transport.transcribe ? (a) => transport.transcribe!(a) : undefined}
                 onReact={
                   transport.react
                     ? async (message, emoji) => {

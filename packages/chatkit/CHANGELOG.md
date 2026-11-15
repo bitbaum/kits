@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.44.0 — `Messenger`: "Show text" under a voice message
+
+- New `transport.transcribe(attachment)`: with it, every voice message has "Show text" under its player. The words appear under it on a tap and hide on the next; they are asked for once per page (an `Error` with `userMessage` is shown as said, for a limit or a refusal). `VoiceNote` and `MessageAttachments` take `transcribe` for an app with its own arrangement.
+- Labels: `voiceTextShow`, `voiceTextHide`, `voiceTextLoading`, `voiceTextEmpty`, `voiceTextFailed`.
+- **Fix:** the styles of Info, "This message was deleted", the "edited" link (0.39), Forward and the pin and mute marks (0.42) were written into `styles/messenger.css`, which the build regenerates from `styles.css`, and so never shipped: those parts were drawn unstyled. They are in `styles.css` now, and `test/browser-messenger.mjs` checks the Info and Forward sheets are styled.
+- For a consumer: nothing changes without `transcribe`; the player's markup is the same.
+
 ## 0.43.0 — One box: `Composer` and `DictationField` are two shapes of one implementation
 
 Owner, 2026-11-15: one way a person types across every fleet app — the same microphone, the same paperclip, the same look, one implementation, so an agent building an app never picks between two half-equal things. The four steps 0.41 left in the README are done.

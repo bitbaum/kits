@@ -3631,3 +3631,187 @@ details.ck-thinking[open] > summary svg {
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
+
+/* ── Message info: receipts and edit history (0.39) ── */
+.ck-msgr-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0 var(--ck-gutter) 1rem;
+}
+.ck-msgr-info-quote {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 2px solid var(--ck-line-2);
+  color: var(--ck-fg-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 8rem;
+  overflow: auto;
+}
+.ck-msgr-info-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.ck-msgr-info-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.ck-msgr-info-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ck-msgr-info-name {
+  color: var(--ck-fg);
+  font-weight: 500;
+}
+.ck-msgr-info-when {
+  color: var(--ck-fg-3);
+  font-size: 0.8125rem;
+}
+.ck-msgr-info-heading {
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ck-fg-2);
+}
+.ck-msgr-info-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.ck-msgr-info-body {
+  color: var(--ck-fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ck-msgr .ck-msgr-deleted {
+  font-style: italic;
+  color: var(--ck-fg-3);
+}
+.ck-msgr .ck-msgr-edited {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+/* ── Forward, pin, mute (0.42) ── */
+.ck-msgr-row-flag {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--ck-fg-3);
+  font-size: 0.875rem;
+}
+.ck-msgr .ck-msgr-badge-muted {
+  background: var(--ck-raised);
+  color: var(--ck-fg-2);
+}
+.ck-msgr-forwarded {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--ck-fg-3);
+}
+.ck-msgr-forward {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 var(--ck-gutter) 1rem;
+  min-height: 0;
+}
+.ck-msgr-forward-search {
+  font: inherit;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--ck-line-2);
+  border-radius: var(--ck-radius-sm);
+  background: var(--ck-bg);
+  color: var(--ck-fg);
+}
+.ck-msgr-forward-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.ck-msgr .ck-msgr-forward-row {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ck-fg);
+  text-align: left;
+  cursor: pointer;
+}
+.ck-msgr .ck-msgr-forward-row:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ck-msgr-forward-name {
+  flex: 1;
+  min-width: 0;
+}
+.ck-msgr-forward-tick {
+  display: inline-flex;
+  width: 1.25rem;
+  color: var(--ck-fg);
+}
+
+/* ── A voice message's words (0.44) ── */
+.ck-msgr-note-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.ck-msgr-note-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.ck-msgr .ck-msgr-note-wrap .ck-msgr-note-text-toggle {
+  display: inline-flex;
+  align-items: center;
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0.25rem 0;
+  min-height: 44px;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--ck-fg-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.ck-msgr-note-words {
+  margin: 0;
+  color: var(--ck-fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}

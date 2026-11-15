@@ -50,7 +50,54 @@ let playing = null;
  * Nothing is loaded until Play: a thread of fifty voice notes costs nothing
  * to open.
  */
-export function VoiceNote({ attachment, labels, }) {
+/** Transcripts already read in this page, by attachment: asked for once. */
+const transcripts = new Map();
+/**
+ * "Show text" under a voice message: its words, asked for when tapped (the
+ * app makes them once and keeps them), shown under the player, hidden again
+ * with one more tap.
+ */
+function VoiceText({ attachment, labels, transcribe, }) {
+    const [state, setState] = useState("hidden");
+    const [text, setText] = useState(transcripts.get(attachment.id) ?? "");
+    const [problem, setProblem] = useState("");
+    const show = async () => {
+        if (state === "shown") {
+            setState("hidden");
+            return;
+        }
+        const known = transcripts.get(attachment.id);
+        if (known !== undefined) {
+            setText(known);
+            setState("shown");
+            return;
+        }
+        setState("loading");
+        try {
+            const words = (await transcribe(attachment)).trim();
+            transcripts.set(attachment.id, words);
+            setText(words);
+            setState("shown");
+        }
+        catch (error) {
+            const said = error?.userMessage;
+            setProblem(typeof said === "string" && said ? said : labels.voiceTextFailed);
+            setState("failed");
+        }
+    };
+    return (_jsxs("div", { className: "ck-msgr-note-text", children: [_jsx("button", { type: "button", className: "ck-msgr-note-text-toggle", onClick: () => void show(), disabled: state === "loading", "aria-expanded": state === "shown", children: state === "loading"
+                    ? labels.voiceTextLoading
+                    : state === "shown"
+                        ? labels.voiceTextHide
+                        : labels.voiceTextShow }), state === "shown" && _jsx("p", { className: "ck-msgr-note-words", children: text || labels.voiceTextEmpty }), state === "failed" && _jsx("p", { className: "ck-msgr-problem", children: problem })] }));
+}
+export function VoiceNote({ attachment, labels, transcribe, }) {
+    const player = _jsx(VoicePlayer, { attachment: attachment, labels: labels });
+    if (!transcribe)
+        return player;
+    return (_jsxs("div", { className: "ck-msgr-note-wrap", children: [player, _jsx(VoiceText, { attachment: attachment, labels: labels, transcribe: transcribe })] }));
+}
+function VoicePlayer({ attachment, labels, }) {
     const audio = useRef(null);
     const [on, setOn] = useState(false);
     const [at, setAt] = useState(0);
@@ -119,13 +166,13 @@ const GRID_MAX = 4;
  * as a row that downloads. A film is drawn as its still and loads nothing
  * until it is opened.
  */
-export function MessageAttachments({ attachments, labels, caption, }) {
+export function MessageAttachments({ attachments, labels, caption, transcribe, }) {
     const media = attachments.filter((a) => a.kind === "image" || a.kind === "video");
     const audio = attachments.filter((a) => a.kind === "audio");
     const files = attachments.filter((a) => a.kind === "file");
     const [viewing, setViewing] = useState(null);
     const shown = media.slice(0, GRID_MAX);
-    return (_jsxs("div", { className: "ck-msgr-attachments", children: [media.length > 0 && (_jsx("div", { className: media.length === 1 ? "ck-msgr-grid ck-msgr-grid-one" : "ck-msgr-grid", "data-count": Math.min(media.length, GRID_MAX), children: shown.map((a, i) => (_jsx(MediaTile, { attachment: a, labels: labels, alone: media.length === 1, onOpen: () => setViewing(i), more: i === GRID_MAX - 1 ? media.length - GRID_MAX : undefined }, a.id))) })), audio.map((a) => (_jsx(VoiceNote, { attachment: a, labels: labels }, a.id))), files.map((a) => (_jsx(FileRow, { attachment: a, labels: labels }, a.id))), viewing !== null && media[viewing] && (_jsx(MediaViewer, { media: media, index: viewing, onIndex: setViewing, onClose: () => setViewing(null), labels: labels, caption: caption }))] }));
+    return (_jsxs("div", { className: "ck-msgr-attachments", children: [media.length > 0 && (_jsx("div", { className: media.length === 1 ? "ck-msgr-grid ck-msgr-grid-one" : "ck-msgr-grid", "data-count": Math.min(media.length, GRID_MAX), children: shown.map((a, i) => (_jsx(MediaTile, { attachment: a, labels: labels, alone: media.length === 1, onOpen: () => setViewing(i), more: i === GRID_MAX - 1 ? media.length - GRID_MAX : undefined }, a.id))) })), audio.map((a) => (_jsx(VoiceNote, { attachment: a, labels: labels, transcribe: transcribe }, a.id))), files.map((a) => (_jsx(FileRow, { attachment: a, labels: labels }, a.id))), viewing !== null && media[viewing] && (_jsx(MediaViewer, { media: media, index: viewing, onIndex: setViewing, onClose: () => setViewing(null), labels: labels, caption: caption }))] }));
 }
 /**
  * A picture or a film, the whole screen. A native `<dialog>`: Escape, the

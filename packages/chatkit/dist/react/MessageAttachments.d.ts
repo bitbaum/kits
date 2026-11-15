@@ -17,18 +17,11 @@ export declare function MessengerAvatar({ name, src, agent, size, online, fallba
 }): import("react").JSX.Element;
 /** The playback speeds a voice note offers, in turn. */
 export declare const VOICE_SPEEDS: readonly [1, 1.5, 2];
-/**
- * A recording on a message: play, where it is, how long, how fast. The
- * browser's own audio control is a different size and colour in every
- * browser, needs no less than 300px to be usable, and on a phone hides the
- * length until it is played; this is one row, the same everywhere.
- *
- * Nothing is loaded until Play: a thread of fifty voice notes costs nothing
- * to open.
- */
-export declare function VoiceNote({ attachment, labels, }: {
+export declare function VoiceNote({ attachment, labels, transcribe, }: {
     attachment: MessengerAttachment;
     labels: MessengerLabels;
+    /** The words of a voice message, made by the app: "Show text" appears with it. */
+    transcribe?: (attachment: MessengerAttachment) => Promise<string>;
 }): import("react").JSX.Element;
 /**
  * What was sent with a message: pictures and films as tiles (one large, more
@@ -36,11 +29,13 @@ export declare function VoiceNote({ attachment, labels, }: {
  * as a row that downloads. A film is drawn as its still and loads nothing
  * until it is opened.
  */
-export declare function MessageAttachments({ attachments, labels, caption, }: {
+export declare function MessageAttachments({ attachments, labels, caption, transcribe, }: {
     attachments: readonly MessengerAttachment[];
     labels: MessengerLabels;
     /** Shown in the viewer under the picture: who sent it, and when. */
     caption?: string;
+    /** The words of a voice message (`transport.transcribe`): "Show text". */
+    transcribe?: (attachment: MessengerAttachment) => Promise<string>;
 }): import("react").JSX.Element;
 /**
  * A picture or a film, the whole screen. A native `<dialog>`: Escape, the

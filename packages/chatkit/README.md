@@ -693,6 +693,7 @@ width (a container query) the two sit side by side.
 | `markDelivered(conversationId, at)` | the second grey tick: called when messages reach the viewer's device; report `lastDeliveredAt` on participants and push `delivered` events (0.39) |
 | `edit` · `remove` | Edit and "Delete for everyone" on the viewer's own messages (long press, right click, or "…", which Tab reaches); a deleted message leaves "This message was deleted" in its place (`deletedAt`, 0.39) |
 | `hide(message)` | "Delete for me" on any message (0.39) |
+| `transcribe(attachment)` | "Show text" under a voice message: its words, asked for when tapped (0.44) |
 | `forward(message, conversationIds)` | "Forward" on any message: choose up to five conversations; the copy is marked "Forwarded" (`forwarded`, 0.42) |
 | `pin` · `mute` | "Pin" and "Mute" in a conversation's menu; pinned conversations stay at the top, a muted one's unread count is drawn quietly (`pinned`, `muted` on the conversation, 0.42) |
 | `receipts(message)` · `edits(message)` | "Info": who received and read the viewer's message, and when; tapping "edited" shows what a message said before (0.39) |

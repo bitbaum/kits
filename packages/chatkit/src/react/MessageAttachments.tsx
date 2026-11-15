@@ -166,7 +166,91 @@ let playing: HTMLAudioElement | null = null;
  * Nothing is loaded until Play: a thread of fifty voice notes costs nothing
  * to open.
  */
+/** Transcripts already read in this page, by attachment: asked for once. */
+const transcripts = new Map<string, string>();
+
+/**
+ * "Show text" under a voice message: its words, asked for when tapped (the
+ * app makes them once and keeps them), shown under the player, hidden again
+ * with one more tap.
+ */
+function VoiceText({
+  attachment,
+  labels,
+  transcribe,
+}: {
+  attachment: MessengerAttachment;
+  labels: MessengerLabels;
+  transcribe: (attachment: MessengerAttachment) => Promise<string>;
+}) {
+  const [state, setState] = useState<"hidden" | "loading" | "shown" | "failed">("hidden");
+  const [text, setText] = useState(transcripts.get(attachment.id) ?? "");
+  const [problem, setProblem] = useState("");
+  const show = async () => {
+    if (state === "shown") {
+      setState("hidden");
+      return;
+    }
+    const known = transcripts.get(attachment.id);
+    if (known !== undefined) {
+      setText(known);
+      setState("shown");
+      return;
+    }
+    setState("loading");
+    try {
+      const words = (await transcribe(attachment)).trim();
+      transcripts.set(attachment.id, words);
+      setText(words);
+      setState("shown");
+    } catch (error) {
+      const said = (error as { userMessage?: unknown })?.userMessage;
+      setProblem(typeof said === "string" && said ? said : labels.voiceTextFailed);
+      setState("failed");
+    }
+  };
+  return (
+    <div className="ck-msgr-note-text">
+      <button
+        type="button"
+        className="ck-msgr-note-text-toggle"
+        onClick={() => void show()}
+        disabled={state === "loading"}
+        aria-expanded={state === "shown"}
+      >
+        {state === "loading"
+          ? labels.voiceTextLoading
+          : state === "shown"
+            ? labels.voiceTextHide
+            : labels.voiceTextShow}
+      </button>
+      {state === "shown" && <p className="ck-msgr-note-words">{text || labels.voiceTextEmpty}</p>}
+      {state === "failed" && <p className="ck-msgr-problem">{problem}</p>}
+    </div>
+  );
+}
+
 export function VoiceNote({
+  attachment,
+  labels,
+  transcribe,
+}: {
+  attachment: MessengerAttachment;
+  labels: MessengerLabels;
+  /** The words of a voice message, made by the app: "Show text" appears with it. */
+  transcribe?: (attachment: MessengerAttachment) => Promise<string>;
+}) {
+  const player = <VoicePlayer attachment={attachment} labels={labels} />;
+  if (!transcribe) return player;
+  return (
+    <div className="ck-msgr-note-wrap">
+      {player}
+      <VoiceText attachment={attachment} labels={labels} transcribe={transcribe} />
+    </div>
+  );
+}
+
+function VoicePlayer({
   attachment,
   labels,
 }: {
@@ -290,11 +374,14 @@ export function MessageAttachments({
   attachments,
   labels,
   caption,
+  transcribe,
 }: {
   attachments: readonly MessengerAttachment[];
   labels: MessengerLabels;
   /** Shown in the viewer under the picture: who sent it, and when. */
   caption?: string;
+  /** The words of a voice message (`transport.transcribe`): "Show text". */
+  transcribe?: (attachment: MessengerAttachment) => Promise<string>;
 }) {
   const media = attachments.filter((a) => a.kind === "image" || a.kind === "video");
   const audio = attachments.filter((a) => a.kind === "audio");
@@ -321,7 +408,7 @@ export function MessageAttachments({
         </div>
       )}
       {audio.map((a) => (
-        <VoiceNote key={a.id} attachment={a} labels={labels} />
+        <VoiceNote key={a.id} attachment={a} labels={labels} transcribe={transcribe} />
       ))}
       {files.map((a) => (
         <FileRow key={a.id} attachment={a} labels={labels} />
