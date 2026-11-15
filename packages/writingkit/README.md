@@ -117,16 +117,33 @@ revisions in a layout effect, before a pending answer can run between commit and
 passive-effect cleanup. UI busy/error state stays with the host; a cancelled old
 operation must not clear a newer operation's busy state (`session.busy`).
 
-## Compose from a pile
+## Compose from a pile (AI-first writing)
 
-`composeArticle(pile, { read, complete }, { language, voice, length, title })`
-turns whatever the writer dumped (notes, a pasted chat, fragments, links) into
-one cohesive article. Links are read through the host's `read(url)` and cited
-as `[S1]`, `[S2]`; citations to sources that do not exist are removed; one bad
-model answer is repaired; every failure comes back as a sentence saying what to
-do. The pieces are exported separately for hosts with their own flow:
-`splitPile`, `numberSources`, `composeMessages`, `parseComposeAnswer`,
-`sourcesSection`, `COMPOSE_LIMITS`.
+The writer throws everything in and asks for the article: typed or spoken
+thoughts, a pasted chat, links, documents, pictures. No title first.
+
+- **React:** `PileComposer` from `@bitbaum/writingkit/react` is one box with
+  the microphone, chips for detected links and attached pictures or files
+  (pasting a picture works too), and one action, "Write the article". The app
+  supplies `transport.compose(items)`, and optionally `uploadImage` and
+  `extractText` (PDF). `onComposed` hands the result to `ArticleComposer`
+  (`initial`) for changes, preview and publishing. See `demo/composer.tsx?pile`.
+- **Core:** `composeArticle(items | string, { read, complete, describe?,
+  illustrate? }, { language, voice, length, title })`:
+  - links are read with the app's `read`, and documents become sources too;
+    both are cited `[S1]`…, and citations to sources that do not exist are
+    removed;
+  - speech is marked so fillers are dropped and the voice kept;
+  - the writer's pictures are described (`describe`, ai-kit vision) and
+    placed as captioned figures; a picture is never lost;
+  - the model marks `[[FIND: query | caption]]` where a picture would help;
+    `illustrate` (a photo library, image generation) fills it, and an unfilled
+    spot is returned in `draft.illustrations` with its marker left in place
+    (`fillIllustrations`, `stripIllustrationMarkers`);
+  - a ```chart is kept only if every number in it is in the material;
+  - one bad answer is repaired, and every failure says what to do.
+- Pieces: `splitPile`, `numberSources`, `composeMessages`,
+  `parseComposeAnswer`, `sourcesSection`, `COMPOSE_LIMITS`, `FIND_MARKER`.
 
 ## Ownership
 

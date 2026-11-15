@@ -1,7 +1,8 @@
 // The fixture behind demo/composer.html and test/browser.mjs: the composer the
 // way an app mounts it, with stub transports so the checks are deterministic.
+import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ArticleComposer } from "../src/react/index.js";
+import { ArticleComposer, PileComposer, type PileResult } from "../src/react/index.js";
 import { ArticleChart } from "../src/react/ArticleChart.js";
 
 const params = new URLSearchParams(location.search);
@@ -9,11 +10,42 @@ const signedIn = params.get("anon") === null;
 const published: unknown[] = [];
 (window as unknown as { published: unknown[] }).published = published;
 
-function Fixture() {
+/**
+ * AI-first: the pile, then the composed article opens in ArticleComposer.
+ * The stub compose echoes what it got so the browser test can see it.
+ */
+function PileFixture() {
+  const [article, setArticle] = useState<PileResult | null>(null);
+  if (article) return <Fixture initial={article} />;
+  return (
+    <div style={{ maxWidth: 760, margin: "0 auto", padding: 16 }}>
+      <PileComposer
+        voice={{ transcribeUrl: "/api/transcribe" }}
+        onComposed={setArticle}
+        transport={{
+          uploadImage: async (file) => ({ src: `https://example.org/${file.name}` }),
+          compose: async (items) => {
+            await new Promise((r) => setTimeout(r, 60));
+            const text = items.find((i) => i.kind === "text");
+            if (text && "text" in text && /fail/.test(text.text))
+              return { problem: "No model answered. Try again in a moment." };
+            return {
+              title: "Composed title",
+              body: `Composed from ${items.length} item(s): ${items.map((i) => i.kind).join(", ")}`,
+            };
+          },
+        }}
+      />
+    </div>
+  );
+}
+
+function Fixture({ initial }: { initial?: { title: string; body: string } }) {
   return (
     <div style={{ maxWidth: 760, margin: "0 auto", padding: 16 }}>
       <ArticleComposer
-        draftKey="demo:draft:new:u1"
+        initial={initial}
+        draftKey={initial ? "demo:draft:pile:u1" : "demo:draft:new:u1"}
         anonymousDraftKey="demo:draft:new:anon"
         signedIn={signedIn}
         signInHref="/sign-in"
@@ -67,4 +99,6 @@ function Fixture() {
   );
 }
 
-createRoot(document.getElementById("composer-fixture")!).render(<Fixture />);
+createRoot(document.getElementById("composer-fixture")!).render(
+  params.has("pile") ? <PileFixture /> : <Fixture />,
+);

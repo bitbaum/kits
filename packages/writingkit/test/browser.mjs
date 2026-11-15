@@ -362,6 +362,62 @@ try {
     );
     await page.close();
   }
+
+  // AI-first: throw everything in, one action, the article opens for changes.
+  for (const [name, width] of [["pile phone", 390], ["pile narrow", 320]]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(base + "?pile");
+    await page.waitForSelector(".wk-pile");
+    await page.locator(".wk-pile textarea.ck-field-input").fill(
+      "my thoughts after the launch, a long pasted chat\nhttps://example.com/a-very-long-path/that-should-not-overflow-the-phone-screen",
+    );
+    await page.locator('.wk-pile input[type="file"]').setInputFiles({
+      name: "launch.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from([0xff, 0xd8, 0xff]),
+    });
+    await page.waitForSelector(".wk-chip-thumb");
+    const m = await page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      mics: document.querySelectorAll(".wk-pile .ck-mic").length,
+      chips: document.querySelectorAll(".wk-chip").length,
+      primaries: document.querySelectorAll(".wk-btn-primary").length,
+      small: [...document.querySelectorAll(".wk-pile .wk-tool, .wk-pile .wk-btn, .wk-pile .ck-icon-btn")]
+        .map((e) => e.getBoundingClientRect())
+        .filter((r) => r.width > 0 && (r.width < 44 || r.height < 44)).length,
+    }));
+    check(m.overflow <= 0, `${name}: no horizontal scroll (${m.overflow}px over)`);
+    check(m.mics === 1, `${name}: a microphone on the material (${m.mics})`);
+    check(m.chips === 2, `${name}: the link and the picture are shown (${m.chips})`);
+    check(m.primaries === 1, `${name}: exactly one primary action (${m.primaries})`);
+    check(m.small === 0, `${name}: every control >= 44px (${m.small} smaller)`);
+    await page.getByRole("button", { name: "Write the article" }).click();
+    await page.waitForSelector("input.ck-field-input");
+    const after = await page.evaluate(() => ({
+      title: document.querySelector("input.ck-field-input")?.value,
+      body: document.querySelector("textarea.ck-field-input")?.value,
+    }));
+    check(after.title === "Composed title", `${name}: the article opens with its title`);
+    check(/2 item\(s\): text, image/.test(after.body ?? ""), `${name}: text and picture both went to compose`);
+    check(errors.length === 0, `${name}: no page errors ${errors.join("; ")}`);
+    await page.close();
+  }
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
+    await page.goto(base + "?pile");
+    await page.waitForSelector(".wk-pile");
+    await page.getByRole("button", { name: "Write the article" }).click();
+    const empty = await page.locator(".wk-pile [role=alert]").textContent();
+    check(/Add some thoughts/.test(empty ?? ""), "pile: an empty pile says what to add");
+    await page.locator(".wk-pile textarea.ck-field-input").fill("please fail");
+    await page.getByRole("button", { name: "Write the article" }).click();
+    await page.waitForSelector(".wk-pile [role=alert]:has-text('No model answered')");
+    const kept = await page.locator(".wk-pile textarea.ck-field-input").inputValue();
+    check(kept === "please fail", "pile: a failed compose keeps the material and says what to do");
+    await page.close();
+  }
 } finally {
   await browser.close();
   server.close();
