@@ -43,4 +43,5 @@ export declare const IconDownload: () => import("react").JSX.Element;
 export declare const IconPlay: () => import("react").JSX.Element;
 export declare const IconAgent: () => import("react").JSX.Element;
 export declare const IconUsers: () => import("react").JSX.Element;
+export declare const IconInfo: () => import("react").JSX.Element;
 //# sourceMappingURL=icons.d.ts.map

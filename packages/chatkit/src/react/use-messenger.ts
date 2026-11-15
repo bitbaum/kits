@@ -8,6 +8,7 @@ import {
   reactionOf,
   reviveMessage,
   toDate,
+  tombstoneOf,
   withReaction,
   type MessengerAgent,
   type MessengerAttachment,
@@ -65,7 +66,10 @@ export type MessengerController = {
   retry: (message: MessengerMessage) => void;
   discard: (message: MessengerMessage) => void;
   edit: (message: MessengerMessage, body: string) => Promise<boolean>;
+  /** Delete for everyone (the viewer's own message): a tombstone stays. */
   remove: (message: MessengerMessage) => Promise<boolean>;
+  /** Delete for me: gone from the viewer's view only. */
+  hide: (message: MessengerMessage) => Promise<boolean>;
   /** The viewer typed something (throttled here). */
   typed: () => void;
   /** The viewer is looking at the newest message: move their read mark. */
@@ -117,6 +121,24 @@ export function useMessenger(options: UseMessengerOptions): MessengerController 
     };
   }, []);
 
+  // ── delivery ──
+  // The viewer's device has the conversation up to `at`: the sender's second
+  // tick. Once per newer message per conversation, never backwards.
+  const deliveredUpTo = useRef(new Map<string, number>());
+  const delivered = useCallback((conversationId: string, at: Date) => {
+    const t = live.current.transport;
+    if (!t.markDelivered) return;
+    const when = at.getTime();
+    if ((deliveredUpTo.current.get(conversationId) ?? 0) >= when) return;
+    deliveredUpTo.current.set(conversationId, when);
+    t.markDelivered(conversationId, at).catch(() => {
+      // Try again with the next message; a missed tick is not worth a retry loop.
+      if (deliveredUpTo.current.get(conversationId) === when) {
+        deliveredUpTo.current.delete(conversationId);
+      }
+    });
+  }, []);
+
   // ── loading ──
   const listRequest = useRef<AbortController | null>(null);
   const reload = useCallback(() => {
@@ -128,34 +150,41 @@ export function useMessenger(options: UseMessengerOptions): MessengerController 
       .conversations({ signal: request.signal })
       .then((list) => {
         if (request.signal.aborted) return;
-        dispatch({ type: "list-loaded", conversations: list.map(reviveConversation) });
+        const conversations = list.map(reviveConversation);
+        dispatch({ type: "list-loaded", conversations });
+        const me = live.current.state.viewerId;
+        for (const c of conversations) {
+          if (c.last && c.last.authorId !== me) delivered(c.id, c.last.createdAt);
+        }
       })
       .catch(() => {
         if (!request.signal.aborted) dispatch({ type: "list-failed" });
       });
-  }, []);
+  }, [delivered]);
 
-  const loadThread = useCallback((id: string) => {
-    // A thread already on screen is refreshed behind what is shown; only a
-    // thread with nothing to show says it is loading.
-    if (live.current.state.threads[id]?.status !== "ready") {
-      dispatch({ type: "thread-loading", id });
-    }
-    live.current.transport
-      .messages(id, {})
-      .then((page) => {
-        if (!mounted.current) return;
-        dispatch({
-          type: "thread-loaded",
-          id,
-          messages: page.messages.map(reviveMessage),
-          before: page.before,
+  const loadThread = useCallback(
+    (id: string) => {
+      // A thread already on screen is refreshed behind what is shown; only a
+      // thread with nothing to show says it is loading.
+      if (live.current.state.threads[id]?.status !== "ready") {
+        dispatch({ type: "thread-loading", id });
+      }
+      live.current.transport
+        .messages(id, {})
+        .then((page) => {
+          if (!mounted.current) return;
+          const messages = page.messages.map(reviveMessage);
+          dispatch({ type: "thread-loaded", id, messages, before: page.before });
+          const me = live.current.state.viewerId;
+          const newest = [...messages].reverse().find((m) => m.authorId !== me);
+          if (newest) delivered(id, newest.createdAt);
+        })
+        .catch(() => {
+          if (mounted.current) dispatch({ type: "thread-failed", id });
         });
-      })
-      .catch(() => {
-        if (mounted.current) dispatch({ type: "thread-failed", id });
-      });
-  }, []);
+    },
+    [delivered],
+  );
 
   const reloadThread = useCallback(() => {
     const id = live.current.state.openId;
@@ -287,6 +316,9 @@ export function useMessenger(options: UseMessengerOptions): MessengerController 
           dispatch({ type: "message", message, seen: isSeen, agents: agentList() });
           // A conversation the list has never heard of: somebody started it.
           if (!now.conversations.some((c) => c.id === message.threadId)) reload();
+          if (message.authorId !== now.viewerId && !message.deletedAt) {
+            delivered(message.threadId, message.createdAt);
+          }
           if (isSeen && message.authorId !== now.viewerId) {
             // `seen` reads the state a tick later, when it holds the message.
             seen();
@@ -298,6 +330,7 @@ export function useMessenger(options: UseMessengerOptions): MessengerController 
           dispatch(event);
           break;
         case "read":
+        case "delivered":
           dispatch({ ...event, at: toDate(event.at) });
           break;
         case "typing": {
@@ -542,17 +575,35 @@ export function useMessenger(options: UseMessengerOptions): MessengerController 
     [agentList],
   );
 
+  /** Delete the viewer's own message for everyone: its place stays, saying so. */
   const remove = useCallback(
     async (message: MessengerMessage) => {
       const { transport: t } = live.current;
       if (!t.remove) return false;
+      dispatch({ type: "message", message: tombstoneOf(message), seen: true, agents: agentList() });
+      try {
+        await t.remove(message);
+        return true;
+      } catch {
+        dispatch({ type: "message", message, seen: true, agents: agentList() });
+        return false;
+      }
+    },
+    [agentList],
+  );
+
+  /** Take a message off the viewer's own view; everyone else keeps it. */
+  const hide = useCallback(
+    async (message: MessengerMessage) => {
+      const { transport: t } = live.current;
+      if (!t.hide) return false;
       dispatch({
         type: "message-removed",
         conversationId: message.threadId,
         messageId: message.id,
       });
       try {
-        await t.remove(message);
+        await t.hide(message);
         return true;
       } catch {
         dispatch({ type: "message", message, seen: true, agents: agentList() });
@@ -626,6 +677,7 @@ export function useMessenger(options: UseMessengerOptions): MessengerController 
     discard,
     edit,
     remove,
+    hide,
     typed,
     seen,
     setFollowing,

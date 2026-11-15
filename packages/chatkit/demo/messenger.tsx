@@ -185,6 +185,7 @@ const people: Record<string, MessengerParticipant> = {
     handle: "maya",
     online: true,
     lastReadAt: ago(1.9 * HOUR),
+    lastDeliveredAt: ago(0.5 * HOUR),
   }),
   ben: person("ben", "Ben Ito", { handle: "ben" }),
   zoe: person("zoe", "Zoë Brandt", { handle: "zoe" }),
@@ -240,12 +241,14 @@ const calls = {
   react: 0,
   send: 0,
   markRead: 0,
+  markDelivered: 0,
   upload: 0,
   messages: 0,
   typing: 0,
   list: 0,
 };
 const PAGE = 30;
+const editsOf = new Map<string, { body: string; replacedAt: Date }[]>();
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let listFailed = false;
 
@@ -319,7 +322,32 @@ const transport: MessengerTransport = {
   async edit(original, body) {
     await wait(80);
     if (fail === "edit") throw new Error("no");
+    const before = editsOf.get(original.id) ?? [];
+    editsOf.set(original.id, [...before, { body: original.body, replacedAt: new Date() }]);
     return { ...original, body, editedAt: new Date() };
+  },
+  async edits(message) {
+    await wait(40);
+    return editsOf.get(message.id) ?? [];
+  },
+  async receipts(message) {
+    await wait(40);
+    const conversation = conversations.find((c) => c.id === message.threadId);
+    return (conversation?.participants ?? [])
+      .filter((p) => p.actorId !== ME)
+      .map((p) => ({
+        actorId: p.actorId,
+        deliveredAt:
+          p.lastDeliveredAt && p.lastDeliveredAt >= message.createdAt ? p.lastDeliveredAt : null,
+        readAt: p.lastReadAt && p.lastReadAt >= message.createdAt ? p.lastReadAt : null,
+      }));
+  },
+  async hide() {
+    await wait(60);
+    if (fail === "hide") throw new Error("no");
+  },
+  async markDelivered() {
+    calls.markDelivered++;
   },
   async react() {
     calls.react++;

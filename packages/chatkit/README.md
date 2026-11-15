@@ -576,7 +576,10 @@ width (a container query) the two sit side by side.
 | (with `upload`, and a policy that takes audio) | Voice messages: the empty box's send slot records one in place and sends it with one tap; a voice note plays in the thread (0.37) |
 | `subscribe(scope, on)` | messages, read marks, typing and presence from elsewhere (`MessengerEvent`) |
 | `markRead` · `typing` | ticks on the other side; "Maya is typing…" |
-| `edit` · `remove` | Edit and Delete on the viewer's own messages (long press, right click, or "…", which Tab reaches) |
+| `markDelivered(conversationId, at)` | the second grey tick: called when messages reach the viewer's device; report `lastDeliveredAt` on participants and push `delivered` events (0.39) |
+| `edit` · `remove` | Edit and "Delete for everyone" on the viewer's own messages (long press, right click, or "…", which Tab reaches); a deleted message leaves "This message was deleted" in its place (`deletedAt`, 0.39) |
+| `hide(message)` | "Delete for me" on any message (0.39) |
+| `receipts(message)` · `edits(message)` | "Info": who received and read the viewer's message, and when; tapping "edited" shows what a message said before (0.39) |
 | `react(message, emoji \| null)` | six emoji on every message, chips with counts, one per person (0.31) |
 | `people` · `open` | "New": find people, start a conversation |
 | `suggestions()` | who "New" offers before anything is typed: the viewer's agents, recent people (0.33) |

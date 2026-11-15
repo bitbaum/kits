@@ -9,7 +9,7 @@
  * shown once" and "opening a conversation clears its badge" are tests that
  * run in Node, not hopes about an effect order.
  */
-import { mentionedAgents, mergeThread, participantOf, soleAgent, sortByNewest, upsertConversation, withMessage, withRead, } from "./messenger.js";
+import { mentionedAgents, mergeThread, participantOf, soleAgent, sortByNewest, upsertConversation, withMessage, withDelivered, withRead, } from "./messenger.js";
 export function initialMessengerState(viewerId) {
     return {
         viewerId,
@@ -156,6 +156,17 @@ export function messengerReducer(state, action) {
         case "message": {
             const { message, seen } = action;
             const id = message.threadId;
+            if (message.deletedAt) {
+                // A deletion is not news: it changes the place in the thread and
+                // nothing in the list (no unread, no new last line).
+                return {
+                    ...state,
+                    threads: withThread(state, id, (t) => ({
+                        ...t,
+                        messages: mergeThread(t.messages, [message]),
+                    })),
+                };
+            }
             const agents = action.agents ?? [];
             const fromAgent = agents.some((a) => a.id === message.authorId);
             const waiting = state.awaited[id] ?? [];
@@ -223,6 +234,11 @@ export function messengerReducer(state, action) {
             return {
                 ...state,
                 conversations: mapConversation(state, action.conversationId, (c) => withRead(c, action.actorId, action.at, state.viewerId)),
+            };
+        case "delivered":
+            return {
+                ...state,
+                conversations: mapConversation(state, action.conversationId, (c) => withDelivered(c, action.actorId, action.at)),
             };
         case "typing": {
             if (action.actorId === state.viewerId)

@@ -35,7 +35,10 @@ export type MessengerController = {
     retry: (message: MessengerMessage) => void;
     discard: (message: MessengerMessage) => void;
     edit: (message: MessengerMessage, body: string) => Promise<boolean>;
+    /** Delete for everyone (the viewer's own message): a tombstone stays. */
     remove: (message: MessengerMessage) => Promise<boolean>;
+    /** Delete for me: gone from the viewer's view only. */
+    hide: (message: MessengerMessage) => Promise<boolean>;
     /** The viewer typed something (throttled here). */
     typed: () => void;
     /** The viewer is looking at the newest message: move their read mark. */

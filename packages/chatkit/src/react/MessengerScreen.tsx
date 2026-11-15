@@ -51,6 +51,7 @@ import {
   IconRetry,
   IconSearch,
   IconSpinner,
+  IconInfo,
   IconTrash,
   IconUsers,
   IconWaveform,
@@ -59,6 +60,7 @@ import {
 } from "./icons.js";
 import type { RenderLink } from "./Markdown.js";
 import { MessengerAvatar } from "./MessageAttachments.js";
+import { MessageInfo } from "./MessageInfo.js";
 import { MessageThread } from "./MessageThread.js";
 import {
   messengerLabels,
@@ -741,6 +743,9 @@ export function Messenger({
   // ── what can be done to a message, and to the conversation ──
   const [acting, setActing] = useState<MessengerMessage | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // Which delete is being confirmed: for the viewer only, or for everyone.
+  const [deleteScope, setDeleteScope] = useState<"me" | "everyone">("everyone");
+  const [infoFor, setInfoFor] = useState<MessengerMessage | null>(null);
   const [menu, setMenu] = useState(false);
   const [creating, setCreating] = useState(false);
   const closeActions = () => {
@@ -994,6 +999,10 @@ export function Messenger({
   const ownActing = acting?.authorId === viewer.id;
   const canEdit = Boolean(acting && ownActing && transport.edit && acting.body);
   const canRemove = Boolean(acting && ownActing && transport.remove);
+  const canHide = Boolean(acting && transport.hide);
+  const canInfo = Boolean(
+    acting && ((ownActing && transport.receipts) || (acting.editedAt && transport.edits)),
+  );
 
   return (
     <div
@@ -1125,6 +1134,7 @@ export function Messenger({
                 onRetry={controller.retry}
                 onDiscard={controller.discard}
                 onAction={setActing}
+                onInfo={transport.receipts || transport.edits ? setInfoFor : undefined}
                 onReact={
                   transport.react
                     ? async (message, emoji) => {
@@ -1285,8 +1295,45 @@ export function Messenger({
               <span className="ck-attach-extra-text">{labels.edit}</span>
             </button>
           )}
+          {canInfo && !confirming && (
+            <button
+              type="button"
+              className="ck-attach-extra"
+              onClick={() => {
+                setInfoFor(acting);
+                closeActions();
+              }}
+            >
+              <span className="ck-attach-extra-icon" aria-hidden>
+                <IconInfo />
+              </span>
+              <span className="ck-attach-extra-text">{labels.info}</span>
+            </button>
+          )}
+          {canHide && !confirming && (
+            <button
+              type="button"
+              className="ck-attach-extra"
+              onClick={() => {
+                setDeleteScope("me");
+                setConfirming(true);
+              }}
+            >
+              <span className="ck-attach-extra-icon" aria-hidden>
+                <IconTrash />
+              </span>
+              <span className="ck-attach-extra-text">{labels.hide}</span>
+            </button>
+          )}
           {canRemove && !confirming && (
-            <button type="button" className="ck-attach-extra" onClick={() => setConfirming(true)}>
+            <button
+              type="button"
+              className="ck-attach-extra"
+              onClick={() => {
+                setDeleteScope("everyone");
+                setConfirming(true);
+              }}
+            >
               <span className="ck-attach-extra-icon" aria-hidden>
                 <IconTrash />
               </span>
@@ -1303,18 +1350,33 @@ export function Messenger({
                 className="ck-msgr-btn ck-msgr-btn-danger"
                 onClick={async () => {
                   const message = acting;
+                  const scope = deleteScope;
                   closeActions();
                   if (!message) return;
-                  const ok = await controller.remove(message);
+                  const ok =
+                    scope === "me"
+                      ? await controller.hide(message)
+                      : await controller.remove(message);
                   if (!ok) setNotice(labels.removeFailed);
                 }}
               >
-                {labels.removeConfirm}
+                {deleteScope === "me" ? labels.hideConfirm : labels.removeConfirm}
               </button>
             </div>
           )}
         </div>
       </Sheet>
+
+      <MessageInfo
+        message={infoFor}
+        conversation={open ?? undefined}
+        viewerId={viewer.id}
+        transport={transport}
+        labels={labels}
+        locale={locale}
+        timeZone={timeZone}
+        onClose={() => setInfoFor(null)}
+      />
 
       <Sheet
         open={menu}

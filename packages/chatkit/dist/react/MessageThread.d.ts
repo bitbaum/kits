@@ -29,6 +29,8 @@ export type MessageThreadProps = {
     /** Open what can be done to a message (copy, edit, delete). Given, a
      *  message answers a long press, a right click and its "…" button. */
     onAction?: (message: MessengerMessage) => void;
+    /** Open a message's Info (receipts, what it said before an edit). */
+    onInfo?: (message: MessengerMessage) => void;
     /** Tap a reaction chip: put the same emoji on, or take the viewer's off. */
     onReact?: (message: MessengerMessage, emoji: string) => void;
     /** At the end of a card: what the app adds to it for this reader. */
@@ -63,5 +65,5 @@ export type MessageThreadProps = {
  * only while the reader is at the end, and keeps its place when earlier
  * messages are loaded above.
  */
-export declare function MessageThread({ conversation, viewerId, messages, agents, status, onReload, hasOlder, loadingOlder, olderFailed, onLoadOlder, unreadFrom, typing, awaited, onDismissAgent, onRetry, onDiscard, onAction, onReact, renderCardAction, onSeen, onFollowingChange, reveal, renderLink, agentMark, locale, timeZone, labels, }: MessageThreadProps): import("react").JSX.Element;
+export declare function MessageThread({ conversation, viewerId, messages, agents, status, onReload, hasOlder, loadingOlder, olderFailed, onLoadOlder, unreadFrom, typing, awaited, onDismissAgent, onRetry, onDiscard, onAction, onInfo, onReact, renderCardAction, onSeen, onFollowingChange, reveal, renderLink, agentMark, locale, timeZone, labels, }: MessageThreadProps): import("react").JSX.Element;
 //# sourceMappingURL=MessageThread.d.ts.map

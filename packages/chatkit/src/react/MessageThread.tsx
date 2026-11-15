@@ -9,6 +9,7 @@ import {
   needsNames,
   participantOf,
   quoteText,
+  deliveredToAll,
   receiptOf,
   soleAgent,
   threadItems,
@@ -61,6 +62,8 @@ export type MessageThreadProps = {
   /** Open what can be done to a message (copy, edit, delete). Given, a
    *  message answers a long press, a right click and its "…" button. */
   onAction?: (message: MessengerMessage) => void;
+  /** Open a message's Info (receipts, what it said before an edit). */
+  onInfo?: (message: MessengerMessage) => void;
   /** Tap a reaction chip: put the same emoji on, or take the viewer's off. */
   onReact?: (message: MessengerMessage, emoji: string) => void;
   /** At the end of a card: what the app adds to it for this reader. */
@@ -202,6 +205,7 @@ export function MessageThread({
   onRetry,
   onDiscard,
   onAction,
+  onInfo,
   onReact,
   renderCardAction,
   onSeen,
@@ -455,7 +459,7 @@ export function MessageThread({
                     </span>
                   )}
                   {item.messages.map((message) => {
-                    const actable = Boolean(onAction) && !message.delivery;
+                    const actable = Boolean(onAction) && !message.delivery && !message.deletedAt;
                     return (
                       <div
                         key={message.id}
@@ -513,7 +517,13 @@ export function MessageThread({
                             caption={`${item.own ? labels.you : name} · ${clockTime(message.createdAt, locale, timeZone)}`}
                           />
                         )}
-                        {!message.body &&
+                        {message.deletedAt && (
+                          <p className="ck-msgr-bubble ck-msgr-deleted">
+                            {item.own ? labels.deletedByYou : labels.deleted}
+                          </p>
+                        )}
+                        {!message.deletedAt &&
+                          !message.body &&
                           !message.card &&
                           !(message.attachments && message.attachments.length > 0) && (
                             // Nothing to draw (its files never arrived, or are
@@ -593,15 +603,36 @@ export function MessageThread({
                   {!failed && (
                     <div className="ck-msgr-meta">
                       <time dateTime={last.createdAt.toISOString()}>{time}</time>
-                      {last.editedAt && <span>{labels.edited}</span>}
+                      {last.editedAt &&
+                        !last.deletedAt &&
+                        (onInfo ? (
+                          <button
+                            type="button"
+                            className="ck-msgr-edited"
+                            onClick={() => onInfo(last)}
+                          >
+                            {labels.edited}
+                          </button>
+                        ) : (
+                          <span>{labels.edited}</span>
+                        ))}
                       {pending && (
                         <span className="ck-msgr-tick" role="img" aria-label={labels.sending}>
                           <IconClock />
                         </span>
                       )}
-                      {receipt === "none" && (
+                      {receipt === "none" && !deliveredToAll(conversation, last, agents) && (
                         <span className="ck-msgr-tick" role="img" aria-label={labels.sent}>
                           <IconCheck />
+                        </span>
+                      )}
+                      {receipt === "none" && deliveredToAll(conversation, last, agents) && (
+                        <span
+                          className="ck-msgr-tick ck-msgr-tick-delivered"
+                          role="img"
+                          aria-label={labels.delivered}
+                        >
+                          <IconChecks />
                         </span>
                       )}
                       {(receipt === "some" || receipt === "all") && (

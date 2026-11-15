@@ -36,6 +36,7 @@ export type { MessengerController, UseMessengerOptions } from "./use-messenger.j
 export { ConversationList } from "./ConversationList.js";
 export type { ConversationListProps } from "./ConversationList.js";
 export { MessageThread } from "./MessageThread.js";
+export { MessageInfo, receiptTime } from "./MessageInfo.js";
 export type { MessageThreadProps } from "./MessageThread.js";
 export {
   MessageAttachments,

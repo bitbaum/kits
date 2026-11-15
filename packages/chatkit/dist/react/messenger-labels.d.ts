@@ -52,7 +52,13 @@ export type MessengerLabels = {
     edited: string;
     sending: string;
     sent: string;
+    /** The second grey tick: on the other person's device, not yet read. */
+    delivered: string;
     read: string;
+    /** Where a message deleted for everyone was. */
+    deleted: string;
+    /** The same, for the viewer's own. */
+    deletedByYou: string;
     notSent: string;
     retrySend: string;
     discard: string;
@@ -143,6 +149,22 @@ export type MessengerLabels = {
     edit: string;
     remove: string;
     removeConfirm: string;
+    /** Delete only from the viewer's view. */
+    hide: string;
+    hideConfirm: string;
+    /** The message's details: who received and read it, what it said before. */
+    info: string;
+    infoTitle: string;
+    /** "Read {time}". */
+    readAt: string;
+    /** "Delivered {time}". */
+    deliveredAt: string;
+    notDelivered: string;
+    infoFailed: string;
+    /** Heading over what an edited message said before. */
+    editHistory: string;
+    /** "Until {time}": how long a version stood. */
+    editedUntil: string;
     newTitle: string;
     peopleSearch: string;
     peoplePlaceholder: string;

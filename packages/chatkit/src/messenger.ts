@@ -32,6 +32,12 @@ export type MessengerParticipant = Participant & {
   handle?: string;
   avatarUrl?: string | null;
   online?: boolean;
+  /**
+   * Up to when this participant's own device has received the conversation:
+   * the second grey tick. Absent when the app does not report delivery, and
+   * then a message stays at one tick until it is read, as before.
+   */
+  lastDeliveredAt?: Date | null;
 };
 
 /** Somebody who can be written to, before there is a conversation with them. */
@@ -99,12 +105,28 @@ export type MessengerMessage = Message & {
   reactions?: readonly MessengerReaction[];
   card?: MessengerCard | null;
   editedAt?: Date | null;
+  /**
+   * Deleted for everyone: the thread keeps the place, says it was deleted and
+   * shows nothing of what it said. A message deleted only for the viewer is
+   * not sent at all.
+   */
+  deletedAt?: Date | null;
   /** The person an agent answered for: their id. Drawn as "Cat · for Georgy". */
   onBehalfOf?: string;
   /** Set by the screen, never by a server: a message of the viewer's that is
    *  on its way, or did not arrive. */
   delivery?: "sending" | "failed";
 };
+
+/** One person's receipt for a message: when their device had it, when they read it. */
+export type MessengerReceipt = {
+  actorId: string;
+  deliveredAt: Date | null;
+  readAt: Date | null;
+};
+
+/** A version of an edited message, as it read until `replacedAt`. */
+export type MessengerEdit = { body: string; replacedAt: Date };
 
 /** What the list knows about a conversation's newest message. */
 export type MessengerLast = {
@@ -181,6 +203,8 @@ export type MessengerEvent =
       reactions: readonly MessengerReaction[];
     }
   | { type: "read"; conversationId: string; actorId: string; at: Date }
+  /** Somebody's device received the conversation up to `at`. */
+  | { type: "delivered"; conversationId: string; actorId: string; at: Date }
   | { type: "typing"; conversationId: string; actorId: string; typing: boolean }
   | { type: "presence"; actorId: string; online: boolean }
   | { type: "conversation"; conversation: MessengerConversation }
@@ -213,7 +237,29 @@ export type MessengerTransport = {
   /** One conversation that is not in the list yet (a link to it was opened). */
   conversation?(id: string, options: { signal?: AbortSignal }): Promise<MessengerConversation>;
   edit?(message: MessengerMessage, body: string): Promise<MessengerMessage>;
+  /** Delete the viewer's own message for everyone. Without it, no "Delete for everyone". */
   remove?(message: MessengerMessage): Promise<void>;
+  /** Take any message off the viewer's own view only. Without it, no "Delete for me". */
+  hide?(message: MessengerMessage): Promise<void>;
+  /**
+   * Who has received and read one of the viewer's own messages, and when:
+   * "Info" in the message's actions. Without it, no Info.
+   */
+  receipts?(
+    message: MessengerMessage,
+    options: { signal?: AbortSignal },
+  ): Promise<MessengerReceipt[]>;
+  /**
+   * What an edited message said before, oldest first: tapping "edited" shows
+   * it. Without it, "edited" is only a word.
+   */
+  edits?(message: MessengerMessage, options: { signal?: AbortSignal }): Promise<MessengerEdit[]>;
+  /**
+   * The viewer's device has received the conversation up to `at`: the
+   * sender's second tick. Called when messages arrive, from the list or a
+   * push, whether or not the conversation is open. Fire-and-forget.
+   */
+  markDelivered?(conversationId: string, at: Date): Promise<void>;
   /**
    * The viewer put `emoji` on a message, or (`null`) took theirs off. One per
    * person per message: a second choice replaces the first. Without it, no
@@ -301,19 +347,20 @@ type Loose<T, DateKeys extends keyof T> = Omit<T, DateKeys> & {
 };
 
 /** A message as JSON delivers it: dates may be ISO strings. */
-export type MessengerMessageJson = Loose<MessengerMessage, "createdAt" | "editedAt">;
+export type MessengerMessageJson = Loose<MessengerMessage, "createdAt" | "editedAt" | "deletedAt">;
 
 /** Dates made real, so every comparison in the thread is between `Date`s. */
 export function reviveMessage(raw: MessengerMessageJson): MessengerMessage {
-  const { createdAt, editedAt, ...rest } = raw;
+  const { createdAt, editedAt, deletedAt, ...rest } = raw;
   const message: MessengerMessage = { ...rest, createdAt: toDate(createdAt) };
   if (editedAt) message.editedAt = toDate(editedAt);
+  if (deletedAt) message.deletedAt = toDate(deletedAt);
   return message;
 }
 
 type LooseParticipant = Loose<
   MessengerParticipant,
-  "joinedAt" | "leftAt" | "lastReadAt" | "visibleFrom"
+  "joinedAt" | "leftAt" | "lastReadAt" | "visibleFrom" | "lastDeliveredAt"
 >;
 
 /** A conversation as JSON delivers it: every date may be an ISO string. */
@@ -332,12 +379,13 @@ export function reviveConversation(raw: MessengerConversationJson): MessengerCon
     createdAt: toDate(raw.createdAt),
     last: raw.last ? { ...raw.last, createdAt: toDate(raw.last.createdAt) } : (raw.last ?? null),
     participants: raw.participants.map((p) => {
-      const { joinedAt, leftAt, lastReadAt, visibleFrom, ...rest } = p;
+      const { joinedAt, leftAt, lastReadAt, lastDeliveredAt, visibleFrom, ...rest } = p;
       const participant: MessengerParticipant = { ...rest, joinedAt: toDate(joinedAt) };
       return {
         ...participant,
         ...(leftAt ? { leftAt: toDate(leftAt) } : {}),
         ...(lastReadAt ? { lastReadAt: toDate(lastReadAt) } : {}),
+        ...(lastDeliveredAt ? { lastDeliveredAt: toDate(lastDeliveredAt) } : {}),
         ...(visibleFrom === "thread-start"
           ? { visibleFrom: "thread-start" as const }
           : visibleFrom
@@ -528,6 +576,60 @@ export function withRead(
     participants: conversation.participants.map((p) =>
       p.actorId === actorId && (!p.lastReadAt || p.lastReadAt < at) ? { ...p, lastReadAt: at } : p,
     ),
+  };
+}
+
+/** Somebody's device received up to `at`: their mark moves forward, never back. */
+export function withDelivered(
+  conversation: MessengerConversation,
+  actorId: string,
+  at: Date,
+): MessengerConversation {
+  return {
+    ...conversation,
+    participants: conversation.participants.map((p) =>
+      p.actorId === actorId && (!p.lastDeliveredAt || p.lastDeliveredAt < at)
+        ? { ...p, lastDeliveredAt: at }
+        : p,
+    ),
+  };
+}
+
+/**
+ * Has every other person here received this message? Reading it counts as
+ * receiving it. An agent receives what is sent to it the moment it is stored.
+ * False while the app reports no delivery for anybody, so a message stays at
+ * one tick rather than claiming a second it cannot show.
+ */
+export function deliveredToAll(
+  conversation: MessengerConversation,
+  message: MessengerMessage,
+  agents: readonly MessengerAgent[] = [],
+): boolean {
+  const others = conversation.participants.filter(
+    (p) => p.actorId !== message.authorId && !p.leftAt,
+  );
+  const people = others.filter((p) => !isAgent(conversation, p.actorId, agents));
+  if (people.length === 0) return false;
+  if (!people.some((p) => p.lastDeliveredAt)) return false;
+  const at = message.createdAt.getTime();
+  return people.every(
+    (p) =>
+      (p.lastDeliveredAt && p.lastDeliveredAt.getTime() >= at) ||
+      (p.lastReadAt && p.lastReadAt.getTime() >= at),
+  );
+}
+
+/** A message deleted for everyone, as the thread keeps it: the place and nothing else. */
+export function tombstoneOf(message: MessengerMessage, at: Date = new Date()): MessengerMessage {
+  return {
+    ...message,
+    body: "",
+    attachments: [],
+    card: null,
+    reactions: [],
+    replyTo: null,
+    deletedAt: message.deletedAt ?? at,
   };
 }
 

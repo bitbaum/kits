@@ -36,7 +36,14 @@ export function Sheet({
       ref={ref}
       className="ck-sheet"
       aria-label={title}
-      onClose={onClose}
+      onClose={() => {
+        // A <dialog>'s close event arrives a task after it closed. If the
+        // sheet is open again by then (an action closed it and the next long
+        // press reopened it), the event is about the old one: shutting the
+        // new sheet for it is the bug CI found.
+        if (ref.current?.open) return;
+        onClose();
+      }}
       // A tap on the backdrop lands on the <dialog> itself, never on the
       // panel inside it: that is the scrim.
       onClick={(e) => {

@@ -64,7 +64,13 @@ export type MessengerLabels = {
   edited: string;
   sending: string;
   sent: string;
+  /** The second grey tick: on the other person's device, not yet read. */
+  delivered: string;
   read: string;
+  /** Where a message deleted for everyone was. */
+  deleted: string;
+  /** The same, for the viewer's own. */
+  deletedByYou: string;
   notSent: string;
   retrySend: string;
   discard: string;
@@ -162,6 +168,22 @@ export type MessengerLabels = {
   edit: string;
   remove: string;
   removeConfirm: string;
+  /** Delete only from the viewer's view. */
+  hide: string;
+  hideConfirm: string;
+  /** The message's details: who received and read it, what it said before. */
+  info: string;
+  infoTitle: string;
+  /** "Read {time}". */
+  readAt: string;
+  /** "Delivered {time}". */
+  deliveredAt: string;
+  notDelivered: string;
+  infoFailed: string;
+  /** Heading over what an edited message said before. */
+  editHistory: string;
+  /** "Until {time}": how long a version stood. */
+  editedUntil: string;
 
   // ── a new conversation ──
   newTitle: string;
@@ -228,7 +250,10 @@ export const DEFAULT_MESSENGER_LABELS: MessengerLabels = {
   edited: "edited",
   sending: "Sending",
   sent: "Sent",
+  delivered: "Delivered",
   read: "Read",
+  deleted: "This message was deleted",
+  deletedByYou: "You deleted this message",
   notSent: "Not sent.",
   retrySend: "Try again",
   discard: "Delete",
@@ -321,8 +346,18 @@ export const DEFAULT_MESSENGER_LABELS: MessengerLabels = {
   amountInvalid: "Enter an amount above zero.",
   copy: "Copy text",
   edit: "Edit",
-  remove: "Delete",
+  remove: "Delete for everyone",
   removeConfirm: "Delete for everyone",
+  hide: "Delete for me",
+  hideConfirm: "Delete for me",
+  info: "Info",
+  infoTitle: "Message info",
+  readAt: "Read {time}",
+  deliveredAt: "Delivered {time}",
+  notDelivered: "Not delivered yet",
+  infoFailed: "Could not load who received this. Try again.",
+  editHistory: "Before it was edited",
+  editedUntil: "Until {time}",
 
   newTitle: "New conversation",
   peopleSearch: "Search people",

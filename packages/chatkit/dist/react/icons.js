@@ -107,4 +107,5 @@ export const IconDownload = () => (_jsxs(Svg, { children: [_jsx("path", { d: "M1
 export const IconPlay = () => (_jsx(Svg, { fill: "currentColor", stroke: "none", children: _jsx("path", { d: "M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z" }) }));
 export const IconAgent = () => (_jsxs(Svg, { children: [_jsx("path", { d: "M12 8V4H8" }), _jsx("rect", { x: "4", y: "8", width: "16", height: "12", rx: "2" }), _jsx("path", { d: "M2 14h2" }), _jsx("path", { d: "M20 14h2" }), _jsx("path", { d: "M15 13v2" }), _jsx("path", { d: "M9 13v2" })] }));
 export const IconUsers = () => (_jsxs(Svg, { children: [_jsx("path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" }), _jsx("circle", { cx: "9", cy: "7", r: "4" }), _jsx("path", { d: "M22 21v-2a4 4 0 0 0-3-3.87" }), _jsx("path", { d: "M16 3.13a4 4 0 0 1 0 7.75" })] }));
+export const IconInfo = () => (_jsxs(Svg, { children: [_jsx("circle", { cx: "12", cy: "12", r: "9" }), _jsx("path", { d: "M12 11v5" }), _jsx("path", { d: "M12 8h.01" })] }));
 //# sourceMappingURL=icons.js.map

@@ -44,10 +44,12 @@ export function toDate(value) {
 }
 /** Dates made real, so every comparison in the thread is between `Date`s. */
 export function reviveMessage(raw) {
-    const { createdAt, editedAt, ...rest } = raw;
+    const { createdAt, editedAt, deletedAt, ...rest } = raw;
     const message = { ...rest, createdAt: toDate(createdAt) };
     if (editedAt)
         message.editedAt = toDate(editedAt);
+    if (deletedAt)
+        message.deletedAt = toDate(deletedAt);
     return message;
 }
 export function reviveConversation(raw) {
@@ -56,12 +58,13 @@ export function reviveConversation(raw) {
         createdAt: toDate(raw.createdAt),
         last: raw.last ? { ...raw.last, createdAt: toDate(raw.last.createdAt) } : (raw.last ?? null),
         participants: raw.participants.map((p) => {
-            const { joinedAt, leftAt, lastReadAt, visibleFrom, ...rest } = p;
+            const { joinedAt, leftAt, lastReadAt, lastDeliveredAt, visibleFrom, ...rest } = p;
             const participant = { ...rest, joinedAt: toDate(joinedAt) };
             return {
                 ...participant,
                 ...(leftAt ? { leftAt: toDate(leftAt) } : {}),
                 ...(lastReadAt ? { lastReadAt: toDate(lastReadAt) } : {}),
+                ...(lastDeliveredAt ? { lastDeliveredAt: toDate(lastDeliveredAt) } : {}),
                 ...(visibleFrom === "thread-start"
                     ? { visibleFrom: "thread-start" }
                     : visibleFrom
@@ -185,6 +188,44 @@ export function withRead(conversation, actorId, at, viewerId) {
         ...conversation,
         unread: actorId === viewerId ? 0 : conversation.unread,
         participants: conversation.participants.map((p) => p.actorId === actorId && (!p.lastReadAt || p.lastReadAt < at) ? { ...p, lastReadAt: at } : p),
+    };
+}
+/** Somebody's device received up to `at`: their mark moves forward, never back. */
+export function withDelivered(conversation, actorId, at) {
+    return {
+        ...conversation,
+        participants: conversation.participants.map((p) => p.actorId === actorId && (!p.lastDeliveredAt || p.lastDeliveredAt < at)
+            ? { ...p, lastDeliveredAt: at }
+            : p),
+    };
+}
+/**
+ * Has every other person here received this message? Reading it counts as
+ * receiving it. An agent receives what is sent to it the moment it is stored.
+ * False while the app reports no delivery for anybody, so a message stays at
+ * one tick rather than claiming a second it cannot show.
+ */
+export function deliveredToAll(conversation, message, agents = []) {
+    const others = conversation.participants.filter((p) => p.actorId !== message.authorId && !p.leftAt);
+    const people = others.filter((p) => !isAgent(conversation, p.actorId, agents));
+    if (people.length === 0)
+        return false;
+    if (!people.some((p) => p.lastDeliveredAt))
+        return false;
+    const at = message.createdAt.getTime();
+    return people.every((p) => (p.lastDeliveredAt && p.lastDeliveredAt.getTime() >= at) ||
+        (p.lastReadAt && p.lastReadAt.getTime() >= at));
+}
+/** A message deleted for everyone, as the thread keeps it: the place and nothing else. */
+export function tombstoneOf(message, at = new Date()) {
+    return {
+        ...message,
+        body: "",
+        attachments: [],
+        card: null,
+        reactions: [],
+        replyTo: null,
+        deletedAt: message.deletedAt ?? at,
     };
 }
 /** Fold accents and case, so "zoe" finds "Zoë". */

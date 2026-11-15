@@ -17,6 +17,7 @@ import {
   sortByNewest,
   upsertConversation,
   withMessage,
+  withDelivered,
   withRead,
   type MessengerAgent,
   type MessengerConversation,
@@ -86,6 +87,7 @@ export type MessengerAction =
       reactions: readonly MessengerReaction[];
     }
   | { type: "read"; conversationId: string; actorId: string; at: Date }
+  | { type: "delivered"; conversationId: string; actorId: string; at: Date }
   | { type: "typing"; conversationId: string; actorId: string; typing: boolean }
   | { type: "presence"; actorId: string; online: boolean }
   | { type: "conversation"; conversation: MessengerConversation }
@@ -261,6 +263,17 @@ export function messengerReducer(state: MessengerState, action: MessengerAction)
     case "message": {
       const { message, seen } = action;
       const id = message.threadId;
+      if (message.deletedAt) {
+        // A deletion is not news: it changes the place in the thread and
+        // nothing in the list (no unread, no new last line).
+        return {
+          ...state,
+          threads: withThread(state, id, (t) => ({
+            ...t,
+            messages: mergeThread(t.messages, [message]),
+          })),
+        };
+      }
       const agents = action.agents ?? [];
       const fromAgent = agents.some((a) => a.id === message.authorId);
       const waiting = state.awaited[id] ?? [];
@@ -338,6 +351,14 @@ export function messengerReducer(state: MessengerState, action: MessengerAction)
         ...state,
         conversations: mapConversation(state, action.conversationId, (c) =>
           withRead(c, action.actorId, action.at, state.viewerId),
+        ),
+      };
+
+    case "delivered":
+      return {
+        ...state,
+        conversations: mapConversation(state, action.conversationId, (c) =>
+          withDelivered(c, action.actorId, action.at),
         ),
       };
 

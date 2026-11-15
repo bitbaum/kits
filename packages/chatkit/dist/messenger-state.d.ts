@@ -103,6 +103,11 @@ export type MessengerAction = {
     actorId: string;
     at: Date;
 } | {
+    type: "delivered";
+    conversationId: string;
+    actorId: string;
+    at: Date;
+} | {
     type: "typing";
     conversationId: string;
     actorId: string;

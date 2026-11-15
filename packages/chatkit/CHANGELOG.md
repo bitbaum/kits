@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.39.0 — `Messenger`: delivered, read and when; delete for me or for everyone; edit history
+
+- **Delivered is real.** A second grey tick once every other person's device has the message, from `lastDeliveredAt` on participants and a new `delivered` event. The Messenger reports the viewer's own deliveries through `transport.markDelivered(conversationId, at)`: when the list loads, when a thread loads and when a message arrives, once per newer message. An app that reports no delivery keeps one tick until read, as before (`deliveredToAll`, `withDelivered`).
+- **Info.** A message's actions offer Info (new `transport.receipts`): each person, when it reached their device and when they read it, with the date when it was not today (`MessageInfo`, `receiptTime`). For an edited message, tapping "edited" or Info shows what it said before (new `transport.edits`).
+- **Delete for me / for everyone.** "Delete for everyone" (`transport.remove`) now leaves the message's place in the thread, saying "You deleted this message" or "This message was deleted" (`deletedAt`, `tombstoneOf`), with nothing of what it said; it is not counted as new. "Delete for me" (new `transport.hide`) is offered on any message and removes it from the viewer's view only.
+- Labels: `delivered`, `deleted`, `deletedByYou`, `hide`, `hideConfirm`, `info`, `infoTitle`, `readAt`, `deliveredAt`, `notDelivered`, `infoFailed`, `editHistory`, `editedUntil`; `remove` now reads "Delete for everyone".
+- **Fix:** a sheet closed by the app (an action chosen) delivered its `close` event a moment later, and that late event shut the next sheet if one had opened in between (found by CI: Delete, then a long press on another message). A close event that arrives while the sheet is open again is ignored.
+- For a consumer: nothing breaks. Each feature appears when its transport method exists. An app that removed a message from the thread on `remove` now shows a marker in its place, and should return deleted messages with `deletedAt` (and no words) so the marker survives a reload.
+
 ## 0.38.0 — `Messenger`: the Agent mark only under an agent; a message never drawn as nothing
 
 Found on OrangeCat (owner's phone, 2026-11-15), a conversation with a person and the Cat.
