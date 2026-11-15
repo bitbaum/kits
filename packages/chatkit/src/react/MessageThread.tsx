@@ -513,6 +513,14 @@ export function MessageThread({
                             caption={`${item.own ? labels.you : name} · ${clockTime(message.createdAt, locale, timeZone)}`}
                           />
                         )}
+                        {!message.body &&
+                          !message.card &&
+                          !(message.attachments && message.attachments.length > 0) && (
+                            // Nothing to draw (its files never arrived, or are
+                            // gone): say so. A time and a tick under nothing
+                            // reads as a broken screen.
+                            <p className="ck-msgr-empty-message">{labels.emptyMessage}</p>
+                          )}
                         {message.body && (
                           <div className="ck-msgr-bubble">
                             {agent ? (

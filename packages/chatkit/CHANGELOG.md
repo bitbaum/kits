@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.38.0 — `Messenger`: the Agent mark only under an agent; a message never drawn as nothing
+
+Found on OrangeCat (owner's phone, 2026-11-15), a conversation with a person and the Cat.
+
+- **Fix:** the top bar drew "Agent" and "Cat is in this conversation" under the PERSON's name, so it read "Penguin · Agent". The mark now appears only where the title is an agent (a conversation with only agents). With people here, the line says theirs first and the agent's presence in words: "@penguin · Cat is here" (`labels.agentHere` is now "{name} is here": the old "{name} is in this conversation" was cut off at 390px). `test/browser-messenger.mjs` checks that the top bar marks nobody as an agent under a person's name.
+- **Fix:** a message with no words, no card and no files (its files never arrived, or are gone) was drawn as an empty row with only a time and a tick. It now says "This message could not be shown." (`labels.emptyMessage`, new, with a default).
+- Demo: a photo whose size the sender's browser could not read is drawn in the 4:3 frame (measured: 288×216 at 390px).
+- For a consumer: nothing to change. An app with its own full label set in another language adds `emptyMessage`.
+
 ## 0.37.0 — `Messenger`: voice messages people find, and that play everywhere
 
 Owner, 2026-11-15: "sending a voice message doesn't really work." It was in the "+" sheet, under the paperclip, where nobody looks for it; the microphone in the box is dictation (speech into words), and sending a voice was a different thing in a different place.

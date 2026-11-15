@@ -3495,6 +3495,15 @@ a.ck-turn-chip:hover {
   overflow-wrap: break-word;
   white-space: pre-wrap;
 }
+.ck-msgr-empty-message {
+  margin: 0;
+  padding: 0.5rem 0.875rem;
+  border: 1px dashed var(--ck-line-2);
+  border-radius: 1.125rem;
+  color: var(--ck-fg-3);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
 .ck-msgr-own .ck-msgr-bubble {
   background: var(--ck-msgr-own);
   color: var(--ck-msgr-on-own);

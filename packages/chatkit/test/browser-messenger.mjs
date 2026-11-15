@@ -240,10 +240,12 @@ try {
       `${name}: no person is marked as an agent`,
     );
     check(
-      /Cat is in this conversation/.test(
-        (await page.locator(".ck-msgr-top-sub").textContent()) ?? "",
-      ),
+      /Cat is here/.test((await page.locator(".ck-msgr-top-sub").textContent()) ?? ""),
       `${name}: the top bar says an agent is in the conversation`,
+    );
+    check(
+      (await page.locator(".ck-msgr-top-sub .ck-speaker-kind").count()) === 0,
+      `${name}: under a person's name the top bar marks nobody as an agent`,
     );
     check(
       (await page.locator(".ck-msgr-own .ck-msgr-tick-read").count()) > 0,

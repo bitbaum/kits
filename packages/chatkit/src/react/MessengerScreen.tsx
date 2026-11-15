@@ -754,22 +754,31 @@ export function Messenger({
   const one = people.length === 1 ? people[0] : undefined;
   const writable = open ? canWrite(open, viewer.id) : true;
 
-  const subtitle = !open ? null : present.length > 0 ? (
+  const agentHere =
+    present.length > 0
+      ? labels.agentHere.replace("{name}", present.map((p) => p.name).join(", "))
+      : null;
+  // The "Agent" mark sits under the title, so it says what the title is. It
+  // is drawn only where the title IS an agent: under a person's name it read
+  // as "this person is an agent" (OrangeCat, 2026-11-15, "Penguin · Agent").
+  // With people here, the agent's presence is said in words after theirs.
+  const peopleLine = one
+    ? one.online
+      ? labels.online
+      : one.handle
+        ? `@${one.handle}`
+        : null
+    : people.length > 1
+      ? labels.people.replace("{n}", String(people.length + 1))
+      : null;
+  const subtitle = !open ? null : agentHere && people.length === 0 ? (
     <span className="ck-msgr-top-agent">
       <span className="ck-speaker-kind">{labels.agent}</span>
-      <span className="ck-truncate">
-        {labels.agentHere.replace("{name}", present.map((p) => p.name).join(", "))}
-      </span>
+      <span className="ck-truncate">{agentHere}</span>
     </span>
-  ) : one ? (
-    one.online ? (
-      labels.online
-    ) : one.handle ? (
-      `@${one.handle}`
-    ) : null
-  ) : people.length > 1 ? (
-    labels.people.replace("{n}", String(people.length + 1))
-  ) : null;
+  ) : (
+    [peopleLine, agentHere].filter(Boolean).join(" · ") || null
+  );
 
   const sendCard = (body: string, card?: MessengerCard) =>
     controller.send(body, [], card ? { card } : undefined);

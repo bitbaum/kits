@@ -597,7 +597,7 @@ What it settles, so no product decides it again:
 - **An agent is never mistaken for a person.** Its face is a rounded square
   (people are circles), its name carries an "Agent" mark and whom it answered
   for (`onBehalfOf` → "Cat · for Georgy"), its words are in an outlined bubble
-  and rendered as markdown; the top bar says "Cat is in this conversation".
+  and rendered as markdown; the top bar says "Cat is here" after the person's line ("@maya · Cat is here").
   A message that names an agent (`@cat`, whole word — `@catalogue` is somebody
   else) shows "Cat is thinking…" until it answers, and says so if it never does.
   Alone with an agent (one person, one agent: `soleAgent`) nothing has to name

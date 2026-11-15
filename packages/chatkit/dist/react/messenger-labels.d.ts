@@ -29,7 +29,7 @@ export type MessengerLabels = {
     online: string;
     /** "{n} people". */
     people: string;
-    /** "{name} is in this conversation". */
+    /** "{name} is here": after the people line, so it must be short. */
     agentHere: string;
     more: string;
     leave: string;
@@ -122,6 +122,8 @@ export type MessengerLabels = {
     /** "{i} of {n}". */
     position: string;
     unavailable: string;
+    /** A message with nothing left to draw (no words, files or card): said, never an empty row. */
+    emptyMessage: string;
     actions: string;
     reply: string;
     /** Above the box while answering: "Replying to {name}". */

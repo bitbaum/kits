@@ -336,3 +336,16 @@ test("the messenger entry exports the type of an app's action", async () => {
   const types = await readFile(new URL("../dist/react/messenger.d.ts", import.meta.url), "utf8");
   assert.match(types, /MessengerComposerAction/);
 });
+
+test("a message with nothing to draw says so, never an empty row with a time", () => {
+  const html = thread(dm, [msg("1", "me", "", "2026-11-10T10:00:00Z", { attachments: [] })]);
+  assert.match(html, /class="ck-msgr-empty-message">This message could not be shown\.<\/p>/);
+  const photo = thread(dm, [
+    msg("2", "me", "", "2026-11-10T10:00:00Z", {
+      attachments: [
+        { id: "a", kind: "image", name: "a.jpg", mimeType: "image/jpeg", bytes: 1, url: "/a" },
+      ],
+    }),
+  ]);
+  assert.doesNotMatch(photo, /ck-msgr-empty-message/);
+});

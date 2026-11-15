@@ -128,6 +128,11 @@ const store: Record<string, MessengerMessage[]> = {
     message("hike", "ben", "Last year, for scale.", ago(5 * HOUR), {
       attachments: [photo("p4", "Summit", 260, 900, 1200)],
     }),
+    // A photo whose size the sender's browser could not read (no width or
+    // height on the row): it is still drawn, in the 4:3 frame.
+    message("hike", ME, "", ago(4.9 * HOUR), {
+      attachments: [{ ...photo("p5", "Pass", 140), width: undefined, height: undefined }],
+    }),
     message("hike", "zoe", "The route, and the list of what to pack.", ago(4.8 * HOUR), {
       attachments: [
         {
