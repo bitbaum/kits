@@ -44,3 +44,4 @@ export * from "./drafts.js";
 export * from "./chart.js";
 export * from "./suggest.js";
 export * from "./media.js";
+export * from "./compose.js";

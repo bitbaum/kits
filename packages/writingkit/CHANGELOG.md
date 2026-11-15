@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — compose an article from a pile
+
+- **`composeArticle(pile, { read, complete }, opts)`**: notes, a pasted chat
+  and links become one cohesive, titled article. Links are read by the host's
+  reader (ai-kit `readPage` or a PDF-aware one) and cited `[S1]`…; citations
+  to keys that are not sources are removed; one invalid answer is repaired;
+  links that failed come back with their reason, links past the limit as
+  `skippedUrls`. No provider or fetch here. Pieces: `splitPile`,
+  `numberSources`, `composeMessages`, `parseComposeAnswer`, `sourcesSection`,
+  `COMPOSE_LIMITS`. Prompted by OrangeCat on 15 Nov 2026, where a pasted chat
+  with links was refused and, once accepted, its links would not have been
+  read.
+
 ## 0.3.0 — charts in articles, suggestions the writer decides on
 
 Additions; the one behaviour change is that writing help proposes instead of

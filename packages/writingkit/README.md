@@ -117,6 +117,17 @@ revisions in a layout effect, before a pending answer can run between commit and
 passive-effect cleanup. UI busy/error state stays with the host; a cancelled old
 operation must not clear a newer operation's busy state (`session.busy`).
 
+## Compose from a pile
+
+`composeArticle(pile, { read, complete }, { language, voice, length, title })`
+turns whatever the writer dumped (notes, a pasted chat, fragments, links) into
+one cohesive article. Links are read through the host's `read(url)` and cited
+as `[S1]`, `[S2]`; citations to sources that do not exist are removed; one bad
+model answer is repaired; every failure comes back as a sentence saying what to
+do. The pieces are exported separately for hosts with their own flow:
+`splitPile`, `numberSources`, `composeMessages`, `parseComposeAnswer`,
+`sourcesSection`, `COMPOSE_LIMITS`.
+
 ## Ownership
 
 Hosts own the document, immutable original source, proposed edits and Undo,
