@@ -918,6 +918,17 @@ try {
       field.ring === "none" && field.radius === "0px" && field.outline === "none",
       `host styles: the composer's field has no ring or rounding of its own (${field.ring}, ${field.radius})`,
     );
+    // One shape per kind: the tools in a framed composer are bare icons, as
+    // in the inline composer and beside the model chip, not filled circles.
+    const tools = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll(".ck-composer-frame .ck-tools .ck-icon-btn:not(.ck-mic-on)"),
+      ].map((e) => getComputedStyle(e).backgroundColor),
+    );
+    check(
+      tools.length > 0 && tools.every((c) => c === "rgba(0, 0, 0, 0)"),
+      `composer: its tools are bare icons (${tools.join(", ")})`,
+    );
     await page.close();
   }
 } finally {

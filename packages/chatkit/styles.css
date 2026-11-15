@@ -140,7 +140,7 @@
   grid-column: 3;
   gap: 0.25rem;
 }
-.ck-composer-inline .ck-icon-btn:not(.ck-mic-on) {
+.ck-tools .ck-icon-btn:not(.ck-mic-on) {
   border-color: transparent;
   background: transparent;
 }
@@ -2552,6 +2552,14 @@ a.ck-turn-chip:hover {
   font: inherit;
   font-size: max(16px, var(--ck-text));
   line-height: var(--ck-leading);
+}
+/* A host's own input rounding and focus ring never draw a box in the frame. */
+.ck-field .ck-field-input {
+  border-radius: 0;
+}
+.ck-field .ck-field-input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 .ck-field-input::placeholder {
   color: var(--ck-muted);

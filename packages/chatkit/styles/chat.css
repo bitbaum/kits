@@ -140,7 +140,7 @@
   grid-column: 3;
   gap: 0.25rem;
 }
-.ck-composer-inline .ck-icon-btn:not(.ck-mic-on) {
+.ck-tools .ck-icon-btn:not(.ck-mic-on) {
   border-color: transparent;
   background: transparent;
 }

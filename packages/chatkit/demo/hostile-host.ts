@@ -7,7 +7,7 @@ export const HOSTILE_HOST_CSS = `
   a { min-height: 44px; min-width: 44px; }
   h2 { font-size: 1.5rem; margin-bottom: 0.75rem; }
   img { height: auto; }
-  textarea { min-height: 44px; border-radius: 6px; font-size: 16px !important; }
+  textarea, input[type="text"] { min-height: 44px; border-radius: 6px; font-size: 16px !important; }
   *:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #999; }
 `;
 

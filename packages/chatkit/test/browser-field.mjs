@@ -245,6 +245,29 @@ try {
     await page.close();
   }
 
+  // ── inside a host's own base styles: the frame shows focus, the field ──
+  // inside it draws no second box (OrangeCat's planner kept a local fix).
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${base}?host=hostile`);
+    await page.waitForSelector(".ck-field-input");
+    for (const i of [0, 1]) {
+      const input = page.locator(".ck-field-input").nth(i);
+      await input.focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      const s = await input.evaluate((e) => {
+        const c = getComputedStyle(e);
+        return { ring: c.boxShadow, radius: c.borderRadius };
+      });
+      check(
+        s.ring === "none" && s.radius === "0px",
+        `host styles: field ${i} has no ring or rounding of its own (${s.ring}, ${s.radius})`,
+      );
+    }
+    await page.close();
+  }
+
   // ── a form's field: submit keys, field-level focus, the error state ──────
   // On demo/field-form.html: an inline editor (Note) that logs focus, blur
   // and submit, a one-line Title with a name and an error inside a native
