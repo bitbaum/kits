@@ -669,3 +669,19 @@ test("one box: the composer takes the app's attachments; the field takes attachE
   assert.match(extras, /class="ck-field-actions ck-tools"/);
   assert.match(composer, /class="ck-tools"/);
 });
+
+test("DictationField: uncontrolled — defaultValue and name render on the server, no value needed", () => {
+  const html = renderToStaticMarkup(
+    h(DictationField, { label: "Story", id: "story", name: "story", defaultValue: "Once" }),
+  );
+  const area = /<textarea[^>]*>[^<]*<\/textarea>/.exec(html)?.[0] ?? "";
+  assert.match(area, /name="story"/);
+  assert.match(area, />Once<\/textarea>/, "the first words are the box's own");
+  const line = renderToStaticMarkup(
+    h(DictationField, { ariaLabel: "Title", name: "title", defaultValue: "Hi", multiline: false }),
+  );
+  assert.match(line, /<input[^>]*name="title"/);
+  assert.match(line, /value="Hi"/);
+  const empty = renderToStaticMarkup(h(DictationField, { ariaLabel: "Blank" }));
+  assert.match(empty, /<textarea[^>]*><\/textarea>/, "no value and no defaultValue: an empty box");
+});

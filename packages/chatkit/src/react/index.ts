@@ -43,6 +43,8 @@ export type {
   DictationFieldLabels,
   DictationFieldInputProps,
   DictationFieldHandle,
+  DictationFieldElement,
+  DictationFieldEvent,
   ImproveRun,
 } from "./DictationField.js";
 export {

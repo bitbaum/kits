@@ -719,6 +719,110 @@ try {
     check(errors.length === 0, `${name}: no page errors ${errors.join(" | ")}`);
     await page.close();
   }
+  // ── no state in the app: a native form, and react-hook-form ─────────────
+  // On demo/field-uncontrolled.html. The words typed AND said must reach a
+  // native post and a form library, and a reset must put the first words back.
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.route("**/api/transcribe", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ text: "said aloud" }),
+      }),
+    );
+    await page.goto(base.replace("field.html", "field-uncontrolled.html"));
+    const story = page.locator("#story");
+    await story.waitFor();
+    const say = async (wrapOf) => {
+      await page.locator(".ck-field-wrap").filter({ has: wrapOf }).locator(".ck-mic").click();
+      await page.locator(".ck-voice-confirm").first().waitFor({ timeout: 5000 });
+      await page.waitForTimeout(400);
+      await page.locator(".ck-voice-confirm").first().click();
+      await page.waitForFunction(
+        (sel) => document.querySelector(sel).value.includes("said aloud"),
+        `#${await wrapOf.getAttribute("id")}`,
+        { timeout: 8000 },
+      );
+    };
+    check((await story.inputValue()) === "Once", "uncontrolled: defaultValue is the first words");
+    await story.press("End");
+    await story.pressSequentially(" upon a time.");
+    await say(story);
+    check(
+      (await story.inputValue()) === "Once upon a time. said aloud",
+      `uncontrolled: what is said appends to what was typed (${await story.inputValue()})`,
+    );
+    await page.locator("#plain-post").click();
+    const posted = await page.evaluate(() => window.__posted.slice());
+    check(
+      posted.length === 1 && posted[0].story === "Once upon a time. said aloud",
+      `uncontrolled: a native form posts the typed and said words (${JSON.stringify(posted)})`,
+    );
+    await page.locator("#plain-reset").click();
+    await page.waitForTimeout(50);
+    check(
+      (await story.inputValue()) === "Once",
+      "uncontrolled: a form reset puts defaultValue back",
+    );
+    await say(story);
+    check(
+      (await story.inputValue()) === "Once said aloud",
+      `uncontrolled: after a reset, a take appends to the reset words (${await story.inputValue()})`,
+    );
+
+    // react-hook-form: {...register("bio")} and a Controller's {...field}.
+    const bio = page.locator("#bio");
+    const summary = page.locator("#summary");
+    check(
+      (await bio.inputValue()) === "Hello" && (await summary.inputValue()) === "Short",
+      "react-hook-form: defaultValues reach register() and Controller fields",
+    );
+    await bio.press("End");
+    await bio.pressSequentially(" there.");
+    await say(bio);
+    await summary.press("End");
+    await summary.pressSequentially(" one");
+    await say(summary);
+    await page.locator("#rhf-save").click();
+    await page.waitForFunction(() => window.__rhf.length > 0, null, { timeout: 3000 });
+    const saved = await page.evaluate(() => window.__rhf.slice());
+    check(
+      saved[0]?.bio === "Hello there. said aloud" && saved[0]?.summary === "Short one said aloud",
+      `react-hook-form: submitted values hold typed and said words (${JSON.stringify(saved)})`,
+    );
+    check(
+      (await page.evaluate(() => window.__rhfBlurred.length)) > 0,
+      "react-hook-form: register()'s onBlur hears the field being left",
+    );
+    await bio.fill("");
+    await summary.click();
+    await page
+      .locator("#bio-error")
+      .waitFor({ timeout: 3000 })
+      .catch(() => {});
+    check(
+      (await page
+        .locator("#bio-error")
+        .textContent()
+        .catch(() => "")) === "A bio is needed.",
+      "react-hook-form: validation on blur shows the error under the field",
+    );
+    await page.locator("#rhf-reset").click();
+    await page.waitForTimeout(50);
+    check(
+      (await bio.inputValue()) === "Hello" && (await summary.inputValue()) === "Short",
+      "react-hook-form: reset() puts the default values back",
+    );
+    await say(bio);
+    check(
+      (await bio.inputValue()) === "Hello said aloud",
+      `react-hook-form: after reset(), a take appends to the reset words (${await bio.inputValue()})`,
+    );
+    check(errors.length === 0, `uncontrolled: no page errors ${errors.join(" | ")}`);
+    await page.close();
+  }
 } finally {
   await browser.close();
   server.close();

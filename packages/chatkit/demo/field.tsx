@@ -3,6 +3,7 @@
 // would mount them. The "model" is a stub so the test is deterministic.
 import { StrictMode, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { Controller, useForm } from "react-hook-form";
 import {
   CommentThread,
   DictationField,
@@ -252,7 +253,95 @@ function AttachFixture() {
   );
 }
 
+// The fixture behind demo/field-uncontrolled.html: the field with no state in
+// the app. A native <form> that posts `defaultValue` + what was typed or said
+// (FormData lands in window.__posted) and resets; and react-hook-form, both
+// `{...register()}` and a `Controller`, whose submitted values land in
+// window.__rhf.
+declare global {
+  interface Window {
+    __posted: Record<string, string>[];
+    __rhf: Record<string, string>[];
+    __rhfBlurred: string[];
+  }
+}
+window.__posted = [];
+window.__rhf = [];
+window.__rhfBlurred = [];
+
+function UncontrolledFixture() {
+  const { register, control, handleSubmit, reset, formState } = useForm({
+    defaultValues: { bio: "Hello", summary: "Short" },
+    mode: "onBlur",
+  });
+  const bio = register("bio", {
+    required: "A bio is needed.",
+    onBlur: () => window.__rhfBlurred.push("bio"),
+  });
+  return (
+    <div style={{ display: "grid", gap: 24, maxWidth: 640, margin: "0 auto", padding: 16 }}>
+      <form
+        id="plain"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          window.__posted.push(Object.fromEntries([...data].map(([k, v]) => [k, String(v)])));
+        }}
+      >
+        <DictationField
+          label="Story"
+          id="story"
+          name="story"
+          defaultValue="Once"
+          voice={{ transcribeUrl: "/api/transcribe" }}
+        />
+        <button type="submit" id="plain-post" style={{ minHeight: 44 }}>
+          Post
+        </button>
+        <button type="reset" id="plain-reset" style={{ minHeight: 44 }}>
+          Reset
+        </button>
+      </form>
+      <form id="rhf" onSubmit={handleSubmit((values) => window.__rhf.push({ ...values }))}>
+        <DictationField
+          label="Bio"
+          id="bio"
+          {...bio}
+          error={formState.errors.bio?.message}
+          voice={{ transcribeUrl: "/api/transcribe" }}
+        />
+        <Controller
+          name="summary"
+          control={control}
+          render={({ field }) => (
+            <DictationField
+              label="Summary"
+              id="summary"
+              multiline={false}
+              {...field}
+              voice={{ transcribeUrl: "/api/transcribe" }}
+            />
+          )}
+        />
+        <button type="submit" id="rhf-save" style={{ minHeight: 44 }}>
+          Save
+        </button>
+        <button type="button" id="rhf-reset" style={{ minHeight: 44 }} onClick={() => reset()}>
+          Reset
+        </button>
+      </form>
+    </div>
+  );
+}
+
 export function mountFieldFixture() {
+  const uncontrolled = document.getElementById("uncontrolled-fixture");
+  if (uncontrolled)
+    createRoot(uncontrolled).render(
+      <StrictMode>
+        <UncontrolledFixture />
+      </StrictMode>,
+    );
   const attach = document.getElementById("attach-fixture");
   if (attach) createRoot(attach).render(<AttachFixture />);
   const el = document.getElementById("field-fixture");

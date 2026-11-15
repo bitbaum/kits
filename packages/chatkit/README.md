@@ -541,6 +541,51 @@ is now linked to the field with `aria-describedby`, and Enter in Improve's
   props, so the field's own id, value, class, label wiring, keys and focus
   win; an `aria-describedby` there is joined with the hint and error ids.
 
+#### With no state in the app — a native form, react-hook-form (0.45)
+
+A form does not have to become client state to get the microphone. Leave
+`value` out and the field keeps its own words, starting from `defaultValue`;
+the real text box carries `name`, so a native `<form>` or a server action posts
+what was typed **and** said, and a form reset puts `defaultValue` back:
+
+```tsx
+<form action={saveProfile}>
+  <DictationField label="About you" name="bio" defaultValue={profile.bio} />
+  <button>Save</button>
+</form>
+```
+
+react-hook-form spreads straight onto it — `register()` and a `Controller`'s
+`field` alike. `ref` reaches the text box, `name` is the box's name, and
+`onChange` / `onBlur` get an event whose `target` is the box with the new words
+already in it, also when the words came from the microphone, Improve, Undo or
+`handleRef.setText`:
+
+```tsx
+const { register, control } = useForm({ defaultValues: { bio: "", summary: "" } });
+<DictationField label="Bio" {...register("bio", { required: "A bio is needed." })}
+  error={errors.bio?.message} />
+<Controller name="summary" control={control}
+  render={({ field }) => <DictationField label="Summary" multiline={false} {...field} />} />
+```
+
+- `value?` — controlled when given (as before). `defaultValue?` — the first
+  words of an uncontrolled field; ignored when `value` is given.
+- `onValueChange?` — every change as text. `onChange?(event)` — every change as
+  a `DictationFieldEvent` (`type`, `target`, `currentTarget`): the real React
+  event for a keystroke, the same shape for the microphone, Improve, Undo,
+  `setText` and a form reset. Either, both or neither.
+- `onBlur?(event)` — still the whole field's blur (the microphone is not a
+  blur); it now receives a blur-shaped `DictationFieldEvent` whose `target` is
+  the text box. A `() => void` handler keeps working.
+- `ref` — the text box (`DictationFieldElement`), the same element as
+  `inputRef`. `DictationField` is a `forwardRef` component, so `ref` reaches
+  it on every React the peer range allows.
+- Uncontrolled, something else may write the box (react-hook-form's
+  `reset()`, autofill); the field reads it back when focus enters it, so a
+  take appends to what is really there. Proven in `test/browser-field.mjs`
+  against react-hook-form itself (`demo/field-uncontrolled.html`).
+
 #### With the paperclip (0.41)
 
 `attach` gives a field the composer's paperclip. Off by default. The app owns

@@ -1,4 +1,4 @@
-import { type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from "react";
+import { type ChangeEvent, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from "react";
 import type { DictationProblem } from "../dictation.js";
 import type { ComposerVoice } from "./Composer.js";
 import type { AttachOptions } from "../attachments.js";
@@ -59,9 +59,37 @@ export type DictationFieldInputProps = Omit<HTMLAttributes<HTMLElement>, Managed
 } & {
     [data: `data-${string}`]: string | number | boolean | undefined;
 };
+/** The text box itself: a `<textarea>`, or an `<input>` when one line. */
+export type DictationFieldElement = HTMLTextAreaElement | HTMLInputElement;
+/**
+ * What `onChange` and `onBlur` receive: a real React event when the person
+ * types or leaves, or the same shape (`type`, `target`, `currentTarget`, the
+ * text box with its new value already in it) when the words came from the
+ * microphone, Improve, Undo, a form reset or `handleRef.setText`. Enough for
+ * `react-hook-form`'s `register()` and `Controller`, and for any handler that
+ * reads `event.target.value` or `event.target.name`.
+ */
+export type DictationFieldEvent = Pick<ChangeEvent<DictationFieldElement>, "target" | "currentTarget"> & {
+    type: string;
+};
 export type DictationFieldProps = {
-    value: string;
-    onValueChange: (next: string) => void;
+    /**
+     * The words, held by the app (controlled). Leave it out, and the field
+     * holds its own words from `defaultValue` (uncontrolled): give it a `name`
+     * and a native `<form>` or a server action posts them, and a form reset
+     * puts `defaultValue` back.
+     */
+    value?: string;
+    /** The first words of an uncontrolled field. Ignored when `value` is given. */
+    defaultValue?: string;
+    /** Every change, as text: typed, said, improved, undone. */
+    onValueChange?: (next: string) => void;
+    /**
+     * Every change, as an event (see `DictationFieldEvent`) — the shape a
+     * form library reads. `{...register("note")}` from react-hook-form and a
+     * `Controller`'s `{...field}` both spread straight onto the field.
+     */
+    onChange?: (event: DictationFieldEvent) => void;
     /** Visible label. Without one, `ariaLabel` is required for assistive tech. */
     label?: ReactNode;
     ariaLabel?: string;
@@ -74,7 +102,7 @@ export type DictationFieldProps = {
     maxLength?: number;
     disabled?: boolean;
     required?: boolean;
-    /** The field's name in a native `<form>` post. */
+    /** The field's name in a native `<form>` post (the real text box carries it). */
     name?: string;
     autoFocus?: boolean;
     /** Shown, selectable, not editable: no microphone, no Improve, no Undo. */
@@ -98,9 +126,11 @@ export type DictationFieldProps = {
      * Focus left the whole field — not when it moves between its parts, so
      * pressing the microphone is not a blur. Leaving while a take is recorded
      * or transcribed is reported once the take has ended and its words have
-     * been delivered through `onValueChange`.
+     * been delivered through `onValueChange`. Receives a blur-shaped
+     * `DictationFieldEvent` whose `target` is the text box (react-hook-form
+     * reads its `name`).
      */
-    onBlur?: () => void;
+    onBlur?: (event: DictationFieldEvent) => void;
     /** Extra attributes for the text box; see `DictationFieldInputProps`. */
     inputProps?: DictationFieldInputProps;
     /** The microphone. Pass `{ transcribeUrl }` for the server leg; `false` hides it. */
@@ -138,7 +168,8 @@ export type DictationFieldProps = {
     handleRef?: Ref<DictationFieldHandle>;
     /** Under the field: a count, a rule, an example. */
     hint?: ReactNode;
-    inputRef?: Ref<HTMLTextAreaElement | HTMLInputElement>;
+    /** The text box. The component's own `ref` reaches the same element. */
+    inputRef?: Ref<DictationFieldElement>;
     labels?: Partial<Omit<DictationFieldLabels, "dictation" | "attachNotes" | "attachMenu">> & {
         dictation?: Partial<DictationFieldLabels["dictation"]>;
     } & TypingAttachLabelOverrides;
@@ -154,10 +185,13 @@ export type DictationFieldProps = {
  * conversation (it also sends); this is for everything else: a note, a title,
  * a bio, a message to a seller.
  *
- * Controlled. Dictation appends to what is there. With `improve`, a field that
+ * Controlled (`value`) or uncontrolled (`defaultValue` + `name`, posted by a
+ * native form). `ref`, `name`, `onChange(event)` and `onBlur(event)` make it
+ * a drop-in for react-hook-form's `register()` and `Controller`.
+ * Dictation appends to what is there. With `improve`, a field that
  * has text offers one more control: pick a suggestion or say or type what to
  * change, the text is replaced, and Undo puts it back until the next edit.
  */
-export declare function DictationField({ value, onValueChange, label, ariaLabel, id, placeholder, multiline, rows, maxLength, disabled, required, name, autoFocus, readOnly, invalid, error, onKeyDown, onSubmit, onFocus, onBlur, inputProps, voice, improve, attach, attachments: attachmentsGiven, attachExtras, handleRef, hint, inputRef, labels: overrides, className, }: DictationFieldProps): import("react").JSX.Element;
+export declare const DictationField: import("react").ForwardRefExoticComponent<DictationFieldProps & import("react").RefAttributes<DictationFieldElement>>;
 export {};
 //# sourceMappingURL=DictationField.d.ts.map

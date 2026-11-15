@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.45.0 — `DictationField` with no state in the app: a native form, react-hook-form
+
+Owner, 2026-11-15: anywhere a person types prose there is chatkit's microphone. Forms that post natively (server actions, `name` + `defaultValue`) or use react-hook-form could not take `DictationField` without becoming client state; most of the fleet's remaining hand-made textareas are such forms.
+
+- **Uncontrolled mode.** `value` and `onValueChange` are now optional; new `defaultValue?: string`. Without `value` the text box keeps its own words, posts them under `name` with a native `<form>` or server action (typed and said alike), and a form reset puts `defaultValue` back. Something else writing the box (react-hook-form's `reset()`, autofill) is read back when focus enters the field, so a take appends to what is there.
+- **react-hook-form.** `{...register("x")}` and a `Controller`'s `{...field}` spread straight on. New `onChange?(event: DictationFieldEvent)` — the real event for a keystroke, the same shape (`type`, `target`, `currentTarget`, the box already holding the new words) for the microphone, Improve, Undo, `handleRef.setText` and a form reset. `onBlur` now receives a blur-shaped `DictationFieldEvent` (a `() => void` handler is unaffected). `DictationField` is a `forwardRef` component: `ref` is the text box, the same element as `inputRef`, on every React the peer range allows.
+- New exported types `DictationFieldElement`, `DictationFieldEvent`.
+- `test/browser-field.mjs` drives `demo/field-uncontrolled.html`: a native form post and reset, and react-hook-form itself (register with validation on blur, Controller, `reset()`), each with words typed and said. react-hook-form is a dev dependency only.
+- For a consumer: nothing breaks; every addition is optional. A controlled field renders exactly as before.
+
 ## 0.44.1 — `Messenger`: Info tells the truth about agents and order
 
 - **Fix:** Info no longer lists an agent as "Not delivered yet" (an agent has a message the moment it is stored), and shows a separate "Delivered" line only when it came before the read.

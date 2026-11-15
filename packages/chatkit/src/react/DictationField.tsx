@@ -1,11 +1,14 @@
 "use client";
 
 import {
+  forwardRef,
   useEffect,
+  useLayoutEffect,
   useId,
   useImperativeHandle,
   useRef,
   useState,
+  type ChangeEvent,
   type ClipboardEvent,
   type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -120,9 +123,40 @@ export type DictationFieldInputProps = Omit<HTMLAttributes<HTMLElement>, Managed
   minLength?: number;
 } & { [data: `data-${string}`]: string | number | boolean | undefined };
 
+/** The text box itself: a `<textarea>`, or an `<input>` when one line. */
+export type DictationFieldElement = HTMLTextAreaElement | HTMLInputElement;
+
+/**
+ * What `onChange` and `onBlur` receive: a real React event when the person
+ * types or leaves, or the same shape (`type`, `target`, `currentTarget`, the
+ * text box with its new value already in it) when the words came from the
+ * microphone, Improve, Undo, a form reset or `handleRef.setText`. Enough for
+ * `react-hook-form`'s `register()` and `Controller`, and for any handler that
+ * reads `event.target.value` or `event.target.name`.
+ */
+export type DictationFieldEvent = Pick<
+  ChangeEvent<DictationFieldElement>,
+  "target" | "currentTarget"
+> & { type: string };
+
 export type DictationFieldProps = {
-  value: string;
-  onValueChange: (next: string) => void;
+  /**
+   * The words, held by the app (controlled). Leave it out, and the field
+   * holds its own words from `defaultValue` (uncontrolled): give it a `name`
+   * and a native `<form>` or a server action posts them, and a form reset
+   * puts `defaultValue` back.
+   */
+  value?: string;
+  /** The first words of an uncontrolled field. Ignored when `value` is given. */
+  defaultValue?: string;
+  /** Every change, as text: typed, said, improved, undone. */
+  onValueChange?: (next: string) => void;
+  /**
+   * Every change, as an event (see `DictationFieldEvent`) — the shape a
+   * form library reads. `{...register("note")}` from react-hook-form and a
+   * `Controller`'s `{...field}` both spread straight onto the field.
+   */
+  onChange?: (event: DictationFieldEvent) => void;
   /** Visible label. Without one, `ariaLabel` is required for assistive tech. */
   label?: ReactNode;
   ariaLabel?: string;
@@ -135,7 +169,7 @@ export type DictationFieldProps = {
   maxLength?: number;
   disabled?: boolean;
   required?: boolean;
-  /** The field's name in a native `<form>` post. */
+  /** The field's name in a native `<form>` post (the real text box carries it). */
   name?: string;
   autoFocus?: boolean;
   /** Shown, selectable, not editable: no microphone, no Improve, no Undo. */
@@ -159,9 +193,11 @@ export type DictationFieldProps = {
    * Focus left the whole field — not when it moves between its parts, so
    * pressing the microphone is not a blur. Leaving while a take is recorded
    * or transcribed is reported once the take has ended and its words have
-   * been delivered through `onValueChange`.
+   * been delivered through `onValueChange`. Receives a blur-shaped
+   * `DictationFieldEvent` whose `target` is the text box (react-hook-form
+   * reads its `name`).
    */
-  onBlur?: () => void;
+  onBlur?: (event: DictationFieldEvent) => void;
   /** Extra attributes for the text box; see `DictationFieldInputProps`. */
   inputProps?: DictationFieldInputProps;
   /** The microphone. Pass `{ transcribeUrl }` for the server leg; `false` hides it. */
@@ -196,7 +232,8 @@ export type DictationFieldProps = {
   handleRef?: Ref<DictationFieldHandle>;
   /** Under the field: a count, a rule, an example. */
   hint?: ReactNode;
-  inputRef?: Ref<HTMLTextAreaElement | HTMLInputElement>;
+  /** The text box. The component's own `ref` reaches the same element. */
+  inputRef?: Ref<DictationFieldElement>;
   labels?: Partial<Omit<DictationFieldLabels, "dictation" | "attachNotes" | "attachMenu">> & {
     dictation?: Partial<DictationFieldLabels["dictation"]>;
   } & TypingAttachLabelOverrides;
@@ -213,13 +250,27 @@ export type DictationFieldProps = {
  * conversation (it also sends); this is for everything else: a note, a title,
  * a bio, a message to a seller.
  *
- * Controlled. Dictation appends to what is there. With `improve`, a field that
+ * Controlled (`value`) or uncontrolled (`defaultValue` + `name`, posted by a
+ * native form). `ref`, `name`, `onChange(event)` and `onBlur(event)` make it
+ * a drop-in for react-hook-form's `register()` and `Controller`.
+ * Dictation appends to what is there. With `improve`, a field that
  * has text offers one more control: pick a suggestion or say or type what to
  * change, the text is replaced, and Undo puts it back until the next edit.
  */
-export function DictationField({
-  value,
+export const DictationField = forwardRef<DictationFieldElement, DictationFieldProps>(
+  function DictationField(props, ref) {
+    return <Field {...props} forwardedRef={ref} />;
+  },
+);
+
+const eventOf = (type: string, el: DictationFieldElement): DictationFieldEvent =>
+  ({ type, target: el, currentTarget: el }) as DictationFieldEvent;
+
+function Field({
+  value: valueGiven,
+  defaultValue,
   onValueChange,
+  onChange: onChangeEvent,
   label,
   ariaLabel,
   id,
@@ -249,7 +300,8 @@ export function DictationField({
   inputRef,
   labels: overrides,
   className,
-}: DictationFieldProps) {
+  forwardedRef,
+}: DictationFieldProps & { forwardedRef?: Ref<DictationFieldElement> }) {
   const labels: DictationFieldLabels = {
     ...DEFAULT_DICTATION_FIELD_LABELS,
     ...overrides,
@@ -259,6 +311,29 @@ export function DictationField({
   const autoId = useId();
   const fieldId = id ?? `ck-field-${autoId}`;
 
+  // Uncontrolled: the text box keeps its own words (so a native form posts
+  // and resets them, and a form library may write them), mirrored here for
+  // the microphone, Improve and the height.
+  const controlled = valueGiven !== undefined;
+  const [own, setOwn] = useState(defaultValue ?? "");
+  const value = controlled ? valueGiven : own;
+  const fieldRef = useRef<DictationFieldElement | null>(null);
+  const changeRef = useRef({ onValueChange, onChangeEvent, controlled });
+  useLayoutEffectSafe(() => {
+    changeRef.current = { onValueChange, onChangeEvent, controlled };
+  });
+  // Words that did not come from a keystroke: put them in the box first, so
+  // an event's `target.value` is already the new text.
+  const commit = (next: string) => {
+    const { onValueChange: text, onChangeEvent: event, controlled: held } = changeRef.current;
+    const el = fieldRef.current;
+    // Controlled with no event listener: React writes the box from `value`.
+    if (el && (!held || event) && el.value !== next) el.value = next;
+    if (!held) setOwn(next);
+    text?.(next);
+    if (el) event?.(eventOf("change", el));
+  };
+
   // The words and the microphone that adds to them: every box's (typing.tsx).
   // `valueRef` is the latest text, for a take that finishes after more typing.
   const {
@@ -267,7 +342,7 @@ export function DictationField({
     dictation,
   } = useTypingText({
     text: value,
-    commit: onValueChange,
+    commit,
     voice,
     maxLength,
     onSaid: () => setUndo(null),
@@ -296,7 +371,36 @@ export function DictationField({
   const focus = useFieldFocus({
     busy: dictation.status !== "idle" || working,
     onFocus,
-    onBlur,
+    onBlur: onBlur
+      ? () => {
+          const el = fieldRef.current;
+          if (el) onBlur(eventOf("blur", el));
+        }
+      : undefined,
+  });
+  // Uncontrolled: something else may have written the box (a form library's
+  // reset, autofill). Read it back before the person adds to it.
+  const syncFromBox = () => {
+    const el = fieldRef.current;
+    if (!controlled && el && el.value !== valueRef.current) {
+      valueRef.current = el.value;
+      setOwn(el.value);
+    }
+  };
+  // A native form reset puts the box back to `defaultValue`; follow it.
+  useEffect(() => {
+    const form = fieldRef.current?.form;
+    if (!form) return;
+    const onReset = () =>
+      setTimeout(() => {
+        setUndo(null);
+        const el = fieldRef.current;
+        if (!el) return;
+        if (!controlled) syncFromBox();
+        else if (el.value !== valueRef.current) commit(el.value);
+      }, 0);
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
   });
   // An error with no words (`error=""` from a `?? ""`, a `0` from `n && msg`)
   // is no error: colour must never be the only sign.
@@ -337,7 +441,7 @@ export function DictationField({
     id: fieldId,
     className: "ck-field-input",
     style: undefined,
-    value,
+    ...(controlled ? { value } : { defaultValue: defaultValue ?? "" }),
     placeholder: listening ? labels.listening : placeholder,
     maxLength,
     required,
@@ -377,7 +481,6 @@ export function DictationField({
   };
 
   const extras = readOnly ? [] : (attachExtras ?? []);
-  const fieldRef = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
   // The handle submits with the CURRENT props, never the first render's.
   const submitRef = useRef(async () => {});
   useEffect(() => {
@@ -396,16 +499,23 @@ export function DictationField({
     focus: () => fieldRef.current?.focus(),
     submit: () => submitRef.current(),
   }));
-  const onChange = (next: string) => {
+  // A keystroke: the box already holds the words; the app gets the real event.
+  const onChange = (e: ChangeEvent<DictationFieldElement>) => {
+    const next = e.target.value;
     setUndo(null);
-    set(next);
+    valueRef.current = next;
+    if (!controlled) setOwn(next);
+    onValueChange?.(next);
+    onChangeEvent?.(e);
   };
 
-  const setRefs = (el: HTMLTextAreaElement | HTMLInputElement | null) => {
+  const setRefs = (el: DictationFieldElement | null) => {
     fieldRef.current = el;
     if (multiline) areaRef.current = el as HTMLTextAreaElement | null;
-    if (typeof inputRef === "function") inputRef(el);
-    else if (inputRef) (inputRef as { current: unknown }).current = el;
+    for (const r of [inputRef, forwardedRef]) {
+      if (typeof r === "function") r(el);
+      else if (r) (r as { current: unknown }).current = el;
+    }
   };
 
   const input = multiline ? (
@@ -414,7 +524,7 @@ export function DictationField({
       {...common}
       ref={setRefs}
       rows={rows}
-      onChange={(e) => onChange(e.target.value)}
+      onChange={onChange}
       onKeyDown={handleKeyDown}
     />
   ) : (
@@ -424,7 +534,7 @@ export function DictationField({
       ref={setRefs}
       type="text"
       enterKeyHint={inputProps?.enterKeyHint ?? "done"}
-      onChange={(e) => onChange(e.target.value)}
+      onChange={onChange}
       onKeyDown={handleKeyDown}
     />
   );
@@ -435,7 +545,10 @@ export function DictationField({
       wrapClassName={["ck-field-wrap", isInvalid && "ck-field-invalid", className]
         .filter(Boolean)
         .join(" ")}
-      onWrapFocus={focus.onFocus}
+      onWrapFocus={() => {
+        syncFromBox();
+        focus.onFocus();
+      }}
       onWrapBlur={focus.onBlur}
       frameClassName="ck-field-frame"
       boxClassName={multiline ? "ck-field" : "ck-field ck-field-single"}
@@ -556,3 +669,6 @@ export function DictationField({
     />
   );
 }
+
+// The server has no layout; an effect is enough there.
+const useLayoutEffectSafe = typeof window === "undefined" ? useEffect : useLayoutEffect;
