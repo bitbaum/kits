@@ -564,6 +564,125 @@ try {
     check(m.fontMin >= 16, `${name}: field text stays >= 16px (${m.fontMin}px)`);
     await page.close();
   }
+  // ── the paperclip in a DictationField (field-attach.html) ────────────────
+  // The same paperclip as the composer: off by default, on when asked; a file
+  // picked or a screenshot pasted is staged with a preview and Remove, and the
+  // app (which owns the staged files) sends them with its own submit and
+  // clears them after.
+  const attachUrl = base.replace("field.html", "field-attach.html");
+  for (const [name, width, dark] of [
+    ["attach phone", 390, false],
+    ["attach narrow dark", 320, true],
+    ["attach desktop", 1280, false],
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(attachUrl);
+    if (dark) await page.evaluate(() => document.documentElement.classList.add("dark"));
+    const task = page.locator(".ck-field-wrap").filter({ has: page.locator("#task") });
+    const note = page.locator(".ck-field-wrap").filter({ has: page.locator("#attach-note") });
+    const plain = page.locator(".ck-field-wrap").filter({ has: page.locator("#plain") });
+    await task.locator("#task").waitFor();
+    const clip = '[aria-haspopup="dialog"]';
+    check(
+      (await plain.locator(clip).count()) === 0 && (await plain.locator(".ck-mic").count()) === 1,
+      `${name}: attach is off by default (mic, no paperclip)`,
+    );
+    check(
+      (await task.locator(clip).count()) === 1 && (await note.locator(clip).count()) === 1,
+      `${name}: attach on shows the paperclip beside the mic`,
+    );
+    const png = await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 40;
+      c.height = 30;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#c33";
+      ctx.fillRect(0, 0, 40, 30);
+      return c.toDataURL("image/png").split(",")[1];
+    });
+    // Picked through Files: staged with its preview and a Remove.
+    await task.locator('input[data-ck-source="photos"]').setInputFiles({
+      name: "receipt.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(png, "base64"),
+    });
+    await task
+      .locator(".ck-attach-thumb")
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
+    check(
+      (await task.locator(".ck-attach-thumb").count()) === 1,
+      `${name}: a picked photo is staged with a preview`,
+    );
+    await task.locator(".ck-attach-file, .ck-attach-thumb").first().waitFor();
+    await task.locator('input[data-ck-source="files"]').setInputFiles({
+      name: "list.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("milk\neggs"),
+    });
+    await task
+      .locator(".ck-attach-file")
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
+    check((await task.locator(".ck-attach-item").count()) === 2, `${name}: a text file stages too`);
+    // Pasted: a screenshot on the clipboard is staged, the paste is consumed.
+    await task.locator("#task").fill("Pay this");
+    await page.evaluate((b64) => {
+      const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+      const dt = new DataTransfer();
+      dt.items.add(new File([bytes], "screenshot.png", { type: "image/png" }));
+      const input = document.querySelector("#attach-note");
+      input.focus();
+      input.dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }),
+      );
+    }, png);
+    await note
+      .locator(".ck-attach-thumb")
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
+    check(
+      (await note.locator(".ck-attach-thumb").count()) === 1,
+      `${name}: a pasted screenshot is staged`,
+    );
+    // Remove takes one off and leaves the rest.
+    await task.getByRole("button", { name: "Remove list.txt" }).click();
+    check(
+      (await task.locator(".ck-attach-item").count()) === 1,
+      `${name}: Remove takes the file off and keeps the other`,
+    );
+    const m = await page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      small: [...document.querySelectorAll(".ck-icon-btn")]
+        .map((e) => e.getBoundingClientRect())
+        .filter((r) => r.width > 0 && (r.width < 44 || r.height < 44)).length,
+    }));
+    check(m.overflow <= 0, `${name}: no horizontal scroll with files staged (${m.overflow}px)`);
+    check(m.small === 0, `${name}: paperclip and mic >= 44px (${m.small} smaller)`);
+    // The app's own submit (Enter in a one-line field) sends words and files,
+    // then clears both.
+    await task.locator("#task").press("Enter");
+    const added = await page.evaluate(() => window.__added.slice());
+    check(
+      added.length === 1 &&
+        added[0].text === "Pay this" &&
+        added[0].files.length === 1 &&
+        added[0].files[0].kind === "image",
+      `${name}: the app reads the staged files at its submit (${JSON.stringify(
+        added.map((a) => ({ text: a.text, files: a.files.map((f) => f.name) })),
+      )})`,
+    );
+    await page.waitForTimeout(50);
+    check(
+      (await task.locator(".ck-attach-item").count()) === 0 &&
+        (await task.locator("#task").inputValue()) === "",
+      `${name}: the app clears the staged files after`,
+    );
+    check(errors.length === 0, `${name}: no page errors ${errors.join(" | ")}`);
+    await page.close();
+  }
 } finally {
   await browser.close();
   server.close();

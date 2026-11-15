@@ -17,24 +17,22 @@ import {
   type ComposerMode,
   type ComposerSendResult,
 } from "../composer.js";
-import { DEFAULT_DICTATION_MESSAGES, isAudioFile, type DictationProblem } from "../dictation.js";
-import {
-  DEFAULT_ATTACHMENT_NOTES,
-  type Attachment,
-  type AttachOptions,
-  type AttachmentNotes,
-} from "../attachments.js";
+import type { DictationProblem } from "../dictation.js";
+import type { Attachment, AttachOptions, AttachmentNotes } from "../attachments.js";
 import { useDictation, type UseDictationOptions } from "./use-dictation.js";
 import { VoiceBar, VoiceProblem } from "./Voice.js";
-import { useAttachments, type AttachmentsController } from "./use-attachments.js";
 import { useAutoGrow } from "./hooks.js";
+import { AttachMenu, type AttachExtra, type AttachMenuLabels } from "./AttachMenu.js";
 import {
-  AttachMenu,
-  DEFAULT_ATTACH_MENU_LABELS,
-  type AttachExtra,
-  type AttachMenuLabels,
-} from "./AttachMenu.js";
-import { IconArrowUp, IconFile, IconMic, IconSpinner, IconStop, IconX } from "./icons.js";
+  AttachmentStrip,
+  DEFAULT_TYPING_ATTACH_LABELS,
+  DEFAULT_TYPING_VOICE_LABELS,
+  MicButton,
+  mergeAttachLabels,
+  useTypingAttach,
+  type TypingAttachLabelOverrides,
+} from "./typing.js";
+import { IconArrowUp, IconSpinner, IconStop } from "./icons.js";
 
 export type ComposerLabels = {
   send: string;
@@ -62,24 +60,10 @@ export type ComposerLabels = {
 export const DEFAULT_COMPOSER_LABELS: ComposerLabels = {
   send: "Send",
   stop: "Stop generating",
-  voice: "Speak instead of typing",
-  voiceStop: "Stop recording",
-  cancelRecording: "Cancel recording",
-  confirmRecording: "Done — use what I said",
-  listening: "Listening…",
-  transcribing: "Transcribing…",
-  attach: "Attach a screenshot or file",
-  attachMenu: {
-    title: DEFAULT_ATTACH_MENU_LABELS.title,
-    close: DEFAULT_ATTACH_MENU_LABELS.close,
-    sources: DEFAULT_ATTACH_MENU_LABELS.sources,
-  },
+  // The microphone's and the paperclip's words are every box's (typing.tsx).
+  ...DEFAULT_TYPING_VOICE_LABELS,
+  ...DEFAULT_TYPING_ATTACH_LABELS,
   queue: "Queue a message…",
-  remove: (name) => `Remove ${name}`,
-  dismiss: "Dismiss",
-  retryTake: "Try again",
-  dictation: DEFAULT_DICTATION_MESSAGES,
-  attachNotes: DEFAULT_ATTACHMENT_NOTES,
 };
 
 export type ComposerVoice = Omit<UseDictationOptions, "onText">;
@@ -101,11 +85,7 @@ export type ComposerLabelOverrides = Partial<
   Omit<ComposerLabels, "dictation" | "attachNotes" | "attachMenu">
 > & {
   dictation?: Partial<ComposerLabels["dictation"]>;
-  attachNotes?: Partial<AttachmentNotes>;
-  attachMenu?: Partial<Omit<ComposerLabels["attachMenu"], "sources">> & {
-    sources?: Partial<ComposerLabels["attachMenu"]["sources"]>;
-  };
-};
+} & TypingAttachLabelOverrides;
 
 export type ComposerProps = {
   /** Deliver what was written. Return `false` (or resolve to it) to keep the
@@ -199,49 +179,6 @@ export type ComposerProps = {
   autoFocus?: boolean;
 };
 
-function AttachmentStrip({
-  attachments,
-  labels,
-}: {
-  attachments: AttachmentsController;
-  labels: ComposerLabels;
-}) {
-  if (attachments.attachments.length === 0 && !attachments.note) return null;
-  return (
-    <div className="ck-attach-strip">
-      {attachments.attachments.map((a) => {
-        const key = attachments.keyOf(a);
-        return (
-          <div key={key} className="ck-attach-item">
-            {a.kind === "image" && a.previewUrl ? (
-              <img src={a.previewUrl} alt={a.name} className="ck-attach-thumb" />
-            ) : (
-              <span className="ck-attach-file">
-                <IconFile />
-                <span className="ck-truncate">{a.name}</span>
-              </span>
-            )}
-            <button
-              type="button"
-              className="ck-attach-remove"
-              onClick={() => attachments.remove(key)}
-              aria-label={labels.remove(a.name)}
-              title={labels.remove(a.name)}
-            >
-              <IconX />
-            </button>
-          </div>
-        );
-      })}
-      {attachments.note && (
-        <button type="button" className="ck-note" onClick={attachments.clearNote}>
-          {attachments.note}
-        </button>
-      )}
-    </div>
-  );
-}
-
 /**
  * THE composer: write words — or say them, or paste a screenshot — and send
  * them. Enter sends, Shift+Enter breaks the line, an IME composition never
@@ -291,15 +228,7 @@ export function Composer({
     ...DEFAULT_COMPOSER_LABELS,
     ...labelOverrides,
     dictation: { ...DEFAULT_COMPOSER_LABELS.dictation, ...labelOverrides?.dictation },
-    attachNotes: { ...DEFAULT_COMPOSER_LABELS.attachNotes, ...labelOverrides?.attachNotes },
-    attachMenu: {
-      ...DEFAULT_COMPOSER_LABELS.attachMenu,
-      ...labelOverrides?.attachMenu,
-      sources: {
-        ...DEFAULT_COMPOSER_LABELS.attachMenu.sources,
-        ...labelOverrides?.attachMenu?.sources,
-      },
-    },
+    ...mergeAttachLabels(DEFAULT_COMPOSER_LABELS, labelOverrides),
   };
   const [ownText, setOwnText] = useState(defaultValue);
   const controlled = value !== undefined;
@@ -321,11 +250,6 @@ export function Composer({
   const textareaRef = inputRef ?? localRef;
   useAutoGrow(textareaRef, text);
 
-  const attachOn = attach !== false;
-  const attachments = useAttachments(typeof attach === "object" ? attach : {}, labels.attachNotes);
-  // The app takes the files itself (`attach.take`): nothing is staged here.
-  const take = typeof attach === "object" ? attach.take : undefined;
-
   const dictation = useDictation({
     ...(voice || {}),
     onText: (said) => setText((prev) => appendTranscript(prev, said)),
@@ -333,6 +257,17 @@ export function Composer({
   const voiceOn = voice !== false && dictation.supported;
   const listening = dictation.status === "listening";
   const transcribing = dictation.status === "transcribing";
+
+  // The paperclip, the same as every other box's (typing.tsx). `take`: the
+  // app takes the files itself, nothing is staged here.
+  const paperclip = useTypingAttach({
+    attach,
+    notes: labels.attachNotes,
+    dictation,
+    voiceOn: voice !== false,
+    disabled,
+  });
+  const { on: attachOn, attachments, take, onFiles } = paperclip;
 
   const attachCount =
     (attachOn ? attachments.attachments.length : 0) + Math.max(0, heldAttachments);
@@ -385,45 +320,9 @@ export function Composer({
   const inline = layout === "inline";
   const extras = attachExtras ?? [];
 
-  // The paperclip takes recordings too (through Files), when there is
-  // somewhere to send them. A voice memo is not an attachment the model reads —
-  // it is words the person said, so it goes to the same server leg as the mic
-  // and lands in the box. Recordings are transcribed in the order picked;
-  // everything else is staged.
-  const takesAudio = voice !== false && dictation.canTranscribeFile;
-  const onFiles = (files: FileList | File[] | null) => {
-    if (!files) return;
-    const all = Array.from(files);
-    if (all.length === 0) return;
-    if (take) {
-      take(all);
-      return;
-    }
-    const audio = takesAudio ? all.filter(isAudioFile) : [];
-    const rest = all.filter((f) => !audio.includes(f));
-    if (rest.length > 0) attachments.addFiles(rest);
-    if (audio.length > 0) {
-      void (async () => {
-        for (const file of audio) await dictation.transcribeFile(file);
-      })();
-    }
-  };
-
   // One microphone, drawn where the layout puts it: among the tools of a
   // stacked box, beside Send in an inline one (where the thumb is).
-  const mic = (
-    <button
-      type="button"
-      className={listening ? "ck-icon-btn ck-mic ck-mic-on" : "ck-icon-btn ck-mic"}
-      onClick={dictation.toggle}
-      disabled={disabled || transcribing}
-      aria-label={listening ? labels.voiceStop : labels.voice}
-      aria-pressed={listening}
-      title={listening ? labels.voiceStop : labels.voice}
-    >
-      {transcribing ? <IconSpinner /> : <IconMic />}
-    </button>
-  );
+  const mic = <MicButton dictation={dictation} disabled={disabled} labels={labels} />;
 
   return (
     <div className="ck-composer-wrap">
@@ -442,14 +341,8 @@ export function Composer({
           // A file dragged onto the box is a file picked: the same path, the
           // same limits. Only files are taken; dragged text lands in the
           // textarea as the browser always did.
-          onDragOver={(e) => {
-            if (attachOn && !disabled && e.dataTransfer.types.includes("Files")) e.preventDefault();
-          }}
-          onDrop={(e) => {
-            if (!attachOn || disabled || e.dataTransfer.files.length === 0) return;
-            e.preventDefault();
-            onFiles(e.dataTransfer.files);
-          }}
+          onDragOver={paperclip.onDragOver}
+          onDrop={paperclip.onDrop}
         >
           {showModes && (
             <div className="ck-modes" role="group">
@@ -469,7 +362,7 @@ export function Composer({
           )}
           {header}
           {attachOn && stagedPosition === "above" && (
-            <AttachmentStrip attachments={attachments} labels={labels} />
+            <AttachmentStrip attachments={attachments} remove={labels.remove} />
           )}
 
           <textarea
@@ -492,20 +385,7 @@ export function Composer({
               }
               setText(next);
             }}
-            onPaste={(e) => {
-              if (!attachOn) return;
-              if (take) {
-                // Whatever the clipboard holds as a file is the app's to take;
-                // pasted text stays text.
-                const pasted = Array.from(e.clipboardData.files);
-                if (pasted.length > 0) {
-                  e.preventDefault();
-                  take(pasted);
-                }
-                return;
-              }
-              if (attachments.addFromPaste(e)) e.preventDefault();
-            }}
+            onPaste={paperclip.onPaste}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
@@ -515,7 +395,7 @@ export function Composer({
           />
 
           {attachOn && stagedPosition === "below" && (
-            <AttachmentStrip attachments={attachments} labels={labels} />
+            <AttachmentStrip attachments={attachments} remove={labels.remove} />
           )}
 
           <div className="ck-actions">
@@ -525,10 +405,8 @@ export function Composer({
                   onFiles={onFiles}
                   disabled={disabled || (attachments.full && extras.length === 0)}
                   labels={{ attach: labels.attach, ...labels.attachMenu }}
-                  sources={
-                    attachOn ? (typeof attach === "object" ? attach.sources : undefined) : []
-                  }
-                  accept={typeof attach === "object" ? attach.accept : undefined}
+                  sources={attachOn ? paperclip.sources : []}
+                  accept={paperclip.accept}
                   rows={extras}
                 />
               )}

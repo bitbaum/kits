@@ -3,7 +3,13 @@
 // would mount them. The "model" is a stub so the test is deterministic.
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { CommentThread, DictationField, type CommentItem } from "../src/react/index.js";
+import {
+  CommentThread,
+  DictationField,
+  useAttachments,
+  type CommentItem,
+} from "../src/react/index.js";
+import type { Attachment } from "../src/index.js";
 import { applyHostileHost } from "./hostile-host.js";
 
 // `?host=hostile`: the fields inside a product's own base styles.
@@ -151,7 +157,66 @@ function FormFixture() {
   );
 }
 
+// The attach fixture behind demo/field-attach.html: a quick-add line (a to-do
+// "Add a task") and a note, each with the paperclip, the way an app adds it —
+// the app owns the staged files (`useAttachments`), sends them with its own
+// submit and clears them after. What was "sent" lands in window.__added.
+declare global {
+  interface Window {
+    __added: { text: string; files: Attachment[] }[];
+  }
+}
+window.__added = [];
+
+function AttachFixture() {
+  const [task, setTask] = useState("");
+  const [note, setNote] = useState("");
+  const files = useAttachments();
+  const noteFiles = useAttachments();
+  const add = () => {
+    window.__added.push({ text: task, files: files.toWire() });
+    setTask("");
+    files.clear();
+  };
+  return (
+    <div style={{ display: "grid", gap: 24, maxWidth: 640, margin: "0 auto", padding: 16 }}>
+      <DictationField
+        id="task"
+        label="Add a task"
+        value={task}
+        onValueChange={setTask}
+        multiline={false}
+        voice={{ transcribeUrl: "/api/transcribe" }}
+        attach
+        attachments={files}
+        onSubmit={add}
+      />
+      <button type="button" id="add" onClick={add} style={{ minHeight: 44 }}>
+        Add
+      </button>
+      <DictationField
+        id="attach-note"
+        label="Note"
+        value={note}
+        onValueChange={setNote}
+        voice={{ transcribeUrl: "/api/transcribe" }}
+        attach={{ maxFiles: 2 }}
+        attachments={noteFiles}
+      />
+      <DictationField
+        id="plain"
+        label="Plain"
+        value=""
+        onValueChange={() => {}}
+        voice={{ transcribeUrl: "/api/transcribe" }}
+      />
+    </div>
+  );
+}
+
 export function mountFieldFixture() {
+  const attach = document.getElementById("attach-fixture");
+  if (attach) createRoot(attach).render(<AttachFixture />);
   const el = document.getElementById("field-fixture");
   if (el) createRoot(el).render(<Fixture />);
   const form = document.getElementById("form-fixture");

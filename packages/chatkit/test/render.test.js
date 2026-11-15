@@ -601,3 +601,34 @@ test("a refused comment says why in the app's words; any other failure shows the
   assert.equal(e.name, "CommentRefused");
   assert.ok(e instanceof Error);
 });
+
+test("DictationField: attach is off by default; on, the composer's own paperclip", () => {
+  const base = { value: "", onValueChange: () => {}, ariaLabel: "Add a task" };
+  const off = renderToStaticMarkup(h(DictationField, base));
+  assert.doesNotMatch(off, /data-ck-source|aria-haspopup/, "no paperclip unless asked");
+  const on = renderToStaticMarkup(h(DictationField, { ...base, attach: true, multiline: false }));
+  assert.match(on, /<input[^>]*data-ck-source="camera"/);
+  assert.match(on, /<input[^>]*data-ck-source="photos"/);
+  assert.match(on, /<input[^>]*data-ck-source="files"/);
+  assert.match(on, /aria-label="Attach a screenshot or file"[^>]*aria-haspopup="dialog"/);
+  // The same paperclip as the composer: same sources, same accept, same label.
+  const inputs = (html) => html.match(/<input[^>]*data-ck-source="[^"]+"[^>]*>/g)?.join("\n");
+  const composer = renderToStaticMarkup(
+    h(Composer, { onSend: () => {}, placeholder: "Ask", attach: true }),
+  );
+  assert.equal(inputs(on), inputs(composer));
+  // The app's options and labels reach it; read-only has nothing to add to.
+  const narrowed = renderToStaticMarkup(
+    h(DictationField, {
+      ...base,
+      attach: { sources: ["files"] },
+      labels: { attach: "Datei anhängen" },
+    }),
+  );
+  assert.doesNotMatch(narrowed, /data-ck-source="camera"/);
+  assert.match(narrowed, /aria-label="Datei anhängen"/);
+  const ro = renderToStaticMarkup(
+    h(DictationField, { ...base, value: "x", readOnly: true, attach: true }),
+  );
+  assert.doesNotMatch(ro, /data-ck-source/);
+});

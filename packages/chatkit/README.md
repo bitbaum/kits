@@ -435,6 +435,20 @@ remembered for 30 days so the next press records immediately. Every failure is
 shown in words (blocked mic, nothing heard, not available), never as a button
 that does nothing. `rememberKey: null` stores nothing on the device.
 
+### Which box — `Composer` or `DictationField`
+
+One way a person types, everywhere in the fleet. Two exports, one rule:
+
+- **`Composer`** — a box that **sends a message in a conversation** (a chat,
+  a messenger, a comment box).
+- **`DictationField`** — **every other place a person types**: forms,
+  quick-add lines ("Add a task"), titles, notes, a bio.
+
+Both carry the same microphone and, when asked (`attach`), the same paperclip:
+the same Camera · Photos · Files sheet, the same paste-to-attach and drop, the
+same staged previews with Remove, the same limits and notes. That wiring lives
+once (`src/react/typing.tsx`), so the two cannot drift. Never build a third.
+
 ### Any other text box — `DictationField` (0.23)
 
 A text box that is not a conversation — a note, a title, a bio, a message to a
@@ -524,6 +538,68 @@ is now linked to the field with `aria-describedby`, and Enter in Improve's
   `aria-*`, `data-*` (`DictationFieldInputProps`). Spread before the managed
   props, so the field's own id, value, class, label wiring, keys and focus
   win; an `aria-describedby` there is joined with the hint and error ids.
+
+#### With the paperclip (0.41)
+
+`attach` gives a field the composer's paperclip. Off by default. The app owns
+the staged files with `useAttachments`, reads them at its own submit and
+clears them after:
+
+```tsx
+const files = useAttachments();               // same options as `attach`, if any
+const add = async () => {
+  await createTask({ title: task, attachments: files.toWire() });
+  setTask("");
+  files.clear();
+};
+<DictationField
+  label="Add a task" multiline={false} value={task} onValueChange={setTask}
+  attach                                         // or AttachOptions: limits, sources, readFile, take
+  attachments={files}
+  onSubmit={add}
+/>
+```
+
+- `attach?: boolean | AttachOptions` — the paperclip, exactly as on
+  `Composer` (`sources`, `accept`, limits, `readFile`, `take`). Never on a
+  read-only field.
+- `attachments?: AttachmentsController` — the staged files, held by the app
+  (`useAttachments(options)`): `toWire()` at submit, `clear()` after,
+  `attachments` to count them. Give `useAttachments` the same limits and
+  `readFile` as `attach`. Without it the field stages into its own, which the
+  app cannot read.
+- A screenshot pasted into the field is staged (pasted text stays text); a
+  file dropped on it is a file picked; a recording picked through Files is
+  transcribed into the words, as in the composer.
+- Labels: `attach`, `attachMenu`, `remove`, `attachNotes` — the composer's.
+
+#### One box, two shapes — what is shared, what is next
+
+Shared since 0.41 (`src/react/typing.tsx`, internal): the paperclip's whole
+behaviour (`useTypingAttach`: staging, `take`, paste, drop, recordings to the
+microphone's server leg), the staged strip (`AttachmentStrip`), the microphone
+button (`MicButton`), and the microphone's and paperclip's words
+(`DEFAULT_TYPING_VOICE_LABELS`, `DEFAULT_TYPING_ATTACH_LABELS`). `VoiceBar`,
+`VoiceProblem`, `useDictation` and `useAttachments` were already one.
+
+Still drawn twice, and the plan to make them one (each step a release with
+the existing `Composer` and `DictationField` tests unchanged):
+
+1. **One frame.** A `TypingBox` in `typing.tsx` that draws the voice bar, the
+   box, the text, the strip and the tools row, and the take's problem under
+   it. `Composer` passes its send slot, modes and `header`/`footer`;
+   `DictationField` its label, error, hint and Improve. Today each draws that
+   frame itself (`.ck-composer` and `.ck-field`), so their CSS is two copies
+   of one look; the frame step merges them onto one set of classes.
+2. **One text hookup.** `useDictation` with "append what was said" and the
+   latest-text ref (`appendTranscript`, `clipToMaxLength`) as one hook.
+3. **One submit-key rule.** Enter sends in a composer; Enter in a one-line
+   field and Cmd/Ctrl+Enter in a multi-line one. One function in
+   `composer.ts` that takes the box's shape and decides, IME and a running
+   take included.
+4. **The same controls on both.** `Composer` accepts an app-owned
+   `attachments` controller; `DictationField` gets `handleRef` (`setText`,
+   `addFiles`, `focus`, `submit`) and `attachExtras`.
 
 ### Comments — `CommentThread` (0.23)
 
@@ -1136,7 +1212,8 @@ on `Composer`, `labels` on `ChatThread`.
     back after a reload, attachments on, a queue behind a running answer.
 
 12. Any other text box is `DictationField`: the same microphone, 16px text and
-    44px targets as the composer, and an optional Improve with Undo. In a form
+    44px targets as the composer, the same paperclip when asked (`attach`),
+    and an optional Improve with Undo. In a form
     it takes a name, an error said in words, the same submit keys in every app
     and a blur that belongs to the whole field.
 13. A conversation under an item is `CommentThread`: oldest first, the same box

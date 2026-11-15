@@ -1,9 +1,10 @@
 import { type ReactNode, type Ref, type RefObject } from "react";
 import { type ComposerMode, type ComposerSendResult } from "../composer.js";
-import { type DictationProblem } from "../dictation.js";
-import { type Attachment, type AttachOptions, type AttachmentNotes } from "../attachments.js";
+import type { DictationProblem } from "../dictation.js";
+import type { Attachment, AttachOptions, AttachmentNotes } from "../attachments.js";
 import { type UseDictationOptions } from "./use-dictation.js";
 import { type AttachExtra, type AttachMenuLabels } from "./AttachMenu.js";
+import { type TypingAttachLabelOverrides } from "./typing.js";
 export type ComposerLabels = {
     send: string;
     stop: string;
@@ -42,11 +43,7 @@ export type ComposerHandle = {
 /** Overrides: every label is optional, including each dictation and attachment note. */
 export type ComposerLabelOverrides = Partial<Omit<ComposerLabels, "dictation" | "attachNotes" | "attachMenu">> & {
     dictation?: Partial<ComposerLabels["dictation"]>;
-    attachNotes?: Partial<AttachmentNotes>;
-    attachMenu?: Partial<Omit<ComposerLabels["attachMenu"], "sources">> & {
-        sources?: Partial<ComposerLabels["attachMenu"]["sources"]>;
-    };
-};
+} & TypingAttachLabelOverrides;
 export type ComposerProps = {
     /** Deliver what was written. Return `false` (or resolve to it) to keep the
      *  draft — a failed send is retried from the same box, not retyped. */

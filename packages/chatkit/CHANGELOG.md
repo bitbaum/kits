@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.41.0 — `DictationField` gets the composer's paperclip; one way a person types
+
+Owner, 2026-11-15: one way a person types in the whole fleet — the same microphone, the same paperclip, the same paste — and a clear rule for which export to use. OrangeCat's to-do "Add a task" line had a microphone and no way to attach a photo, a file or a screenshot.
+
+- **`DictationField` `attach?: boolean | AttachOptions`** — the composer's paperclip: the Camera · Photos · Files sheet, a pasted screenshot staged, a dropped file, previews with Remove, the same limits and notes, a recording picked as a file transcribed into the words. Off by default; never on a read-only field.
+- **`DictationField` `attachments?: AttachmentsController`** — the app holds the staged files (`useAttachments`), reads them at its own submit (`toWire()`) and clears them after (`clear()`).
+- New labels on `DictationFieldLabels`: `attach`, `attachMenu`, `remove`, `attachNotes` (the composer's, with the same defaults).
+- **One implementation.** The paperclip's wiring (staging, `take`, paste, drop, recordings to the microphone's server leg), the staged strip, the microphone button and the microphone's and paperclip's default words moved out of `Composer` into one internal module (`src/react/typing.tsx`) that `Composer` and `DictationField` both use. `Composer`'s behaviour and public API are unchanged. What is still drawn twice, and the plan to make it one, is in the README ("One box, two shapes").
+- README: which box — `Composer` sends a message in a conversation; `DictationField` is every other place a person types.
+- `test/browser-field.mjs` on a new fixture (`demo/field-attach.html`) at 390px, 320px dark and desktop: off by default, the paperclip when on, a picked photo and a text file staged, a pasted screenshot staged, Remove, the app's submit reading the files and clearing them, 44px targets, nothing scrolling sideways. `test/render.test.js`: the field's paperclip renders the same inputs as the composer's, with the app's sources and labels.
+- For a consumer: nothing changes until you pass `attach`. A field whose `inputProps.onPaste` is set keeps it; it runs before the paperclip's.
 ## 0.40.1 — one shape for a composer's tools; the one-line field keeps one box
 
 Found on OrangeCat (owner's phone, 2026-11-15).
@@ -16,6 +27,7 @@ Asked for on OrangeCat (2026-11-15): with the Cat open, its Bots list and ChatAp
 - **New:** `onListChange(list)` — `{ conversations, state, activeId, busyIds }` on every change (with or without `hostList`). Open and start chats through the handle (`openConversation`, `newChat`), which already existed. Rename and Delete stay in the header's "…" menu.
 - `busyIds` arrives as a fresh Set only when its members change, so a host that keeps the list in state does not render in a loop.
 - For a consumer: nothing to change.
+
 
 ## 0.39.1 — every `Composer` keeps one box inside a host's base styles
 

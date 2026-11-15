@@ -1,7 +1,10 @@
 import { type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from "react";
-import { type DictationProblem } from "../dictation.js";
+import type { DictationProblem } from "../dictation.js";
 import type { ComposerVoice } from "./Composer.js";
-export type DictationFieldLabels = {
+import type { AttachOptions } from "../attachments.js";
+import type { AttachmentsController } from "./use-attachments.js";
+import { type TypingAttachLabelOverrides, type TypingAttachLabels } from "./typing.js";
+export type DictationFieldLabels = TypingAttachLabels & {
     voice: string;
     voiceStop: string;
     cancelRecording: string;
@@ -99,12 +102,29 @@ export type DictationFieldProps = {
         run: ImproveRun;
         suggestions?: readonly string[];
     };
+    /**
+     * The paperclip: the same as `Composer`'s (the Camera · Photos · Files
+     * sheet, a pasted screenshot staged, a dropped file, previews with Remove,
+     * the same limits and notes). Off by default. Pass `AttachOptions` for the
+     * app's limits, `sources`, `accept`, `readFile` or `take`. A recording
+     * picked as a file is transcribed into the words, as in the composer.
+     */
+    attach?: boolean | AttachOptions;
+    /**
+     * The staged files, held by the APP: `const files = useAttachments(opts)`,
+     * passed here, read at the app's own submit (`files.toWire()`) and cleared
+     * after (`files.clear()`). Without it the field stages into its own, which
+     * the app cannot read — so an app that attaches passes one. Give
+     * `useAttachments` the same options as `attach` (its limits and `readFile`
+     * decide what stages; `attach` decides what the paperclip offers).
+     */
+    attachments?: AttachmentsController;
     /** Under the field: a count, a rule, an example. */
     hint?: ReactNode;
     inputRef?: Ref<HTMLTextAreaElement | HTMLInputElement>;
-    labels?: Partial<Omit<DictationFieldLabels, "dictation">> & {
+    labels?: Partial<Omit<DictationFieldLabels, "dictation" | "attachNotes" | "attachMenu">> & {
         dictation?: Partial<DictationFieldLabels["dictation"]>;
-    };
+    } & TypingAttachLabelOverrides;
     className?: string;
 };
 /**
@@ -121,6 +141,6 @@ export type DictationFieldProps = {
  * has text offers one more control: pick a suggestion or say or type what to
  * change, the text is replaced, and Undo puts it back until the next edit.
  */
-export declare function DictationField({ value, onValueChange, label, ariaLabel, id, placeholder, multiline, rows, maxLength, disabled, required, name, autoFocus, readOnly, invalid, error, onKeyDown, onSubmit, onFocus, onBlur, inputProps, voice, improve, hint, inputRef, labels: overrides, className, }: DictationFieldProps): import("react").JSX.Element;
+export declare function DictationField({ value, onValueChange, label, ariaLabel, id, placeholder, multiline, rows, maxLength, disabled, required, name, autoFocus, readOnly, invalid, error, onKeyDown, onSubmit, onFocus, onBlur, inputProps, voice, improve, attach, attachments: attachmentsGiven, hint, inputRef, labels: overrides, className, }: DictationFieldProps): import("react").JSX.Element;
 export {};
 //# sourceMappingURL=DictationField.d.ts.map

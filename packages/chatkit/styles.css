@@ -2587,6 +2587,22 @@ a.ck-turn-chip:hover {
 .ck-field-single .ck-field-input {
   flex: 1;
 }
+/* The paperclip (attach): the composer's strip, under the text; in a
+   one-line field it wraps onto its own row. Room above for each Remove. */
+.ck-field .ck-attach-strip {
+  padding: 0.5rem 0 0.25rem;
+}
+.ck-field-single {
+  flex-wrap: wrap;
+}
+.ck-field-single > .ck-attach-strip {
+  order: 1;
+  flex-basis: 100%;
+}
+/* In a multi-line field the paperclip sits left, as in the composer. */
+.ck-field:not(.ck-field-single) > .ck-field-actions > .ck-icon-btn:not(.ck-mic) {
+  margin-right: auto;
+}
 .ck-field-improve,
 .ck-field-apply,
 .ck-field-suggestion {

@@ -5,21 +5,34 @@ import {
   useId,
   useRef,
   useState,
+  type ClipboardEvent,
   type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type Ref,
 } from "react";
 import { appendTranscript, clipToMaxLength } from "../composer.js";
-import { DEFAULT_DICTATION_MESSAGES, type DictationProblem } from "../dictation.js";
+import type { DictationProblem } from "../dictation.js";
 import { useDictation } from "./use-dictation.js";
 import { useAutoGrow } from "./hooks.js";
 import { useFieldFocus } from "./field-focus.js";
 import { VoiceBar, VoiceProblem } from "./Voice.js";
-import { IconMic, IconSpinner } from "./icons.js";
 import type { ComposerVoice } from "./Composer.js";
+import type { AttachOptions } from "../attachments.js";
+import type { AttachmentsController } from "./use-attachments.js";
+import { AttachMenu } from "./AttachMenu.js";
+import {
+  AttachmentStrip,
+  DEFAULT_TYPING_ATTACH_LABELS,
+  DEFAULT_TYPING_VOICE_LABELS,
+  MicButton,
+  mergeAttachLabels,
+  useTypingAttach,
+  type TypingAttachLabelOverrides,
+  type TypingAttachLabels,
+} from "./typing.js";
 
-export type DictationFieldLabels = {
+export type DictationFieldLabels = TypingAttachLabels & {
   voice: string;
   voiceStop: string;
   cancelRecording: string;
@@ -42,15 +55,8 @@ export type DictationFieldLabels = {
 };
 
 export const DEFAULT_DICTATION_FIELD_LABELS: DictationFieldLabels = {
-  voice: "Speak instead of typing",
-  voiceStop: "Stop recording",
-  cancelRecording: "Cancel recording",
-  confirmRecording: "Done — use what I said",
-  transcribing: "Transcribing…",
-  listening: "Listening…",
-  retryTake: "Try again",
-  dismiss: "Dismiss",
-  dictation: DEFAULT_DICTATION_MESSAGES,
+  // The microphone's and the paperclip's words are every box's (typing.tsx).
+  ...DEFAULT_TYPING_VOICE_LABELS,
   improve: "Improve",
   improveWhat: "What should change?",
   improveApply: "Change it",
@@ -59,6 +65,7 @@ export const DEFAULT_DICTATION_FIELD_LABELS: DictationFieldLabels = {
     "That did not work just now. Your text is unchanged; try again, or edit it by hand.",
   improved: "Changed by writing help.",
   undo: "Undo",
+  ...DEFAULT_TYPING_ATTACH_LABELS,
 };
 
 /**
@@ -149,12 +156,29 @@ export type DictationFieldProps = {
   voice?: ComposerVoice | false;
   /** Give it, and a non-empty field offers "Improve". */
   improve?: { run: ImproveRun; suggestions?: readonly string[] };
+  /**
+   * The paperclip: the same as `Composer`'s (the Camera · Photos · Files
+   * sheet, a pasted screenshot staged, a dropped file, previews with Remove,
+   * the same limits and notes). Off by default. Pass `AttachOptions` for the
+   * app's limits, `sources`, `accept`, `readFile` or `take`. A recording
+   * picked as a file is transcribed into the words, as in the composer.
+   */
+  attach?: boolean | AttachOptions;
+  /**
+   * The staged files, held by the APP: `const files = useAttachments(opts)`,
+   * passed here, read at the app's own submit (`files.toWire()`) and cleared
+   * after (`files.clear()`). Without it the field stages into its own, which
+   * the app cannot read — so an app that attaches passes one. Give
+   * `useAttachments` the same options as `attach` (its limits and `readFile`
+   * decide what stages; `attach` decides what the paperclip offers).
+   */
+  attachments?: AttachmentsController;
   /** Under the field: a count, a rule, an example. */
   hint?: ReactNode;
   inputRef?: Ref<HTMLTextAreaElement | HTMLInputElement>;
-  labels?: Partial<Omit<DictationFieldLabels, "dictation">> & {
+  labels?: Partial<Omit<DictationFieldLabels, "dictation" | "attachNotes" | "attachMenu">> & {
     dictation?: Partial<DictationFieldLabels["dictation"]>;
-  };
+  } & TypingAttachLabelOverrides;
   className?: string;
 };
 
@@ -196,6 +220,8 @@ export function DictationField({
   inputProps,
   voice = {},
   improve,
+  attach = false,
+  attachments: attachmentsGiven,
   hint,
   inputRef,
   labels: overrides,
@@ -205,6 +231,7 @@ export function DictationField({
     ...DEFAULT_DICTATION_FIELD_LABELS,
     ...overrides,
     dictation: { ...DEFAULT_DICTATION_FIELD_LABELS.dictation, ...overrides?.dictation },
+    ...mergeAttachLabels(DEFAULT_DICTATION_FIELD_LABELS, overrides),
   };
   const autoId = useId();
   const fieldId = id ?? `ck-field-${autoId}`;
@@ -232,6 +259,17 @@ export function DictationField({
   const voiceOn = voice !== false && dictation.supported && !readOnly;
   const listening = dictation.status === "listening";
   const transcribing = dictation.status === "transcribing";
+  // The paperclip, the same as the composer's (typing.tsx). Never on a
+  // read-only field: there is nothing to add to.
+  const paperclip = useTypingAttach({
+    attach: readOnly ? false : attach,
+    controller: attachmentsGiven,
+    notes: labels.attachNotes,
+    dictation,
+    voiceOn: voice !== false,
+    disabled,
+  });
+  const attachOn = paperclip.on;
   const [open, setOpen] = useState(false);
   const [working, setWorking] = useState(false);
   // Improve at work disables its own box and button, so focus falls off them
@@ -291,6 +329,15 @@ export function DictationField({
     "aria-label": label ? undefined : (ariaLabel ?? placeholder),
     "aria-invalid": isInvalid ? true : undefined,
     "aria-describedby": describedBy,
+    // The app's own paste handler runs first; the paperclip's only when on.
+    ...(attachOn
+      ? {
+          onPaste: (e: ClipboardEvent<HTMLTextAreaElement | HTMLInputElement>) => {
+            inputProps?.onPaste?.(e);
+            if (!e.defaultPrevented) paperclip.onPaste(e);
+          },
+        }
+      : {}),
   } as const;
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement | HTMLInputElement>) => {
     onKeyDown?.(e);
@@ -334,7 +381,11 @@ export function DictationField({
       )}
       <div className="ck-field-frame">
         <VoiceBar dictation={dictation} labels={labels} />
-        <div className={multiline ? "ck-field" : "ck-field ck-field-single"}>
+        <div
+          className={multiline ? "ck-field" : "ck-field ck-field-single"}
+          onDragOver={attachOn ? paperclip.onDragOver : undefined}
+          onDrop={attachOn ? paperclip.onDrop : undefined}
+        >
           {multiline ? (
             <textarea
               {...inputProps}
@@ -355,7 +406,19 @@ export function DictationField({
               onKeyDown={handleKeyDown}
             />
           )}
+          {attachOn && (
+            <AttachmentStrip attachments={paperclip.attachments} remove={labels.remove} />
+          )}
           <div className="ck-field-actions">
+            {attachOn && (
+              <AttachMenu
+                onFiles={paperclip.onFiles}
+                disabled={disabled || paperclip.attachments.full}
+                labels={{ attach: labels.attach, ...labels.attachMenu }}
+                sources={paperclip.sources}
+                accept={paperclip.accept}
+              />
+            )}
             {canImprove && (
               <button
                 type="button"
@@ -367,19 +430,7 @@ export function DictationField({
                 {labels.improve}
               </button>
             )}
-            {voiceOn && (
-              <button
-                type="button"
-                className={listening ? "ck-icon-btn ck-mic ck-mic-on" : "ck-icon-btn ck-mic"}
-                onClick={dictation.toggle}
-                disabled={disabled || transcribing}
-                aria-label={listening ? labels.voiceStop : labels.voice}
-                aria-pressed={listening}
-                title={listening ? labels.voiceStop : labels.voice}
-              >
-                {transcribing ? <IconSpinner /> : <IconMic />}
-              </button>
-            )}
+            {voiceOn && <MicButton dictation={dictation} disabled={disabled} labels={labels} />}
           </div>
         </div>
       </div>
