@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — AI-first writing: compose an article from a pile
+## 0.4.0 — AI-first writing: compose an article from a pile
 
 - **`PileComposer`** (react): throw everything in (typed or spoken thoughts,
   a pasted chat, links, documents, pictures) and press one button, "Write the
