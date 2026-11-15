@@ -87,6 +87,19 @@ export type MessengerLabels = {
     voiceTake: string;
     voiceAgain: string;
     voiceAdd: string;
+    /** On the box's send slot while the box is empty. */
+    voiceRecord: string;
+    /** Under the timer while recording: what the two buttons do. */
+    voiceRecordingHint: string;
+    voiceDiscard: string;
+    voiceSend: string;
+    voicePlay: string;
+    voicePause: string;
+    voicePosition: string;
+    /** "Playback speed: {speed}×". */
+    voiceSpeed: string;
+    voiceUnplayable: string;
+    voiceTooShort: string;
     sendFailed: string;
     editFailed: string;
     removeFailed: string;

@@ -42,6 +42,22 @@ export const IconMic = () => (
     <path d="M12 19v3" />
   </Svg>
 );
+/** A voice message: a voice, not words (the microphone is dictation). */
+export const IconWaveform = () => (
+  <Svg>
+    <path d="M3 10v4" />
+    <path d="M7 6v12" />
+    <path d="M11 3v18" />
+    <path d="M15 8v8" />
+    <path d="M19 10v4" />
+  </Svg>
+);
+export const IconPause = () => (
+  <Svg fill="currentColor" stroke="none">
+    <rect x="6" y="5" width="4" height="14" rx="1" />
+    <rect x="14" y="5" width="4" height="14" rx="1" />
+  </Svg>
+);
 export const IconCheck = () => (
   <Svg>
     <path d="M20 6 9 17l-5-5" />

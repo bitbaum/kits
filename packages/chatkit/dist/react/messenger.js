@@ -14,11 +14,11 @@
  * what is unread, what may be attached — are `@bitbaum/threadkit`'s.
  */
 export { Messenger } from "./MessengerScreen.js";
-export { VoiceRecorder, VOICE_MESSAGE_MAX_MS, canRecordVoice, voiceFileName, voiceMimeType, } from "./VoiceRecorder.js";
+export { VoiceBar, VoiceRecorder, useVoiceRecording, VOICE_MESSAGE_MAX_MS, VOICE_MESSAGE_MIN_MS, canRecordVoice, voiceFileName, voiceMimeType, } from "./VoiceRecorder.js";
 export { useMessenger } from "./use-messenger.js";
 export { ConversationList } from "./ConversationList.js";
 export { MessageThread } from "./MessageThread.js";
-export { MessageAttachments, MediaViewer, MessengerAvatar } from "./MessageAttachments.js";
+export { MessageAttachments, MediaViewer, MessengerAvatar, VoiceNote, VOICE_SPEEDS, } from "./MessageAttachments.js";
 export { useUploads, DEFAULT_UPLOAD_OPTIONS } from "./use-uploads.js";
 export { DEFAULT_MESSENGER_LABELS, messengerLabels } from "./messenger-labels.js";
 export * from "../messenger.js";

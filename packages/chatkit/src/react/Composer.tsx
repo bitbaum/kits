@@ -183,6 +183,12 @@ export type ComposerProps = {
   tools?: ReactNode;
   /** Just before the send button. */
   trailing?: ReactNode;
+  /**
+   * What the send slot does while there is nothing to send (a messenger: record
+   * a voice message). Without it the slot is a disabled arrow. The slot never
+   * moves: the same place sends words, or a voice.
+   */
+  emptyAction?: { label: string; icon: ReactNode; onPress: () => void };
   /** Inside the box, under the controls. */
   footer?: ReactNode;
   hint?: string;
@@ -250,6 +256,7 @@ export function Composer({
   ariaLabel,
   disabled = false,
   sendBlockedReason = null,
+  emptyAction,
   sending = false,
   onStop,
   attachmentOnlyText,
@@ -559,7 +566,19 @@ export function Composer({
                   </button>
                 </>
               ) : (
-                !listening && (
+                !listening &&
+                (emptyAction && !canSend && !sending && !text.trim() ? (
+                  <button
+                    type="button"
+                    className="ck-send ck-send-empty"
+                    disabled={disabled}
+                    onClick={emptyAction.onPress}
+                    aria-label={emptyAction.label}
+                    title={emptyAction.label}
+                  >
+                    {emptyAction.icon}
+                  </button>
+                ) : (
                   <button
                     type="button"
                     className="ck-send"
@@ -570,7 +589,7 @@ export function Composer({
                   >
                     {sending ? <IconSpinner /> : <IconArrowUp />}
                   </button>
-                )
+                ))
               )}
             </div>
           </div>

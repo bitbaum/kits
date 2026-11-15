@@ -15,6 +15,21 @@ export declare function MessengerAvatar({ name, src, agent, size, online, fallba
     online?: boolean;
     fallback?: ReactNode;
 }): import("react").JSX.Element;
+/** The playback speeds a voice note offers, in turn. */
+export declare const VOICE_SPEEDS: readonly [1, 1.5, 2];
+/**
+ * A recording on a message: play, where it is, how long, how fast. The
+ * browser's own audio control is a different size and colour in every
+ * browser, needs no less than 300px to be usable, and on a phone hides the
+ * length until it is played; this is one row, the same everywhere.
+ *
+ * Nothing is loaded until Play: a thread of fifty voice notes costs nothing
+ * to open.
+ */
+export declare function VoiceNote({ attachment, labels, }: {
+    attachment: MessengerAttachment;
+    labels: MessengerLabels;
+}): import("react").JSX.Element;
 /**
  * What was sent with a message: pictures and films as tiles (one large, more
  * as a grid) that open in the viewer, a recording as a player, anything else

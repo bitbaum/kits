@@ -120,6 +120,16 @@ export type ComposerProps = {
     tools?: ReactNode;
     /** Just before the send button. */
     trailing?: ReactNode;
+    /**
+     * What the send slot does while there is nothing to send (a messenger: record
+     * a voice message). Without it the slot is a disabled arrow. The slot never
+     * moves: the same place sends words, or a voice.
+     */
+    emptyAction?: {
+        label: string;
+        icon: ReactNode;
+        onPress: () => void;
+    };
     /** Inside the box, under the controls. */
     footer?: ReactNode;
     hint?: string;
@@ -137,5 +147,5 @@ export type ComposerProps = {
  * Extracted from loki `components/composer/Composer.tsx` (itself the merge of
  * four composers in one app), with heidi's microphone and orangecat's lessons.
  */
-export declare function Composer({ onSend, placeholder, ariaLabel, disabled, sendBlockedReason, sending, onStop, attachmentOnlyText, heldAttachments, queue, attach, attachExtras, handleRef, voice, modes, mode, onModeChange, onEmptySlash, value, onValueChange, defaultValue, inputRef, density, layout, attachmentsAlone, above, header, tools, trailing, footer, hint, stagedPosition, labels: labelOverrides, autoFocus, }: ComposerProps): import("react").JSX.Element;
+export declare function Composer({ onSend, placeholder, ariaLabel, disabled, sendBlockedReason, emptyAction, sending, onStop, attachmentOnlyText, heldAttachments, queue, attach, attachExtras, handleRef, voice, modes, mode, onModeChange, onEmptySlash, value, onValueChange, defaultValue, inputRef, density, layout, attachmentsAlone, above, header, tools, trailing, footer, hint, stagedPosition, labels: labelOverrides, autoFocus, }: ComposerProps): import("react").JSX.Element;
 //# sourceMappingURL=Composer.d.ts.map

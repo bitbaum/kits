@@ -102,6 +102,19 @@ export type MessengerLabels = {
   voiceTake: string;
   voiceAgain: string;
   voiceAdd: string;
+  /** On the box's send slot while the box is empty. */
+  voiceRecord: string;
+  /** Under the timer while recording: what the two buttons do. */
+  voiceRecordingHint: string;
+  voiceDiscard: string;
+  voiceSend: string;
+  voicePlay: string;
+  voicePause: string;
+  voicePosition: string;
+  /** "Playback speed: {speed}×". */
+  voiceSpeed: string;
+  voiceUnplayable: string;
+  voiceTooShort: string;
   sendFailed: string;
   editFailed: string;
   removeFailed: string;
@@ -240,7 +253,7 @@ export const DEFAULT_MESSENGER_LABELS: MessengerLabels = {
   cancel: "Cancel",
   waitForUploads: "Wait for the upload to finish",
   voiceMessage: "Voice message",
-  voiceHint: "Record it, listen, then send",
+  voiceHint: "Or tap the waveform when the box is empty",
   voiceStart: "Start recording",
   voiceStop: "Stop recording",
   voiceRecording: "Recording {time}",
@@ -248,6 +261,16 @@ export const DEFAULT_MESSENGER_LABELS: MessengerLabels = {
   voiceTake: "Your recording",
   voiceAgain: "Record again",
   voiceAdd: "Add to message",
+  voiceRecord: "Record a voice message",
+  voiceRecordingHint: "Send, or delete to cancel",
+  voiceDiscard: "Delete recording",
+  voiceSend: "Send voice message",
+  voicePlay: "Play voice message",
+  voicePause: "Pause",
+  voicePosition: "Position in the voice message",
+  voiceSpeed: "Playback speed: {speed}×",
+  voiceUnplayable: "Cannot be played here",
+  voiceTooShort: "That was too short to send. Tap the waveform and speak a little longer.",
   sendFailed: "The message was not sent. It is still in the box; try again.",
   editFailed: "The change was not saved. Try again.",
   removeFailed: "The message could not be deleted. Try again.",
@@ -268,7 +291,7 @@ export const DEFAULT_MESSENGER_LABELS: MessengerLabels = {
     photo: "Photo",
     photos: "{n} photos",
     video: "Video",
-    audio: "Audio",
+    audio: "Voice message",
     file: "File",
     attachments: "{n} attachments",
     empty: "No messages yet",

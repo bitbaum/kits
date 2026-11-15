@@ -4300,3 +4300,167 @@ a.ck-turn-chip:hover {
   -webkit-line-clamp: 3;
   line-clamp: 3;
 }
+
+/* ── recording a voice message, in the box's place ─────────────────────── */
+.ck-msgr-voicebar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: calc(var(--ck-target) + 1rem);
+  padding: 0.5rem;
+  border: 1px solid var(--ck-line);
+  border-radius: 1.75rem;
+  background: var(--ck-bg);
+}
+.ck-msgr-voicebar-line {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--ck-fg-2);
+  font-size: 0.9375rem;
+}
+.ck-msgr-voicebar-dot {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  background: var(--ck-danger);
+  animation: ck-voice-pulse 1.2s ease-in-out infinite;
+}
+.ck-msgr-voicebar-time {
+  flex: none;
+  color: var(--ck-fg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ck-msgr-voicebar-hint {
+  min-width: 0;
+}
+@keyframes ck-voice-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ck-msgr-voicebar-dot {
+    animation: none;
+  }
+}
+
+/* ── a voice note on a message: play, where, how long, how fast ────────── */
+.ck-msgr-note {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(17rem, 100%);
+  min-width: 0;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border-radius: 1.375rem;
+  background: var(--ck-bubble);
+  color: var(--ck-fg);
+}
+.ck-msgr-own .ck-msgr-note {
+  background: var(--ck-msgr-own);
+  color: var(--ck-msgr-on-own);
+}
+.ck-msgr-note > audio {
+  display: none;
+}
+.ck-msgr-note-play {
+  /* A button does not inherit the text colour; the disc is the bubble's ink. */
+  color: inherit;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ck-target);
+  height: var(--ck-target);
+  border: 0;
+  border-radius: 999px;
+  background: currentColor;
+  cursor: pointer;
+}
+.ck-msgr-note-play > svg {
+  /* The glyph in the bubble's own colour, on a disc of its ink. */
+  color: var(--ck-bubble);
+}
+.ck-msgr-own .ck-msgr-note-play > svg {
+  color: var(--ck-msgr-own);
+}
+.ck-msgr-note-track {
+  /* The bar is drawn thin; the finger gets the whole row's height. */
+  color: inherit;
+  accent-color: currentColor;
+  flex: 1;
+  min-width: 0;
+  height: var(--ck-target);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.ck-msgr-note-track:disabled {
+  cursor: default;
+}
+.ck-msgr-note-track::-webkit-slider-runnable-track {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    currentColor var(--ck-note-at, 0%),
+    color-mix(in srgb, currentColor 30%, transparent) var(--ck-note-at, 0%)
+  );
+}
+.ck-msgr-note-track::-moz-range-track {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 30%, transparent);
+}
+.ck-msgr-note-track::-moz-range-progress {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+.ck-msgr-note-track::-webkit-slider-thumb {
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: -0.3125rem;
+  border: 0;
+  border-radius: 999px;
+  background: currentColor;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.ck-msgr-note-track::-moz-range-thumb {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 0;
+  border-radius: 999px;
+  background: currentColor;
+}
+.ck-msgr-note-time {
+  flex: none;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+.ck-msgr-note-speed {
+  flex: none;
+  min-width: var(--ck-target);
+  min-height: var(--ck-target);
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}

@@ -2,7 +2,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { fitMedia, formatBytes, formatDuration } from "../messenger.js";
-import { IconArrowLeft, IconChevron, IconDownload, IconFile, IconPlay, IconVideo, IconX, } from "./icons.js";
+import { IconArrowLeft, IconChevron, IconDownload, IconFile, IconPause, IconPlay, IconVideo, IconX, } from "./icons.js";
 /**
  * A face in the Messenger. A person is a circle, an agent a rounded square:
  * the shape says which before any word is read. Without a picture, a person
@@ -37,6 +37,80 @@ function FileRow({ attachment, labels, }) {
         // Never opened in place: a file from storage is not the app's page.
         download: attachment.name, target: "_blank", rel: "noopener noreferrer", "aria-label": `${labels.download}: ${attachment.name}`, children: [_jsx("span", { className: "ck-msgr-file-icon", children: _jsx(IconFile, {}) }), _jsxs("span", { className: "ck-msgr-file-text", children: [_jsx("span", { className: "ck-truncate", children: attachment.name }), _jsx("small", { children: formatBytes(attachment.bytes) })] }), _jsx("span", { className: "ck-msgr-file-get", children: _jsx(IconDownload, {}) })] }));
 }
+/** The playback speeds a voice note offers, in turn. */
+export const VOICE_SPEEDS = [1, 1.5, 2];
+/** Only one voice plays at a time: starting one pauses the one before. */
+let playing = null;
+/**
+ * A recording on a message: play, where it is, how long, how fast. The
+ * browser's own audio control is a different size and colour in every
+ * browser, needs no less than 300px to be usable, and on a phone hides the
+ * length until it is played; this is one row, the same everywhere.
+ *
+ * Nothing is loaded until Play: a thread of fifty voice notes costs nothing
+ * to open.
+ */
+export function VoiceNote({ attachment, labels, }) {
+    const audio = useRef(null);
+    const [on, setOn] = useState(false);
+    const [at, setAt] = useState(0);
+    const [length, setLength] = useState(attachment.durationMs);
+    const [speed, setSpeed] = useState(1);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+        const el = audio.current;
+        return () => {
+            if (el && playing === el)
+                playing = null;
+            el?.pause();
+        };
+    }, []);
+    const toggle = async () => {
+        const el = audio.current;
+        if (!el)
+            return;
+        if (!el.paused) {
+            el.pause();
+            return;
+        }
+        if (playing && playing !== el)
+            playing.pause();
+        playing = el;
+        el.playbackRate = speed;
+        try {
+            setFailed(false);
+            await el.play();
+        }
+        catch {
+            setFailed(true);
+        }
+    };
+    const total = length ?? 0;
+    const shown = on || at > 0 ? at : total;
+    return (_jsxs("div", { className: "ck-msgr-note", "data-playing": on ? "true" : undefined, children: [_jsx("audio", { ref: audio, preload: "none", src: attachment.url, onPlay: () => setOn(true), onPause: () => setOn(false), onEnded: () => {
+                    setOn(false);
+                    setAt(0);
+                    if (audio.current)
+                        audio.current.currentTime = 0;
+                }, onTimeUpdate: (e) => setAt(Math.round(e.currentTarget.currentTime * 1000)), onLoadedMetadata: (e) => {
+                    const d = e.currentTarget.duration;
+                    if (Number.isFinite(d) && d > 0)
+                        setLength(Math.round(d * 1000));
+                }, onError: () => {
+                    setOn(false);
+                    setFailed(true);
+                } }), _jsx("button", { type: "button", className: "ck-msgr-note-play", onClick: () => void toggle(), "aria-label": on ? labels.voicePause : labels.voicePlay, title: on ? labels.voicePause : labels.voicePlay, children: on ? _jsx(IconPause, {}) : _jsx(IconPlay, {}) }), _jsx("input", { type: "range", className: "ck-msgr-note-track", min: 0, max: Math.max(total, 1), step: 100, value: Math.min(at, total || at), disabled: !total, "aria-label": labels.voicePosition, "aria-valuetext": `${formatDuration(at)} / ${formatDuration(total)}`, onChange: (e) => {
+                    const ms = Number(e.target.value);
+                    setAt(ms);
+                    if (audio.current)
+                        audio.current.currentTime = ms / 1000;
+                }, style: { ["--ck-note-at"]: total ? `${(at / total) * 100}%` : "0%" } }), _jsx("span", { className: "ck-msgr-note-time", children: failed ? labels.voiceUnplayable : formatDuration(shown) }), _jsxs("button", { type: "button", className: "ck-msgr-note-speed", onClick: () => {
+                    const next = VOICE_SPEEDS[(VOICE_SPEEDS.indexOf(speed) + 1) % VOICE_SPEEDS.length];
+                    setSpeed(next);
+                    if (audio.current)
+                        audio.current.playbackRate = next;
+                }, "aria-label": labels.voiceSpeed.replace("{speed}", String(speed)), title: labels.voiceSpeed.replace("{speed}", String(speed)), children: [speed, "\u00D7"] })] }));
+}
 /** At most this many pictures are drawn on a message; the rest are "+n". */
 const GRID_MAX = 4;
 /**
@@ -51,7 +125,7 @@ export function MessageAttachments({ attachments, labels, caption, }) {
     const files = attachments.filter((a) => a.kind === "file");
     const [viewing, setViewing] = useState(null);
     const shown = media.slice(0, GRID_MAX);
-    return (_jsxs("div", { className: "ck-msgr-attachments", children: [media.length > 0 && (_jsx("div", { className: media.length === 1 ? "ck-msgr-grid ck-msgr-grid-one" : "ck-msgr-grid", "data-count": Math.min(media.length, GRID_MAX), children: shown.map((a, i) => (_jsx(MediaTile, { attachment: a, labels: labels, alone: media.length === 1, onOpen: () => setViewing(i), more: i === GRID_MAX - 1 ? media.length - GRID_MAX : undefined }, a.id))) })), audio.map((a) => (_jsx("audio", { className: "ck-msgr-audio", controls: true, preload: "none", src: a.url, "aria-label": a.name }, a.id))), files.map((a) => (_jsx(FileRow, { attachment: a, labels: labels }, a.id))), viewing !== null && media[viewing] && (_jsx(MediaViewer, { media: media, index: viewing, onIndex: setViewing, onClose: () => setViewing(null), labels: labels, caption: caption }))] }));
+    return (_jsxs("div", { className: "ck-msgr-attachments", children: [media.length > 0 && (_jsx("div", { className: media.length === 1 ? "ck-msgr-grid ck-msgr-grid-one" : "ck-msgr-grid", "data-count": Math.min(media.length, GRID_MAX), children: shown.map((a, i) => (_jsx(MediaTile, { attachment: a, labels: labels, alone: media.length === 1, onOpen: () => setViewing(i), more: i === GRID_MAX - 1 ? media.length - GRID_MAX : undefined }, a.id))) })), audio.map((a) => (_jsx(VoiceNote, { attachment: a, labels: labels }, a.id))), files.map((a) => (_jsx(FileRow, { attachment: a, labels: labels }, a.id))), viewing !== null && media[viewing] && (_jsx(MediaViewer, { media: media, index: viewing, onIndex: setViewing, onClose: () => setViewing(null), labels: labels, caption: caption }))] }));
 }
 /**
  * A picture or a film, the whole screen. A native `<dialog>`: Escape, the

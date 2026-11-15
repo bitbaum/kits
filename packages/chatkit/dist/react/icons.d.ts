@@ -1,6 +1,9 @@
 export declare const IconArrowUp: () => import("react").JSX.Element;
 export declare const IconArrowDown: () => import("react").JSX.Element;
 export declare const IconMic: () => import("react").JSX.Element;
+/** A voice message: a voice, not words (the microphone is dictation). */
+export declare const IconWaveform: () => import("react").JSX.Element;
+export declare const IconPause: () => import("react").JSX.Element;
 export declare const IconCheck: () => import("react").JSX.Element;
 export declare const IconX: () => import("react").JSX.Element;
 export declare const IconStop: () => import("react").JSX.Element;

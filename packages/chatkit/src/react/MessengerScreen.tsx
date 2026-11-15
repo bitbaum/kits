@@ -45,7 +45,6 @@ import {
   IconCheck,
   IconCopy,
   IconFile,
-  IconMic,
   IconMore,
   IconPencil,
   IconReply,
@@ -54,6 +53,7 @@ import {
   IconSpinner,
   IconTrash,
   IconUsers,
+  IconWaveform,
   IconVideo,
   IconX,
 } from "./icons.js";
@@ -67,7 +67,7 @@ import {
 } from "./messenger-labels.js";
 import { Sheet, prefersSheet } from "./Sheet.js";
 import { useMessenger } from "./use-messenger.js";
-import { VoiceRecorder, canRecordVoice } from "./VoiceRecorder.js";
+import { VoiceBar, canRecordVoice } from "./VoiceRecorder.js";
 import {
   useUploads,
   type UploadItem,
@@ -817,21 +817,34 @@ export function Messenger({
     // thread changes or a new message is asked for.
   }, [loadedIds, olderLeft, loadingOlder, wantedTick]);
 
+  // A voice message: recorded in the box's place, sent with one tap. The
+  // empty box's send slot starts it (as in every messenger people know); the
+  // "+" offers it too, for whoever looks there.
   const [recordingVoice, setRecordingVoice] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(false);
   useEffect(() => setVoiceSupported(canRecordVoice()), []);
-  const voiceExtras: AttachExtra[] =
-    canUpload && voiceSupported && policy.maxBytes.audio > 0
-      ? [
-          {
-            id: "voice-message",
-            label: labels.voiceMessage,
-            detail: labels.voiceHint,
-            icon: <IconMic />,
-            onPick: () => setRecordingVoice(true),
-          },
-        ]
-      : [];
+  const canVoice = canUpload && voiceSupported && policy.maxBytes.audio > 0;
+  const voiceExtras: AttachExtra[] = canVoice
+    ? [
+        {
+          id: "voice-message",
+          label: labels.voiceMessage,
+          detail: labels.voiceHint,
+          icon: <IconWaveform />,
+          onPick: () => setRecordingVoice(true),
+        },
+      ]
+    : [];
+  // The voice goes as soon as it is uploaded. Until then it is in the tray,
+  // with its progress; a failed upload stays there with Try again.
+  const sendingVoice = useRef(false);
+  const sendStaged = useRef<() => Promise<void>>(async () => undefined);
+  useEffect(() => {
+    if (!sendingVoice.current || uploads.busy) return;
+    sendingVoice.current = false;
+    if (uploads.items.some((i) => i.state === "failed")) return;
+    if (uploads.attachments.length > 0) void sendStaged.current();
+  }, [uploads.busy, uploads.items, uploads.attachments.length]);
   // Alone with an agent there is nobody to bring in: it answers every message.
   const alone = soleAgent(open, viewer.id, agents);
   const agentExtras: AttachExtra[] = agents
@@ -893,6 +906,27 @@ export function Messenger({
       </>
     ) : undefined;
 
+  // What is in the box and the tray goes, as a reply if one is being written.
+  const sendNow = async (body: string) => {
+    const sent = await controller.send(
+      body,
+      uploads.attachments,
+      replying ? { replyTo: quoteOf(replying) } : undefined,
+    );
+    if (!sent) {
+      setNotice(labels.sendFailed);
+      return false;
+    }
+    uploads.clear();
+    setReplying(null);
+    if (openId) draftStore.set(openId, "");
+    return true;
+  };
+  sendStaged.current = async () => {
+    await sendNow(draft.trim());
+    setDraftState("");
+  };
+
   const box = (
     <Composer
       layout="inline"
@@ -932,20 +966,19 @@ export function Messenger({
           setDraftState(beforeEdit.current);
           return false;
         }
-        const sent = await controller.send(
-          body,
-          uploads.attachments,
-          replying ? { replyTo: quoteOf(replying) } : undefined,
-        );
-        if (!sent) {
-          setNotice(labels.sendFailed);
-          return false;
-        }
-        uploads.clear();
-        setReplying(null);
-        if (openId) draftStore.set(openId, "");
-        return true;
+        return sendNow(body);
       }}
+      emptyAction={
+        // Only for a box with nothing in it: a file in the tray, sent or failed,
+        // keeps the slot a Send button.
+        canVoice && !editing && uploads.items.length === 0
+          ? {
+              label: labels.voiceRecord,
+              icon: <IconWaveform />,
+              onPress: () => setRecordingVoice(true),
+            }
+          : undefined
+      }
     />
   );
 
@@ -1134,7 +1167,19 @@ export function Messenger({
                   {shownNotice}
                 </button>
               )}
-              {writable ? (
+              {writable && recordingVoice ? (
+                // In the box's place, so the thumb that started it ends it in
+                // the same spot. Unmounting it closes the microphone.
+                <VoiceBar
+                  labels={labels}
+                  onClose={() => setRecordingVoice(false)}
+                  onTooShort={() => setNotice(labels.voiceTooShort)}
+                  onSend={(take) => {
+                    sendingVoice.current = true;
+                    uploads.add([take.file], { durationMs: take.durationMs });
+                  }}
+                />
+              ) : writable ? (
                 composer.wrap ? (
                   composer.wrap(box)
                 ) : (
@@ -1304,24 +1349,6 @@ export function Messenger({
             </>
           )}
         </div>
-      </Sheet>
-
-      <Sheet
-        open={recordingVoice}
-        onClose={() => setRecordingVoice(false)}
-        title={labels.voiceMessage}
-        closeLabel={labels.close}
-      >
-        {/* Mounted only while open: closing the sheet closes the microphone. */}
-        {recordingVoice && (
-          <VoiceRecorder
-            labels={labels}
-            onDone={(file) => {
-              setRecordingVoice(false);
-              uploads.add([file]);
-            }}
-          />
-        )}
       </Sheet>
 
       <AmountSheet

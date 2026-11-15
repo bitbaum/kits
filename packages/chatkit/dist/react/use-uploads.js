@@ -181,7 +181,7 @@ export function useUploads({ transport, conversationId, options = {}, labels, fa
             setNote(live.current.failedText.replace("{name}", prepared.about.name));
         }
     }, [patch]);
-    const prepare = useCallback(async (file, key) => {
+    const prepare = useCallback(async (file, key, known) => {
         const { options: o, labels: l, conversationId: id, transport: t } = live.current;
         const policy = o.policy ?? DEFAULT_ATTACHMENT_POLICY;
         const edge = o.imageMaxEdge ?? DEFAULT_UPLOAD_OPTIONS.imageMaxEdge;
@@ -261,13 +261,15 @@ export function useUploads({ transport, conversationId, options = {}, labels, fa
                 previewUrl = URL.createObjectURL(probed.poster);
         }
         else if (check.kind === "audio") {
-            about.durationMs = await probeAudio(blob);
+            // A recording made by MediaRecorder reads back as Infinity in Chrome,
+            // so the length the recorder measured is the one that is kept.
+            about.durationMs = known?.durationMs ?? (await probeAudio(blob));
         }
         if (previewUrl)
             previews.current.add(previewUrl);
         return { blob, about, previewUrl };
     }, []);
-    const add = useCallback((files) => {
+    const add = useCallback((files, known) => {
         if (!live.current.transport.upload)
             return;
         setNote(null);
@@ -292,7 +294,7 @@ export function useUploads({ transport, conversationId, options = {}, labels, fa
             };
             itemsRef.current = [...itemsRef.current, placeholder];
             setItems((current) => [...current, placeholder]);
-            void prepare(file, key).then((prepared) => {
+            void prepare(file, key, known).then((prepared) => {
                 if (abort.signal.aborted) {
                     if (typeof prepared !== "string" && prepared.previewUrl) {
                         URL.revokeObjectURL(prepared.previewUrl);

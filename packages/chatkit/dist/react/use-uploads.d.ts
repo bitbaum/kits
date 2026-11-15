@@ -32,7 +32,11 @@ export type UploadsController = {
     /** Why something was not taken, in words. */
     note: string | null;
     clearNote: () => void;
-    add: (files: readonly File[]) => void;
+    /** `known` is what the caller already knows about the files (a recording's
+     *  length, which a browser cannot always read back from what it recorded). */
+    add: (files: readonly File[], known?: {
+        durationMs?: number;
+    }) => void;
     remove: (key: string) => void;
     retry: (key: string) => void;
     /** Forget everything staged (after a send, or when the conversation changes). */

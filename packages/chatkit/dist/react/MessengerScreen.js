@@ -9,13 +9,13 @@ import { agentsPresent, attachmentSummary, conversationTitle, failureText, listT
 import { Composer, } from "./Composer.js";
 import { ConversationList } from "./ConversationList.js";
 import { useViewportHeight } from "./hooks.js";
-import { IconAgent, IconArrowLeft, IconCheck, IconCopy, IconFile, IconMic, IconMore, IconPencil, IconReply, IconRetry, IconSearch, IconSpinner, IconTrash, IconUsers, IconVideo, IconX, } from "./icons.js";
+import { IconAgent, IconArrowLeft, IconCheck, IconCopy, IconFile, IconMore, IconPencil, IconReply, IconRetry, IconSearch, IconSpinner, IconTrash, IconUsers, IconWaveform, IconVideo, IconX, } from "./icons.js";
 import { MessengerAvatar } from "./MessageAttachments.js";
 import { MessageThread } from "./MessageThread.js";
 import { messengerLabels, } from "./messenger-labels.js";
 import { Sheet, prefersSheet } from "./Sheet.js";
 import { useMessenger } from "./use-messenger.js";
-import { VoiceRecorder, canRecordVoice } from "./VoiceRecorder.js";
+import { VoiceBar, canRecordVoice } from "./VoiceRecorder.js";
 import { useUploads, } from "./use-uploads.js";
 /** How many earlier pages are loaded to reach a found message. */
 const REVEAL_MAX_PAGES = 20;
@@ -333,20 +333,37 @@ export function Messenger({ viewer, transport, agents = [], conversationId, onCo
         // `controller` and `labels` are read, not watched: this runs when the
         // thread changes or a new message is asked for.
     }, [loadedIds, olderLeft, loadingOlder, wantedTick]);
+    // A voice message: recorded in the box's place, sent with one tap. The
+    // empty box's send slot starts it (as in every messenger people know); the
+    // "+" offers it too, for whoever looks there.
     const [recordingVoice, setRecordingVoice] = useState(false);
     const [voiceSupported, setVoiceSupported] = useState(false);
     useEffect(() => setVoiceSupported(canRecordVoice()), []);
-    const voiceExtras = canUpload && voiceSupported && policy.maxBytes.audio > 0
+    const canVoice = canUpload && voiceSupported && policy.maxBytes.audio > 0;
+    const voiceExtras = canVoice
         ? [
             {
                 id: "voice-message",
                 label: labels.voiceMessage,
                 detail: labels.voiceHint,
-                icon: _jsx(IconMic, {}),
+                icon: _jsx(IconWaveform, {}),
                 onPick: () => setRecordingVoice(true),
             },
         ]
         : [];
+    // The voice goes as soon as it is uploaded. Until then it is in the tray,
+    // with its progress; a failed upload stays there with Try again.
+    const sendingVoice = useRef(false);
+    const sendStaged = useRef(async () => undefined);
+    useEffect(() => {
+        if (!sendingVoice.current || uploads.busy)
+            return;
+        sendingVoice.current = false;
+        if (uploads.items.some((i) => i.state === "failed"))
+            return;
+        if (uploads.attachments.length > 0)
+            void sendStaged.current();
+    }, [uploads.busy, uploads.items, uploads.attachments.length]);
     // Alone with an agent there is nobody to bring in: it answers every message.
     const alone = soleAgent(open, viewer.id, agents);
     const agentExtras = agents
@@ -373,6 +390,23 @@ export function Messenger({ viewer, transport, agents = [], conversationId, onCo
                             setEditing(null);
                             setDraftState(beforeEdit.current);
                         }, children: labels.cancel })] })), composer.header, _jsx(UploadTray, { uploads: uploads, labels: labels })] })) : undefined;
+    // What is in the box and the tray goes, as a reply if one is being written.
+    const sendNow = async (body) => {
+        const sent = await controller.send(body, uploads.attachments, replying ? { replyTo: quoteOf(replying) } : undefined);
+        if (!sent) {
+            setNotice(labels.sendFailed);
+            return false;
+        }
+        uploads.clear();
+        setReplying(null);
+        if (openId)
+            draftStore.set(openId, "");
+        return true;
+    };
+    sendStaged.current = async () => {
+        await sendNow(draft.trim());
+        setDraftState("");
+    };
     const box = (_jsx(Composer, { layout: "inline", value: draft, onValueChange: setDraft, inputRef: composer.inputRef, handleRef: handle, placeholder: labels.placeholder, ariaLabel: labels.composer, voice: composer.voice, attach: canUpload && !editing
             ? { take: uploads.add, sources, accept: { files: MESSAGE_FILES_ACCEPT } }
             : false, attachExtras: editing ? undefined : extras, heldAttachments: editing ? 0 : uploads.attachments.length, attachmentsAlone: true, sendBlockedReason: uploads.busy ? labels.waitForUploads : null, header: header, labels: { send: labels.send, attach: labels.attach, ...composer.labels }, onSend: async (text) => {
@@ -393,17 +427,17 @@ export function Messenger({ viewer, transport, agents = [], conversationId, onCo
                 setDraftState(beforeEdit.current);
                 return false;
             }
-            const sent = await controller.send(body, uploads.attachments, replying ? { replyTo: quoteOf(replying) } : undefined);
-            if (!sent) {
-                setNotice(labels.sendFailed);
-                return false;
+            return sendNow(body);
+        }, emptyAction: 
+        // Only for a box with nothing in it: a file in the tray, sent or failed,
+        // keeps the slot a Send button.
+        canVoice && !editing && uploads.items.length === 0
+            ? {
+                label: labels.voiceRecord,
+                icon: _jsx(IconWaveform, {}),
+                onPress: () => setRecordingVoice(true),
             }
-            uploads.clear();
-            setReplying(null);
-            if (openId)
-                draftStore.set(openId, "");
-            return true;
-        } }));
+            : undefined }));
     const ownActing = acting?.authorId === viewer.id;
     const canEdit = Boolean(acting && ownActing && transport.edit && acting.body);
     const canRemove = Boolean(acting && ownActing && transport.remove);
@@ -418,7 +452,10 @@ export function Messenger({ viewer, transport, agents = [], conversationId, onCo
                                 : undefined, renderCardAction: renderCardAction, onSeen: controller.seen, onFollowingChange: controller.setFollowing, reveal: reveal, renderLink: renderLink, agentMark: agentMark, locale: locale, timeZone: timeZone, labels: labels }, open.id)) : (_jsx("div", { className: "ck-msgr-thread-wrap", children: _jsx("div", { className: "ck-msgr-state", role: "status", children: state.status === "failed" ? (_jsxs(_Fragment, { children: [_jsx("p", { children: labels.threadFailed }), _jsx("button", { type: "button", className: "ck-msgr-btn", onClick: controller.reload, children: labels.retry })] })) : (_jsxs(_Fragment, { children: [_jsx(IconSpinner, {}), _jsx("span", { className: "ck-msgr-sr", children: labels.loading })] })) }) })), _jsxs("div", { className: "ck-msgr-dock", children: [shownNotice && (_jsx("button", { type: "button", className: "ck-note", onClick: () => {
                                         setNotice(null);
                                         uploads.clearNote();
-                                    }, children: shownNotice })), writable ? (composer.wrap ? (composer.wrap(box)) : (box)) : (_jsx("p", { className: "ck-msgr-closed", children: labels.cannotWrite }))] })] })) }), _jsx(Sheet, { open: acting !== null, onClose: closeActions, title: labels.actions, closeLabel: labels.close, children: _jsxs("div", { className: "ck-sheet-extra ck-sheet-only", children: [transport.react && acting && !confirming && (_jsx("div", { className: "ck-msgr-react-row", role: "group", "aria-label": labels.react.replace("{emoji}", ""), children: QUICK_REACTIONS.map((emoji) => (_jsx("button", { type: "button", className: "ck-msgr-react", "aria-pressed": reactionOf(acting.reactions, viewer.id) === emoji, "aria-label": labels.react.replace("{emoji}", emoji), onClick: async () => {
+                                    }, children: shownNotice })), writable && recordingVoice ? (_jsx(VoiceBar, { labels: labels, onClose: () => setRecordingVoice(false), onTooShort: () => setNotice(labels.voiceTooShort), onSend: (take) => {
+                                        sendingVoice.current = true;
+                                        uploads.add([take.file], { durationMs: take.durationMs });
+                                    } })) : writable ? (composer.wrap ? (composer.wrap(box)) : (box)) : (_jsx("p", { className: "ck-msgr-closed", children: labels.cannotWrite }))] })] })) }), _jsx(Sheet, { open: acting !== null, onClose: closeActions, title: labels.actions, closeLabel: labels.close, children: _jsxs("div", { className: "ck-sheet-extra ck-sheet-only", children: [transport.react && acting && !confirming && (_jsx("div", { className: "ck-msgr-react-row", role: "group", "aria-label": labels.react.replace("{emoji}", ""), children: QUICK_REACTIONS.map((emoji) => (_jsx("button", { type: "button", className: "ck-msgr-react", "aria-pressed": reactionOf(acting.reactions, viewer.id) === emoji, "aria-label": labels.react.replace("{emoji}", emoji), onClick: async () => {
                                     const message = acting;
                                     closeActions();
                                     const ok = await controller.react(message, emoji);
@@ -460,10 +497,7 @@ export function Messenger({ viewer, transport, agents = [], conversationId, onCo
                                             const ok = await controller.leave(id);
                                             if (!ok)
                                                 setNotice(failureText(null, labels.leaveFailed));
-                                        }, children: labels.leave })] })] })) }) }), _jsx(Sheet, { open: recordingVoice, onClose: () => setRecordingVoice(false), title: labels.voiceMessage, closeLabel: labels.close, children: recordingVoice && (_jsx(VoiceRecorder, { labels: labels, onDone: (file) => {
-                        setRecordingVoice(false);
-                        uploads.add([file]);
-                    } })) }), _jsx(AmountSheet, { action: asking, onClose: () => setAsking(null), labels: labels, onConfirm: (amount, note) => {
+                                        }, children: labels.leave })] })] })) }) }), _jsx(AmountSheet, { action: asking, onClose: () => setAsking(null), labels: labels, onConfirm: (amount, note) => {
                     const action = asking;
                     setAsking(null);
                     if (action && open) {

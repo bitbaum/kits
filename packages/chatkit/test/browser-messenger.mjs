@@ -623,7 +623,7 @@ try {
     m = await layout(page);
     check(m.overflow <= 0, `search: nothing scrolls sideways (${m.overflow}px)`);
 
-    // ── a voice message: record, listen, add, send ──
+    // ── a voice message: the empty box's own button, recorded in place ──
     await page.goto(`${base}?open=maya`);
     await page.waitForSelector(".ck-msgr-bubble");
     await page.evaluate(() => {
@@ -638,55 +638,125 @@ try {
     });
     const liveTracks = () =>
       page.evaluate(() => window.ckTracks.filter((t) => t.readyState === "live").length);
-    await page.tap(".ck-composer .ck-tools .ck-icon-btn");
-    await page.locator(".ck-sheet[open] .ck-attach-extra", { hasText: "Voice message" }).tap();
-    await page.waitForSelector(".ck-sheet[open] .ck-msgr-voice-btn");
+    const voiceButton = page.locator('.ck-send[aria-label="Record a voice message"]');
+    check(
+      (await voiceButton.count()) === 1,
+      "voice: with nothing typed, the send slot records a voice message",
+    );
+    await page.fill(".ck-input", "words");
+    check(
+      (await voiceButton.count()) === 0 &&
+        (await page.locator('.ck-send[aria-label="Send message"]').count()) === 1,
+      "voice: with words typed, the same slot sends them",
+    );
+    await page.fill(".ck-input", "");
+    const voiceBefore = await page.locator(".ck-msgr-thread-wrap .ck-msgr-note").count();
+    const sentBefore = await page.evaluate(() => window.ckMessenger.calls.send);
+    await voiceButton.tap();
+    await page.waitForSelector('.ck-msgr-voicebar[data-phase="recording"]');
+    check((await liveTracks()) === 1, "voice: recording opens one microphone");
+    check(
+      (await page.locator(".ck-composer").count()) === 0,
+      "voice: the recording takes the box's place",
+    );
     m = await layout(page);
     check(m.small.length === 0, `voice: every control is 44px (${m.small.join(", ")})`);
-    await page.locator(".ck-sheet[open] .ck-msgr-voice-btn").tap();
-    await page.waitForSelector('.ck-msgr-voice[data-phase="recording"]');
-    check((await liveTracks()) === 1, "voice: recording opens one microphone");
+    check(m.overflow <= 0, `voice: nothing scrolls sideways while recording (${m.overflow}px)`);
     await page.waitForFunction(() =>
-      /Recording 0:0[1-9]/.test(document.querySelector(".ck-msgr-voice-line")?.textContent ?? ""),
+      /^0:0[1-9]$/.test(document.querySelector(".ck-msgr-voicebar-time")?.textContent ?? ""),
     );
     check(true, "voice: the take counts its seconds");
-    await page.locator(".ck-sheet[open] .ck-msgr-voice-btn").tap();
-    await page.waitForSelector('.ck-msgr-voice[data-phase="recorded"] audio');
-    check((await liveTracks()) === 0, "voice: stopping closes the microphone");
-    const voiceBefore = await page.locator(".ck-msgr-thread-wrap .ck-msgr-audio").count();
-    await page.locator(".ck-sheet[open] .ck-msgr-btn-primary").tap();
-    await page.waitForSelector('.ck-msgr-upload[data-upload="done"]');
-    check(
-      (await page.locator(".ck-sheet[open] .ck-msgr-voice").count()) === 0,
-      "voice: the take is in the tray like any file, and the sheet is gone",
-    );
-    await page.tap(".ck-send");
+    await page.locator('.ck-msgr-voicebar [aria-label="Send voice message"]').tap();
     await page.waitForFunction(
-      (n) =>
-        document.querySelectorAll(".ck-msgr-thread-wrap .ck-msgr-audio").length === n + 1 &&
+      ({ n, sends }) =>
+        document.querySelectorAll(".ck-msgr-thread-wrap .ck-msgr-note").length === n + 1 &&
+        window.ckMessenger.calls.send === sends + 1 &&
         !document.querySelector(".ck-msgr-sending"),
-      voiceBefore,
+      { n: voiceBefore, sends: sentBefore },
+    );
+    check(true, "voice: one tap stops, uploads and sends it");
+    check((await liveTracks()) === 0, "voice: sending closes the microphone");
+    check(
+      (await page.locator(".ck-composer").count()) === 1 &&
+        (await page.locator(".ck-msgr-upload").count()) === 0,
+      "voice: the box is back, and the tray is empty",
     );
     check(
       await page.evaluate(() => {
         const sent = window.ckMessenger.store.maya.at(-1).attachments?.[0];
         return (
           sent?.kind === "audio" &&
-          /^voice-\d{4}-\d{2}-\d{2}-\d{4}\.(webm|m4a|ogg)$/.test(sent.name)
+          sent.durationMs >= 1000 &&
+          /^voice-\d{4}-\d{2}-\d{2}-\d{4}\.(m4a|webm|ogg)$/.test(sent.name)
         );
       }),
-      "voice: it is sent as an audio file with a name a person can find again",
+      "voice: it is sent as an audio file with its length and a name a person can find",
     );
-    // Closing the sheet mid-take closes the microphone too.
+    const note = page.locator(".ck-msgr-thread-wrap .ck-msgr-note").last();
+    check(
+      /^0:0[1-9]$/.test((await note.locator(".ck-msgr-note-time").textContent()) ?? ""),
+      "voice: the voice note shows its length before it is played",
+    );
+    await note.locator(".ck-msgr-note-play").tap();
+    await page.waitForFunction(() => {
+      const notes = document.querySelectorAll(".ck-msgr-thread-wrap .ck-msgr-note");
+      return notes[notes.length - 1]?.getAttribute("data-playing") === "true";
+    });
+    check(true, "voice: it plays");
+    await note.locator(".ck-msgr-note-speed").tap();
+    check(
+      (await note.locator(".ck-msgr-note-speed").textContent()) === "1.5×",
+      "voice: and plays faster on a tap",
+    );
+    await note.locator(".ck-msgr-note-play").tap();
+    m = await layout(page);
+    check(m.small.length === 0, `voice: the note's controls are 44px (${m.small.join(", ")})`);
+    // The play button is the bubble's ink on the bubble, never ink on ink.
+    const contrast = await note.evaluate((el) => {
+      const bubble = getComputedStyle(el).backgroundColor;
+      const disc = getComputedStyle(el.querySelector(".ck-msgr-note-play")).backgroundColor;
+      return { bubble, disc };
+    });
+    // Far apart, not merely different: rgb(0,0,0) on rgb(26,26,26) is
+    // "different" and invisible (it was, on 2026-11-15).
+    const lum = (c) => {
+      const [r, g, b] = (c.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    };
+    check(
+      Math.abs(lum(contrast.bubble) - lum(contrast.disc)) > 0.5,
+      `voice: the play button stands out from its bubble (${contrast.disc} on ${contrast.bubble})`,
+    );
+
+    // Delete while recording: nothing is sent, the microphone is closed.
+    const sendsNow = await page.evaluate(() => window.ckMessenger.calls.send);
+    await voiceButton.tap();
+    await page.waitForSelector('.ck-msgr-voicebar[data-phase="recording"]');
+    await page.locator('.ck-msgr-voicebar [aria-label="Delete recording"]').tap();
+    await page.waitForFunction(() => window.ckTracks.every((t) => t.readyState === "ended"));
+    check(
+      (await page.evaluate(() => window.ckMessenger.calls.send)) === sendsNow &&
+        (await page.locator(".ck-composer").count()) === 1,
+      "voice: deleting a recording sends nothing and closes the microphone",
+    );
+    // Send tapped at once: nothing to send, and the person is told so.
+    await voiceButton.tap();
+    await page.waitForSelector('.ck-msgr-voicebar[data-phase="recording"]');
+    await page.locator('.ck-msgr-voicebar [aria-label="Send voice message"]').tap();
+    await page.waitForSelector(".ck-msgr-dock .ck-note");
+    check(
+      ((await page.locator(".ck-msgr-dock .ck-note").textContent()) ?? "").includes("too short"),
+      "voice: a recording too short to send says so, never silence",
+    );
+    await page.waitForFunction(() => window.ckTracks.every((t) => t.readyState === "ended"));
+    check(true, "voice: and its microphone is closed");
+    // The "+" offers it too, and it records in the same place.
     await page.tap(".ck-composer .ck-tools .ck-icon-btn");
     await page.locator(".ck-sheet[open] .ck-attach-extra", { hasText: "Voice message" }).tap();
-    await page.locator(".ck-sheet[open] .ck-msgr-voice-btn").tap();
-    await page.waitForSelector('.ck-msgr-voice[data-phase="recording"]');
-    await page.locator(".ck-sheet[open] .ck-sheet-close").click();
-    await page.waitForFunction(() => window.ckTracks.every((t) => t.readyState === "ended"));
-    check(true, "voice: closing the sheet while recording closes the microphone");
-    m = await layout(page);
-    check(m.overflow <= 0, `voice: nothing scrolls sideways (${m.overflow}px)`);
+    await page.waitForSelector('.ck-msgr-voicebar[data-phase="recording"]');
+    await page.locator('.ck-msgr-voicebar [aria-label="Delete recording"]').tap();
+    await page.waitForSelector(".ck-composer");
+    check(true, "voice: the + offers it as well, recorded in the box's place");
 
     // ── inside a host's own base styles, with a photo that is not square ──
     // What a person saw on a phone on 2026-11-13: the field drawn as a box

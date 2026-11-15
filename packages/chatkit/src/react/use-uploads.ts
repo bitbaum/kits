@@ -57,7 +57,9 @@ export type UploadsController = {
   /** Why something was not taken, in words. */
   note: string | null;
   clearNote: () => void;
-  add: (files: readonly File[]) => void;
+  /** `known` is what the caller already knows about the files (a recording's
+   *  length, which a browser cannot always read back from what it recorded). */
+  add: (files: readonly File[], known?: { durationMs?: number }) => void;
   remove: (key: string) => void;
   retry: (key: string) => void;
   /** Forget everything staged (after a send, or when the conversation changes). */
@@ -270,100 +272,109 @@ export function useUploads({
     [patch],
   );
 
-  const prepare = useCallback(async (file: File, key: string): Promise<Prepared | string> => {
-    const { options: o, labels: l, conversationId: id, transport: t } = live.current;
-    const policy = o.policy ?? DEFAULT_ATTACHMENT_POLICY;
-    const edge = o.imageMaxEdge ?? DEFAULT_UPLOAD_OPTIONS.imageMaxEdge;
-    const cap = o.imageMaxBytes ?? DEFAULT_UPLOAD_OPTIONS.imageMaxBytes;
-    if (!id) return l.type.replace("{name}", file.name);
+  const prepare = useCallback(
+    async (
+      file: File,
+      key: string,
+      known?: { durationMs?: number },
+    ): Promise<Prepared | string> => {
+      const { options: o, labels: l, conversationId: id, transport: t } = live.current;
+      const policy = o.policy ?? DEFAULT_ATTACHMENT_POLICY;
+      const edge = o.imageMaxEdge ?? DEFAULT_UPLOAD_OPTIONS.imageMaxEdge;
+      const cap = o.imageMaxBytes ?? DEFAULT_UPLOAD_OPTIONS.imageMaxBytes;
+      if (!id) return l.type.replace("{name}", file.name);
 
-    let blob: Blob = file;
-    let name = file.name || "file";
-    let mimeType = file.type;
-    let width: number | undefined;
-    let height: number | undefined;
+      let blob: Blob = file;
+      let name = file.name || "file";
+      let mimeType = file.type;
+      let width: number | undefined;
+      let height: number | undefined;
 
-    if (SHRINKABLE.test(mimeType) && edge > 0) {
-      const size = await imageSize(file);
-      const accepted = attachmentKind(mimeType, policy) === "image";
-      const tooBig = file.size > cap || (size && Math.max(size.width, size.height) > edge);
-      if (tooBig || !accepted) {
-        // Shrunk, and in passing turned into a JPEG every browser shows
-        // (a phone's HEIC is opened by Safari and by nothing else).
-        const dataUrl = await shrinkImage(file, edge, cap).catch(() => null);
-        if (dataUrl) {
-          blob = await dataUrlToBlob(dataUrl);
-          mimeType = "image/jpeg";
-          name = renamed(name, "jpg");
-          const fitted = size ? fitWithin(size.width, size.height, edge) : null;
-          width = fitted?.width;
-          height = fitted?.height;
+      if (SHRINKABLE.test(mimeType) && edge > 0) {
+        const size = await imageSize(file);
+        const accepted = attachmentKind(mimeType, policy) === "image";
+        const tooBig = file.size > cap || (size && Math.max(size.width, size.height) > edge);
+        if (tooBig || !accepted) {
+          // Shrunk, and in passing turned into a JPEG every browser shows
+          // (a phone's HEIC is opened by Safari and by nothing else).
+          const dataUrl = await shrinkImage(file, edge, cap).catch(() => null);
+          if (dataUrl) {
+            blob = await dataUrlToBlob(dataUrl);
+            mimeType = "image/jpeg";
+            name = renamed(name, "jpg");
+            const fitted = size ? fitWithin(size.width, size.height, edge) : null;
+            width = fitted?.width;
+            height = fitted?.height;
+          }
+        }
+        if (width === undefined && size) {
+          width = size.width;
+          height = size.height;
         }
       }
-      if (width === undefined && size) {
-        width = size.width;
-        height = size.height;
-      }
-    }
 
-    if (used.current === null) {
-      used.current = t.usage
-        ? t.usage().then(
-            (u) => u.usedBytes,
-            () => undefined,
-          )
-        : Promise.resolve(undefined);
-    }
-    const usedBytes = await used.current;
-    const others = itemsRef.current.filter((i) => i.key !== key && i.state !== "failed");
-    const check = checkAttachment(
-      { mimeType, bytes: blob.size },
-      {
-        onMessage: others.length,
-        usedBytes:
-          usedBytes === undefined
-            ? undefined
-            : usedBytes + others.reduce((sum, i) => sum + i.bytes, 0),
-      },
-      // No quota is checked in the browser when the app cannot say what is
-      // used; the server still decides.
-      usedBytes === undefined ? { ...policy, quotaBytes: null } : policy,
-    );
-    if (!check.ok) return refusalText(check, name, l);
-
-    const about: MessengerUpload = {
-      conversationId: id,
-      kind: check.kind,
-      name,
-      mimeType,
-      bytes: blob.size,
-      width,
-      height,
-    };
-    let previewUrl: string | undefined;
-    if (check.kind === "image") {
-      if (width === undefined) {
-        const size = await imageSize(blob);
-        about.width = size?.width;
-        about.height = size?.height;
+      if (used.current === null) {
+        used.current = t.usage
+          ? t.usage().then(
+              (u) => u.usedBytes,
+              () => undefined,
+            )
+          : Promise.resolve(undefined);
       }
-      previewUrl = URL.createObjectURL(blob);
-    } else if (check.kind === "video") {
-      const probed = await probeVideo(blob);
-      about.width = probed.width;
-      about.height = probed.height;
-      about.durationMs = probed.durationMs;
-      about.poster = probed.poster;
-      if (probed.poster) previewUrl = URL.createObjectURL(probed.poster);
-    } else if (check.kind === "audio") {
-      about.durationMs = await probeAudio(blob);
-    }
-    if (previewUrl) previews.current.add(previewUrl);
-    return { blob, about, previewUrl };
-  }, []);
+      const usedBytes = await used.current;
+      const others = itemsRef.current.filter((i) => i.key !== key && i.state !== "failed");
+      const check = checkAttachment(
+        { mimeType, bytes: blob.size },
+        {
+          onMessage: others.length,
+          usedBytes:
+            usedBytes === undefined
+              ? undefined
+              : usedBytes + others.reduce((sum, i) => sum + i.bytes, 0),
+        },
+        // No quota is checked in the browser when the app cannot say what is
+        // used; the server still decides.
+        usedBytes === undefined ? { ...policy, quotaBytes: null } : policy,
+      );
+      if (!check.ok) return refusalText(check, name, l);
+
+      const about: MessengerUpload = {
+        conversationId: id,
+        kind: check.kind,
+        name,
+        mimeType,
+        bytes: blob.size,
+        width,
+        height,
+      };
+      let previewUrl: string | undefined;
+      if (check.kind === "image") {
+        if (width === undefined) {
+          const size = await imageSize(blob);
+          about.width = size?.width;
+          about.height = size?.height;
+        }
+        previewUrl = URL.createObjectURL(blob);
+      } else if (check.kind === "video") {
+        const probed = await probeVideo(blob);
+        about.width = probed.width;
+        about.height = probed.height;
+        about.durationMs = probed.durationMs;
+        about.poster = probed.poster;
+        if (probed.poster) previewUrl = URL.createObjectURL(probed.poster);
+      } else if (check.kind === "audio") {
+        // A recording made by MediaRecorder reads back as Infinity in Chrome,
+        // so the length the recorder measured is the one that is kept.
+        about.durationMs = known?.durationMs ?? (await probeAudio(blob));
+      }
+      if (previewUrl) previews.current.add(previewUrl);
+      return { blob, about, previewUrl };
+    },
+    [],
+  );
 
   const add = useCallback(
-    (files: readonly File[]) => {
+    (files: readonly File[], known?: { durationMs?: number }) => {
       if (!live.current.transport.upload) return;
       setNote(null);
       for (const file of files) {
@@ -387,7 +398,7 @@ export function useUploads({
         };
         itemsRef.current = [...itemsRef.current, placeholder];
         setItems((current) => [...current, placeholder]);
-        void prepare(file, key).then(
+        void prepare(file, key, known).then(
           (prepared) => {
             if (abort.signal.aborted) {
               if (typeof prepared !== "string" && prepared.previewUrl) {
