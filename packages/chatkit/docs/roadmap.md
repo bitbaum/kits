@@ -22,5 +22,19 @@ Fix it here; the app then swaps its own copy for the package.
   shape of `DictationField` (`multiline={false}`, 32px box, the microphone as
   the only tool, the voice bar shown over the row) that keeps 16px text.
 
+- **`Messenger` offers Reply only when the app keeps replies.** Reported by
+  evig: its messages table does not store which message a reply answers, so
+  the quoted line is lost on reload. Plan: Reply appears only with a
+  `transport.reply` (or a `supportsReply` flag), like Forward, Pin and Mute.
+- **`CommentThread`: `maxLength`, a stance, editing.** Reported by evig, whose
+  decisions thread keeps its own component for these. Plan: `maxLength` on the
+  box (the field's counter and clip), an optional `stances` list shown as a
+  choice next to the box and a tag on each comment, and `transport.edit` for
+  a person's own comments.
+- **`Messenger` in German.** About 200 labels are English only, so every
+  German-speaking app translates them itself. Plan: ship a `de` label pack
+  beside the defaults (`MESSENGER_LABELS_DE`), the same way for `Composer`
+  and `DictationField`.
+
 Done: uncontrolled fields for native forms and server actions, and
 react-hook-form's `register()` / `Controller` (0.45).
