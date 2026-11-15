@@ -54,8 +54,8 @@ export interface PileLabels {
 }
 
 export const DEFAULT_PILE_LABELS: PileLabels = {
-  title: "Write with Cat",
-  help: "Throw in everything: thoughts, a pasted chat, links, documents, pictures. Speak if that is easier. Cat writes the article; you change what you like after.",
+  title: "Write with AI",
+  help: "Throw in everything: thoughts, a pasted chat, links, documents, pictures. Speak if that is easier. The article is written for you; change what you like after.",
   field: "Your material",
   placeholder: "Type, paste or speak. Links are read.",
   add: "Add pictures or files",
