@@ -231,6 +231,7 @@ const calls = {
   send: 0,
   markRead: 0,
   markDelivered: 0,
+  forward: 0,
   upload: 0,
   messages: 0,
   typing: 0,
@@ -337,6 +338,33 @@ const transport: MessengerTransport = {
   },
   async markDelivered() {
     calls.markDelivered++;
+  },
+  async pin(id, pinned) {
+    await wait(40);
+    const c = conversations.find((x) => x.id === id);
+    if (c) c.pinned = pinned;
+  },
+  async mute(id, muted) {
+    await wait(40);
+    const c = conversations.find((x) => x.id === id);
+    if (c) c.muted = muted;
+  },
+  async forward(message, ids) {
+    await wait(60);
+    calls.forward += ids.length;
+    for (const id of ids) {
+      const copy = {
+        ...message,
+        id: `fwd-${id}-${message.id}`,
+        threadId: id,
+        authorId: ME,
+        createdAt: new Date(),
+        forwarded: true,
+        reactions: [],
+        replyTo: null,
+      };
+      (store[id] ??= []).push(copy);
+    }
   },
   async react() {
     calls.react++;

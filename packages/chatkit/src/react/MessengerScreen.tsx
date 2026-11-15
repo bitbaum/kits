@@ -51,7 +51,10 @@ import {
   IconRetry,
   IconSearch,
   IconSpinner,
+  IconBellOff,
+  IconForward,
   IconInfo,
+  IconPin,
   IconTrash,
   IconUsers,
   IconWaveform,
@@ -60,6 +63,7 @@ import {
 } from "./icons.js";
 import type { RenderLink } from "./Markdown.js";
 import { MessengerAvatar } from "./MessageAttachments.js";
+import { ForwardSheet } from "./ForwardSheet.js";
 import { MessageInfo } from "./MessageInfo.js";
 import { MessageThread } from "./MessageThread.js";
 import {
@@ -746,6 +750,7 @@ export function Messenger({
   // Which delete is being confirmed: for the viewer only, or for everyone.
   const [deleteScope, setDeleteScope] = useState<"me" | "everyone">("everyone");
   const [infoFor, setInfoFor] = useState<MessengerMessage | null>(null);
+  const [forwarding, setForwarding] = useState<MessengerMessage | null>(null);
   const [menu, setMenu] = useState(false);
   const [creating, setCreating] = useState(false);
   const closeActions = () => {
@@ -1092,7 +1097,7 @@ export function Messenger({
                       <IconSearch />
                     </button>
                   )}
-                  {transport.leave && (
+                  {(transport.leave || transport.pin || transport.mute) && (
                     <button
                       type="button"
                       className="ck-icon-btn ck-msgr-top-more"
@@ -1295,6 +1300,21 @@ export function Messenger({
               <span className="ck-attach-extra-text">{labels.edit}</span>
             </button>
           )}
+          {acting && transport.forward && !confirming && (
+            <button
+              type="button"
+              className="ck-attach-extra"
+              onClick={() => {
+                setForwarding(acting);
+                closeActions();
+              }}
+            >
+              <span className="ck-attach-extra-icon" aria-hidden>
+                <IconForward />
+              </span>
+              <span className="ck-attach-extra-text">{labels.forward}</span>
+            </button>
+          )}
           {canInfo && !confirming && (
             <button
               type="button"
@@ -1367,6 +1387,20 @@ export function Messenger({
         </div>
       </Sheet>
 
+      <ForwardSheet
+        message={forwarding}
+        conversations={state.conversations}
+        viewerId={viewer.id}
+        agents={agents}
+        labels={labels}
+        onClose={() => setForwarding(null)}
+        onSend={async (message, ids) => {
+          setForwarding(null);
+          const ok = await controller.forward(message, ids);
+          setNotice(ok ? labels.forwardDone : labels.forwardFailed);
+        }}
+      />
+
       <MessageInfo
         message={infoFor}
         conversation={open ?? undefined}
@@ -1388,14 +1422,50 @@ export function Messenger({
         closeLabel={labels.close}
       >
         <div className="ck-sheet-extra ck-sheet-only">
-          {!confirming ? (
+          {!confirming && open && transport.pin && (
+            <button
+              type="button"
+              className="ck-attach-extra"
+              onClick={async () => {
+                setMenu(false);
+                const ok = await controller.setPinned(open.id, !open.pinned);
+                if (!ok) setNotice(labels.settingFailed);
+              }}
+            >
+              <span className="ck-attach-extra-icon" aria-hidden>
+                <IconPin />
+              </span>
+              <span className="ck-attach-extra-text">
+                {open.pinned ? labels.unpin : labels.pin}
+              </span>
+            </button>
+          )}
+          {!confirming && open && transport.mute && (
+            <button
+              type="button"
+              className="ck-attach-extra"
+              onClick={async () => {
+                setMenu(false);
+                const ok = await controller.setMuted(open.id, !open.muted);
+                if (!ok) setNotice(labels.settingFailed);
+              }}
+            >
+              <span className="ck-attach-extra-icon" aria-hidden>
+                <IconBellOff />
+              </span>
+              <span className="ck-attach-extra-text">
+                {open.muted ? labels.unmute : labels.mute}
+              </span>
+            </button>
+          )}
+          {!confirming && transport.leave ? (
             <button type="button" className="ck-attach-extra" onClick={() => setConfirming(true)}>
               <span className="ck-attach-extra-icon" aria-hidden>
                 <IconTrash />
               </span>
               <span className="ck-attach-extra-text">{labels.leave}</span>
             </button>
-          ) : (
+          ) : !confirming ? null : (
             <>
               <p className="ck-msgr-hint">{labels.leaveConfirm}</p>
               <div className="ck-msgr-confirm">

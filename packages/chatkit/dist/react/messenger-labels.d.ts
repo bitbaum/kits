@@ -149,6 +149,25 @@ export type MessengerLabels = {
     edit: string;
     remove: string;
     removeConfirm: string;
+    /** Forward a message to other conversations. */
+    forward: string;
+    forwardTitle: string;
+    forwardSearch: string;
+    /** "Send to {n}". */
+    forwardSend: string;
+    forwardDone: string;
+    forwardFailed: string;
+    /** Over a message that was sent on from elsewhere. */
+    forwarded: string;
+    pin: string;
+    unpin: string;
+    mute: string;
+    unmute: string;
+    /** For a screen reader, on a row. */
+    pinned: string;
+    muted: string;
+    /** Pin or Mute did not reach the server. */
+    settingFailed: string;
     /** Delete only from the viewer's view. */
     hide: string;
     hideConfirm: string;

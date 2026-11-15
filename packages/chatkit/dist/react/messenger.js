@@ -19,6 +19,7 @@ export { useMessenger } from "./use-messenger.js";
 export { ConversationList } from "./ConversationList.js";
 export { MessageThread } from "./MessageThread.js";
 export { MessageInfo, receiptTime } from "./MessageInfo.js";
+export { ForwardSheet, FORWARD_MAX } from "./ForwardSheet.js";
 export { MessageAttachments, MediaViewer, MessengerAvatar, VoiceNote, VOICE_SPEEDS, } from "./MessageAttachments.js";
 export { useUploads, DEFAULT_UPLOAD_OPTIONS } from "./use-uploads.js";
 export { DEFAULT_MESSENGER_LABELS, messengerLabels } from "./messenger-labels.js";

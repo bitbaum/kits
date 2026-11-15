@@ -3,7 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { clockTime, dayLabel, isAgent, linkify, needsNames, participantOf, quoteText, deliveredToAll, receiptOf, soleAgent, threadItems, typingLabel, } from "../messenger.js";
 import { useStickToBottom } from "./hooks.js";
-import { IconAgent, IconAlert, IconArrowDown, IconCheck, IconChecks, IconClock, IconMore, IconSpinner, } from "./icons.js";
+import { IconAgent, IconAlert, IconArrowDown, IconCheck, IconChecks, IconClock, IconForward, IconMore, IconSpinner, } from "./icons.js";
 import { Markdown, defaultRenderLink } from "./Markdown.js";
 import { MessageAttachments, MessengerAvatar } from "./MessageAttachments.js";
 import { DEFAULT_MESSENGER_LABELS } from "./messenger-labels.js";
@@ -191,7 +191,7 @@ export function MessageThread({ conversation, viewerId, messages, agents = [], s
                                                             cancelPress();
                                                             press.current = setTimeout(() => onAction?.(message), LONG_PRESS_MS);
                                                         }
-                                                        : undefined, onTouchMove: actable ? cancelPress : undefined, onTouchEnd: actable ? cancelPress : undefined, onTouchCancel: actable ? cancelPress : undefined, children: [message.replyTo && (_jsx(Quote, { quote: message.replyTo, name: message.replyTo.authorId === viewerId
+                                                        : undefined, onTouchMove: actable ? cancelPress : undefined, onTouchEnd: actable ? cancelPress : undefined, onTouchCancel: actable ? cancelPress : undefined, children: [message.forwarded && !message.deletedAt && (_jsxs("span", { className: "ck-msgr-forwarded", children: [_jsx(IconForward, {}), labels.forwarded] })), message.replyTo && (_jsx(Quote, { quote: message.replyTo, name: message.replyTo.authorId === viewerId
                                                                 ? labels.you
                                                                 : nameOf(message.replyTo.authorId), text: quoteText(message.replyTo, labels.preview), label: labels.quoted, onOpen: () => showMessage(message.replyTo.id) })), message.card && (_jsx(Card, { card: message.card, renderLink: renderLink, children: renderCardAction?.(message.card, message) })), message.attachments && message.attachments.length > 0 && (_jsx(MessageAttachments, { attachments: message.attachments, labels: labels, caption: `${item.own ? labels.you : name} · ${clockTime(message.createdAt, locale, timeZone)}` })), message.deletedAt && (_jsx("p", { className: "ck-msgr-bubble ck-msgr-deleted", children: item.own ? labels.deletedByYou : labels.deleted })), !message.deletedAt &&
                                                             !message.body &&

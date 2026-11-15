@@ -168,6 +168,25 @@ export type MessengerLabels = {
   edit: string;
   remove: string;
   removeConfirm: string;
+  /** Forward a message to other conversations. */
+  forward: string;
+  forwardTitle: string;
+  forwardSearch: string;
+  /** "Send to {n}". */
+  forwardSend: string;
+  forwardDone: string;
+  forwardFailed: string;
+  /** Over a message that was sent on from elsewhere. */
+  forwarded: string;
+  pin: string;
+  unpin: string;
+  mute: string;
+  unmute: string;
+  /** For a screen reader, on a row. */
+  pinned: string;
+  muted: string;
+  /** Pin or Mute did not reach the server. */
+  settingFailed: string;
   /** Delete only from the viewer's view. */
   hide: string;
   hideConfirm: string;
@@ -348,6 +367,20 @@ export const DEFAULT_MESSENGER_LABELS: MessengerLabels = {
   edit: "Edit",
   remove: "Delete for everyone",
   removeConfirm: "Delete for everyone",
+  forward: "Forward",
+  forwardTitle: "Forward to",
+  forwardSearch: "Search conversations",
+  forwardSend: "Send to {n}",
+  forwardDone: "Forwarded.",
+  forwardFailed: "The message could not be forwarded. Try again.",
+  forwarded: "Forwarded",
+  pin: "Pin",
+  unpin: "Unpin",
+  mute: "Mute",
+  unmute: "Unmute",
+  pinned: "Pinned",
+  muted: "Muted",
+  settingFailed: "That did not save. Try again.",
   hide: "Delete for me",
   hideConfirm: "Delete for me",
   info: "Info",

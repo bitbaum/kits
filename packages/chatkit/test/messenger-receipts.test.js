@@ -133,3 +133,18 @@ test("a receipt time is the clock today and the date before", () => {
   assert.match(receiptTime(T("2026-11-15T14:02:00Z"), "en-GB", "UTC", now), /^14:02$/);
   assert.match(receiptTime(T("2026-11-12T14:02:00Z"), "en-GB", "UTC", now), /12 Nov.*14:02/);
 });
+
+test("pinned conversations come first, newest first among them", async () => {
+  const { sortByNewest } = await import("../dist/react/messenger.js");
+  const c = (id, at, extra = {}) => ({
+    ...dm({ id }),
+    last: { body: "", authorId: "maya", createdAt: T(at) },
+    ...extra,
+  });
+  const order = sortByNewest([
+    c("old-pinned", "2026-11-01T00:00:00Z", { pinned: true }),
+    c("new", "2026-11-15T00:00:00Z"),
+    c("newer-pinned", "2026-11-10T00:00:00Z", { pinned: true }),
+  ]).map((x) => x.id);
+  assert.deepEqual(order, ["newer-pinned", "old-pinned", "new"]);
+});

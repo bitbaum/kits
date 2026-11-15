@@ -9,8 +9,9 @@ import { agentsPresent, attachmentSummary, conversationTitle, failureText, listT
 import { Composer, } from "./Composer.js";
 import { ConversationList } from "./ConversationList.js";
 import { useViewportHeight } from "./hooks.js";
-import { IconAgent, IconArrowLeft, IconCheck, IconCopy, IconFile, IconMore, IconPencil, IconReply, IconRetry, IconSearch, IconSpinner, IconInfo, IconTrash, IconUsers, IconWaveform, IconVideo, IconX, } from "./icons.js";
+import { IconAgent, IconArrowLeft, IconCheck, IconCopy, IconFile, IconMore, IconPencil, IconReply, IconRetry, IconSearch, IconSpinner, IconBellOff, IconForward, IconInfo, IconPin, IconTrash, IconUsers, IconWaveform, IconVideo, IconX, } from "./icons.js";
 import { MessengerAvatar } from "./MessageAttachments.js";
+import { ForwardSheet } from "./ForwardSheet.js";
 import { MessageInfo } from "./MessageInfo.js";
 import { MessageThread } from "./MessageThread.js";
 import { messengerLabels, } from "./messenger-labels.js";
@@ -277,6 +278,7 @@ export function Messenger({ viewer, transport, agents = [], conversationId, onCo
     // Which delete is being confirmed: for the viewer only, or for everyone.
     const [deleteScope, setDeleteScope] = useState("everyone");
     const [infoFor, setInfoFor] = useState(null);
+    const [forwarding, setForwarding] = useState(null);
     const [menu, setMenu] = useState(false);
     const [creating, setCreating] = useState(false);
     const closeActions = () => {
@@ -465,7 +467,7 @@ export function Messenger({ viewer, transport, agents = [], conversationId, onCo
     const canInfo = Boolean(acting && ((ownActing && transport.receipts) || (acting.editedAt && transport.edits)));
     return (_jsxs("div", { ref: rootRef, className: ["ck-msgr", fill === "viewport" ? "ck-msgr-viewport" : "", className ?? ""]
             .filter(Boolean)
-            .join(" "), "data-pane": openId ? "thread" : "list", children: [_jsx("div", { className: "ck-msgr-side", children: _jsx(ConversationList, { conversations: state.conversations, viewerId: viewer.id, agents: agents, status: state.status, selectedId: openId, onSelect: controller.select, onNew: transport.people && transport.open ? () => setCreating(true) : undefined, onReload: controller.reload, typing: state.typing, search: search, header: listHeader, agentMark: agentMark, locale: locale, timeZone: timeZone, labels: labels }) }), _jsx("section", { className: "ck-msgr-main", "aria-label": open ? labels.thread.replace("{name}", title) : undefined, children: !openId ? (_jsx("div", { className: "ck-msgr-state ck-msgr-nothing", children: _jsx("p", { children: labels.pickOne }) })) : (_jsxs(_Fragment, { children: [_jsxs("header", { className: "ck-msgr-top", children: [_jsx("button", { type: "button", className: "ck-icon-btn ck-msgr-back", onClick: () => controller.select(null), "aria-label": labels.back, title: labels.back, children: _jsx(IconArrowLeft, {}) }), open && (_jsxs(_Fragment, { children: [one ? (_jsx(MessengerAvatar, { name: one.name, src: one.avatarUrl, online: one.online })) : people.length === 0 && present[0] ? (_jsx(MessengerAvatar, { name: present[0].name, src: present[0].avatarUrl, agent: true, fallback: agentMark ?? _jsx(IconAgent, {}) })) : (_jsx(MessengerAvatar, { name: title, fallback: people.length > 1 ? _jsx(IconUsers, {}) : _jsx(IconPencil, {}) })), _jsxs("div", { className: "ck-msgr-top-text", children: [one && profileHref?.(one) ? (_jsx("a", { className: "ck-msgr-top-name ck-truncate", href: profileHref(one), children: title })) : (_jsx("h2", { className: "ck-msgr-top-name ck-truncate", children: title })), subtitle && _jsx("p", { className: "ck-msgr-top-sub ck-truncate", children: subtitle })] }), headerActions?.(open), transport.search && (_jsx("button", { type: "button", className: "ck-icon-btn", onClick: () => setSearching(true), "aria-label": labels.searchMessages, "aria-haspopup": "dialog", title: labels.searchMessages, children: _jsx(IconSearch, {}) })), transport.leave && (_jsx("button", { type: "button", className: "ck-icon-btn ck-msgr-top-more", onClick: () => setMenu(true), "aria-label": labels.more, "aria-haspopup": "dialog", title: labels.more, children: _jsx(IconMore, {}) }))] }))] }), state.connection !== "online" && (_jsx("p", { className: "ck-msgr-banner", role: "status", children: state.connection === "offline" ? labels.offline : labels.reconnecting })), open ? (_jsx(MessageThread, { conversation: open, viewerId: viewer.id, messages: thread?.messages ?? [], agents: agents, status: thread?.status ?? "loading", onReload: controller.reloadThread, hasOlder: thread ? thread.before !== null : false, loadingOlder: thread?.loadingOlder, olderFailed: thread?.olderFailed, onLoadOlder: controller.loadOlder, unreadFrom: thread?.unreadFrom, typing: state.typing[open.id], awaited: state.awaited[open.id], onDismissAgent: controller.dismissAgent, onRetry: controller.retry, onDiscard: controller.discard, onAction: setActing, onInfo: transport.receipts || transport.edits ? setInfoFor : undefined, onReact: transport.react
+            .join(" "), "data-pane": openId ? "thread" : "list", children: [_jsx("div", { className: "ck-msgr-side", children: _jsx(ConversationList, { conversations: state.conversations, viewerId: viewer.id, agents: agents, status: state.status, selectedId: openId, onSelect: controller.select, onNew: transport.people && transport.open ? () => setCreating(true) : undefined, onReload: controller.reload, typing: state.typing, search: search, header: listHeader, agentMark: agentMark, locale: locale, timeZone: timeZone, labels: labels }) }), _jsx("section", { className: "ck-msgr-main", "aria-label": open ? labels.thread.replace("{name}", title) : undefined, children: !openId ? (_jsx("div", { className: "ck-msgr-state ck-msgr-nothing", children: _jsx("p", { children: labels.pickOne }) })) : (_jsxs(_Fragment, { children: [_jsxs("header", { className: "ck-msgr-top", children: [_jsx("button", { type: "button", className: "ck-icon-btn ck-msgr-back", onClick: () => controller.select(null), "aria-label": labels.back, title: labels.back, children: _jsx(IconArrowLeft, {}) }), open && (_jsxs(_Fragment, { children: [one ? (_jsx(MessengerAvatar, { name: one.name, src: one.avatarUrl, online: one.online })) : people.length === 0 && present[0] ? (_jsx(MessengerAvatar, { name: present[0].name, src: present[0].avatarUrl, agent: true, fallback: agentMark ?? _jsx(IconAgent, {}) })) : (_jsx(MessengerAvatar, { name: title, fallback: people.length > 1 ? _jsx(IconUsers, {}) : _jsx(IconPencil, {}) })), _jsxs("div", { className: "ck-msgr-top-text", children: [one && profileHref?.(one) ? (_jsx("a", { className: "ck-msgr-top-name ck-truncate", href: profileHref(one), children: title })) : (_jsx("h2", { className: "ck-msgr-top-name ck-truncate", children: title })), subtitle && _jsx("p", { className: "ck-msgr-top-sub ck-truncate", children: subtitle })] }), headerActions?.(open), transport.search && (_jsx("button", { type: "button", className: "ck-icon-btn", onClick: () => setSearching(true), "aria-label": labels.searchMessages, "aria-haspopup": "dialog", title: labels.searchMessages, children: _jsx(IconSearch, {}) })), (transport.leave || transport.pin || transport.mute) && (_jsx("button", { type: "button", className: "ck-icon-btn ck-msgr-top-more", onClick: () => setMenu(true), "aria-label": labels.more, "aria-haspopup": "dialog", title: labels.more, children: _jsx(IconMore, {}) }))] }))] }), state.connection !== "online" && (_jsx("p", { className: "ck-msgr-banner", role: "status", children: state.connection === "offline" ? labels.offline : labels.reconnecting })), open ? (_jsx(MessageThread, { conversation: open, viewerId: viewer.id, messages: thread?.messages ?? [], agents: agents, status: thread?.status ?? "loading", onReload: controller.reloadThread, hasOlder: thread ? thread.before !== null : false, loadingOlder: thread?.loadingOlder, olderFailed: thread?.olderFailed, onLoadOlder: controller.loadOlder, unreadFrom: thread?.unreadFrom, typing: state.typing[open.id], awaited: state.awaited[open.id], onDismissAgent: controller.dismissAgent, onRetry: controller.retry, onDiscard: controller.discard, onAction: setActing, onInfo: transport.receipts || transport.edits ? setInfoFor : undefined, onReact: transport.react
                                 ? async (message, emoji) => {
                                     const ok = await controller.react(message, emoji);
                                     if (!ok)
@@ -499,7 +501,10 @@ export function Messenger({ viewer, transport, agents = [], conversationId, onCo
                                 setDraftState(acting.body);
                                 closeActions();
                                 setTimeout(() => handle.current?.focus(), 0);
-                            }, children: [_jsx("span", { className: "ck-attach-extra-icon", "aria-hidden": true, children: _jsx(IconPencil, {}) }), _jsx("span", { className: "ck-attach-extra-text", children: labels.edit })] })), canInfo && !confirming && (_jsxs("button", { type: "button", className: "ck-attach-extra", onClick: () => {
+                            }, children: [_jsx("span", { className: "ck-attach-extra-icon", "aria-hidden": true, children: _jsx(IconPencil, {}) }), _jsx("span", { className: "ck-attach-extra-text", children: labels.edit })] })), acting && transport.forward && !confirming && (_jsxs("button", { type: "button", className: "ck-attach-extra", onClick: () => {
+                                setForwarding(acting);
+                                closeActions();
+                            }, children: [_jsx("span", { className: "ck-attach-extra-icon", "aria-hidden": true, children: _jsx(IconForward, {}) }), _jsx("span", { className: "ck-attach-extra-text", children: labels.forward })] })), canInfo && !confirming && (_jsxs("button", { type: "button", className: "ck-attach-extra", onClick: () => {
                                 setInfoFor(acting);
                                 closeActions();
                             }, children: [_jsx("span", { className: "ck-attach-extra-icon", "aria-hidden": true, children: _jsx(IconInfo, {}) }), _jsx("span", { className: "ck-attach-extra-text", children: labels.info })] })), canHide && !confirming && (_jsxs("button", { type: "button", className: "ck-attach-extra", onClick: () => {
@@ -519,19 +524,33 @@ export function Messenger({ viewer, transport, agents = [], conversationId, onCo
                                             : await controller.remove(message);
                                         if (!ok)
                                             setNotice(labels.removeFailed);
-                                    }, children: deleteScope === "me" ? labels.hideConfirm : labels.removeConfirm })] }))] }) }), _jsx(MessageInfo, { message: infoFor, conversation: open ?? undefined, viewerId: viewer.id, transport: transport, labels: labels, locale: locale, timeZone: timeZone, onClose: () => setInfoFor(null) }), _jsx(Sheet, { open: menu, onClose: () => {
+                                    }, children: deleteScope === "me" ? labels.hideConfirm : labels.removeConfirm })] }))] }) }), _jsx(ForwardSheet, { message: forwarding, conversations: state.conversations, viewerId: viewer.id, agents: agents, labels: labels, onClose: () => setForwarding(null), onSend: async (message, ids) => {
+                    setForwarding(null);
+                    const ok = await controller.forward(message, ids);
+                    setNotice(ok ? labels.forwardDone : labels.forwardFailed);
+                } }), _jsx(MessageInfo, { message: infoFor, conversation: open ?? undefined, viewerId: viewer.id, transport: transport, labels: labels, locale: locale, timeZone: timeZone, onClose: () => setInfoFor(null) }), _jsx(Sheet, { open: menu, onClose: () => {
                     setMenu(false);
                     setConfirming(false);
-                }, title: title || labels.more, closeLabel: labels.close, children: _jsx("div", { className: "ck-sheet-extra ck-sheet-only", children: !confirming ? (_jsxs("button", { type: "button", className: "ck-attach-extra", onClick: () => setConfirming(true), children: [_jsx("span", { className: "ck-attach-extra-icon", "aria-hidden": true, children: _jsx(IconTrash, {}) }), _jsx("span", { className: "ck-attach-extra-text", children: labels.leave })] })) : (_jsxs(_Fragment, { children: [_jsx("p", { className: "ck-msgr-hint", children: labels.leaveConfirm }), _jsxs("div", { className: "ck-msgr-confirm", children: [_jsx("button", { type: "button", className: "ck-msgr-btn", onClick: () => setConfirming(false), children: labels.cancel }), _jsx("button", { type: "button", className: "ck-msgr-btn ck-msgr-btn-danger", onClick: async () => {
-                                            const id = openId;
-                                            setMenu(false);
-                                            setConfirming(false);
-                                            if (!id)
-                                                return;
-                                            const ok = await controller.leave(id);
-                                            if (!ok)
-                                                setNotice(failureText(null, labels.leaveFailed));
-                                        }, children: labels.leave })] })] })) }) }), _jsx(AmountSheet, { action: asking, onClose: () => setAsking(null), labels: labels, onConfirm: (amount, note) => {
+                }, title: title || labels.more, closeLabel: labels.close, children: _jsxs("div", { className: "ck-sheet-extra ck-sheet-only", children: [!confirming && open && transport.pin && (_jsxs("button", { type: "button", className: "ck-attach-extra", onClick: async () => {
+                                setMenu(false);
+                                const ok = await controller.setPinned(open.id, !open.pinned);
+                                if (!ok)
+                                    setNotice(labels.settingFailed);
+                            }, children: [_jsx("span", { className: "ck-attach-extra-icon", "aria-hidden": true, children: _jsx(IconPin, {}) }), _jsx("span", { className: "ck-attach-extra-text", children: open.pinned ? labels.unpin : labels.pin })] })), !confirming && open && transport.mute && (_jsxs("button", { type: "button", className: "ck-attach-extra", onClick: async () => {
+                                setMenu(false);
+                                const ok = await controller.setMuted(open.id, !open.muted);
+                                if (!ok)
+                                    setNotice(labels.settingFailed);
+                            }, children: [_jsx("span", { className: "ck-attach-extra-icon", "aria-hidden": true, children: _jsx(IconBellOff, {}) }), _jsx("span", { className: "ck-attach-extra-text", children: open.muted ? labels.unmute : labels.mute })] })), !confirming && transport.leave ? (_jsxs("button", { type: "button", className: "ck-attach-extra", onClick: () => setConfirming(true), children: [_jsx("span", { className: "ck-attach-extra-icon", "aria-hidden": true, children: _jsx(IconTrash, {}) }), _jsx("span", { className: "ck-attach-extra-text", children: labels.leave })] })) : !confirming ? null : (_jsxs(_Fragment, { children: [_jsx("p", { className: "ck-msgr-hint", children: labels.leaveConfirm }), _jsxs("div", { className: "ck-msgr-confirm", children: [_jsx("button", { type: "button", className: "ck-msgr-btn", onClick: () => setConfirming(false), children: labels.cancel }), _jsx("button", { type: "button", className: "ck-msgr-btn ck-msgr-btn-danger", onClick: async () => {
+                                                const id = openId;
+                                                setMenu(false);
+                                                setConfirming(false);
+                                                if (!id)
+                                                    return;
+                                                const ok = await controller.leave(id);
+                                                if (!ok)
+                                                    setNotice(failureText(null, labels.leaveFailed));
+                                            }, children: labels.leave })] })] }))] }) }), _jsx(AmountSheet, { action: asking, onClose: () => setAsking(null), labels: labels, onConfirm: (amount, note) => {
                     const action = asking;
                     setAsking(null);
                     if (action && open) {

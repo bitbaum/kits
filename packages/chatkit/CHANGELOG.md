@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.42.0 — `Messenger`: forward a message; pin and mute a conversation
+
+- **Forward.** A message's actions offer Forward (new `transport.forward(message, conversationIds)`): a sheet of the viewer's conversations, searchable, up to five (`FORWARD_MAX`), and one Send. The copy carries `forwarded: true` and the thread marks it "Forwarded" (`ForwardSheet`).
+- **Pin.** "Pin" / "Unpin" in a conversation's menu (new `transport.pin`). Pinned conversations stay at the top of the list (`sortByNewest` now orders `pinned` first), with a pin on the row.
+- **Mute.** "Mute" / "Unmute" in the same menu (new `transport.mute`). A muted conversation shows a muted bell on its row and draws its unread count quietly; the app decides what muting stops (notifications).
+- The conversation menu now appears when any of `leave`, `pin`, `mute` exists.
+- Labels: `forward`, `forwardTitle`, `forwardSearch`, `forwardSend`, `forwardDone`, `forwardFailed`, `forwarded`, `pin`, `unpin`, `mute`, `unmute`, `pinned`, `muted`, `settingFailed`.
+- For a consumer: nothing breaks; each feature appears when its transport method exists. Report `pinned` / `muted` on conversations for them to survive a reload.
+
 ## 0.41.0 — `DictationField` gets the composer's paperclip; one way a person types
 
 Owner, 2026-11-15: one way a person types in the whole fleet — the same microphone, the same paperclip, the same paste — and a clear rule for which export to use. OrangeCat's to-do "Add a task" line had a microphone and no way to attach a photo, a file or a screenshot.

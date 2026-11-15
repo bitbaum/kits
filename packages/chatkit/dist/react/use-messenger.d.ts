@@ -47,6 +47,9 @@ export type MessengerController = {
     setFollowing: (following: boolean) => void;
     start: (personIds: readonly string[]) => Promise<boolean>;
     leave: (conversationId: string) => Promise<boolean>;
+    setPinned: (conversationId: string, pinned: boolean) => Promise<boolean>;
+    setMuted: (conversationId: string, muted: boolean) => Promise<boolean>;
+    forward: (message: MessengerMessage, conversationIds: readonly string[]) => Promise<boolean>;
     dismissAgent: (agentId: string) => void;
 };
 /**

@@ -29,6 +29,7 @@ import {
   IconCheck,
   IconChecks,
   IconClock,
+  IconForward,
   IconMore,
   IconSpinner,
 } from "./icons.js";
@@ -492,6 +493,12 @@ export function MessageThread({
                         onTouchEnd={actable ? cancelPress : undefined}
                         onTouchCancel={actable ? cancelPress : undefined}
                       >
+                        {message.forwarded && !message.deletedAt && (
+                          <span className="ck-msgr-forwarded">
+                            <IconForward />
+                            {labels.forwarded}
+                          </span>
+                        )}
                         {message.replyTo && (
                           <Quote
                             quote={message.replyTo}

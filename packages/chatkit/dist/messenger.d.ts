@@ -104,6 +104,8 @@ export type MessengerMessage = Message & {
      * not sent at all.
      */
     deletedAt?: Date | null;
+    /** Sent on from another conversation: the thread says "Forwarded". */
+    forwarded?: boolean;
     /** The person an agent answered for: their id. Drawn as "Cat · for Georgy". */
     onBehalfOf?: string;
     /** Set by the screen, never by a server: a message of the viewer's that is
@@ -137,6 +139,10 @@ export type MessengerConversation = Omit<Thread, "participants"> & {
     last?: MessengerLast | null;
     /** Messages the viewer has not read. The list shows it; opening clears it. */
     unread?: number;
+    /** Kept at the top of the viewer's list. */
+    pinned?: boolean;
+    /** The viewer is not notified of it; its unread count is drawn quietly. */
+    muted?: boolean;
 };
 /**
  * An agent people can bring into a conversation by naming it.
@@ -284,6 +290,15 @@ export type MessengerTransport = {
      * push, whether or not the conversation is open. Fire-and-forget.
      */
     markDelivered?(conversationId: string, at: Date): Promise<void>;
+    /** Keep a conversation at the top of the viewer's list, or stop. Without it, no Pin. */
+    pin?(conversationId: string, pinned: boolean): Promise<void>;
+    /** Stop or restart notifications for a conversation. Without it, no Mute. */
+    mute?(conversationId: string, muted: boolean): Promise<void>;
+    /**
+     * Send a copy of a message to other conversations of the viewer's, marked
+     * forwarded. Without it, no Forward.
+     */
+    forward?(message: MessengerMessage, conversationIds: readonly string[]): Promise<void>;
     /**
      * The viewer put `emoji` on a message, or (`null`) took theirs off. One per
      * person per message: a second choice replaces the first. Without it, no
@@ -408,7 +423,10 @@ export type MessengerTitleLabels = {
 export declare function conversationTitle(conversation: MessengerConversation, viewerId: string, labels: MessengerTitleLabels, agents?: readonly MessengerAgent[]): string;
 /** More than one other voice: every message then says who wrote it. */
 export declare function needsNames(conversation: MessengerConversation, viewerId: string): boolean;
-/** Newest first; a tie keeps a stable order, so rows never swap on a refresh. */
+/**
+ * Pinned first, then newest first; a tie keeps a stable order, so rows never
+ * swap on a refresh.
+ */
 export declare function sortByNewest(conversations: readonly MessengerConversation[]): MessengerConversation[];
 /** Put one conversation into the list (new, or replacing its older self). */
 export declare function upsertConversation(conversations: readonly MessengerConversation[], conversation: MessengerConversation): MessengerConversation[];

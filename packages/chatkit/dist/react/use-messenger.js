@@ -557,6 +557,39 @@ export function useMessenger(options) {
             return false;
         }
     }, []);
+    /** Pin or mute a conversation: shown at once, put back if the server refuses. */
+    const setFlag = useCallback(async (id, flag, on) => {
+        const { transport: t, state: now } = live.current;
+        const call = flag === "pinned" ? t.pin : t.mute;
+        const before = now.conversations.find((c) => c.id === id);
+        if (!call || !before)
+            return false;
+        dispatch({ type: "conversation", conversation: { ...before, [flag]: on } });
+        try {
+            await call.call(t, id, on);
+            return true;
+        }
+        catch {
+            dispatch({ type: "conversation", conversation: before });
+            return false;
+        }
+    }, []);
+    const setPinned = useCallback((id, on) => setFlag(id, "pinned", on), [setFlag]);
+    const setMuted = useCallback((id, on) => setFlag(id, "muted", on), [setFlag]);
+    /** Send a copy of a message to these conversations; the list reloads to show them. */
+    const forward = useCallback(async (message, conversationIds) => {
+        const { transport: t } = live.current;
+        if (!t.forward || conversationIds.length === 0)
+            return false;
+        try {
+            await t.forward(message, conversationIds);
+            reload();
+            return true;
+        }
+        catch {
+            return false;
+        }
+    }, [reload]);
     const dismissAgent = useCallback((agentId) => {
         const id = live.current.state.openId;
         if (id)
@@ -584,6 +617,9 @@ export function useMessenger(options) {
         setFollowing,
         start,
         leave,
+        setPinned,
+        setMuted,
+        forward,
         dismissAgent,
     };
 }

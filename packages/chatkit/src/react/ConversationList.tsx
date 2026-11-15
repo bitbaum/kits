@@ -12,7 +12,16 @@ import {
   type MessengerAgent,
   type MessengerConversation,
 } from "../messenger.js";
-import { IconAgent, IconPencil, IconPlus, IconSearch, IconSpinner, IconUsers } from "./icons.js";
+import {
+  IconAgent,
+  IconBellOff,
+  IconPencil,
+  IconPin,
+  IconPlus,
+  IconSearch,
+  IconSpinner,
+  IconUsers,
+} from "./icons.js";
 import { MessengerAvatar } from "./MessageAttachments.js";
 import { DEFAULT_MESSENGER_LABELS, type MessengerLabels } from "./messenger-labels.js";
 
@@ -213,6 +222,11 @@ export function ConversationList({
                     <span className="ck-msgr-row-text">
                       <span className="ck-msgr-row-top">
                         <span className="ck-msgr-row-name ck-truncate">{name}</span>
+                        {c.muted && (
+                          <span className="ck-msgr-row-flag" role="img" aria-label={labels.muted}>
+                            <IconBellOff />
+                          </span>
+                        )}
                         {c.last && (
                           <time dateTime={c.last.createdAt.toISOString()}>
                             {listTime(c.last.createdAt, now, labels.days, locale, timeZone)}
@@ -225,9 +239,16 @@ export function ConversationList({
                             ? typingLabel(typers, labels.typing)
                             : conversationPreview(c, viewerId, labels.preview)}
                         </span>
+                        {c.pinned && unread === 0 && (
+                          <span className="ck-msgr-row-flag" role="img" aria-label={labels.pinned}>
+                            <IconPin />
+                          </span>
+                        )}
                         {unread > 0 && (
                           <span
-                            className="ck-msgr-badge"
+                            className={
+                              c.muted ? "ck-msgr-badge ck-msgr-badge-muted" : "ck-msgr-badge"
+                            }
                             aria-label={labels.unread.replace("{n}", String(unread))}
                           >
                             {unread > 99 ? "99+" : unread}

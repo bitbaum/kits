@@ -156,9 +156,14 @@ export function needsNames(conversation, viewerId) {
 function lastAt(c) {
     return (c.last?.createdAt ?? c.createdAt).getTime();
 }
-/** Newest first; a tie keeps a stable order, so rows never swap on a refresh. */
+/**
+ * Pinned first, then newest first; a tie keeps a stable order, so rows never
+ * swap on a refresh.
+ */
 export function sortByNewest(conversations) {
-    return [...conversations].sort((a, b) => lastAt(b) - lastAt(a) || (a.id < b.id ? -1 : 1));
+    return [...conversations].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
+        lastAt(b) - lastAt(a) ||
+        (a.id < b.id ? -1 : 1));
 }
 /** Put one conversation into the list (new, or replacing its older self). */
 export function upsertConversation(conversations, conversation) {

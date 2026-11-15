@@ -956,7 +956,7 @@ try {
       els.map((e) => e.textContent),
     );
     check(
-      actions.join(",") === "Reply,Copy text,Edit,Info,Delete for me,Delete for everyone",
+      actions.join(",") === "Reply,Copy text,Edit,Forward,Info,Delete for me,Delete for everyone",
       `actions: a message of the viewer's offers Reply, Copy, Edit, Info and both deletes (${actions.join(",")})`,
     );
     await page.locator(".ck-sheet[open] .ck-attach-extra", { hasText: "Edit" }).tap();
@@ -1054,10 +1054,49 @@ try {
       els.map((e) => e.textContent),
     );
     check(
-      theirs.join(",") === "Reply,Copy text,Delete for me",
+      theirs.join(",") === "Reply,Copy text,Forward,Delete for me",
       `actions: somebody else's message can be answered, copied and deleted for me only (${theirs.join(",")})`,
     );
     await page.locator(".ck-sheet[open] .ck-sheet-close").click();
+    await page.waitForFunction(() => !document.querySelector(".ck-sheet[open]"));
+
+    // Forward: choose a conversation, send, and the copy says where it came from.
+    await page.locator(".ck-msgr-other .ck-msgr-msg").first().dispatchEvent("contextmenu");
+    await page.locator(".ck-sheet[open] .ck-attach-extra", { hasText: "Forward" }).tap();
+    await page.waitForSelector(".ck-msgr-forward-row");
+    await page.locator(".ck-msgr-forward-row", { hasText: "Ben Ito" }).tap();
+    check(
+      (await page.locator(".ck-msgr-forward .ck-msgr-btn-primary").textContent()) === "Send to 1",
+      "forward: the button says how many conversations it goes to",
+    );
+    await page.locator(".ck-msgr-forward .ck-msgr-btn-primary").tap();
+    await page.waitForFunction(() => document.body.textContent?.includes("Forwarded."));
+    check(true, "forward: the person is told it was forwarded");
+
+    // Pin: the conversation goes to the top of the list, marked.
+    await page.tap(".ck-msgr-back");
+    await page.locator(".ck-msgr-row", { hasText: "Ben Ito" }).tap();
+    await page.waitForSelector(".ck-msgr-forwarded");
+    check(
+      ((await page.locator(".ck-msgr-forwarded").last().textContent()) ?? "").includes("Forwarded"),
+      "forward: the copy in the other conversation is marked Forwarded",
+    );
+    await page.tap(".ck-msgr-top-more");
+    const conversationMenu = await page.$$eval(".ck-sheet[open] .ck-attach-extra-text", (els) =>
+      els.map((e) => e.textContent),
+    );
+    check(
+      conversationMenu.join(",") === "Pin,Mute,Delete conversation",
+      `menu: a conversation can be pinned, muted or deleted (${conversationMenu.join(",")})`,
+    );
+    await page.locator(".ck-sheet[open] .ck-attach-extra", { hasText: "Pin" }).tap();
+    await page.tap(".ck-msgr-back");
+    await page.waitForFunction(() =>
+      document.querySelector(".ck-msgr-row")?.textContent?.includes("Ben Ito"),
+    );
+    check(true, "pin: a pinned conversation is first in the list");
+    await page.locator(".ck-msgr-row", { hasText: "Maya Keller" }).tap();
+    await page.waitForSelector(".ck-msgr-bubble");
 
     // A draft survives a visit to another conversation.
     await page.fill(".ck-input", "half a thought");

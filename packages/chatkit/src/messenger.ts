@@ -111,6 +111,8 @@ export type MessengerMessage = Message & {
    * not sent at all.
    */
   deletedAt?: Date | null;
+  /** Sent on from another conversation: the thread says "Forwarded". */
+  forwarded?: boolean;
   /** The person an agent answered for: their id. Drawn as "Cat · for Georgy". */
   onBehalfOf?: string;
   /** Set by the screen, never by a server: a message of the viewer's that is
@@ -145,6 +147,10 @@ export type MessengerConversation = Omit<Thread, "participants"> & {
   last?: MessengerLast | null;
   /** Messages the viewer has not read. The list shows it; opening clears it. */
   unread?: number;
+  /** Kept at the top of the viewer's list. */
+  pinned?: boolean;
+  /** The viewer is not notified of it; its unread count is drawn quietly. */
+  muted?: boolean;
 };
 
 /**
@@ -260,6 +266,15 @@ export type MessengerTransport = {
    * push, whether or not the conversation is open. Fire-and-forget.
    */
   markDelivered?(conversationId: string, at: Date): Promise<void>;
+  /** Keep a conversation at the top of the viewer's list, or stop. Without it, no Pin. */
+  pin?(conversationId: string, pinned: boolean): Promise<void>;
+  /** Stop or restart notifications for a conversation. Without it, no Mute. */
+  mute?(conversationId: string, muted: boolean): Promise<void>;
+  /**
+   * Send a copy of a message to other conversations of the viewer's, marked
+   * forwarded. Without it, no Forward.
+   */
+  forward?(message: MessengerMessage, conversationIds: readonly string[]): Promise<void>;
   /**
    * The viewer put `emoji` on a message, or (`null`) took theirs off. One per
    * person per message: a second choice replaces the first. Without it, no
@@ -524,11 +539,19 @@ function lastAt(c: MessengerConversation): number {
   return (c.last?.createdAt ?? c.createdAt).getTime();
 }
 
-/** Newest first; a tie keeps a stable order, so rows never swap on a refresh. */
+/**
+ * Pinned first, then newest first; a tie keeps a stable order, so rows never
+ * swap on a refresh.
+ */
 export function sortByNewest(
   conversations: readonly MessengerConversation[],
 ): MessengerConversation[] {
-  return [...conversations].sort((a, b) => lastAt(b) - lastAt(a) || (a.id < b.id ? -1 : 1));
+  return [...conversations].sort(
+    (a, b) =>
+      Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
+      lastAt(b) - lastAt(a) ||
+      (a.id < b.id ? -1 : 1),
+  );
 }
 
 /** Put one conversation into the list (new, or replacing its older self). */

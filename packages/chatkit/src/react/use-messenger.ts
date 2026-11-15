@@ -78,6 +78,9 @@ export type MessengerController = {
   setFollowing: (following: boolean) => void;
   start: (personIds: readonly string[]) => Promise<boolean>;
   leave: (conversationId: string) => Promise<boolean>;
+  setPinned: (conversationId: string, pinned: boolean) => Promise<boolean>;
+  setMuted: (conversationId: string, muted: boolean) => Promise<boolean>;
+  forward: (message: MessengerMessage, conversationIds: readonly string[]) => Promise<boolean>;
   dismissAgent: (agentId: string) => void;
 };
 
@@ -652,6 +655,40 @@ export function useMessenger(options: UseMessengerOptions): MessengerController 
     }
   }, []);
 
+  /** Pin or mute a conversation: shown at once, put back if the server refuses. */
+  const setFlag = useCallback(async (id: string, flag: "pinned" | "muted", on: boolean) => {
+    const { transport: t, state: now } = live.current;
+    const call = flag === "pinned" ? t.pin : t.mute;
+    const before = now.conversations.find((c) => c.id === id);
+    if (!call || !before) return false;
+    dispatch({ type: "conversation", conversation: { ...before, [flag]: on } });
+    try {
+      await call.call(t, id, on);
+      return true;
+    } catch {
+      dispatch({ type: "conversation", conversation: before });
+      return false;
+    }
+  }, []);
+  const setPinned = useCallback((id: string, on: boolean) => setFlag(id, "pinned", on), [setFlag]);
+  const setMuted = useCallback((id: string, on: boolean) => setFlag(id, "muted", on), [setFlag]);
+
+  /** Send a copy of a message to these conversations; the list reloads to show them. */
+  const forward = useCallback(
+    async (message: MessengerMessage, conversationIds: readonly string[]) => {
+      const { transport: t } = live.current;
+      if (!t.forward || conversationIds.length === 0) return false;
+      try {
+        await t.forward(message, conversationIds);
+        reload();
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [reload],
+  );
+
   const dismissAgent = useCallback((agentId: string) => {
     const id = live.current.state.openId;
     if (id) dispatch({ type: "agent-dismissed", conversationId: id, agentId });
@@ -683,6 +720,9 @@ export function useMessenger(options: UseMessengerOptions): MessengerController 
     setFollowing,
     start,
     leave,
+    setPinned,
+    setMuted,
+    forward,
     dismissAgent,
   };
 }
