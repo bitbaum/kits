@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.39.1 — every `Composer` keeps one box inside a host's base styles
+
+Found on OrangeCat (owner's phone, 2026-11-15), in the Cat chat.
+
+- **Fix:** a product's stylesheet that rings every focused control (`*:focus-visible`) and rounds every `textarea` drew a second, rounded, ringed box inside the composer's own border. The Messenger was guarded; the plain `Composer` was not. The guard now sits on every composer's field (`.ck-input`: no radius; focused, no ring and no outline) and the Messenger's own copy is gone. `test/browser.mjs` loads the chat demo inside such a stylesheet (`?host=hostile`, now one shared demo helper) and measures the focused field.
+- A redundant rule that gave the field an accent outline and then removed it is gone; the embedded sheet stays inside its 11,000-byte gzip budget (10,996).
+- For a consumer: remove any local override that hid this (`.ck-msgr .ck-input`, `.ck-composer .ck-input`); nothing else changes.
+
 ## 0.39.0 — `Messenger`: delivered, read and when; delete for me or for everyone; edit history
 
 - **Delivered is real.** A second grey tick once every other person's device has the message, from `lastDeliveredAt` on participants and a new `delivered` event. The Messenger reports the viewer's own deliveries through `transport.markDelivered(conversationId, at)`: when the list loads, when a thread loads and when a message arrives, once per newer message. An app that reports no delivery keeps one tick until read, as before (`deliveredToAll`, `withDelivered`).

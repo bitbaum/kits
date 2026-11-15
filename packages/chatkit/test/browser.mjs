@@ -900,6 +900,26 @@ try {
     );
     await page.close();
   }
+  // ── every composer inside a host's own base styles ──
+  // The Cat chat on OrangeCat, 2026-11-15: the site's ring on every focused
+  // control and its rounded textarea drew a box inside the composer. The
+  // Messenger was guarded; the plain composer was not.
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${base}?host=hostile`);
+    await page.waitForSelector(".ck-composer .ck-input");
+    await page.locator(".ck-composer .ck-input").first().focus();
+    const field = await page.evaluate(() => {
+      const e = document.querySelector(".ck-composer .ck-input");
+      const s = getComputedStyle(e);
+      return { ring: s.boxShadow, radius: s.borderRadius, outline: s.outlineStyle };
+    });
+    check(
+      field.ring === "none" && field.radius === "0px" && field.outline === "none",
+      `host styles: the composer's field has no ring or rounding of its own (${field.ring}, ${field.radius})`,
+    );
+    await page.close();
+  }
 } finally {
   await browser.close();
   server.close();

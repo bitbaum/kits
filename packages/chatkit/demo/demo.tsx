@@ -7,6 +7,7 @@ import { mountVoiceFixture } from "./voice.js";
 // `pnpm run demo` builds demo/dist/; open demo/index.html. Screenshot it at
 // 390px and at desktop width before calling a change to chatkit done.
 import { useState } from "react";
+import { applyHostileHost } from "./hostile-host.js";
 import { createRoot } from "react-dom/client";
 import {
   ChatScreen,
@@ -19,6 +20,9 @@ import {
 
 // `?prefer=browser` asks for the recogniser first; the browser test uses it to
 // drive the recogniser leg, which is no longer the default with a server leg.
+// `?host=hostile`: the chat inside a product's own base styles (hostile-host.ts).
+applyHostileHost();
+
 const demoPrefer =
   new URLSearchParams(location.search).get("prefer") === "browser"
     ? ("browser" as const)

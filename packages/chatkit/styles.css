@@ -153,6 +153,7 @@
   overflow-y: auto;
   padding: 0.375rem 0.25rem;
   border: 0;
+  border-radius: 0;
   outline: none;
   background: transparent;
   color: var(--ck-fg);
@@ -260,13 +261,13 @@
   color: var(--ck-fg);
   border: 1px solid var(--ck-line-2);
 }
-:where(.ck-composer-wrap, .ck-thread-wrap, .ck-starters, .ck-replies) button:focus-visible,
-.ck-input:focus-visible {
+:where(.ck-composer-wrap, .ck-thread-wrap, .ck-starters, .ck-replies) button:focus-visible {
   outline: 2px solid var(--ck-accent);
   outline-offset: 2px;
 }
-.ck-input:focus-visible {
+.ck-composer .ck-input:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 .ck-modes {
   display: flex;
@@ -3529,15 +3530,6 @@ a.ck-turn-chip:hover {
    control, a minimum size on every link, a line height on every paragraph.
    The Messenger says what its own elements are, so none of those reach in.
    test/browser-messenger.mjs loads such a stylesheet and measures. */
-.ck-msgr .ck-input,
-.ck-msgr .ck-input:focus,
-.ck-msgr .ck-input:focus-visible {
-  /* The composer's border shows the focus; a ring on the field is a box
-     inside the box. */
-  outline: none;
-  border-radius: 0;
-  box-shadow: none;
-}
 /* The same for a search field: its pill is the box, and shows the focus. */
 .ck-msgr-search > input,
 .ck-msgr-search > input:focus,

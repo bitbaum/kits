@@ -8,6 +8,7 @@
 //   ?fail=list      the list fails once     ?agent=quiet   the agent never answers
 //   ?patience=<ms>  how long the agent may take before the thread says so
 import { useState } from "react";
+import { applyHostileHost } from "./hostile-host.js";
 import { createRoot } from "react-dom/client";
 import {
   Messenger,
@@ -165,19 +166,7 @@ store.long = Array.from({ length: 120 }, (_, i) =>
 
 // `?host=hostile`: the Messenger inside a product's own base styles, the kind
 // that style bare elements, and with a profile photo that is not square.
-const hostile = params.get("host") === "hostile";
-if (hostile) {
-  const style = document.createElement("style");
-  style.textContent = `
-    p { margin-bottom: 1rem; line-height: 1.625; }
-    a { min-height: 44px; min-width: 44px; }
-    h2 { font-size: 1.5rem; margin-bottom: 0.75rem; }
-    img { height: auto; }
-    textarea { min-height: 44px; border-radius: 6px; font-size: 16px !important; }
-    *:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #999; }
-  `;
-  document.head.append(style);
-}
+const hostile = applyHostileHost(params);
 
 const people: Record<string, MessengerParticipant> = {
   maya: person("maya", "Maya Keller", {
