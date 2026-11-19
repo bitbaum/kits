@@ -1,0 +1,14 @@
+# esbuild only builds demo/ (the visual check); nothing it produces ships.
+# Standalone: the fleet creates bitbaum/chartkit from this folder and runs
+# pnpm install there, where pnpm 11 refuses an unapproved build script.
+allowBuilds:
+  esbuild: true
+# Our own packages are published by our own tagged workflows; minimumReleaseAge
+# would refuse each fresh publish until it ages. One scope glob covers every
+# @bitbaum package; the four unscoped ones are named (fleet SHARED.md).
+minimumReleaseAgeExclude:
+  - "@bitbaum/*"
+  - limitkit
+  - bip-kit
+  - threadkit
+  - ai-forms
