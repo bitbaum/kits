@@ -920,6 +920,24 @@ try {
     // history arriving, not the reader.
     await page.waitForFunction(() => document.querySelectorAll(".ck-msgr-bubble").length >= 60);
     check((await loaded()) === 60, "long: reaching the top loads the page before it, once");
+    // Wheel ticks already sent can still land after the page arrives on a busy
+    // machine (they are the test's input, not the thread moving the reader).
+    // Measure once scrolling has come to rest: the same scrollTop over 5 frames.
+    await page.evaluate(
+      () =>
+        new Promise((done) => {
+          const el = document.querySelector(".ck-msgr-scroll");
+          let last = el.scrollTop;
+          let still = 0;
+          const tick = () => {
+            still = el.scrollTop === last ? still + 1 : 0;
+            last = el.scrollTop;
+            if (still >= 5) done();
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }),
+    );
     const kept = await page.evaluate((text) => {
       const scroller = document.querySelector(".ck-msgr-scroll").getBoundingClientRect();
       const bubble = [...document.querySelectorAll(".ck-msgr-bubble")].find(
@@ -928,9 +946,13 @@ try {
       const r = bubble.getBoundingClientRect();
       // The message that was at the top is still near the top: the page of
       // history went in above it, not under the reader's eyes.
-      return r.top >= scroller.top - 4 && r.top < scroller.top + 240;
+      const offset = Math.round(r.top - scroller.top);
+      return { ok: offset >= -4 && offset < 240, offset };
     }, first);
-    check(kept, "long: earlier messages load above, and what was being read stays in view");
+    check(
+      kept.ok,
+      `long: earlier messages load above, and what was being read stays in view${kept.ok ? "" : ` (it sits ${kept.offset}px from the top)`}`,
+    );
     check(
       (await page.locator(".ck-jump").count()) === 1,
       "long: away from the end, a button leads back to the newest message",
