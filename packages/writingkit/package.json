@@ -49,8 +49,8 @@
     "test:browser": "pnpm run demo && node test/browser.mjs"
   },
   "devDependencies": {
-    "@bitbaum/chatkit": "^0.45.0",
-    "@bitbaum/design-tokens": "^1.7.1",
+    "@bitbaum/chatkit": "workspace:^",
+    "@bitbaum/design-tokens": "workspace:^",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "esbuild": "^0.28.2",
@@ -58,7 +58,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "typescript": "^6.0.3",
-    "@bitbaum/chartkit": "^0.8.0"
+    "@bitbaum/chartkit": "workspace:^"
   },
   "homepage": "https://github.com/bitbaum/writingkit#readme",
   "bugs": {

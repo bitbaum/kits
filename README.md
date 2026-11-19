@@ -1,0 +1,44 @@
+# bitbaum kits
+
+The bitbaum packages, in one repository. Each package keeps its own name,
+version, changelog and history — only the address of the source moved.
+
+| Package | Version at the move | Folder |
+|---|---|---|
+| `@bitbaum/accountkit` | 0.32.1 | `packages/accountkit` |
+| `@bitbaum/ai-kit` | 1.31.0 | `packages/ai-kit` |
+| `@bitbaum/bip-kit` | 0.10.0 | `packages/bip-kit` |
+| `@bitbaum/chartkit` | 0.8.0 | `packages/chartkit` |
+| `@bitbaum/chatkit` | 0.45.0 | `packages/chatkit` |
+| `@bitbaum/design-tokens` | 1.7.1 | `packages/design-tokens` |
+| `@bitbaum/geo-kit` | 0.8.0 | `packages/geo-kit` |
+| `@bitbaum/limitkit` | 0.2.1 | `packages/limitkit` |
+| `@bitbaum/listkit` | 0.2.2 | `packages/listkit` |
+| `@bitbaum/mail-kit` | 0.4.0 | `packages/mail-kit` |
+| `@bitbaum/paykit` | 0.3.0 | `packages/paykit` |
+| `@bitbaum/searchkit` | 0.2.3 | `packages/searchkit` |
+| `@bitbaum/sitekit` | 0.7.0 | `packages/sitekit` |
+| `@bitbaum/speechkit` | 1.0.1 | `packages/speechkit` |
+| `@bitbaum/threadkit` | 0.1.2 | `packages/threadkit` |
+| `@bitbaum/whenkit` | 0.3.3 | `packages/whenkit` |
+| `@bitbaum/writingkit` | 0.4.0 | `packages/writingkit` |
+
+## Working here
+
+```bash
+pnpm install                 # once, at the root — installs every package
+pnpm verify                  # every package's own checks, one after another
+pnpm verify:changed          # only packages changed since origin/main, and what depends on them
+cd packages/chatkit && pnpm run verify   # one package
+```
+
+Packages that use each other are linked from source (`workspace:^`), so a
+change to chatkit is checked against writingkit in the same change. On
+release, pnpm writes the real version range in.
+
+History: every package's full commit history was carried over
+(`git log packages/<name>`); old release tags are prefixed with the package
+name, e.g. `chatkit-v0.45.0`.
+
+The browser checks (accountkit, chartkit, chatkit, whenkit, writingkit) need
+Playwright's Chromium: `pnpm --dir packages/chartkit exec playwright install chromium-headless-shell chromium`.

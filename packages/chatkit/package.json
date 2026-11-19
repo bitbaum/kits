@@ -93,7 +93,7 @@
     "test:browser": "pnpm run demo && node test/browser.mjs && node test/browser-scroll.mjs && node test/browser-app.mjs && node test/browser-pdf.mjs && node test/browser-field.mjs && node test/browser-messenger.mjs && node test/browser-voice.mjs"
   },
   "devDependencies": {
-    "@bitbaum/design-tokens": "^1.7.1",
+    "@bitbaum/design-tokens": "workspace:^",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.4.0",
     "@types/react": "^19.2.18",
@@ -113,7 +113,7 @@
     "react": ">=18"
   },
   "dependencies": {
-    "@bitbaum/threadkit": "^0.1.2",
+    "@bitbaum/threadkit": "workspace:^",
     "pdfjs-dist": "^6.4.299"
   }
 }

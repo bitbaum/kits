@@ -1,0 +1,19 @@
+packages:
+  - packages/*
+
+# esbuild only builds demo/ pages (the visual checks); nothing it produces ships.
+allowBuilds:
+  esbuild: true
+
+# Our own packages are released from this repo; minimumReleaseAge would refuse
+# each fresh release until it ages. The four unscoped ones are named.
+minimumReleaseAgeExclude:
+  - "@bitbaum/*"
+  - limitkit
+  - bip-kit
+  - threadkit
+  - ai-forms
+
+overrides:
+  # Security floor carried over from mail-kit (2026-10-30 sweep).
+  "vite@8": "^8.2.4"

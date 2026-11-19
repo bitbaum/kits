@@ -1,0 +1,12 @@
+{
+  "name": "bitbaum-kits",
+  "private": true,
+  "description": "The bitbaum packages, in one repository.",
+  "packageManager": "pnpm@11.25.0",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "verify": "pnpm -r --workspace-concurrency=1 run verify",
+    "verify:changed": "pnpm -r --workspace-concurrency=1 --filter \"...[origin/main]\" run verify",
+    "build": "pnpm -r run build"
+  }
+}
