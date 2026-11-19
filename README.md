@@ -42,3 +42,12 @@ name, e.g. `chatkit-v0.45.0`.
 
 The browser checks (accountkit, chartkit, chatkit, whenkit, writingkit) need
 Playwright's Chromium: `pnpm --dir packages/chartkit exec playwright install chromium-headless-shell chromium`.
+
+## Checks and releases
+
+- **Every change** (PR or push to main) runs `.gitea/workflows/check.yml`:
+  the packages it touched plus every package that uses them.
+- **A release** is one command, from a clean main:
+  `scripts/release.sh listkit patch` — raises the version, checks the
+  package and its dependents, tags `listkit-v0.2.3`, publishes to npm, pushes.
+  `scripts/release.sh --pending` lists versions not on npm yet.
