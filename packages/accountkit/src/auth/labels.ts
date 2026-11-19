@@ -1,0 +1,423 @@
+/**
+ * Every word the account screens show, so each product can say them in its
+ * own language. Placeholders are `{email}`, `{method}` and `{word}`; a product
+ * on next-intl passes `t.raw(...)`, which keeps them as written.
+ */
+export interface RecoveryLabels {
+  forgot: string;
+  send: string;
+  sent: string;
+  reset: string;
+  newPassword: string;
+  invalidToken: string;
+  success: string;
+}
+
+export const DEFAULT_RECOVERY_LABELS: RecoveryLabels = {
+  forgot: "Forgot your password?",
+  send: "Email me a reset link",
+  sent: "If an account can be recovered at that address, a reset link will arrive shortly. Check your inbox and spam folder.",
+  reset: "Reset password",
+  newPassword: "New password",
+  invalidToken:
+    "This reset link is invalid or has expired. Request a new link.",
+  success: "Your password has been changed. Sign in with your new password.",
+};
+
+export interface AuthLabels {
+  /** Optional for compatibility with existing product label overrides. */
+  passwordVisibility?: { show: string; hide: string };
+  /** Optional for compatibility with existing product label overrides. */
+  recovery?: RecoveryLabels;
+  signIn: string;
+  createAccount: string;
+  /**
+   * The shared sign-in's button when no provider list is known (a capability
+   * object built before 0.24). `signInMethods` never shows the button without
+   * a list, so this is a fallback only.
+   */
+  withSignin: string;
+  /**
+   * The shared sign-in's button: `{providers}` is the providers the service
+   * publishes, joined with `listOr` ("Google, GitHub or Facebook"). Optional
+   * for products that pass their own labels; without it the button reads in
+   * the words of `withSignin`'s own pattern, or English.
+   */
+  withSigninProviders?: string;
+  /** The word before the last name of a list of alternatives ("or"). */
+  listOr?: string;
+  withOrangecat: string;
+  /** A product's own GitHub app (`githubSignIn`). Optional; English when absent. */
+  withGithub?: string;
+  withPasskey: string;
+  withLink: string;
+  signUpWithLink: string;
+  orEmail: string;
+  email: string;
+  password: string;
+  /** @deprecated Sign-up no longer asks for a name; the account page still uses displayName. */
+  displayName: string;
+  /** @deprecated Unused since sign-up stopped asking for a name. */
+  displayNameHint: string;
+  checkInbox: string;
+  /**
+   * Under "we sent a link": the same email carries a code to type here
+   * (./sign-in-code). Optional for products that pass their own labels.
+   */
+  codePrompt?: string;
+  /** The button that signs in with that code. Optional, as codePrompt. */
+  signInWithCode?: string;
+  /** Lightning login (./lightning). Optional; English when absent. */
+  lightning?: {
+    /** The button on the sign-in and sign-up cards. */
+    withLightning: string;
+    /** The method's name in the account panel ("Add {method}"). */
+    name: string;
+    prompt: string;
+    qr: string;
+    open: string;
+    expired: string;
+    retry: string;
+    taken: string;
+  };
+  /**
+   * A product's own code as a way in (SignInForm's `codeDoor`, the server's
+   * `domainCredentials`). Optional; English when absent.
+   */
+  code?: {
+    /** The code names nobody, or the request was refused. */
+    invalid: string;
+    /** The account has a second factor: a code alone cannot open it. */
+    needsAnotherMethod: string;
+    /** Back from the code to email and password. */
+    useEmail: string;
+  };
+  /**
+   * Claiming an identity a product provisioned (ClaimForm, the server's
+   * `provisioning`): a code or a claim link, an email and a first password.
+   * Optional; English when absent.
+   */
+  claim?: {
+    submit: string;
+    /** After a claim that waits for the address to be confirmed. {email} */
+    verifyEmail: string;
+    /** After a claim that linked an existing account with a second factor. */
+    signIn: string;
+    invalid: string;
+    alreadyClaimed: string;
+    emailTaken: string;
+    emailNeedsRecovery: string;
+    linkPasswordMismatch: string;
+    verifiedEmailMismatch: string;
+    emailInvalid: string;
+  };
+  confirmInbox: string;
+  back: string;
+  totpPrompt: string;
+  backupPrompt: string;
+  totpCode: string;
+  backupCode: string;
+  trustDevice: string;
+  verify: string;
+  useTotp: string;
+  useBackup: string;
+  resendVerification: string;
+  noAccount: string;
+  haveAccount: string;
+  errors: {
+    rateLimited: string;
+    unavailable: string;
+    generic: string;
+    emailFirst: string;
+    INVALID_EMAIL_OR_PASSWORD: string;
+    EMAIL_NOT_VERIFIED: string;
+    USER_ALREADY_EXISTS: string;
+    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: string;
+    PASSWORD_TOO_SHORT: string;
+    PASSWORD_TOO_LONG: string;
+    INVALID_EMAIL: string;
+    INVALID_CODE: string;
+    INVALID_TWO_FACTOR_CODE: string;
+    SESSION_EXPIRED: string;
+    INVALID_PASSWORD: string;
+  };
+  account: {
+    profile: string;
+    noEmail: string;
+    unverified: string;
+    role: string;
+    roles: Record<string, string>;
+    save: string;
+    saved: string;
+    methods: string;
+    methodPassword: string;
+    link: string;
+    passkeys: string;
+    passkeysLede: string;
+    passkeyDefaultName: string;
+    remove: string;
+    addPasskey: string;
+    twoFactor: string;
+    twoFactorOn: string;
+    twoFactorOff: string;
+    currentPassword: string;
+    currentPasswordHint: string;
+    scan: string;
+    openAuthenticator: string;
+    backupCodes: string;
+    turnOn: string;
+    turnOff: string;
+    setUp: string;
+    leave: string;
+    signOut: string;
+    deleteConfirm: string;
+    deleteWord: string;
+    delete: string;
+  };
+}
+
+export const DEFAULT_AUTH_LABELS: AuthLabels = {
+  passwordVisibility: { show: "Show password", hide: "Hide password" },
+  recovery: DEFAULT_RECOVERY_LABELS,
+  signIn: "Sign in",
+  createAccount: "Create an account",
+  withSignin: "Continue with Google, GitHub or Facebook",
+  withSigninProviders: "Continue with {providers}",
+  listOr: "or",
+  withOrangecat: "Continue with OrangeCat",
+  withGithub: "Continue with GitHub",
+  withPasskey: "Sign in with a passkey",
+  withLink: "Email me a sign-in link instead",
+  signUpWithLink: "Email me a link instead",
+  orEmail: "or with email",
+  email: "Email",
+  password: "Password",
+  displayName: "Display name",
+  displayNameHint:
+    "Optional. Anything you like — it does not have to be your real name.",
+  checkInbox:
+    "We sent a link to {email}. Open it on this device to continue. It works for 10 minutes.",
+  codePrompt:
+    "On another device? Type the 6-digit code from the same email here.",
+  signInWithCode: "Sign in with the code",
+  lightning: {
+    withLightning: "Sign in with a Lightning wallet",
+    name: "Lightning wallet",
+    prompt:
+      "Scan this with your Lightning wallet, or open it in a wallet on this device. Nothing is paid.",
+    qr: "QR code for your Lightning wallet",
+    open: "Open in my wallet",
+    expired: "This code has expired.",
+    retry: "Show a new code",
+    taken: "This wallet already signs in to another account.",
+  },
+  code: {
+    invalid: "This code is not valid. Check it, or sign in with your email.",
+    needsAnotherMethod:
+      "This account has two-step sign-in. Sign in with your email and password or a passkey.",
+    useEmail: "Sign in with email instead",
+  },
+  claim: {
+    submit: "Set up my account",
+    verifyEmail:
+      "We sent a link to {email}. Open it to confirm your address, then sign in.",
+    signIn:
+      "Your account is linked. Sign in to finish with your second factor.",
+    invalid: "This code or link is not valid, or it has expired.",
+    alreadyClaimed:
+      "This code already has an account. Sign in, or reset its password.",
+    emailTaken:
+      "This address belongs to another account. Use another address, or sign in to it first.",
+    emailNeedsRecovery:
+      "This address already has an account without a password. Set its password through recovery, then come back.",
+    linkPasswordMismatch:
+      "This address already has an account. Enter that account's password to link the two.",
+    verifiedEmailMismatch:
+      "This identity is tied to another confirmed address. Use that address.",
+    emailInvalid: "Enter an email address that can receive mail.",
+  },
+  confirmInbox:
+    "We sent a link to {email}. Open it to confirm your address and finish creating your account.",
+  back: "Back",
+  totpPrompt: "Enter the 6-digit code from your authenticator app.",
+  backupPrompt:
+    "Enter one of the backup codes you saved when you set up two-factor sign-in.",
+  totpCode: "Code",
+  backupCode: "Backup code",
+  trustDevice: "Trust this device for 30 days",
+  verify: "Verify",
+  useTotp: "Use the authenticator app instead",
+  useBackup: "Use a backup code instead",
+  resendVerification: "Send the confirmation link again",
+  noAccount: "No account yet?",
+  haveAccount: "Already have an account?",
+  errors: {
+    rateLimited: "Too many attempts. Wait a few minutes, then try again.",
+    unavailable:
+      "Accounts are not available right now. Try again in a little while.",
+    generic: "That did not work. Try again, or choose another way to sign in.",
+    emailFirst: "Enter your email address first.",
+    INVALID_EMAIL_OR_PASSWORD:
+      "That email and password do not match. Check both, or sign in with a link instead.",
+    EMAIL_NOT_VERIFIED:
+      "Confirm your email address first — the link is in your inbox.",
+    USER_ALREADY_EXISTS:
+      "There is already an account with this address. Sign in instead.",
+    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:
+      "There is already an account with this address. Sign in instead.",
+    PASSWORD_TOO_SHORT: "Enter a password.",
+    PASSWORD_TOO_LONG: "The password can have at most 128 characters.",
+    INVALID_EMAIL: "That does not look like an email address.",
+    INVALID_CODE:
+      "That code is not right, or it has expired. Try the newest one.",
+    INVALID_TWO_FACTOR_CODE:
+      "That code is not right, or it has expired. Try the newest one.",
+    SESSION_EXPIRED: "For your safety, sign in again before changing this.",
+    INVALID_PASSWORD: "That password is not right.",
+  },
+  account: {
+    profile: "Profile",
+    noEmail: "none — add a password sign-in to use email",
+    unverified: "not confirmed yet",
+    role: "Role",
+    roles: {
+      customer: "Customer",
+      helper: "Helper",
+      professional: "Professional",
+      staff: "Staff",
+      admin: "Administrator",
+    },
+    save: "Save",
+    saved: "Saved.",
+    methods: "Ways to sign in",
+    methodPassword: "Email and password",
+    link: "Add {method}",
+    passkeys: "Passkeys",
+    passkeysLede:
+      "Sign in with your fingerprint, face or device PIN instead of a password.",
+    passkeyDefaultName: "Passkey",
+    remove: "Remove",
+    addPasskey: "Add a passkey",
+    twoFactor: "Two-factor sign-in",
+    twoFactorOn: "On. Signing in asks for a code from your authenticator app.",
+    twoFactorOff:
+      "Off. Turn it on to ask for a code from an authenticator app at every sign-in.",
+    currentPassword: "Current password",
+    currentPasswordHint:
+      "Needed if your account has a password. Without one, sign in again first.",
+    scan: "Add this account to your authenticator app, then enter the code it shows.",
+    openAuthenticator: "Open in your authenticator app",
+    backupCodes:
+      "Keep these backup codes somewhere safe. Each one works once if you lose your phone.",
+    turnOn: "Turn on",
+    turnOff: "Turn off",
+    setUp: "Set up",
+    leave: "Sign out or leave",
+    signOut: "Sign out",
+    deleteConfirm: "To delete your account and everything in it, type {word}",
+    deleteWord: "delete",
+    delete: "Delete my account",
+  },
+};
+
+/** Put values into a label: `fill("Hi {name}", { name: "Ada" })`. */
+export function fill(template: string, values: Record<string, string>): string {
+  return template.replace(
+    /\{(\w+)\}/g,
+    (whole, key: string) => values[key] ?? whole,
+  );
+}
+
+/** The error shape better-auth's client returns, plus our own guard's answers. */
+export type AuthError =
+  { code?: string; status?: number; message?: string } | null | undefined;
+
+const CODE_ALIASES = new Set([
+  "INVALID_OTP",
+  "OTP_EXPIRED",
+  "TOO_MANY_ATTEMPTS",
+]);
+
+const KNOWN = new Set([
+  "INVALID_EMAIL_OR_PASSWORD",
+  "EMAIL_NOT_VERIFIED",
+  "USER_ALREADY_EXISTS",
+  "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+  "PASSWORD_TOO_SHORT",
+  "PASSWORD_TOO_LONG",
+  "INVALID_EMAIL",
+  "INVALID_CODE",
+  "INVALID_TWO_FACTOR_CODE",
+  "SESSION_EXPIRED",
+  "INVALID_PASSWORD",
+]);
+
+/**
+ * A failure in words, never a raw code: what happened and what to do next.
+ * Unknown codes get the generic sentence — a provider's message can carry
+ * details the person should not be shown.
+ */
+export function authErrorText(
+  labels: AuthLabels,
+  error: AuthError,
+): string | null {
+  if (!error) return null;
+  if (error.status === 429) return labels.errors.rateLimited;
+  if (error.status === 503) return labels.errors.unavailable;
+  // better-auth's email-code errors read as the code errors people already know.
+  if (error.code && CODE_ALIASES.has(error.code))
+    return labels.errors.INVALID_CODE;
+  if (error.code && KNOWN.has(error.code)) {
+    return labels.errors[error.code as keyof AuthLabels["errors"]];
+  }
+  return labels.errors.generic;
+}
+
+/**
+ * "Continue with Google, GitHub or Facebook" for exactly the providers the
+ * shared sign-in publishes, in its order. A product's own labels that predate
+ * `withSigninProviders` still read in their language: the template and the
+ * word for "or" are taken from their `withSignin` when it has the shape every
+ * shipped one had ("<words> Google, …, <or> <last>"); otherwise English.
+ */
+/**
+ * The providers the shared sign-in button NAMES, beside the product's other
+ * buttons. A product with its own GitHub app draws "Continue with GitHub";
+ * with the shared button also reading "Continue with Google or GitHub", the
+ * screen offered GitHub twice and a reader could not tell which one was
+ * theirs (Loki's sign-in, 2026-11-12). The shared button then names the
+ * others only. Both ways in stay: an account made through either still signs
+ * in the way it was made. Where GitHub is the ONLY shared provider the list
+ * is left as it is, since a button has to say where it leads.
+ */
+export function signinProvidersBeside(
+  providers: readonly string[] | undefined,
+  beside: { github?: boolean },
+): readonly string[] | undefined {
+  if (!providers || !beside.github) return providers;
+  const others = providers.filter(
+    (name) => name.trim().toLowerCase() !== "github",
+  );
+  return others.length > 0 ? others : providers;
+}
+
+export function signinButtonLabel(
+  labels: AuthLabels,
+  providers: readonly string[] | undefined,
+): string {
+  if (!providers || providers.length === 0) return labels.withSignin;
+  let template = labels.withSigninProviders;
+  let or = labels.listOr;
+  if (!template || !or) {
+    const shape = /^(.*?)Google, .* (\S+) \S+$/u.exec(labels.withSignin);
+    template ??= shape
+      ? `${shape[1]}{providers}`
+      : DEFAULT_AUTH_LABELS.withSigninProviders!;
+    or ??= shape ? shape[2] : DEFAULT_AUTH_LABELS.listOr!;
+  }
+  const names =
+    providers.length === 1
+      ? providers[0]
+      : `${providers.slice(0, -1).join(", ")} ${or} ${providers[providers.length - 1]}`;
+  return fill(template, { providers: names });
+}

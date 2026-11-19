@@ -1,0 +1,195 @@
+{
+  "name": "@bitbaum/accountkit",
+  "version": "0.32.1",
+  "description": "One account for every bitbaum product: the account menu, accounts themselves (better-auth: password, magic link, passkeys, 2FA, OIDC) and Sign in with OrangeCat. Styled from @bitbaum/design-tokens.",
+  "license": "MIT",
+  "author": "Cato",
+  "homepage": "https://github.com/bitbaum/accountkit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bitbaum/accountkit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bitbaum/accountkit/issues"
+  },
+  "keywords": [
+    "account-menu",
+    "avatar",
+    "sign-out",
+    "react",
+    "headless-auth",
+    "orangecat",
+    "oidc",
+    "next-auth",
+    "auth.js"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "files": [
+    "dist",
+    "styles.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./orangecat": {
+      "types": "./dist/orangecat.d.ts",
+      "default": "./dist/orangecat.js"
+    },
+    "./styles.css": "./styles.css",
+    "./auth": {
+      "types": "./dist/auth/index.d.ts",
+      "default": "./dist/auth/index.js"
+    },
+    "./auth/password": {
+      "import": {
+        "types": "./dist/auth/password.d.ts",
+        "default": "./dist/auth/password.js"
+      },
+      "require": {
+        "types": "./dist/auth/password.d.cts",
+        "default": "./dist/auth/password.cjs"
+      }
+    },
+    "./auth/schema": {
+      "types": "./dist/auth/schema.d.ts",
+      "default": "./dist/auth/schema.js"
+    },
+    "./auth/server": {
+      "types": "./dist/auth/server.d.ts",
+      "default": "./dist/auth/server.js"
+    },
+    "./auth/next": {
+      "types": "./dist/auth/next.d.ts",
+      "default": "./dist/auth/next.js"
+    },
+    "./auth/nextauth-compat": {
+      "types": "./dist/auth/nextauth-compat.d.ts",
+      "default": "./dist/auth/nextauth-compat.js"
+    },
+    "./auth/switch": {
+      "types": "./dist/auth/switch.d.ts",
+      "default": "./dist/auth/switch.js"
+    },
+    "./auth/compat-testing": {
+      "types": "./dist/auth/compat-testing.d.ts",
+      "default": "./dist/auth/compat-testing.js"
+    },
+    "./auth/import-rehearsal": {
+      "types": "./dist/auth/import-rehearsal.d.ts",
+      "default": "./dist/auth/import-rehearsal.js"
+    },
+    "./auth/client": {
+      "types": "./dist/auth/client.d.ts",
+      "default": "./dist/auth/client.js"
+    },
+    "./auth/react": {
+      "types": "./dist/auth/react.d.ts",
+      "default": "./dist/auth/react.js"
+    },
+    "./auth/hash": {
+      "import": {
+        "types": "./dist/auth/hash.d.ts",
+        "default": "./dist/auth/hash.js"
+      },
+      "require": {
+        "types": "./dist/auth/hash.d.cts",
+        "default": "./dist/auth/hash.cjs"
+      }
+    },
+    "./auth/password-field": {
+      "types": "./dist/auth/password-field.d.ts",
+      "default": "./dist/auth/password-field.js"
+    },
+    "./auth/mail": {
+      "types": "./dist/auth/mail.d.ts",
+      "default": "./dist/auth/mail.js"
+    }
+  },
+  "peerDependencies": {
+    "@better-auth/passkey": "^1.7.10",
+    "@bitbaum/mail-kit": "^0.2.0 || ^0.3.0 || ^0.4.0",
+    "better-auth": "^1.7.10",
+    "drizzle-orm": "^0.45.4",
+    "next": "^16.4.0",
+    "react": ">=18"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json && node scripts/build-cjs.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.types.json",
+    "test": "node --test test/*.test.js",
+    "check:dist": "git diff --exit-code --stat -- dist",
+    "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build && pnpm test && pnpm run test:browser",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "demo": "esbuild demo/demo.tsx --bundle --jsx=automatic --format=iife --define:process.env.NODE_ENV='\"production\"' --outfile=demo/dist/demo.js --log-level=warning",
+    "test:browser": "pnpm run demo && node test/browser.mjs"
+  },
+  "devDependencies": {
+    "@auth/core": "0.41.3",
+    "@better-auth/passkey": "^1.7.10",
+    "@bitbaum/design-tokens": "^1.7.1",
+    "@bitbaum/mail-kit": "0.4.0",
+    "@electric-sql/pglite": "^0.5.10",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.4.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.3",
+    "bcryptjs": "^3.0.3",
+    "better-auth": "^1.7.10",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.9.1",
+    "globals": "^17.11.0",
+    "next": "16.4.6",
+    "pg": "^8.23.1",
+    "playwright": "1.65.0",
+    "prettier": "^3.9.6",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.68.0"
+  },
+  "peerDependenciesMeta": {
+    "better-auth": {
+      "optional": true
+    },
+    "@better-auth/passkey": {
+      "optional": true
+    },
+    "drizzle-orm": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    },
+    "@bitbaum/mail-kit": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@noble/curves": "^2.4.0",
+    "@scure/base": "^2.4.0",
+    "limitkit": "^0.2.1",
+    "uqr": "^0.1.3",
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "accountkit-rehearse-import": "./dist/bin/rehearse-import.js"
+  }
+}
