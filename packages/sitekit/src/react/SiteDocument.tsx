@@ -18,6 +18,7 @@ import type { SitePage, SiteSpec } from '../schema.js';
 import { DefaultLink, type LinkLike } from './link.js';
 import { SiteFooter, SiteMasthead } from './SiteChrome.js';
 import { SiteSections } from './SiteSections.js';
+import type { SiteFormsContext } from './sections/FormSection.js';
 
 export interface SiteDocumentProps {
   spec: Pick<SiteSpec, 'chrome' | 'pages'>;
@@ -32,6 +33,8 @@ export interface SiteDocumentProps {
   mainId?: string;
   /** For a static export that serves each page as a directory. */
   trailingSlash?: boolean;
+  /** Where forms post and what was just sent; see `FormSection`. */
+  forms?: SiteFormsContext;
 }
 
 export function SiteDocument({
@@ -42,6 +45,7 @@ export function SiteDocument({
   banner,
   mainId,
   trailingSlash,
+  forms,
 }: SiteDocumentProps) {
   return (
     <>
@@ -69,7 +73,7 @@ export function SiteDocument({
                 )}
               </header>
             )}
-            <SiteSections sections={page.sections} />
+            <SiteSections sections={page.sections} forms={forms} />
           </div>
         </main>
         <SiteFooter chrome={spec.chrome} />

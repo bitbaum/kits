@@ -21,3 +21,4 @@ export { ProseSection, CardsSection, DefinitionsSection } from './sections/Prose
 export { StatsSection, MeterSection } from './sections/FigureSections.js';
 export { IndexSection, TableSection } from './sections/DataSections.js';
 export { FeatureSection, ContactSection, FaqSection } from './sections/BusinessSections.js';
+export { FormSection, type SiteFormsContext } from './sections/FormSection.js';

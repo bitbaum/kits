@@ -213,6 +213,63 @@ export const tableSectionSchema = z.object({
   note: z.string().optional(),
 });
 
+/**
+ * The fields a form may ask for. Closed, like the section union: each one has
+ * a known input type, autocomplete hint and server-side check, so a generated
+ * site cannot ask a visitor for something nobody handles (a password, a card
+ * number).
+ */
+export const SITE_FORM_FIELDS = ['name', 'email', 'phone', 'message'] as const;
+export type SiteFormFieldName = (typeof SITE_FORM_FIELDS)[number];
+
+export const siteFormFieldSchema = z.object({
+  name: z.enum(SITE_FORM_FIELDS),
+  label: z.string().min(1),
+  required: z.boolean().optional(),
+});
+export type SiteFormField = z.infer<typeof siteFormFieldSchema>;
+
+/**
+ * A form a visitor sends to the site's owner (a contact form). Posts as plain
+ * HTML, so it works without JavaScript; the host decides where it goes. The
+ * privacy note is required: what happens to what someone types is part of
+ * the form, not small print somewhere else.
+ */
+export const formSectionSchema = z
+  .object({
+    kind: z.literal('form'),
+    heading: z.string().optional(),
+    blurb: z.string().optional(),
+    /** Required: the page returns here after sending, and says it was sent. */
+    anchor: z.string().min(1),
+    fields: z.array(siteFormFieldSchema).min(1),
+    submitLabel: z.string().min(1),
+    /** Shown after a successful send, e.g. "Danke — wir melden uns." */
+    sentText: z.string().min(1),
+    /** Who receives it and what they do with it. */
+    privacyNote: z.string().min(1),
+  })
+  .superRefine((form, ctx) => {
+    const seen = new Set<string>();
+    form.fields.forEach((f, i) => {
+      if (seen.has(f.name)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['fields', i, 'name'],
+          message: `'${f.name}' is asked twice`,
+        });
+      }
+      seen.add(f.name);
+    });
+    if (!form.fields.some((f) => f.name === 'email' || f.name === 'phone')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['fields'],
+        message: 'a form needs an email or phone field, or nobody can answer it',
+      });
+    }
+  });
+
 export const siteSectionSchema = z.discriminatedUnion('kind', [
   heroSectionSchema,
   proseSectionSchema,
@@ -225,6 +282,7 @@ export const siteSectionSchema = z.discriminatedUnion('kind', [
   faqSectionSchema,
   indexSectionSchema,
   tableSectionSchema,
+  formSectionSchema,
 ]);
 export type SiteSection = z.infer<typeof siteSectionSchema>;
 export type SiteSectionKind = SiteSection['kind'];

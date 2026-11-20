@@ -232,8 +232,8 @@ export function siteThemeFaces(input: SiteThemeInput): Array<SiteFace | SiteMono
 
 /**
  * What a page needs that is neither content nor design: the document's
- * language and an optional notice above the masthead (a demo of a fictional
- * business says so on every page). Shared by every renderer of a site — the
+ * language, an optional notice above the masthead (a demo of a fictional
+ * business says so on every page), and the address its forms go to. Shared by every renderer of a site — the
  * engine and an exported repository — so both read it the same way.
  */
 export const siteSettingsSchema = z.object({
@@ -244,6 +244,8 @@ export const siteSettingsSchema = z.object({
     .default('de-CH'),
   /** One line shown above the masthead on every page. Plain text. */
   banner: z.string().trim().min(1).max(280).optional(),
+  /** Where the site's forms are delivered. Without it a form cannot be sent. */
+  formTo: z.email().optional(),
 });
 export type SiteSettings = z.infer<typeof siteSettingsSchema>;
 export type SiteSettingsInput = z.input<typeof siteSettingsSchema>;
