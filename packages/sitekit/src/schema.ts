@@ -36,6 +36,18 @@ export const siteCardSchema = z.object({
   meta: z.string().optional(),
   /** Small decorative glyph above the title, e.g. an emoji. Rendered aria-hidden. */
   icon: z.string().optional(),
+  /**
+   * One link under the card — "Bestellen", "Mehr erfahren". This is how a
+   * shop starts: each product links to where it is actually sold (the
+   * owner's OrangeCat listing, or any shop they already use). The site never
+   * holds an order or a payment.
+   */
+  action: z
+    .object({
+      label: z.string().min(1),
+      href: z.string().refine(isAllowedHref, 'a link starts with https:, mailto:, tel:, / or #'),
+    })
+    .optional(),
 });
 export type SiteCard = z.infer<typeof siteCardSchema>;
 
