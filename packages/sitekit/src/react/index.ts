@@ -8,6 +8,7 @@
  */
 
 export { SiteSections } from './SiteSections.js';
+export { SiteDocument, type SiteDocumentProps } from './SiteDocument.js';
 export { SiteMasthead, SiteFooter } from './SiteChrome.js';
 export { SiteNav, type SiteNavGroup, type SiteNavLinkGroup } from './SiteNav.js';
 export { SiteTabBar, type SiteTabItem } from './SiteTabBar.js';

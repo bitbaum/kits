@@ -197,6 +197,21 @@ With Tailwind 4, define them as `@theme` variables (`--color-fg-primary`,
 
 Substrata's `app/globals.css` is the reference implementation of the contract.
 
+### A theme as data
+
+A site served from data (no stylesheet of its own) fills the same contract with
+a `SiteTheme` instead: `siteThemeCss(theme)` returns the `:root` rule, and
+`SiteDocument` renders the page frame around `SiteSections`. Text tokens below
+WCAG AA are refused by `siteThemeSchema`, with the ratio:
+
+```tsx
+import { siteThemeCss, sitePageAt } from '@bitbaum/sitekit';
+import { SiteDocument } from '@bitbaum/sitekit/react';
+
+<style>{siteThemeCss(theme)}</style>
+<SiteDocument spec={spec} page={sitePageAt(spec.pages, path)!} currentPath={path} Link={Link} />
+```
+
 ## Not in this package
 
 - **No design tokens.** See above — that is the point.

@@ -74,3 +74,22 @@ export {
 } from './model.js';
 
 export { isAllowedHref, isExternalHref } from './links.js';
+
+export {
+  siteThemeSchema,
+  sitePaletteSchema,
+  siteThemeCss,
+  siteThemeFaces,
+  contrastRatio,
+  relativeLuminance,
+  AA_TEXT,
+  SITE_FACES,
+  SITE_MONO_FACES,
+  SITE_RADII,
+  type SiteTheme,
+  type SiteThemeInput,
+  type SitePalette,
+  type SiteFace,
+  type SiteMonoFace,
+  type SiteRadius,
+} from './theme.js';
