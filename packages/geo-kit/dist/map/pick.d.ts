@@ -33,3 +33,9 @@ export declare function pickAt<P>(index: readonly Pickable<P>[], projection: Geo
  * each claimant. Empty for sea and the space around the globe.
  */
 export declare function pickAllAt<P>(index: readonly Pickable<P>[], projection: GeoProjection, x: number, y: number): MapFeature<P>[];
+/**
+ * Every feature that holds a lon/lat position, topmost first: the same stack
+ * as `pickAllAt`, for a point that does not come from a screen (a reader's
+ * location, an address). No map, no projection, nothing leaves the caller.
+ */
+export declare function pickAllAtPosition<P>(index: readonly Pickable<P>[], [lon, lat]: readonly [number, number]): MapFeature<P>[];

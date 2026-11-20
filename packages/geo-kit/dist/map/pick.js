@@ -65,3 +65,14 @@ export function pickAllAt(index, projection, x, y) {
     const point = lonLatAt(projection, x, y);
     return point ? index.filter((p) => holds(p, point)).map((p) => p.feature) : [];
 }
+/**
+ * Every feature that holds a lon/lat position, topmost first: the same stack
+ * as `pickAllAt`, for a point that does not come from a screen (a reader's
+ * location, an address). No map, no projection, nothing leaves the caller.
+ */
+export function pickAllAtPosition(index, [lon, lat]) {
+    if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90)
+        return [];
+    const point = [((((lon + 180) % 360) + 360) % 360) - 180, lat];
+    return index.filter((p) => holds(p, point)).map((p) => p.feature);
+}
