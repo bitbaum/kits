@@ -6,6 +6,7 @@
  */
 
 import { Blurb, SectionBody, SectionHeading } from './Primitives.js';
+import { isDangerousHref, isExternalHref } from '../../links.js';
 import type { SiteSection } from '../../schema.js';
 
 export function ProseSection({
@@ -61,6 +62,15 @@ export function CardsSection({
               <p className="mt-2 flex-1 text-sm leading-relaxed text-fg-secondary">{card.body}</p>
               {card.meta && (
                 <p className="mt-4 font-mono text-xs leading-relaxed text-fg-muted">{card.meta}</p>
+              )}
+              {card.action && !isDangerousHref(card.action.href) && (
+                <a
+                  href={card.action.href}
+                  rel={isExternalHref(card.action.href) ? 'noopener' : undefined}
+                  className="mt-4 inline-flex min-h-11 items-center self-start text-sm font-medium text-fg-primary underline decoration-accent decoration-2 underline-offset-4"
+                >
+                  {card.action.label}
+                </a>
               )}
             </article>
           ))}

@@ -45,8 +45,9 @@ Playwright's Chromium: `pnpm --dir packages/chartkit exec playwright install chr
 
 ## Checks and releases
 
-- **Every change** (PR or push to main) runs `.gitea/workflows/check.yml`:
-  the packages it touched plus every package that uses them.
+- **Every change** is a pull request on GitHub (bitbaum/kits; Gitea keeps an
+  automatic copy). The forge merge check (`forge/verify`) runs the root
+  `verify` — every package's own checks — on the merge result, then merges.
 - **A release** is one command, from a clean main:
   `scripts/release.sh listkit patch` — raises the version, checks the
   package and its dependents, tags `listkit-v0.2.3`, publishes to npm, pushes.

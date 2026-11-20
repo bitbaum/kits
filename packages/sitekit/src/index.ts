@@ -25,6 +25,17 @@ export {
   faqSectionSchema,
   indexSectionSchema,
   tableSectionSchema,
+  formSectionSchema,
+  gallerySectionSchema,
+  mapSectionSchema,
+  siteMapPlaceSchema,
+  type SiteMapPlace,
+  siteGalleryImageSchema,
+  type SiteGalleryImage,
+  siteFormFieldSchema,
+  SITE_FORM_FIELDS,
+  type SiteFormField,
+  type SiteFormFieldName,
   siteActionSchema,
   siteImageSchema,
   siteLocationSchema,
@@ -74,3 +85,25 @@ export {
 } from './model.js';
 
 export { isAllowedHref, isExternalHref } from './links.js';
+
+export {
+  siteThemeSchema,
+  sitePaletteSchema,
+  siteThemeCss,
+  siteThemeFaces,
+  siteSettingsSchema,
+  type SiteSettings,
+  type SiteSettingsInput,
+  contrastRatio,
+  relativeLuminance,
+  AA_TEXT,
+  SITE_FACES,
+  SITE_MONO_FACES,
+  SITE_RADII,
+  type SiteTheme,
+  type SiteThemeInput,
+  type SitePalette,
+  type SiteFace,
+  type SiteMonoFace,
+  type SiteRadius,
+} from './theme.js';
