@@ -25,7 +25,7 @@ test('a map parses; coordinates out of range are refused', () => {
 test('rendered: an OSM link always; the embedded map only inside a closed details, lazy, no referrer', () => {
   const html = renderToStaticMarkup(h(SiteSections, { sections: [MAP] }));
   assert.match(html, /href="https:\/\/www\.openstreetmap\.org\/\?mlat=47\.3717&amp;mlon=8\.5432/);
-  assert.match(html, /<details[^>]*><summary[^>]*>Karte anzeigen<\/summary><iframe/);
+  assert.match(html, /<details[^>]*><summary[^>]*>.*Karte anzeigen.*<\/summary><iframe/);
   assert.ok(!/<details[^>]*open/.test(html), 'closed by default');
   const iframe = /<iframe[^>]*>/.exec(html)[0];
   assert.match(iframe, /loading="lazy"/);

@@ -51,8 +51,13 @@ export function MapSection({
                 {section.openLabel}
               </a>
               <details className="mt-2">
-                <summary className="inline-flex min-h-11 cursor-pointer items-center text-fg-secondary">
-                  {section.showMapLabel}
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-fg-primary [&::-webkit-details-marker]:hidden">
+                  <span className="underline decoration-strong decoration-2 underline-offset-4">
+                    {section.showMapLabel}
+                  </span>
+                  <span aria-hidden className="text-accent">
+                    +
+                  </span>
                 </summary>
                 <iframe
                   title={place.name}
