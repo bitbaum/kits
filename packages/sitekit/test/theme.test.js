@@ -12,6 +12,7 @@ import {
   siteThemeFaces,
   contrastRatio,
   SITE_FACES,
+  siteSettingsSchema,
 } from '@bitbaum/sitekit';
 
 const PALETTE = {
@@ -146,4 +147,18 @@ test('faces to serve: webfonts only, no duplicates', () => {
     }),
     ['ibm-plex-mono'],
   );
+});
+
+test('settings: a language tag (default de-CH) and an optional one-line banner', () => {
+  assert.deepEqual(siteSettingsSchema.parse({}), { lang: 'de-CH' });
+  assert.equal(siteSettingsSchema.parse({ lang: 'fr' }).lang, 'fr');
+  assert.equal(siteSettingsSchema.parse({ banner: '  Demo  ' }).banner, 'Demo');
+  for (const bad of [
+    { lang: 'German' },
+    { lang: 'de_CH' },
+    { banner: '' },
+    { banner: 'x'.repeat(281) },
+  ]) {
+    assert.equal(siteSettingsSchema.safeParse(bad).success, false, JSON.stringify(bad));
+  }
 });

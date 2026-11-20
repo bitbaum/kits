@@ -225,3 +225,25 @@ export function siteThemeFaces(input: SiteThemeInput): Array<SiteFace | SiteMono
   const used = [t.type.heading, t.type.body, t.type.mono];
   return [...new Set(used)].filter((f) => !f.startsWith('system-') && f !== 'helvetica');
 }
+
+// =====================================================================
+// SETTINGS
+// =====================================================================
+
+/**
+ * What a page needs that is neither content nor design: the document's
+ * language and an optional notice above the masthead (a demo of a fictional
+ * business says so on every page). Shared by every renderer of a site — the
+ * engine and an exported repository — so both read it the same way.
+ */
+export const siteSettingsSchema = z.object({
+  /** BCP 47 tag for `<html lang>`, e.g. 'de-CH', 'fr', 'en'. */
+  lang: z
+    .string()
+    .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, 'a language tag such as de-CH, fr or en')
+    .default('de-CH'),
+  /** One line shown above the masthead on every page. Plain text. */
+  banner: z.string().trim().min(1).max(280).optional(),
+});
+export type SiteSettings = z.infer<typeof siteSettingsSchema>;
+export type SiteSettingsInput = z.input<typeof siteSettingsSchema>;
