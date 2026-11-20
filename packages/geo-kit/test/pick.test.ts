@@ -12,6 +12,7 @@ import {
   basisOf,
   pickAt,
   pickAllAt,
+  pickAllAtPosition,
   pickIndex,
   polygonsOf,
   project,
@@ -135,6 +136,23 @@ test("pickAllAt is the whole stack, topmost first, and empty over the sea", () =
   // Land two claimants hold: both are reported, the smaller first, neither hidden.
   const claimed = [square("a", [0, 0], 6), square("b", [4, 0], 8)];
   assert.deepEqual(at(claimed, [5, 3]).all, ["a", "b"]);
+});
+
+test("pickAllAtPosition is the same stack as a tap on that point, with no map", () => {
+  const world = [square("country", [0, 0], 10), square("province", [3, 3], 5, 1), square("commune", [4, 4], 2, 3)];
+  const index = pickIndex(world.map((f) => ({ ...f, geometry: rewound(f.geometry) })));
+  for (const point of [[5, 5], [7, 7], [1, 1], [-40, -40]] as [number, number][])
+    assert.deepEqual(pickAllAtPosition(index, point).map((f) => f.id), at(world, point).all, `at ${point}`);
+  // A longitude past the antimeridian is the same place, wrapped; an impossible latitude is nowhere.
+  assert.deepEqual(pickAllAtPosition(index, [365, 5]).map((f) => f.id), ["commune", "province", "country"]);
+  assert.deepEqual(pickAllAtPosition(index, [5, 95]), []);
+  assert.deepEqual(pickAllAtPosition(index, [Number.NaN, 5]), []);
+});
+
+test("pickAllAtPosition finds Narva on real borders, over the coarse country", () => {
+  const index = pickIndex([...countries(), ...places(EE_PLACES)].map((f) => ({ ...f, geometry: rewound(f.geometry) })));
+  const ids = pickAllAtPosition(index, [28.1972, 59.3773]).map((f) => f.id);
+  assert.equal(ids[0], "ee:narva-linn");
 });
 
 test("a feature that crosses the antimeridian is picked on both sides of it", () => {

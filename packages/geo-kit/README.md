@@ -144,8 +144,9 @@ map.flyTo(cameraForBounds([5.96, 45.82, 10.49, 47.81], limits));
 - **Picking is top-down.** A tap picks the feature on the highest `layer` that holds the point
   (a commune over its country), the smallest area on one layer, so coarse Natural Earth countries
   never take a tap inside a fine place drawn over them. `pickAllAt` returns the whole stack,
-  topmost first, for contested land and for a country > state > county > town chain. See
-  `docs/design/picking.md`.
+  topmost first, for contested land and for a country > state > county > town chain.
+  `pickAllAtPosition(index, [lon, lat])` gives the same stack for a position that does not come
+  from a screen (a reader's location), with no map at all. See `docs/design/picking.md`.
 - **Pure parts.** The camera, motion, culling, picking and the fast
   projection are exported and tested without a browser.
 

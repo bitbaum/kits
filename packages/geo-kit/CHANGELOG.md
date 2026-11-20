@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+- **`pickAllAtPosition(index, [lon, lat])`** (`/map`): every feature that holds a position,
+  topmost first, the same stack `pickAllAt` gives for a tap there, with no map or projection.
+  For a point that does not come from a screen: a reader's location resolved to the places that
+  hold it, on their own device (Solon's compare page starts from where the reader is). Longitudes
+  wrap; an impossible latitude or a non-number holds nothing.
+
 ## 0.8.0
 
 - **Borders are stroked layer by layer.** Each layer's fills are painted, then its own border
