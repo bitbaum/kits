@@ -18,6 +18,7 @@ import { CardsSection, DefinitionsSection, ProseSection } from './sections/Prose
 import { IndexSection, TableSection } from './sections/DataSections.js';
 import { ContactSection, FaqSection, FeatureSection } from './sections/BusinessSections.js';
 import { FormSection, type SiteFormsContext } from './sections/FormSection.js';
+import { GallerySection } from './sections/GallerySection.js';
 
 /** True when a section shows a heading, and therefore takes the next number. */
 function isNumbered(section: SiteSection): boolean {
@@ -62,6 +63,8 @@ export function SiteSections({
             return <IndexSection key={key} section={section} index={index} />;
           case 'table':
             return <TableSection key={key} section={section} />;
+          case 'gallery':
+            return <GallerySection key={key} section={section} index={index} />;
           case 'form':
             return <FormSection key={key} section={section} index={index} forms={forms} />;
           default:

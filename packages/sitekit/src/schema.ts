@@ -270,6 +270,31 @@ export const formSectionSchema = z
     }
   });
 
+/** One picture in a gallery. Width and height are the file's own, in pixels. */
+export const siteGalleryImageSchema = z.object({
+  src: z.string().min(1),
+  /** What the picture shows, for people who cannot see it. Required. */
+  alt: z.string().min(1),
+  caption: z.string().optional(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+export type SiteGalleryImage = z.infer<typeof siteGalleryImageSchema>;
+
+/**
+ * Pictures in a grid: work, rooms, products, a menu. Each keeps its own
+ * proportions (width and height reserve the space, so the page does not jump
+ * while they load, and nothing is ever stretched or cropped).
+ */
+export const gallerySectionSchema = z.object({
+  kind: z.literal('gallery'),
+  heading: z.string().optional(),
+  blurb: z.string().optional(),
+  anchor,
+  columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
+  images: z.array(siteGalleryImageSchema).min(1),
+});
+
 export const siteSectionSchema = z.discriminatedUnion('kind', [
   heroSectionSchema,
   proseSectionSchema,
@@ -283,6 +308,7 @@ export const siteSectionSchema = z.discriminatedUnion('kind', [
   indexSectionSchema,
   tableSectionSchema,
   formSectionSchema,
+  gallerySectionSchema,
 ]);
 export type SiteSection = z.infer<typeof siteSectionSchema>;
 export type SiteSectionKind = SiteSection['kind'];
