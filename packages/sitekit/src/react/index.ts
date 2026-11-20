@@ -23,3 +23,4 @@ export { IndexSection, TableSection } from './sections/DataSections.js';
 export { FeatureSection, ContactSection, FaqSection } from './sections/BusinessSections.js';
 export { FormSection, type SiteFormsContext } from './sections/FormSection.js';
 export { GallerySection } from './sections/GallerySection.js';
+export { MapSection, osmLink, osmEmbed } from './sections/MapSection.js';

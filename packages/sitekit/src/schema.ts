@@ -219,7 +219,20 @@ export const tableSectionSchema = z.object({
  * site cannot ask a visitor for something nobody handles (a password, a card
  * number).
  */
-export const SITE_FORM_FIELDS = ['name', 'email', 'phone', 'message'] as const;
+/**
+ * `date`, `time` and `people` make a form a booking request: the visitor asks
+ * for a slot and the owner answers. A real calendar with availability is an
+ * app, not a section.
+ */
+export const SITE_FORM_FIELDS = [
+  'name',
+  'email',
+  'phone',
+  'message',
+  'date',
+  'time',
+  'people',
+] as const;
 export type SiteFormFieldName = (typeof SITE_FORM_FIELDS)[number];
 
 export const siteFormFieldSchema = z.object({
@@ -270,6 +283,35 @@ export const formSectionSchema = z
     }
   });
 
+/**
+ * Where a place is on a map. Coordinates are given, never looked up: a
+ * geocoder's guess at an address is a fabricated fact if it is wrong.
+ */
+export const siteMapPlaceSchema = z.object({
+  name: z.string().min(1),
+  address: z.string().optional(),
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+});
+export type SiteMapPlace = z.infer<typeof siteMapPlaceSchema>;
+
+/**
+ * Where to find the business: a link to OpenStreetMap for each place (works
+ * with no script and no third-party request), and an embedded map that loads
+ * only when the visitor opens it.
+ */
+export const mapSectionSchema = z.object({
+  kind: z.literal('map'),
+  heading: z.string().optional(),
+  blurb: z.string().optional(),
+  anchor,
+  places: z.array(siteMapPlaceSchema).min(1),
+  /** Label of the control that opens the embedded map, e.g. "Karte anzeigen". */
+  showMapLabel: z.string().min(1),
+  /** Label of each place's link, e.g. "Auf OpenStreetMap öffnen". */
+  openLabel: z.string().min(1),
+});
+
 /** One picture in a gallery. Width and height are the file's own, in pixels. */
 export const siteGalleryImageSchema = z.object({
   src: z.string().min(1),
@@ -309,6 +351,7 @@ export const siteSectionSchema = z.discriminatedUnion('kind', [
   tableSectionSchema,
   formSectionSchema,
   gallerySectionSchema,
+  mapSectionSchema,
 ]);
 export type SiteSection = z.infer<typeof siteSectionSchema>;
 export type SiteSectionKind = SiteSection['kind'];

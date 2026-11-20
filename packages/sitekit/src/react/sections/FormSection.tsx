@@ -24,12 +24,20 @@ export interface SiteFormsContext {
 
 const INPUT: Record<
   SiteFormFieldName,
-  { type: string; autoComplete: string; multiline?: boolean; inputMode?: 'email' | 'tel' }
+  {
+    type: string;
+    autoComplete: string;
+    multiline?: boolean;
+    inputMode?: 'email' | 'tel' | 'numeric';
+  }
 > = {
   name: { type: 'text', autoComplete: 'name' },
   email: { type: 'email', autoComplete: 'email', inputMode: 'email' },
   phone: { type: 'tel', autoComplete: 'tel', inputMode: 'tel' },
   message: { type: 'text', autoComplete: 'off', multiline: true },
+  date: { type: 'date', autoComplete: 'off' },
+  time: { type: 'time', autoComplete: 'off' },
+  people: { type: 'number', autoComplete: 'off', inputMode: 'numeric' },
 };
 
 const FIELD =
@@ -99,6 +107,8 @@ export function FormSection({
                       autoComplete={spec.autoComplete}
                       required={field.required}
                       maxLength={300}
+                      min={field.name === 'people' ? 1 : undefined}
+                      max={field.name === 'people' ? 50 : undefined}
                       className={FIELD}
                     />
                   )}
