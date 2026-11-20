@@ -36,6 +36,18 @@ export const siteCardSchema = z.object({
   meta: z.string().optional(),
   /** Small decorative glyph above the title, e.g. an emoji. Rendered aria-hidden. */
   icon: z.string().optional(),
+  /**
+   * One link under the card — "Bestellen", "Mehr erfahren". This is how a
+   * shop starts: each product links to where it is actually sold (the
+   * owner's OrangeCat listing, or any shop they already use). The site never
+   * holds an order or a payment.
+   */
+  action: z
+    .object({
+      label: z.string().min(1),
+      href: z.string().refine(isAllowedHref, 'a link starts with https:, mailto:, tel:, / or #'),
+    })
+    .optional(),
 });
 export type SiteCard = z.infer<typeof siteCardSchema>;
 
@@ -213,6 +225,130 @@ export const tableSectionSchema = z.object({
   note: z.string().optional(),
 });
 
+/**
+ * The fields a form may ask for. Closed, like the section union: each one has
+ * a known input type, autocomplete hint and server-side check, so a generated
+ * site cannot ask a visitor for something nobody handles (a password, a card
+ * number).
+ */
+/**
+ * `date`, `time` and `people` make a form a booking request: the visitor asks
+ * for a slot and the owner answers. A real calendar with availability is an
+ * app, not a section.
+ */
+export const SITE_FORM_FIELDS = [
+  'name',
+  'email',
+  'phone',
+  'message',
+  'date',
+  'time',
+  'people',
+] as const;
+export type SiteFormFieldName = (typeof SITE_FORM_FIELDS)[number];
+
+export const siteFormFieldSchema = z.object({
+  name: z.enum(SITE_FORM_FIELDS),
+  label: z.string().min(1),
+  required: z.boolean().optional(),
+});
+export type SiteFormField = z.infer<typeof siteFormFieldSchema>;
+
+/**
+ * A form a visitor sends to the site's owner (a contact form). Posts as plain
+ * HTML, so it works without JavaScript; the host decides where it goes. The
+ * privacy note is required: what happens to what someone types is part of
+ * the form, not small print somewhere else.
+ */
+export const formSectionSchema = z
+  .object({
+    kind: z.literal('form'),
+    heading: z.string().optional(),
+    blurb: z.string().optional(),
+    /** Required: the page returns here after sending, and says it was sent. */
+    anchor: z.string().min(1),
+    fields: z.array(siteFormFieldSchema).min(1),
+    submitLabel: z.string().min(1),
+    /** Shown after a successful send, e.g. "Danke — wir melden uns." */
+    sentText: z.string().min(1),
+    /** Who receives it and what they do with it. */
+    privacyNote: z.string().min(1),
+  })
+  .superRefine((form, ctx) => {
+    const seen = new Set<string>();
+    form.fields.forEach((f, i) => {
+      if (seen.has(f.name)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['fields', i, 'name'],
+          message: `'${f.name}' is asked twice`,
+        });
+      }
+      seen.add(f.name);
+    });
+    if (!form.fields.some((f) => f.name === 'email' || f.name === 'phone')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['fields'],
+        message: 'a form needs an email or phone field, or nobody can answer it',
+      });
+    }
+  });
+
+/**
+ * Where a place is on a map. Coordinates are given, never looked up: a
+ * geocoder's guess at an address is a fabricated fact if it is wrong.
+ */
+export const siteMapPlaceSchema = z.object({
+  name: z.string().min(1),
+  address: z.string().optional(),
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+});
+export type SiteMapPlace = z.infer<typeof siteMapPlaceSchema>;
+
+/**
+ * Where to find the business: a link to OpenStreetMap for each place (works
+ * with no script and no third-party request), and an embedded map that loads
+ * only when the visitor opens it.
+ */
+export const mapSectionSchema = z.object({
+  kind: z.literal('map'),
+  heading: z.string().optional(),
+  blurb: z.string().optional(),
+  anchor,
+  places: z.array(siteMapPlaceSchema).min(1),
+  /** Label of the control that opens the embedded map, e.g. "Karte anzeigen". */
+  showMapLabel: z.string().min(1),
+  /** Label of each place's link, e.g. "Auf OpenStreetMap öffnen". */
+  openLabel: z.string().min(1),
+});
+
+/** One picture in a gallery. Width and height are the file's own, in pixels. */
+export const siteGalleryImageSchema = z.object({
+  src: z.string().min(1),
+  /** What the picture shows, for people who cannot see it. Required. */
+  alt: z.string().min(1),
+  caption: z.string().optional(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+export type SiteGalleryImage = z.infer<typeof siteGalleryImageSchema>;
+
+/**
+ * Pictures in a grid: work, rooms, products, a menu. Each keeps its own
+ * proportions (width and height reserve the space, so the page does not jump
+ * while they load, and nothing is ever stretched or cropped).
+ */
+export const gallerySectionSchema = z.object({
+  kind: z.literal('gallery'),
+  heading: z.string().optional(),
+  blurb: z.string().optional(),
+  anchor,
+  columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
+  images: z.array(siteGalleryImageSchema).min(1),
+});
+
 export const siteSectionSchema = z.discriminatedUnion('kind', [
   heroSectionSchema,
   proseSectionSchema,
@@ -225,6 +361,9 @@ export const siteSectionSchema = z.discriminatedUnion('kind', [
   faqSectionSchema,
   indexSectionSchema,
   tableSectionSchema,
+  formSectionSchema,
+  gallerySectionSchema,
+  mapSectionSchema,
 ]);
 export type SiteSection = z.infer<typeof siteSectionSchema>;
 export type SiteSectionKind = SiteSection['kind'];
