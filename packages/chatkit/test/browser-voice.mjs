@@ -65,13 +65,18 @@ const phase = (page) =>
   page.locator(".ck-voicemode-body").getAttribute("data-phase", { timeout: 5000 });
 const until = (page, want, ms = 8000) =>
   page.waitForSelector(`.ck-voicemode-body[data-phase="${want}"]`, { timeout: ms });
+/** Lets a held answer (?hold=answer) through, once the turn is waiting on it. */
+const releaseAnswer = async (page) => {
+  await page.waitForFunction(() => window.__voice.held.length > 0);
+  await page.evaluate(() => window.__voice.release());
+};
 const liveTracks = (page) =>
   page.evaluate(() => window.__tracks.filter((t) => t.readyState === "live").length);
 
 try {
   // ── the loop ────────────────────────────────────────────────────────────
   {
-    const { context, page } = await open("voiceMs=1200");
+    const { context, page } = await open("voiceMs=1200&hold=answer");
     await until(page, "listening");
     check((await phase(page)) === "listening", "the call opens listening, from a tap");
     await page.waitForFunction(() => window.__tracks.length > 0);
@@ -87,6 +92,9 @@ try {
       "what was heard is shown while the answer is on its way",
     );
     check((await liveTracks(page)) === 0, "the microphone is closed while thinking");
+    // The answer is held (?hold=answer) until "thinking" has been read: it used
+    // to arrive 150ms in, and on a busy machine the line already showed it.
+    await releaseAnswer(page);
     await until(page, "speaking");
     const line = await page.locator(".ck-voicemode-line").innerText();
     check(
@@ -106,6 +114,8 @@ try {
     // cut in
     await page.waitForTimeout(700);
     await orb.click();
+    await until(page, "thinking");
+    await releaseAnswer(page);
     await until(page, "speaking");
     await orb.click();
     await until(page, "listening", 2000);

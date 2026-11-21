@@ -5,13 +5,21 @@
 //   ?heard=<text>   what the "server" says was said ("" for nothing)
 //   ?answer=<text>  what the chat answers ("" for no answer)
 //   ?fail=mic       the transcription fails
+//   ?hold=answer    the answer waits for __voice.release(), so a test reads
+//                   "thinking" while it lasts instead of racing its 150ms
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { VoiceMode, type Speaker } from "../src/react/index.js";
 
 declare global {
   interface Window {
-    __voice: { turns: string[]; spoken: string[]; speaking: boolean };
+    __voice: {
+      turns: string[];
+      spoken: string[];
+      speaking: boolean;
+      held: (() => void)[];
+      release: () => void;
+    };
   }
 }
 
@@ -20,7 +28,13 @@ function Fixture() {
   const heard = q.get("heard") ?? "what is next today";
   const answer = q.get("answer") ?? "The **report**, at five.";
   const [open, setOpen] = useState(false);
-  window.__voice ??= { turns: [], spoken: [], speaking: false };
+  window.__voice ??= {
+    turns: [],
+    spoken: [],
+    speaking: false,
+    held: [],
+    release: () => window.__voice.held.splice(0).forEach((go) => go()),
+  };
   // A voice that takes a moment, so "speaking" can be seen and cut into.
   const speaker: Speaker = {
     speak(text) {
@@ -64,6 +78,9 @@ function Fixture() {
         onTurn={async (text) => {
           window.__voice.turns.push(text);
           await new Promise((r) => setTimeout(r, 150));
+          if (q.get("hold") === "answer") {
+            await new Promise<void>((go) => window.__voice.held.push(go));
+          }
           return answer;
         }}
       />
