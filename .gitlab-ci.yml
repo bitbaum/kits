@@ -18,12 +18,8 @@ publish:
   id_tokens:
     NPM_ID_TOKEN:
       aud: "npm:registry.npmjs.org"
-    SIGSTORE_ID_TOKEN:
-      aud: sigstore
-  variables:
-    # Provenance checks package.json `repository` against the project that
-    # built it; ours still name the old GitHub repos. Off until they are moved.
-    NPM_CONFIG_PROVENANCE: "false"
+    # No SIGSTORE_ID_TOKEN: npm turns provenance on in GitLab only when it is
+    # present (lib/utils/oidc.js). Add it back with the repository move below.
   script:
     - PKG="${CI_COMMIT_TAG%-v*}"; VER="${CI_COMMIT_TAG##*-v}"; DIR="packages/$PKG"
     - test -f "$DIR/package.json" || { echo "no package at $DIR"; exit 1; }
@@ -37,5 +33,8 @@ publish:
     # pnpm pack writes the real versions in for `workspace:^`; npm publishes
     # the tarball, because npm is what speaks trusted publishing.
     - mkdir -p /tmp/pkg && (cd "$DIR" && pnpm pack --pack-destination /tmp/pkg)
-    - npm publish /tmp/pkg/*.tgz --access public
+    # Trusted publishing attaches provenance by default, and npm then rejects a
+    # package whose package.json `repository` is not this GitLab project (ours
+    # name the old GitHub repos). The env var does not turn it off; the flag does.
+    - npm publish /tmp/pkg/*.tgz --access public --provenance=false
     - npm view "$NAME@$VER" version
