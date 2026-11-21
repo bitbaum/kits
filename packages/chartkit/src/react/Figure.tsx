@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
 
 /**
+ * One cell of the table behind a chart. A cell with an `href` is a link: a
+ * value opens the page it was read from, so the table is proof, not a copy.
+ */
+export type TableCell = string | number | { text: string; href?: string };
+
+/**
  * The frame every chart shares: a `<figure class="ck-chart">`, the drawing,
  * the caption, and a visually hidden `<table>` of the same values. Nothing a
  * chart says is reachable only by pointing at it. The drawing's decorative
@@ -14,18 +20,31 @@ export function ChartFigure({
   table,
   children,
   style,
+  numbers,
 }: {
   kind: string;
   caption: string;
-  table: { head: string[]; rows: (string | number)[][] };
+  table: { head: string[]; rows: TableCell[][] };
   children: ReactNode;
   style?: Record<string, string | number>;
+  /**
+   * When set, the table is shown to everyone behind a disclosure with this
+   * summary ("Show the numbers"), instead of to screen readers alone.
+   */
+  numbers?: string;
 }) {
   return (
     <figure className={`ck-chart ck-chart-${kind}`} style={style}>
       <div className="ck-chart-draw">{children}</div>
       <figcaption className="ck-chart-caption">{caption}</figcaption>
-      <DataTable caption={caption} head={table.head} rows={table.rows} />
+      {numbers ? (
+        <details className="ck-numbers">
+          <summary className="ck-numbers-summary">{numbers}</summary>
+          <DataTable caption={caption} head={table.head} rows={table.rows} visible />
+        </details>
+      ) : (
+        <DataTable caption={caption} head={table.head} rows={table.rows} />
+      )}
     </figure>
   );
 }
@@ -35,13 +54,16 @@ export function DataTable({
   caption,
   head,
   rows,
+  visible = false,
 }: {
   caption: string;
   head: string[];
-  rows: (string | number)[][];
+  rows: TableCell[][];
+  /** Shown on the page (scrolling sideways when wide), not only to a screen reader. */
+  visible?: boolean;
 }) {
   return (
-    <div className="ck-sr">
+    <div className={visible ? "ck-numbers-scroll" : "ck-sr"}>
       <table className="ck-chart-table">
         <caption>{caption}</caption>
         <thead>
@@ -59,10 +81,12 @@ export function DataTable({
               {row.map((cell, j) =>
                 j === 0 ? (
                   <th key={j} scope="row">
-                    {cell}
+                    <Cell cell={cell} link={visible} />
                   </th>
                 ) : (
-                  <td key={j}>{cell}</td>
+                  <td key={j}>
+                    <Cell cell={cell} link={visible} />
+                  </td>
                 ),
               )}
             </tr>
@@ -70,6 +94,18 @@ export function DataTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+// Only a table on the page carries links: in the hidden one they would be
+// keyboard stops nobody can see (the drawing's points already link).
+function Cell({ cell, link }: { cell: TableCell; link: boolean }) {
+  if (typeof cell !== "object") return <>{cell}</>;
+  if (!cell.href || !link) return <>{cell.text}</>;
+  return (
+    <MaybeLink href={cell.href} className="ck-cell-link">
+      {cell.text}
+    </MaybeLink>
   );
 }
 

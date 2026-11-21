@@ -911,7 +911,21 @@ try {
     // Up to the top and no further, so what happens next is the loading.
     await page.mouse.move(195, 400);
     const loaded = () => page.locator(".ck-msgr-bubble").count();
+    // Where the first message sits, measured from the top of the scroller.
+    const offsetOf = (text) =>
+      page.evaluate((t) => {
+        const scroller = document.querySelector(".ck-msgr-scroll").getBoundingClientRect();
+        const bubble = [...document.querySelectorAll(".ck-msgr-bubble")].find(
+          (b) => b.textContent === t,
+        );
+        return bubble ? Math.round(bubble.getBoundingClientRect().top - scroller.top) : null;
+      }, text);
+    // Loading starts 200px before the top (the observer's margin), so the
+    // reader can be anywhere in that band when the page arrives: what is kept
+    // is where they were, not a fixed distance from the top.
+    let wasAt = null;
     for (let i = 0; i < 40 && (await loaded()) === 30; i++) {
+      wasAt = await offsetOf(first);
       if ((await page.$eval(".ck-msgr-scroll", (el) => el.scrollTop)) <= 0) break;
       await page.mouse.wheel(0, -300);
       await page.waitForTimeout(20);
@@ -938,17 +952,19 @@ try {
           requestAnimationFrame(tick);
         }),
     );
-    const kept = await page.evaluate((text) => {
-      const scroller = document.querySelector(".ck-msgr-scroll").getBoundingClientRect();
-      const bubble = [...document.querySelectorAll(".ck-msgr-bubble")].find(
-        (b) => b.textContent === text,
-      );
-      const r = bubble.getBoundingClientRect();
-      // The message that was at the top is still near the top: the page of
-      // history went in above it, not under the reader's eyes.
-      const offset = Math.round(r.top - scroller.top);
-      return { ok: offset >= -4 && offset < 240, offset };
-    }, first);
+    // The message that was being read is still where it was (give or take a
+    // wheel tick that landed late), and on screen: the page of history went
+    // in above it, not under the reader's eyes.
+    const offset = await offsetOf(first);
+    const height = await page.$eval(".ck-msgr-scroll", (el) => el.clientHeight);
+    const kept = {
+      ok:
+        offset !== null &&
+        offset >= -4 &&
+        offset < height &&
+        (wasAt === null || Math.abs(offset - wasAt) <= 320),
+      offset: `${offset}, was ${wasAt}`,
+    };
     check(
       kept.ok,
       `long: earlier messages load above, and what was being read stays in view${kept.ok ? "" : ` (it sits ${kept.offset}px from the top)`}`,
