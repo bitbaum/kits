@@ -29,7 +29,8 @@ publish:
     # Trusted publishing needs npm >= 11.5.1; pin the major, take its latest.
     - npm install -g npm@11 >/dev/null && npm --version
     - corepack enable && pnpm install --frozen-lockfile --filter "$NAME..."
-    - pnpm --filter "$NAME" run build
+    # Not every package builds (design-tokens ships its files as written).
+    - pnpm --filter "$NAME" run --if-present build
     # pnpm pack writes the real versions in for `workspace:^`; npm publishes
     # the tarball, because npm is what speaks trusted publishing.
     - mkdir -p /tmp/pkg && (cd "$DIR" && pnpm pack --pack-destination /tmp/pkg)

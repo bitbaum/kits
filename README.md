@@ -55,8 +55,9 @@ Playwright's Chromium: `pnpm --dir packages/chartkit exec playwright install chr
   through npm's trusted publishing: no npm login or token anywhere. GitLab is
   used for that one job because npm accepts only GitHub Actions (off for the
   org since 2026-11-15), GitLab.com and CircleCI as publishers.
-- **Every package is trusted** (2026-11-21): all 17 published from GitLab
-  once, which is what keeps a trust for good. Releasing never needs npm.
+- **A package that has published from GitLab once keeps its trust**, and
+  releasing it never needs npm again. `npm view <name>@<version> _npmUser.name`
+  says `GitLab CI/CD` for a version published this way.
 - **The one case that does: a brand-new package.** npm only trusts a package
   that already exists, and a new trust expires unless it publishes within 2
   days. So, once: publish the first version, then
@@ -65,3 +66,10 @@ Playwright's Chromium: `pnpm --dir packages/chartkit exec playwright install chr
   release with `scripts/release.sh` within 2 days. npm keeps one trust per
   package: the script replaces an older (GitHub) entry instead of failing.
   `scripts/release.sh --pending` lists versions not on npm yet.
+- **Push release tags one at a time.** GitLab starts no pipeline for any tag
+  when a single push carries more than four tags (2026-11-21: 14 tags in one
+  push published one package). `release.sh` pushes one tag per release; when
+  releasing several by hand, push each tag on its own.
+- **A failed publish says why in its job log** (public:
+  `https://gitlab.com/bitbaum/kits/-/jobs/<id>/raw`). `ENEEDAUTH` means npm has
+  no GitLab trust for that package: run `scripts/trust-gitlab.sh <folder>`.
