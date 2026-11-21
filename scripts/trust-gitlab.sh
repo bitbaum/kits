@@ -31,12 +31,23 @@ for f in "${folders[@]}"; do
   # parse below crashed instead of saying npm wanted a sign-in (EOTP).
   entries=$("${NPM[@]}" trust list "$name" --json || true)
   plan=$(printf '%s' "$entries" | PROJECT="$PROJECT" node -e '
-    let d = JSON.parse(require("fs").readFileSync(0, "utf8").trim() || "[]");
-    if (d && d.error) {
-      if (d.error.code !== "E404") { console.log("ERROR", d.error.code, d.error.authUrl || d.error.summary || ""); process.exit(); }
-      d = [];
+    // `npm trust list --json` prints one JSON document PER trust entry,
+    // separated by blank lines, not an array (seen 2026-11-21 on
+    // design-tokens, which listed its GitHub and its GitLab trust). Parsing it
+    // as one document failed silently, so KEEP and REVOKE never fired.
+    const text = require("fs").readFileSync(0, "utf8").trim();
+    const docs = [];
+    try { docs.push(JSON.parse(text || "[]")); }
+    catch { for (const part of text.split(/\n\s*\n/)) if (part.trim()) docs.push(JSON.parse(part)); }
+    let d = [];
+    for (const doc of docs) {
+      if (doc && doc.error) {
+        if (doc.error.code !== "E404") { console.log("ERROR", doc.error.code, doc.error.authUrl || doc.error.summary || ""); process.exit(); }
+        continue;
+      }
+      if (Array.isArray(doc)) d.push(...doc);
+      else { const list = Object.values(doc).find(Array.isArray); d.push(...(list || [doc])); }
     }
-    if (!Array.isArray(d)) d = Object.values(d).find(Array.isArray) || [d];
     for (const e of d) {
       const s = JSON.stringify(e).toLowerCase();
       if (s.includes("gitlab") && s.includes(process.env.PROJECT.toLowerCase())) console.log("KEEP", e.id ?? "?");
@@ -51,12 +62,21 @@ for f in "${folders[@]}"; do
     "${NPM[@]}" trust revoke --id "$id" "$name" && echo "revoked  $name (old trust $id)"
     sleep 2
   done <<<"$plan"
-  if "${NPM[@]}" trust gitlab "$name" --file .gitlab-ci.yml --project "$PROJECT" --allow-publish --yes; then
+  # E409 means npm already holds a trust for this package (an earlier run, or
+  # one set on the npm website): already linked, not a failure.
+  if out=$("${NPM[@]}" trust gitlab "$name" --file .gitlab-ci.yml --project "$PROJECT" --allow-publish --yes 2>&1); then
     echo "trusted  $name"; ok=$((ok + 1))
+  elif grep -q E409 <<<"$out"; then
+    echo "already  $name (npm: a trust exists; E409)"; ok=$((ok + 1))
   else
+    printf '%s\n' "$out" | tail -3 >&2
     echo "FAILED   $name"; failed+=("$name")
   fi
   sleep 2
 done
-echo "trusted $ok, failed ${#failed[@]}${failed:+: ${failed[*]}}"
+if [ ${#failed[@]} -gt 0 ]; then
+  echo "trusted $ok, failed ${#failed[@]}: ${failed[*]}"
+else
+  echo "trusted $ok, failed 0"
+fi
 [ ${#failed[@]} -eq 0 ]
