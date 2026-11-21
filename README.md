@@ -50,5 +50,14 @@ Playwright's Chromium: `pnpm --dir packages/chartkit exec playwright install chr
   `verify` — every package's own checks — on the merge result, then merges.
 - **A release** is one command, from a clean main:
   `scripts/release.sh listkit patch` — raises the version, checks the
-  package and its dependents, tags `listkit-v0.2.3`, publishes to npm, pushes.
+  package and its dependents, tags `listkit-v0.2.3` and pushes the tag to
+  GitHub and to GitLab.com. GitLab's `.gitlab-ci.yml` publishes it to npm
+  through npm's trusted publishing: no npm login or token anywhere. GitLab is
+  used for that one job because npm accepts only GitHub Actions (off for the
+  org since 2026-11-15), GitLab.com and CircleCI as publishers.
+- **Once per package, at its first release this way**, npm is told to trust
+  that job: `scripts/trust-gitlab.sh <folder>` (one npm sign-in with the
+  security key; several folders at once are fine). Do it right before the
+  release: npm drops a trust that has not published within 2 days.
+  Done so far: sitekit.
   `scripts/release.sh --pending` lists versions not on npm yet.

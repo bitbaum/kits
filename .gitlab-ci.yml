@@ -1,0 +1,41 @@
+# Publishes ONE package to npm when its release tag arrives: `<folder>-v<version>`,
+# e.g. `sitekit-v0.8.0`. scripts/release.sh makes the tag; nothing else runs here.
+#
+# Why GitLab.com: npm's trusted publishing (npm hands CI a login for one
+# publish, so no npm token is stored anywhere) accepts only GitHub Actions,
+# GitLab.com shared runners and CircleCI cloud. GitHub Actions has been off for
+# the bitbaum org since 2026-11-15 and Gitea's runners are self-hosted, which
+# npm refuses. The code stays on GitHub/Gitea; GitLab only receives tags.
+#
+# Each package trusts this file once: scripts/trust-gitlab.sh.
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^[a-z0-9-]+-v[0-9]+\.[0-9]+\.[0-9]+/
+
+publish:
+  image: node:24
+  id_tokens:
+    NPM_ID_TOKEN:
+      aud: "npm:registry.npmjs.org"
+    SIGSTORE_ID_TOKEN:
+      aud: sigstore
+  variables:
+    # Provenance checks package.json `repository` against the project that
+    # built it; ours still name the old GitHub repos. Off until they are moved.
+    NPM_CONFIG_PROVENANCE: "false"
+  script:
+    - PKG="${CI_COMMIT_TAG%-v*}"; VER="${CI_COMMIT_TAG##*-v}"; DIR="packages/$PKG"
+    - test -f "$DIR/package.json" || { echo "no package at $DIR"; exit 1; }
+    - NAME=$(node -p "require('./$DIR/package.json').name")
+    - test "$(node -p "require('./$DIR/package.json').version")" = "$VER" || { echo "$DIR/package.json is not $VER"; exit 1; }
+    - if [ -n "$(npm view "$NAME@$VER" version 2>/dev/null)" ]; then echo "$NAME@$VER is already on npm"; exit 0; fi
+    # Trusted publishing needs npm >= 11.5.1; pin the major, take its latest.
+    - npm install -g npm@11 >/dev/null && npm --version
+    - corepack enable && pnpm install --frozen-lockfile --filter "$NAME..."
+    - pnpm --filter "$NAME" run build
+    # pnpm pack writes the real versions in for `workspace:^`; npm publishes
+    # the tarball, because npm is what speaks trusted publishing.
+    - mkdir -p /tmp/pkg && (cd "$DIR" && pnpm pack --pack-destination /tmp/pkg)
+    - npm publish /tmp/pkg/*.tgz --access public
+    - npm view "$NAME@$VER" version
