@@ -15,7 +15,7 @@ chartkit is the drawing.)
 ## Install
 
 ```sh
-pnpm add @bitbaum/chartkit@^0.7.0
+pnpm add @bitbaum/chartkit@^0.9.0
 ```
 
 Install releases from npm, never a commit or a branch, for the reason chatkit's
@@ -101,6 +101,30 @@ point may be `y: null`, which breaks the line there instead of drawing a
 zero (a value alone between two gaps is a dot), and may carry a `tone`
 (`positive`, `warning`, `negative`, `neutral`) that colours its dot. Colour
 is never the only sign: say in the sparkline's `label` what the tones mean.
+
+## A chart the reader works
+
+```tsx
+"use client";
+import { LineExplorer, type ExploreView } from "@bitbaum/chartkit/explore";
+
+<LineExplorer
+  series={places}                    // LineSeries[]: each point's href is its source
+  unit="%"
+  changeUnit="pp"                    // the unit of a change, when it differs
+  caption="Government consumption, % of GDP. Source: World Bank."
+  numbers="Show the numbers"         // the table, shown, each value a link
+  initial={viewFromUrl}              // { hidden, from, to, mode }
+  onViewChange={(v) => writeToUrl(v)}
+  texts={{ series: "Places", from: "From", to: "To", mode: "Show", value: "Figures",
+           change: "Change since {period}", reset: "Reset", lastSeries: "One place stays on" }}
+/>
+```
+
+The reader switches series off and on, narrows the periods and switches
+between figures and change since the first period. The drawing is
+`LineChart`; the explorer adds only the controls and the state. The state is
+the app's to keep, in its URL, so a view is a link.
 
 ## What every chart guarantees
 

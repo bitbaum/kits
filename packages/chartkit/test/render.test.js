@@ -725,3 +725,64 @@ test("LineChart yDomain fixes the value axis with integer ticks", () => {
   const ticks = [...html.matchAll(/class="ck-line-tick">([^<]*)</g)].map((m) => m[1]);
   assert.deepEqual(ticks, ["1", "2", "3", "4", "5"]);
 });
+
+test("LineChart numbers: the table is shown behind a disclosure, each value a link", () => {
+  const html = renderToStaticMarkup(
+    h(LineChart, {
+      series: [{ id: "a", label: "Backlog", points }],
+      unit: "GW",
+      caption: "Backlog, GW",
+      numbers: "Show the numbers",
+    }),
+  );
+  assert.match(
+    html,
+    /<details class="ck-numbers"><summary class="ck-numbers-summary">Show the numbers<\/summary>/,
+  );
+  assert.match(
+    html,
+    /<td><a href="https:\/\/example.com\/q1" class="ck-cell-link"[^>]*>29<\/a><\/td>/,
+  );
+  // A value without a source is plain text, not an empty link.
+  assert.match(html, /<td>33<\/td>/);
+  assert.doesNotMatch(html, /class="ck-sr"><table/);
+});
+
+test("LineChart: a series keeps its own colour when set", () => {
+  const html = renderToStaticMarkup(
+    h(LineChart, {
+      series: [{ id: "b", label: "B", colour: 4, points }],
+      caption: "B",
+    }),
+  );
+  assert.match(html, /class="ck-line-path" data-series="4"/);
+});
+
+test("LineExplorer renders on the server: controls, then the chart", async () => {
+  const { LineExplorer } = await import("../dist/explore/index.js");
+  const html = renderToStaticMarkup(
+    h(LineExplorer, {
+      series: [
+        { id: "a", label: "A", points },
+        { id: "b", label: "B", points: points.map((p) => ({ ...p, y: p.y + 1 })) },
+      ],
+      caption: "A and B",
+      texts: {
+        series: "Series",
+        from: "From",
+        to: "To",
+        mode: "Show",
+        value: "Figures",
+        change: "Change since {period}",
+        reset: "Reset",
+      },
+      initial: { hidden: ["b"] },
+    }),
+  );
+  assert.match(html, /<button type="button" class="ck-explore-chip" aria-pressed="true"/);
+  assert.match(html, /aria-pressed="false"/);
+  assert.match(html, /Change since Mar 2025|Change since/);
+  assert.equal((html.match(/class="ck-line-path"/g) ?? []).length, 1);
+  // The colour of A is its position's, even with B hidden.
+  assert.match(html, /class="ck-line-path" data-series="1"/);
+});

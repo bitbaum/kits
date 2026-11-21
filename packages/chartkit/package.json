@@ -1,7 +1,7 @@
 {
   "name": "@bitbaum/chartkit",
   "version": "0.8.0",
-  "description": "One chart for every product: token-driven SVG charts that render on the server, read as a table, and never cut a label — line, ranked bars, share bars, sparkline, meter, timeline, stat tiles.",
+  "description": "One chart for every product: token-driven SVG charts that render on the server, read as a table, and never cut a label \u2014 line, ranked bars, share bars, sparkline, meter, timeline, stat tiles.",
   "license": "MIT",
   "author": "Cato",
   "homepage": "https://github.com/bitbaum/chartkit#readme",
@@ -47,6 +47,10 @@
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
+    "./explore": {
+      "types": "./dist/explore/index.d.ts",
+      "default": "./dist/explore/index.js"
+    },
     "./audit": {
       "types": "./dist/audit.d.ts",
       "default": "./dist/audit.js"
@@ -62,7 +66,7 @@
     "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build && pnpm test && pnpm run test:browser",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "demo": "esbuild demo/demo.tsx --bundle --jsx=automatic --format=iife --define:process.env.NODE_ENV='\"production\"' --outfile=demo/dist/demo.js --log-level=warning",
+    "demo": "esbuild demo/demo.tsx demo/explore.tsx --bundle --jsx=automatic --format=iife --define:process.env.NODE_ENV='\"production\"' --outdir=demo/dist --log-level=warning",
     "test:browser": "pnpm run demo && node test/browser.mjs"
   },
   "devDependencies": {

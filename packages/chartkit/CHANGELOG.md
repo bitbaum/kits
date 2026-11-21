@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.0
+
+Additions only; every existing prop and default behaves as before.
+
+- **`@bitbaum/chartkit/explore`: `LineExplorer`, a chart the reader works.**
+  The reader switches series off and on (never the last), narrows the
+  periods, and switches between the figures and the change since the first
+  period shown. The drawing is `LineChart`, so the marks, links and table are
+  the same on the server and after every change. The view (`hidden`, `from`,
+  `to`, `mode`) is plain data: an app passes `initial` from its URL and keeps
+  it there through `onViewChange`, so what a reader set up is a link. Every
+  control is a 44px target, and every word comes from the app (`texts`).
+- **`LineChart` `numbers`.** Shows the table of values to everyone behind a
+  disclosure ("Show the numbers"), each value a link to the page it came from.
+  Left out, the table stays for screen readers only, as before.
+- **Table cells can be links** (`TableCell = string | number | { text, href }`).
+  Only a table on the page renders the link; the hidden one stays text, so it
+  adds no invisible keyboard stops.
+- **`LineSeries.colour`** (1–6) keeps a series' colour when others are hidden.
+  Core: `seriesColour`.
+
 ## 0.8.0
 
 Additions only; every existing prop and default behaves as before.
