@@ -18,8 +18,8 @@ publish:
   id_tokens:
     NPM_ID_TOKEN:
       aud: "npm:registry.npmjs.org"
-    SIGSTORE_ID_TOKEN:
-      aud: sigstore
+    # No SIGSTORE_ID_TOKEN: npm turns provenance on in GitLab only when it is
+    # present (lib/utils/oidc.js). Add it back with the repository move below.
   script:
     - PKG="${CI_COMMIT_TAG%-v*}"; VER="${CI_COMMIT_TAG##*-v}"; DIR="packages/$PKG"
     - test -f "$DIR/package.json" || { echo "no package at $DIR"; exit 1; }
