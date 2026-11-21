@@ -95,6 +95,24 @@ const count = (page, text) => bubbles(page).then((all) => all.filter((b) => b ==
 const atEnd = (page) =>
   page.$eval(".ck-msgr-scroll", (el) => el.scrollHeight - el.scrollTop - el.clientHeight < 4);
 
+/** Resolves once the thread has stopped scrolling: the same scrollTop over 5 frames. */
+const scrollRest = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((done) => {
+        const el = document.querySelector(".ck-msgr-scroll");
+        let last = el.scrollTop;
+        let still = 0;
+        const tick = () => {
+          still = el.scrollTop === last ? still + 1 : 0;
+          last = el.scrollTop;
+          if (still >= 5) done();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+
 const browser = await chromium.launch({
   ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
   // A microphone that is always there and never asks: the voice message.
@@ -901,42 +919,37 @@ try {
 
     // A long thread: opens at the end, loads earlier messages at the top,
     // and the reader's place is kept.
-    await page.goto(`${base}?open=long`);
+    //
+    // The page of history is held (?hold=older) until the reader's scrolling
+    // has stopped. Without that the test raced itself: loading starts 200px
+    // before the top, the loop sent one more wheel tick, and about one run in
+    // four that tick landed after the page arrived and moved the reader 300px
+    // up from the place the thread had correctly kept (kits#3's merge check).
+    await page.goto(`${base}?open=long&hold=older`);
     await page.waitForSelector(".ck-msgr-bubble");
     check(await atEnd(page), "long: the thread opens at its newest message");
     check((await page.locator(".ck-msgr-bubble").count()) === 30, "long: one page is loaded");
     const first = await page.locator(".ck-msgr-bubble").first().textContent();
     // A real wheel, as a reader scrolls: a scripted scrollTo is not a person
     // leaving the end of the thread, and the thread would rightly follow on.
-    // Up to the top and no further, so what happens next is the loading.
+    // Up to the top, or until the thread asks for the page before.
     await page.mouse.move(195, 400);
-    const loaded = () => page.locator(".ck-msgr-bubble").count();
-    for (let i = 0; i < 40 && (await loaded()) === 30; i++) {
+    const asked = () => page.evaluate(() => window.ckMessenger.held.length > 0);
+    for (let i = 0; i < 40 && !(await asked()); i++) {
       if ((await page.$eval(".ck-msgr-scroll", (el) => el.scrollTop)) <= 0) break;
       await page.mouse.wheel(0, -300);
       await page.waitForTimeout(20);
     }
-    // The wheel stops here: what moves the thread from now on is the page of
-    // history arriving, not the reader.
+    await page.waitForFunction(() => window.ckMessenger.held.length > 0);
+    // Wheel ticks already sent land first; then the page of history arrives,
+    // and from then on only the thread moves.
+    await scrollRest(page);
+    await page.evaluate(() => window.ckMessenger.release());
     await page.waitForFunction(() => document.querySelectorAll(".ck-msgr-bubble").length >= 60);
-    check((await loaded()) === 60, "long: reaching the top loads the page before it, once");
-    // Wheel ticks already sent can still land after the page arrives on a busy
-    // machine (they are the test's input, not the thread moving the reader).
-    // Measure once scrolling has come to rest: the same scrollTop over 5 frames.
-    await page.evaluate(
-      () =>
-        new Promise((done) => {
-          const el = document.querySelector(".ck-msgr-scroll");
-          let last = el.scrollTop;
-          let still = 0;
-          const tick = () => {
-            still = el.scrollTop === last ? still + 1 : 0;
-            last = el.scrollTop;
-            if (still >= 5) done();
-            else requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-        }),
+    await scrollRest(page);
+    check(
+      (await page.locator(".ck-msgr-bubble").count()) === 60,
+      "long: reaching the top loads the page before it, once",
     );
     const kept = await page.evaluate((text) => {
       const scroller = document.querySelector(".ck-msgr-scroll").getBoundingClientRect();
