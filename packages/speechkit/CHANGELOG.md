@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.0.2 — 2026-11-21
+
+- Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.
+
 ## 1.0.0
 
 - [Tagged source `v1.0.0`](https://github.com/bitbaum/speechkit/tree/3b0df03746b7948f09ba2c3db40e8237a66f30a1)

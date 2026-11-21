@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.45.1 — 2026-11-21
+
+- Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.
+
 ## 0.45.0 — `DictationField` with no state in the app: a native form, react-hook-form
 
 Owner, 2026-11-15: anywhere a person types prose there is chatkit's microphone. Forms that post natively (server actions, `name` + `defaultValue`) or use react-hook-form could not take `DictationField` without becoming client state; most of the fleet's remaining hand-made textareas are such forms.

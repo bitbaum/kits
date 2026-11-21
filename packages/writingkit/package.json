@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/writingkit",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Revision-safe content operations and the article composer every product shares: title and text with a microphone and writing help, speak-to-write, photos, charts drawn by chartkit, suggestions the writer accepts or rejects, drafts that survive sign-in.",
   "license": "MIT",
   "type": "module",

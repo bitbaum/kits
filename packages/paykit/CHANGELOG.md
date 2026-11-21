@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.3.1 — 2026-11-21
+
+- Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.
+
 ## 0.3.0
 
 - OrangeCat provider: with `apiKey` a payment is started and read through the keyed v1 API. A key owned by the payee is refused by OrangeCat; the provider then falls back to the account-less call so the customer still gets an invoice.

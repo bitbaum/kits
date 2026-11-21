@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 — 2026-11-21
+
+- Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.
+
 ## Renamed — `limitkit` is now `@bitbaum/limitkit`
 
 Same code, same version, same repository; the package now lives under the

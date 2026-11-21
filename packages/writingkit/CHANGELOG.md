@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 — 2026-11-21
+
+- Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.
+
 ## 0.4.0 — AI-first writing: compose an article from a pile
 
 - **`PileComposer`** (react): throw everything in (typed or spoken thoughts,

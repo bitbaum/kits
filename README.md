@@ -55,9 +55,13 @@ Playwright's Chromium: `pnpm --dir packages/chartkit exec playwright install chr
   through npm's trusted publishing: no npm login or token anywhere. GitLab is
   used for that one job because npm accepts only GitHub Actions (off for the
   org since 2026-11-15), GitLab.com and CircleCI as publishers.
-- **Once per package, at its first release this way**, npm is told to trust
-  that job: `scripts/trust-gitlab.sh <folder>` (one npm sign-in with the
-  security key; several folders at once are fine). Do it right before the
-  release: npm drops a trust that has not published within 2 days.
-  Done so far: sitekit.
+- **Every package is trusted** (2026-11-21): all 17 published from GitLab
+  once, which is what keeps a trust for good. Releasing never needs npm.
+- **The one case that does: a brand-new package.** npm only trusts a package
+  that already exists, and a new trust expires unless it publishes within 2
+  days. So, once: publish the first version, then
+  `scripts/trust-gitlab.sh <folder>` (one npm sign-in with the security key;
+  tick "skip for 5 minutes" and several folders go through on one tap), then
+  release with `scripts/release.sh` within 2 days. npm keeps one trust per
+  package: the script replaces an older (GitHub) entry instead of failing.
   `scripts/release.sh --pending` lists versions not on npm yet.

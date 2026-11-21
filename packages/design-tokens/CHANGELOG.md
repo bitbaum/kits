@@ -5,7 +5,7 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
-## Unreleased
+## 1.8.0 — 2026-11-21
 
 - Secondary and tertiary text also clear WCAG AA on `--surface-overlay`
   (menus, popovers, sheets). Tertiary 44% -> 42% in light (was 4.32:1 on
