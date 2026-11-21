@@ -63,6 +63,31 @@ test("replies: a bare JSON array the model ends on, with no fence, is the replie
   assert.deepEqual(extractReplies(code), { text: code, replies: [] });
 });
 
+test("replies: the fence's name written without the fence is never text", () => {
+  // OrangeCat, 2026-11-20, a fallback model: right buttons, and the bare word
+  // `quick_replies` left standing as the answer's last line.
+  const text =
+    'When you are ready, just confirm.\n\nquick_replies\n["Confirm creation", "Edit details", "Cancel"]';
+  assert.deepEqual(extractReplies(text), {
+    text: "When you are ready, just confirm.",
+    replies: ["Confirm creation", "Edit details", "Cancel"],
+  });
+  // Nor while it streams: not the name, not the array growing under it.
+  assert.equal(
+    extractReplies(text.slice(0, -12), { streaming: true }).text,
+    "When you are ready, just confirm.",
+  );
+  assert.equal(
+    extractReplies("When you are ready, just confirm.\n\nquick_rep", { streaming: true }).text,
+    "When you are ready, just confirm.",
+  );
+  // Written with a colon, the same.
+  assert.equal(extractReplies('Done.\nquick_replies:\n["Thanks"]').text, "Done.");
+  // Words after the name that are not replies stay: the answer is never eaten.
+  const prose = "The field is called\nquick_replies\nand it holds the buttons.";
+  assert.deepEqual(extractReplies(prose), { text: prose, replies: [] });
+});
+
 test("replies: malformed JSON yields no buttons and no raw text", () => {
   const { text, replies } = extractReplies('Ok.\n```quick_replies\n{"a": 1}\n```');
   assert.equal(text, "Ok.");

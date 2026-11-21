@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.45.2 — Suggested replies: the fence's name written without the fence is never text
+
+- **Fix:** a model that writes `quick_replies` on its own line (no backticks) and then the array got the buttons, but the bare word stayed as the answer's last line (OrangeCat, 2026-11-20, a fallback model). `extractReplies` now takes the line out, with or without a colon, finished or still streaming. Words after it that are not a JSON array are left as the answer.
+
 ## 0.45.1 — 2026-11-21
 
 - Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.

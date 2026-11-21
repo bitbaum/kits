@@ -56,6 +56,14 @@ const COMPLETE = new RegExp("\\n?```" + REPLIES_FENCE + "\\s*([\\s\\S]*?)```", "
 const BARE_TAIL = /\n\s*(\[\s*"[^"\n]{1,60}"(?:\s*,\s*"[^"\n]{1,60}"){0,5}\s*\])\s*$/;
 // Still streaming: the fence has opened (or is opening) and not yet closed.
 const OPEN_TAIL = new RegExp("\\n?```(?:" + REPLIES_FENCE + "[\\s\\S]*|q[a-z_]*)?$", "i");
+// The fence's name written without the fence: a line that is just
+// `quick_replies` (or `quick_replies:`) and then the array, or nothing yet.
+// Seen live in OrangeCat on a fallback model, 2026-11-20: the buttons came
+// out right and the bare word stood above them as the answer's last line.
+const NAMED_TAIL = new RegExp(
+  "\\n[ \\t]*`{0,2}" + REPLIES_FENCE + "`{0,2}:?[ \\t]*(?:\\n([\\s\\S]*))?$",
+  "i",
+);
 
 // A label the model writes over its replies: "**Quick follow-up options**",
 // "### Suggested replies", "_Mögliche Rückfragen:_", "Быстрые ответы:".
@@ -117,6 +125,8 @@ export function dropReplyLabel(text: string): string {
 // heading, an emphasis run or a rule, and is short enough to be one.
 function mayBecomeLabel(line: string): boolean {
   const t = line.trim();
+  // `quick_r…` may be the fence's name on its own line, still arriving.
+  if (t.length >= 5 && REPLIES_FENCE.startsWith(t.toLowerCase())) return true;
   if (/^[-*_]{1,3}$/.test(t)) return true;
   if (!/^(?:#{1,6}(?:\s|$)|\*{1,3}(?!\s)|_{1,3}(?!\s))/.test(t)) return false;
   return isLabelText(t.replace(/^#+\s*/, "")) || labelKind(t) !== null;
@@ -180,6 +190,15 @@ export function extractReplies(
   // A model that forgets the fence and ends on the bare JSON array instead
   // (seen on Causius's answers in OrangeCat's companions home, 2026-10-30):
   // the array is the replies all the same, never text to show.
+  const named = NAMED_TAIL.exec(text);
+  if (named) {
+    const after = (named[1] ?? "").trim();
+    const replies = options.streaming || !after.startsWith("[") ? [] : clean(after, options);
+    // Prose after the name that is not replies is the answer: keep it all.
+    if (options.streaming || !after || replies.length > 0) {
+      return { text: dropReplyLabel(text.slice(0, named.index)).trimEnd(), replies };
+    }
+  }
   const bare = BARE_TAIL.exec(text);
   if (bare && !options.streaming) {
     const replies = clean(bare[1] ?? "", options);
