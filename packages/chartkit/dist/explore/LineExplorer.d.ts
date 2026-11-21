@@ -34,6 +34,12 @@ export interface LineExplorerProps extends Omit<LineChartProps, "series" | "yFro
     changeUnit?: string;
     /** The view to open with, e.g. read from the URL. */
     initial?: Partial<ExploreView>;
+    /**
+     * The app's own starting view (a series it keeps off until asked for):
+     * what Reset returns to, and what counts as unchanged. Left out, every
+     * series on, every period, the figures.
+     */
+    defaultView?: Partial<ExploreView>;
     /** Called after the reader changes the view, never on the first render. */
     onViewChange?: (view: ExploreView) => void;
 }
@@ -44,5 +50,5 @@ export interface LineExplorerProps extends Omit<LineChartProps, "series" | "yFro
  * the server and after every change — and the view is plain data the app can
  * put in its URL, so what a reader set up is a link they can share.
  */
-export declare function LineExplorer({ series, texts, initial, onViewChange, changeUnit, unit, yFrom, locale, ...chart }: LineExplorerProps): import("react").JSX.Element;
+export declare function LineExplorer({ series, texts, initial, defaultView, onViewChange, changeUnit, unit, yFrom, locale, ...chart }: LineExplorerProps): import("react").JSX.Element;
 //# sourceMappingURL=LineExplorer.d.ts.map

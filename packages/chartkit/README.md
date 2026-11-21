@@ -115,6 +115,7 @@ import { LineExplorer, type ExploreView } from "@bitbaum/chartkit/explore";
   caption="Government consumption, % of GDP. Source: World Bank."
   numbers="Show the numbers"         // the table, shown, each value a link
   initial={viewFromUrl}              // { hidden, from, to, mode }
+  defaultView={{ hidden: ["median"] }} // the app's start: what Reset returns to
   onViewChange={(v) => writeToUrl(v)}
   texts={{ series: "Places", from: "From", to: "To", mode: "Show", value: "Figures",
            change: "Change since {period}", reset: "Reset", lastSeries: "One place stays on" }}

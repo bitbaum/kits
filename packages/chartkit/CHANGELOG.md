@@ -10,7 +10,9 @@ Additions only; every existing prop and default behaves as before.
   period shown. The drawing is `LineChart`, so the marks, links and table are
   the same on the server and after every change. The view (`hidden`, `from`,
   `to`, `mode`) is plain data: an app passes `initial` from its URL and keeps
-  it there through `onViewChange`, so what a reader set up is a link. Every
+  it there through `onViewChange`, so what a reader set up is a link.
+  `defaultView` is the app's own start (a series kept off until asked for):
+  what Reset returns to and what counts as unchanged. Every
   control is a 44px target, and every word comes from the app (`texts`).
 - **`LineChart` `numbers`.** Shows the table of values to everyone behind a
   disclosure ("Show the numbers"), each value a link to the page it came from.

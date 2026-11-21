@@ -40,6 +40,12 @@ export interface LineExplorerProps extends Omit<LineChartProps, "series" | "yFro
   changeUnit?: string;
   /** The view to open with, e.g. read from the URL. */
   initial?: Partial<ExploreView>;
+  /**
+   * The app's own starting view (a series it keeps off until asked for):
+   * what Reset returns to, and what counts as unchanged. Left out, every
+   * series on, every period, the figures.
+   */
+  defaultView?: Partial<ExploreView>;
   /** Called after the reader changes the view, never on the first render. */
   onViewChange?: (view: ExploreView) => void;
 }
@@ -59,6 +65,7 @@ export function LineExplorer({
   series,
   texts,
   initial,
+  defaultView,
   onViewChange,
   changeUnit,
   unit,
@@ -66,7 +73,8 @@ export function LineExplorer({
   locale,
   ...chart
 }: LineExplorerProps) {
-  const start: ExploreView = { ...DEFAULT, ...initial };
+  const home: ExploreView = { ...DEFAULT, ...defaultView };
+  const start: ExploreView = { ...home, ...initial };
   const [view, setView] = useState<ExploreView>(start);
   const first = useRef(true);
   useEffect(() => {
@@ -115,7 +123,10 @@ export function LineExplorer({
     .filter((s) => s.points.length > 0);
   const shownCount = coloured.length - view.hidden.length;
   const changed =
-    view.hidden.length > 0 || lo !== 0 || hi !== periods.length - 1 || view.mode !== "value";
+    [...view.hidden].sort().join() !== [...home.hidden].sort().join() ||
+    lo !== index(home.from, 0) ||
+    hi !== index(home.to, periods.length - 1) ||
+    view.mode !== home.mode;
   const set = (patch: Partial<ExploreView>) => setView((v) => ({ ...v, ...patch }));
   const toggle = (id: string) =>
     setView((v) => ({
@@ -211,7 +222,7 @@ export function LineExplorer({
           </div>
         </fieldset>
         {changed && (
-          <button type="button" className="ck-explore-reset" onClick={() => setView(DEFAULT)}>
+          <button type="button" className="ck-explore-reset" onClick={() => setView(home)}>
             {texts.reset}
           </button>
         )}

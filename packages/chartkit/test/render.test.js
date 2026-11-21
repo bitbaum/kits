@@ -786,3 +786,28 @@ test("LineExplorer renders on the server: controls, then the chart", async () =>
   // The colour of A is its position's, even with B hidden.
   assert.match(html, /class="ck-line-path" data-series="1"/);
 });
+
+test("LineExplorer defaultView: a series the app keeps off is off, and that is no change to reset", async () => {
+  const { LineExplorer } = await import("../dist/explore/index.js");
+  const html = renderToStaticMarkup(
+    h(LineExplorer, {
+      series: [
+        { id: "a", label: "A", points },
+        { id: "b", label: "B", points },
+      ],
+      caption: "A and B",
+      texts: {
+        series: "Series",
+        from: "From",
+        to: "To",
+        mode: "Show",
+        value: "Figures",
+        change: "Change since {period}",
+        reset: "Reset",
+      },
+      defaultView: { hidden: ["b"] },
+    }),
+  );
+  assert.equal((html.match(/class="ck-line-path"/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /ck-explore-reset/);
+});
