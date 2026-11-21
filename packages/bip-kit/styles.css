@@ -923,6 +923,72 @@
 
 .bp-chart-frame {
   position: relative;
+  /* The layout follows the column, not the window: a chart in a narrow
+     sidebar on a desktop gets the compact form too. */
+  container-type: inline-size;
+}
+
+/* Under 480px the wide SVG would draw its 12px labels at 9px and less
+   (6px in a phone column). The compact form keeps text at reading size:
+   HTML rows for bar charts, a 340-unit SVG for line and area charts.
+   Keep 480 in step with COMPACT_BELOW_PX in src/react/chart.tsx. */
+.bp-chart-compact {
+  display: none;
+}
+
+@container (max-width: 479.98px) {
+  /* Qualified by the frame so it outranks .bp-chart-svg's display: block,
+     which comes later in this file. */
+  .bp-chart-frame .bp-chart-svg--wide {
+    display: none;
+  }
+
+  .bp-chart-frame .bp-chart-compact {
+    display: block;
+  }
+}
+
+.bp-chart-rows {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bp-chart-row {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.bp-chart-row-label {
+  font-size: 0.88em;
+}
+
+.bp-chart-row-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.bp-chart-row-track {
+  display: block;
+  height: 0.7rem;
+}
+
+.bp-chart-row-fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 2px;
+}
+
+.bp-chart-row-value {
+  font-size: 0.8em;
+  color: var(--bp-fg-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .bp-chart-ylabel {
