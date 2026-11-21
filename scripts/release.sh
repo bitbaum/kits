@@ -8,7 +8,7 @@
 #
 # Replaces the 7 release workflows each old package repo carried. Run it from
 # a clean main. Needs a `gitlab` remote (the GitLab.com project that
-# publishes): `git remote add gitlab git@gitlab.com:<namespace>/kits.git`.
+# publishes): `git remote add gitlab git@gitlab.com:bitbaum/kits.git`.
 #
 # pnpm publish turns `workspace:^` into the real version range, so apps get
 # ordinary semver dependencies.
