@@ -1074,6 +1074,15 @@ a.ck-ring-label {
 .ck-explore-chip[aria-pressed="true"] {
   border-color: var(--ck-ink);
 }
+/* The figures/change switch is a choice, not an on/off: the one chosen is
+   filled, the other reads as plainly as any button. */
+.ck-explore-choice[aria-pressed="false"] {
+  color: var(--ck-ink);
+}
+.ck-explore-choice[aria-pressed="true"] {
+  background: var(--ck-ink);
+  color: var(--ck-bg);
+}
 .ck-explore-chip[aria-disabled="true"] {
   cursor: default;
 }

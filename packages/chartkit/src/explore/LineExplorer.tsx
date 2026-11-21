@@ -194,7 +194,7 @@ export function LineExplorer({
           <div className="ck-explore-chips">
             <button
               type="button"
-              className="ck-explore-chip"
+              className="ck-explore-chip ck-explore-choice"
               aria-pressed={view.mode === "value"}
               onClick={() => set({ mode: "value" })}
             >
@@ -202,7 +202,7 @@ export function LineExplorer({
             </button>
             <button
               type="button"
-              className="ck-explore-chip"
+              className="ck-explore-chip ck-explore-choice"
               aria-pressed={view.mode === "change"}
               onClick={() => set({ mode: "change" })}
             >
