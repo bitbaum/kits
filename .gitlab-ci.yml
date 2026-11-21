@@ -37,4 +37,5 @@ publish:
     # package whose package.json `repository` is not this GitLab project (ours
     # name the old GitHub repos). The env var does not turn it off; the flag does.
     - npm publish /tmp/pkg/*.tgz --access public --provenance=false
-    - npm view "$NAME@$VER" version
+    # npm answers "being processed" first; the version shows up within minutes.
+    - for i in $(seq 1 30); do npm view "$NAME@$VER" version 2>/dev/null && exit 0; sleep 10; done; echo "$NAME@$VER not visible on npm after 5 min"; exit 1
