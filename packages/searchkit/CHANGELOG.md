@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.2.4 — 2026-11-21
+
+- Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.
+
 ## 0.2.2
 
 - [Tagged source `v0.2.2`](https://github.com/bitbaum/searchkit/tree/09532b1974c7cb92f38c98decaeed334f3ffea72)

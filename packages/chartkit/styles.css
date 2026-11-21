@@ -956,3 +956,153 @@ a.ck-ring-label {
 .ck-col-stacked .ck-col {
   pointer-events: auto;
 }
+
+/* The table behind a chart, shown to everyone: a disclosure under the
+   caption, each value a link to the page it was read from. */
+.ck-numbers {
+  margin-top: 0.75rem;
+}
+.ck-numbers-summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  color: var(--ck-ink);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ck-numbers-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.ck-numbers-scroll .ck-chart-table {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ck-ink);
+}
+.ck-numbers-scroll .ck-chart-table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+.ck-numbers-scroll th,
+.ck-numbers-scroll td {
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  border-bottom: 1px solid var(--ck-line);
+  text-align: right;
+  white-space: nowrap;
+}
+.ck-numbers-scroll th:first-child {
+  text-align: left;
+}
+/* A column's name wraps (a series is often a long name); its values do not. */
+.ck-numbers-scroll thead th {
+  min-width: 5ch;
+  white-space: normal;
+  vertical-align: bottom;
+  font-weight: 500;
+  color: var(--ck-ink-muted);
+}
+.ck-cell-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
+/* The explorer's controls: chips that toggle, two period pickers, a reset.
+   Every control is at least 44px tall; chips wrap on a phone. */
+.ck-explore-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 0.75rem;
+  font-family: var(--ck-font);
+  font-size: 0.875rem;
+  color: var(--ck-ink);
+}
+.ck-explore-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ck-explore-legend,
+.ck-explore-field > span {
+  display: block;
+  margin-bottom: 0.25rem;
+  padding: 0;
+  font-size: var(--ck-label);
+  color: var(--ck-ink-muted);
+}
+.ck-explore-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.ck-explore-chip,
+.ck-explore-reset,
+.ck-explore-field select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0 0.75rem;
+  border: 1px solid var(--ck-line);
+  border-radius: 999px;
+  background: var(--ck-bg);
+  color: var(--ck-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.ck-explore-field select {
+  border-radius: 0.5rem;
+}
+.ck-explore-chip[aria-pressed="false"] {
+  color: var(--ck-ink-muted);
+}
+.ck-explore-chip[aria-pressed="false"] .ck-legend-swatch {
+  opacity: 0.25;
+}
+.ck-explore-chip[aria-pressed="true"] {
+  border-color: var(--ck-ink);
+}
+/* The figures/change switch is a choice, not an on/off: the one chosen is
+   filled, the other reads as plainly as any button. */
+.ck-explore-choice[aria-pressed="false"] {
+  color: var(--ck-ink);
+}
+.ck-explore-choice[aria-pressed="true"] {
+  background: var(--ck-ink);
+  color: var(--ck-bg);
+}
+.ck-explore-chip[aria-disabled="true"] {
+  cursor: default;
+}
+.ck-explore-chip-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ck-explore-range {
+  display: flex;
+  gap: 0.5rem;
+}
+.ck-explore-reset {
+  border-style: dashed;
+}
+.ck-explore-chip:focus-visible,
+.ck-explore-reset:focus-visible,
+.ck-explore-field select:focus-visible,
+.ck-numbers-summary:focus-visible,
+.ck-cell-link:focus-visible {
+  outline: 2px solid var(--ck-ink);
+  outline-offset: 2px;
+}

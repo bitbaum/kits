@@ -8,6 +8,7 @@ import {
   linePath,
   numberTicks,
   resolveMarkers,
+  seriesColour,
   timeTicks,
   valueScale,
   xExtent,
@@ -56,6 +57,11 @@ export interface LineChartProps {
   preliminaryLabel?: string;
   /** App-defined reference intervals, in the same unit as the observations. */
   referenceBands?: { from: number; to: number; label: string }[];
+  /**
+   * Show the table of values to everyone behind a disclosure with this
+   * summary ("Show the numbers"). Each value links to the page it came from.
+   */
+  numbers?: string;
 }
 
 /** Points with more than this many on one series draw smaller dots. */
@@ -82,6 +88,7 @@ export function LineChart({
   periodLabel = "Period",
   preliminaryLabel = "preliminary",
   referenceBands = [],
+  numbers,
 }: LineChartProps) {
   for (const band of referenceBands) {
     if (!Number.isFinite(band.from) || !Number.isFinite(band.to) || band.from > band.to)
@@ -116,9 +123,9 @@ export function LineChart({
       formatX(x, locale),
       ...series.map((s) => {
         const p = s.points.find((q) => q.x === x);
-        return p
-          ? `${formatNumber(p.y, locale)}${p.preliminary ? ` (${preliminaryLabel})` : ""}`
-          : "";
+        if (!p) return "";
+        const text = `${formatNumber(p.y, locale)}${p.preliminary ? ` (${preliminaryLabel})` : ""}`;
+        return p.href ? { text, href: p.href } : text;
       }),
     ]),
   };
@@ -127,6 +134,7 @@ export function LineChart({
       kind="line"
       caption={caption}
       table={table}
+      numbers={numbers}
       style={{ "--ck-gutter": `${gutter}ch`, "--ck-plot-height": `${height}px` }}
     >
       <div className="ck-line-plot">
@@ -167,7 +175,7 @@ export function LineChart({
               <path
                 key={`${series[i].id}:area`}
                 className="ck-line-area"
-                data-series={(i % 6) + 1}
+                data-series={seriesColour(series[i], i)}
                 d={areaPath(pts)}
               />
             ))}
@@ -175,7 +183,7 @@ export function LineChart({
             <path
               key={series[i].id}
               className="ck-line-path"
-              data-series={(i % 6) + 1}
+              data-series={seriesColour(series[i], i)}
               d={linePath(pts)}
               vectorEffect="non-scaling-stroke"
             />
@@ -191,7 +199,7 @@ export function LineChart({
               preliminaryLabel={preliminaryLabel}
               x={x}
               y={y}
-              index={(i % 6) + 1}
+              index={seriesColour(series[i], i)}
               dense={pts.length > DENSE}
               unit={unitText}
               label={series.length > 1 ? series[i].label : undefined}
@@ -226,7 +234,7 @@ export function LineChart({
         <ol className="ck-legend" aria-hidden="true">
           {series.map((s, i) => (
             <li key={s.id} className="ck-legend-item">
-              <span className="ck-legend-swatch" data-series={(i % 6) + 1} />
+              <span className="ck-legend-swatch" data-series={seriesColour(series[i], i)} />
               {s.label}
             </li>
           ))}

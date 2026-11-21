@@ -5,7 +5,7 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
-## Unreleased
+## 1.32.0 — 2026-11-21
 
 - **A brief is fitted, never refused; a refusal says what to change** (`input`). On 15 Nov 2026 a pasted chat (~1,500 characters) in OrangeCat's "What would you like to write about?" box answered "Invalid request": the route capped the topic at 300 characters and replied with the bare phrase. `fitPromptText(text, max = PROMPT_TEXT_MAX_CHARS)` keeps text whole when it fits (12,000 characters by default) and otherwise keeps its beginning and end around a marker saying how much was left out. `explainInputIssues(issuesOrZodError, { labels, input })` turns validation issues (zod v3/v4 or alike) into sentences naming the field, its length, the limit and the fix, and never returns a bare "Invalid request".
 

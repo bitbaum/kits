@@ -32,6 +32,7 @@ const server = createServer(async (req, res) => {
   }
 }).listen(0);
 const base = `http://localhost:${server.address().port}/demo/index.html`;
+const explore = `http://localhost:${server.address().port}/demo/explore.html`;
 
 let failures = 0;
 const check = (ok, what) => {
@@ -329,6 +330,85 @@ try {
       `${width}px: hovering a hidden value shows its dot and value, on screen (${JSON.stringify(r)})`,
     );
     await page.close();
+  }
+  // The explorer: a reader works it. Series switch off and on (never the
+  // last), periods narrow, change since the first period starts at zero, the
+  // numbers open with every value a link, every control is a 44px target, and
+  // the view reaches the app to keep in its URL.
+  for (const width of [390, 1280]) {
+    for (const dark of [false, true]) {
+      const name = `explorer ${width}px ${dark ? "dark" : "light"}`;
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(explore);
+      if (dark) await page.evaluate(() => document.documentElement.classList.add("dark"));
+      await page.waitForSelector(".ck-explore .ck-line-path");
+      const lines = () => page.locator(".ck-explore .ck-line-path").count();
+      const pts = () => page.locator(".ck-explore .ck-pt").count();
+      check((await lines()) === 2 && (await pts()) === 12, `${name}: opens with both series`);
+      const small = await page.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            ".ck-explore-chip, .ck-explore-field select, .ck-numbers-summary",
+          ),
+        ]
+          .map((el) => el.getBoundingClientRect().height)
+          .filter((h) => h < 44),
+      );
+      check(small.length === 0, `${name}: every control is at least 44px (${small.join(",")})`);
+      const slots = page.getByRole("button", { name: "Slot reservations" });
+      await slots.click();
+      check(
+        (await lines()) === 1 && (await slots.getAttribute("aria-pressed")) === "false",
+        `${name}: a series switches off`,
+      );
+      const backlog = page.getByRole("button", { name: "Gas Power equipment backlog" });
+      await backlog.click({ force: true });
+      check(
+        (await lines()) === 1 && (await backlog.getAttribute("aria-disabled")) === "true",
+        `${name}: the last series cannot be switched off`,
+      );
+      await slots.click();
+      check((await lines()) === 2, `${name}: and back on`);
+      await page.locator(".ck-explore-field select").first().selectOption("2025-09-30");
+      check((await pts()) === 8, `${name}: narrowing the periods drops points (${await pts()})`);
+      await page.getByRole("button", { name: /^Change since/ }).click();
+      const firstTip = await page
+        .locator(".ck-explore .ck-pt .ck-tip strong")
+        .first()
+        .textContent();
+      check(
+        /^0\b/.test(firstTip ?? ""),
+        `${name}: change since the first period starts at 0 (${firstTip})`,
+      );
+      await page.locator(".ck-numbers-summary").click();
+      const cells = await page.evaluate(() =>
+        [...document.querySelectorAll(".ck-numbers td a")].map((a) => a.getAttribute("href")),
+      );
+      check(
+        cells.length === 8 && cells.every((h) => h?.startsWith("https://www.sec.gov/")),
+        `${name}: every number in the table links to its source (${cells.length})`,
+      );
+      const views = await page.evaluate(() => window.views);
+      check(
+        views.at(-1)?.mode === "change" && views.at(-1)?.from === "2025-09-30",
+        `${name}: the view reaches the app (${JSON.stringify(views.at(-1))})`,
+      );
+      await page.getByRole("button", { name: "Reset" }).click();
+      check((await pts()) === 12, `${name}: reset shows everything again`);
+      const defects = await page.evaluate(`(${CHART_DEFECTS_SOURCE})(document.body)`);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      check(overflow <= 0, `${name}: no horizontal scroll (${overflow}px over)`);
+      check(
+        defects.length === 0,
+        `${name}: the chart audit finds nothing ${JSON.stringify(defects)}`,
+      );
+      check(errors.length === 0, `${name}: no page errors ${errors.join(" | ")}`);
+      await page.close();
+    }
   }
 } finally {
   await browser.close();

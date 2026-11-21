@@ -42,6 +42,11 @@ export interface LineChartProps {
         to: number;
         label: string;
     }[];
+    /**
+     * Show the table of values to everyone behind a disclosure with this
+     * summary ("Show the numbers"). Each value links to the page it came from.
+     */
+    numbers?: string;
 }
 /**
  * One or more series on shared axes. The line is an SVG stretched to the
@@ -51,5 +56,5 @@ export interface LineChartProps {
  * plot. Every point is an anchor to the page its number came from, with its
  * value, period and note on hover and on keyboard focus.
  */
-export declare function LineChart({ series, unit, caption, yFrom, yDomain, height, markers, area, locale, periodLabel, preliminaryLabel, referenceBands, }: LineChartProps): import("react").JSX.Element;
+export declare function LineChart({ series, unit, caption, yFrom, yDomain, height, markers, area, locale, periodLabel, preliminaryLabel, referenceBands, numbers, }: LineChartProps): import("react").JSX.Element;
 //# sourceMappingURL=LineChart.d.ts.map

@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.3.4 — 2026-11-21
+
+- Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.
+
 ## 0.3.2
 
 - [Tagged source `v0.3.2`](https://github.com/bitbaum/whenkit/tree/f5e0a24208187091c2ca792008cdd7695a19910f)

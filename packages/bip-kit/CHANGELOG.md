@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **Charts are readable on a phone.** A chart was one SVG drawn 640 units
+  wide, and an SVG scales its text with it: in a ~330px phone column the 12px
+  labels came out at ~6px (measured on orangecat.ch). The chart now has a
+  compact form for columns under 480px, chosen by a CSS container query on
+  `.bp-chart-frame` (no JavaScript; server-rendered as before): bar charts
+  become HTML rows (label, bar, value, real text at the page's size), and line
+  and area charts get an SVG drawn at 340 units, so a 320px column still shows
+  labels at ~11px. Long x labels are thinned so they never overlap
+  (`labelStepFor`). Wide columns are unchanged.
+- Consumers: nothing to change; import `styles.css` as before. A host that
+  styled `.bp-chart-svg` should know a chart now renders two forms, one hidden.
+
 ## Renamed — `bip-kit` is now `@bitbaum/bip-kit`
 
 Same code, same version, same repository; the package now lives under the

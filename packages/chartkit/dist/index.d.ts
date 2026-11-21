@@ -23,7 +23,14 @@ export interface LineSeries {
     id: string;
     label: string;
     points: LinePoint[];
+    /**
+     * Which of the six series colours (1–6) it is drawn in. Left out, its
+     * position decides. Set it to keep a series' colour when others are hidden.
+     */
+    colour?: number;
 }
+/** The series colour (1–6) a line is drawn in: its own, else its position's. */
+export declare function seriesColour(series: Pick<LineSeries, "colour">, index: number): number;
 export interface Placed {
     /** 0–100 from the left. */
     x: number;

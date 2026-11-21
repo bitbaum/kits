@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 — 2026-11-21
+
+- Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.
+
 ## 0.8.0
 
 - **Borders are stroked layer by layer.** Each layer's fills are painted, then its own border

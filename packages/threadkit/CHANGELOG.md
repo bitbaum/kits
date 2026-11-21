@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 — 2026-11-21
+
+- Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.
+
 ## 0.1.2 — Files on a message, read receipts with an assistant in the room
 
 Additive: nothing that compiled against 0.1.1 changes.

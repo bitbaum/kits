@@ -8,6 +8,11 @@
  * with `node --test`, and draws the same at 320px and at 1440px because the
  * browser only stretches what was computed once.
  */
+/** The series colour (1–6) a line is drawn in: its own, else its position's. */
+export function seriesColour(series, index) {
+    const c = series.colour;
+    return c !== undefined && Number.isInteger(c) && c >= 1 && c <= 6 ? c : (index % 6) + 1;
+}
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /**
  * Where an x value sits on the axis, as a number. A date is placed in UTC

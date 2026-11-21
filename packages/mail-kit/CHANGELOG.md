@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.4.1 — 2026-11-21
+
+- Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.
+
 ## 0.4.0
 
 - SMTP transport alongside Resend: `MAIL_TRANSPORT=smtp` (or `{ transport: "smtp" }`) sends through the app's own mail server, configured by `SMTP_HOST`/`SMTP_PORT`/`SMTP_SECURE`/`SMTP_USER`/`SMTP_PASS`/`SMTP_FROM` or `{ smtp: {...} }`. Resend stays the default; SMTP is never chosen implicitly.

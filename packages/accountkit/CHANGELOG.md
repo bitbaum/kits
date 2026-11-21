@@ -4,7 +4,7 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
-## Unreleased
+## 0.33.0 — 2026-11-21
 
 ### 2026-11-14: a text action is centred in any form layout
 
