@@ -50,4 +50,37 @@ git commit --quiet -m "release($PKG): $VER"
 git tag "$PKG-v$VER"
 git push --quiet origin main "$PKG-v$VER"
 git push --quiet gitlab main "$PKG-v$VER"
-echo "tagged $NAME@$VER — GitLab publishes it to npm in about a minute"
+echo "tagged $NAME@$VER — waiting for GitLab to publish it"
+
+# The release is not done until npm has it. GitLab's failure emails are off
+# (they went to George's inbox and nobody read them: design-tokens 1.8.0 and
+# bip-kit 0.11.0 sat unpublished on 2026-11-21), so the person releasing sees
+# the result here. The project is public: no GitLab token needed.
+TAG="$PKG-v$VER"
+API="https://gitlab.com/api/v4/projects/bitbaum%2Fkits"
+status=""
+for _ in $(seq 1 60); do # 15 minutes at most
+  status=$(curl -fsS "$API/pipelines?ref=$TAG&per_page=1" 2>/dev/null |
+    node -e 'const p=JSON.parse(require("fs").readFileSync(0,"utf8"))[0]; console.log(p ? p.id + " " + p.status : "")' || true)
+  case "${status#* }" in success | failed | canceled | skipped) break ;; esac
+  sleep 15
+done
+pipeline="${status%% *}"
+case "${status#* }" in
+  success)
+    echo "$NAME@$VER is on npm"
+    ;;
+  failed | canceled | skipped)
+    echo "publishing $NAME@$VER FAILED: https://gitlab.com/bitbaum/kits/-/pipelines/$pipeline" >&2
+    # The job's last lines, if GitLab answers; the link above is enough if not.
+    job=$(curl -fsS "$API/pipelines/$pipeline/jobs" 2>/dev/null |
+      node -e 'try { console.log(JSON.parse(require("fs").readFileSync(0,"utf8"))[0].id) } catch {}' || true)
+    [ -z "$job" ] || { curl -fsSL "https://gitlab.com/bitbaum/kits/-/jobs/$job/raw" 2>/dev/null |
+      sed 's/\x1b\[[0-9;]*[mK]//g' | grep -v '^section_' | tail -15 >&2 || true; }
+    exit 1
+    ;;
+  *)
+    echo "no result for $TAG after 15 minutes (pipeline: ${status:-none yet}); check before calling it released" >&2
+    exit 1
+    ;;
+esac
