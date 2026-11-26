@@ -28,6 +28,7 @@ export {
 export type {
   ChatMessageData,
   ChatFailure,
+  ChatFailureAction,
   FooterInfo,
   MessageChip,
   ChatSpeaker,
@@ -70,6 +71,8 @@ export { VoiceMode, DEFAULT_VOICE_MODE_LABELS } from "./VoiceMode.js";
 export type { VoiceModeProps, VoiceModeLabels } from "./VoiceMode.js";
 export type { SpeechController } from "./use-speech.js";
 export { Sheet, prefersSheet } from "./Sheet.js";
+export { ModelSheet, ModelChip, DEFAULT_MODEL_SHEET_LABELS } from "./ModelSheet.js";
+export type { ModelSheetLabels, ModelVendor, ModelChoice, ModelCheck } from "./ModelSheet.js";
 export type { CitationMap, RenderLink, RenderCitation, RenderSources } from "./Markdown.js";
 export { useDictation } from "./use-dictation.js";
 export type { DictationController, DictationStatus, UseDictationOptions } from "./use-dictation.js";

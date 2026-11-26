@@ -70,7 +70,21 @@ export type ChatMessageData = {
 };
 
 /** Why a turn failed, as the transport said it (see `ChatTurnError`). */
-export type ChatFailure = { kind?: string; message?: string };
+export type ChatFailure = {
+  kind?: string;
+  message?: string;
+  /**
+   * The way on, when there is one the reader can take: "Get a pass" after a
+   * spent allowance, "Connect a model" after a picture nothing can read.
+   * Drawn as a link beside Retry (fleet AGENTS.md, "No dead ends").
+   */
+  action?: ChatFailureAction;
+  /** False when trying again cannot work (an allowance that resets tomorrow): no Retry button. Default true. */
+  retry?: boolean;
+};
+
+/** A link under a failed turn. */
+export type ChatFailureAction = { label: string; href: string };
 
 /** A product's thing on the person's message: a label, and where it opens. */
 export type MessageChip = { label: string; href?: string; kind?: string };
@@ -250,12 +264,19 @@ export function ChatMessage({
       )}
       {footer}
       {message.failed ? (
-        onRetry && (
+        (message.failure?.action || (onRetry && message.failure?.retry !== false)) && (
           <div className="ck-turn-actions">
-            <button type="button" className="ck-action" onClick={onRetry}>
-              <IconRetry />
-              <span>{labels.retry}</span>
-            </button>
+            {message.failure?.action && (
+              <a className="ck-action ck-failure-action" href={message.failure.action.href}>
+                {message.failure.action.label}
+              </a>
+            )}
+            {onRetry && message.failure?.retry !== false && (
+              <button type="button" className="ck-action" onClick={onRetry}>
+                <IconRetry />
+                <span>{labels.retry}</span>
+              </button>
+            )}
           </div>
         )
       ) : (

@@ -10,7 +10,13 @@ import {
   type ConversationSummary,
   type MessageAttachment,
 } from "../conversations.js";
-import type { ChatFailure, ChatMessageData, LiveTurn, MessageChip } from "./Thread.js";
+import type {
+  ChatFailure,
+  ChatFailureAction,
+  ChatMessageData,
+  LiveTurn,
+  MessageChip,
+} from "./Thread.js";
 
 /** One turn, as ChatApp hands it to the product. */
 export type ChatTurn = {
@@ -47,11 +53,29 @@ export type ChatTurn = {
  */
 export class ChatTurnError extends Error {
   readonly kind?: string;
-  constructor(message: string, options: { kind?: string; cause?: unknown } = {}) {
+  /** A link under the failed turn: the way on (see `ChatFailure.action`). */
+  readonly action?: ChatFailureAction;
+  /** False when Retry cannot help. */
+  readonly retry?: boolean;
+  constructor(
+    message: string,
+    options: { kind?: string; cause?: unknown; action?: ChatFailureAction; retry?: boolean } = {},
+  ) {
     super(message, options.cause === undefined ? undefined : { cause: options.cause });
     this.name = "ChatTurnError";
     this.kind = options.kind;
+    this.action = options.action;
+    this.retry = options.retry;
   }
+}
+
+/** Only a link that stays on the web: an action from a transport must not run script. */
+function safeAction(action: unknown): ChatFailureAction | undefined {
+  if (!action || typeof action !== "object") return undefined;
+  const { label, href } = action as { label?: unknown; href?: unknown };
+  if (typeof label !== "string" || !label.trim() || typeof href !== "string") return undefined;
+  if (!/^(\/(?!\/)|https:\/\/)/.test(href)) return undefined;
+  return { label, href };
 }
 
 /**
@@ -64,7 +88,13 @@ export function chatTurnFailure(
   map?: (error: unknown) => string | null | undefined,
 ): ChatFailure {
   if (error instanceof ChatTurnError) {
-    return { message: error.message, ...(error.kind ? { kind: error.kind } : {}) };
+    const action = safeAction(error.action);
+    return {
+      message: error.message,
+      ...(error.kind ? { kind: error.kind } : {}),
+      ...(action ? { action } : {}),
+      ...(error.retry === false ? { retry: false } : {}),
+    };
   }
   const mapped = map?.(error);
   if (mapped) return { message: mapped };

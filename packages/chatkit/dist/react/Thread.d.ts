@@ -61,6 +61,19 @@ export type ChatMessageData = {
 export type ChatFailure = {
     kind?: string;
     message?: string;
+    /**
+     * The way on, when there is one the reader can take: "Get a pass" after a
+     * spent allowance, "Connect a model" after a picture nothing can read.
+     * Drawn as a link beside Retry (fleet AGENTS.md, "No dead ends").
+     */
+    action?: ChatFailureAction;
+    /** False when trying again cannot work (an allowance that resets tomorrow): no Retry button. Default true. */
+    retry?: boolean;
+};
+/** A link under a failed turn. */
+export type ChatFailureAction = {
+    label: string;
+    href: string;
 };
 /** A product's thing on the person's message: a label, and where it opens. */
 export type MessageChip = {

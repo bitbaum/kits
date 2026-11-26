@@ -11,11 +11,28 @@ import { deriveTitle, newId, pickRestored, } from "../conversations.js";
  */
 export class ChatTurnError extends Error {
     kind;
+    /** A link under the failed turn: the way on (see `ChatFailure.action`). */
+    action;
+    /** False when Retry cannot help. */
+    retry;
     constructor(message, options = {}) {
         super(message, options.cause === undefined ? undefined : { cause: options.cause });
         this.name = "ChatTurnError";
         this.kind = options.kind;
+        this.action = options.action;
+        this.retry = options.retry;
     }
+}
+/** Only a link that stays on the web: an action from a transport must not run script. */
+function safeAction(action) {
+    if (!action || typeof action !== "object")
+        return undefined;
+    const { label, href } = action;
+    if (typeof label !== "string" || !label.trim() || typeof href !== "string")
+        return undefined;
+    if (!/^(\/(?!\/)|https:\/\/)/.test(href))
+        return undefined;
+    return { label, href };
 }
 /**
  * What a failed turn keeps: a `ChatTurnError`'s words and kind, a plain
@@ -24,7 +41,13 @@ export class ChatTurnError extends Error {
  */
 export function chatTurnFailure(error, map) {
     if (error instanceof ChatTurnError) {
-        return { message: error.message, ...(error.kind ? { kind: error.kind } : {}) };
+        const action = safeAction(error.action);
+        return {
+            message: error.message,
+            ...(error.kind ? { kind: error.kind } : {}),
+            ...(action ? { action } : {}),
+            ...(error.retry === false ? { retry: false } : {}),
+        };
     }
     const mapped = map?.(error);
     if (mapped)
