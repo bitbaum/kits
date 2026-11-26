@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.4.0 — 2026-11-26
+
+- `@bitbaum/paykit/stripe`: a second provider, cards, TWINT and wallets through a Stripe account. One-time hosted Checkout Sessions, the session read back for `status`, and the `Stripe-Signature` webhook check. Which methods are offered is the seller's Stripe Dashboard. No Stripe SDK and no new dependency.
+
 ## 0.3.1 — 2026-11-21
 
 - Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.

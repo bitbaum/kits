@@ -10,7 +10,7 @@
 export { Composer, DEFAULT_COMPOSER_LABELS } from "./Composer.js";
 export type { ComposerProps, ComposerLabels, ComposerLabelOverrides, ComposerVoice, ComposerHandle, } from "./Composer.js";
 export { ChatThread, ChatMessage, ChatReplies, ChatStarters, starterParts, ThinkingRow, formatThinkingDuration, DEFAULT_THREAD_LABELS, } from "./Thread.js";
-export type { ChatMessageData, ChatFailure, FooterInfo, MessageChip, ChatSpeaker, LiveTurn, Starter, Thinking, ThinkingStep, ThreadLabels, } from "./Thread.js";
+export type { ChatMessageData, ChatFailure, ChatFailureAction, FooterInfo, MessageChip, ChatSpeaker, LiveTurn, Starter, Thinking, ThinkingStep, ThreadLabels, } from "./Thread.js";
 export { DictationField, DEFAULT_DICTATION_FIELD_LABELS } from "./DictationField.js";
 export type { DictationFieldProps, DictationFieldLabels, DictationFieldInputProps, DictationFieldHandle, DictationFieldElement, DictationFieldEvent, ImproveRun, } from "./DictationField.js";
 export { CommentThread, CommentRefused, commentFailure, DEFAULT_COMMENT_THREAD_LABELS, } from "./CommentThread.js";
@@ -26,6 +26,8 @@ export { VoiceMode, DEFAULT_VOICE_MODE_LABELS } from "./VoiceMode.js";
 export type { VoiceModeProps, VoiceModeLabels } from "./VoiceMode.js";
 export type { SpeechController } from "./use-speech.js";
 export { Sheet, prefersSheet } from "./Sheet.js";
+export { ModelSheet, ModelChip, DEFAULT_MODEL_SHEET_LABELS } from "./ModelSheet.js";
+export type { ModelSheetLabels, ModelVendor, ModelChoice, ModelCheck } from "./ModelSheet.js";
 export type { CitationMap, RenderLink, RenderCitation, RenderSources } from "./Markdown.js";
 export { useDictation } from "./use-dictation.js";
 export type { DictationController, DictationStatus, UseDictationOptions } from "./use-dictation.js";

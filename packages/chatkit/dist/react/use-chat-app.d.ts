@@ -1,6 +1,6 @@
 import type { Attachment } from "../attachments.js";
 import { type ConversationStore, type ConversationSummary } from "../conversations.js";
-import type { ChatFailure, ChatMessageData, LiveTurn, MessageChip } from "./Thread.js";
+import type { ChatFailure, ChatFailureAction, ChatMessageData, LiveTurn, MessageChip } from "./Thread.js";
 /** One turn, as ChatApp hands it to the product. */
 export type ChatTurn = {
     /** The stored conversation, or null in a temporary chat (nothing is kept). */
@@ -35,9 +35,15 @@ export type ChatTurn = {
  */
 export declare class ChatTurnError extends Error {
     readonly kind?: string;
+    /** A link under the failed turn: the way on (see `ChatFailure.action`). */
+    readonly action?: ChatFailureAction;
+    /** False when Retry cannot help. */
+    readonly retry?: boolean;
     constructor(message: string, options?: {
         kind?: string;
         cause?: unknown;
+        action?: ChatFailureAction;
+        retry?: boolean;
     });
 }
 /**

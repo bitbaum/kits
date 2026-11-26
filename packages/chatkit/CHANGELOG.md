@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.46.0 — 2026-11-26 — `ModelSheet` and `ModelChip`; a failed turn can carry its way on
+
+Owner, 2026-11-26: Heidi's model picker, its header button and the "Get a pass" link under a spent allowance were built in the app. A second product offering its own key or an allowance would have built them again.
+
+- **`ModelChip`**: the model button for a chat's header (`headerEnd`). There for everybody, not only once a key is connected: it says `label` ("Model") while the product's models answer and names the reader's own model when there is one.
+- **`ModelSheet`**: the sheet that button opens. The product's vendor allowlist (ai-kit's `BYOK_VENDORS` has the shape), a link to where a key is made, a password field checked as it is pasted through the product's own `check` (normally a route around ai-kit's `probeByokKey`), the models that key reaches with the strongest preselected, and `freeModels`: what answers without a key, so the choice has two sides. It never sends a key anywhere itself and stores nothing; `onSave` hands the choice to the product. Every word is a label with an English default.
+- **`ChatFailure.action` and `ChatFailure.retry`**: `new ChatTurnError(message, { kind, action: { label, href }, retry: false })` draws the way on (a `ck-action` link, outlined) beside Retry, and leaves Retry out where it cannot help (an allowance that resets tomorrow). An action is kept only for a same-site path or an `https:` link.
+- Styles: `.ck-model-*` and the outline of `.ck-failure-action` are in the full `styles.css` (the embedded sheet is at its transfer budget; without it the link is still a full-size `ck-action`).
+- For a consumer: nothing breaks; every addition is optional.
+
 ## 0.45.1 — 2026-11-21
 
 - Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.

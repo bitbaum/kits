@@ -2911,6 +2911,198 @@ a.ck-turn-chip:hover {
   }
 }
 
+/* The way on under a failed turn ("Get a pass"): a .ck-action that is a
+   link, outlined. In the full sheet because the embedded one is at its
+   transfer budget; without it the link is still a full-size .ck-action. */
+.ck-failure-action {
+  border: 1px solid var(--ck-line-2);
+  color: var(--ck-fg);
+  text-decoration: none;
+}
+
+/* The model button in a chat's header, and the sheet it opens (ModelSheet).
+   In the full sheet: a product that offers its own model uses ChatApp or
+   loads styles.css, and the embedded sheet is at its transfer budget. */
+.ck-model-chip {
+  min-width: 0;
+  max-width: 9rem;
+  font-family: var(--ck-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ck-fg-2);
+}
+.ck-model-chip.ck-model-own {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.ck-model-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ck-model-dot {
+  flex-shrink: 0;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--ck-accent);
+}
+.ck-model-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  font-size: 0.9375rem;
+  line-height: var(--ck-leading);
+}
+.ck-model-sheet p {
+  margin: 0;
+}
+.ck-model-lead {
+  color: var(--ck-fg-2);
+}
+.ck-model-current,
+.ck-model-free {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ck-line);
+  border-radius: var(--ck-radius-sm);
+  background: var(--ck-page);
+  font-size: 0.875rem;
+}
+.ck-model-current {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.ck-model-free p {
+  color: var(--ck-fg-2);
+}
+.ck-model-free ol {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+.ck-model-tag,
+.ck-model-label {
+  font-family: var(--ck-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ck-muted);
+}
+.ck-model-id {
+  min-width: 0;
+  font-family: var(--ck-mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.ck-model-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.ck-model-input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: var(--ck-target);
+  margin-top: 0.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--ck-line-2);
+  border-radius: var(--ck-radius-sm);
+  background: var(--ck-page);
+  color: var(--ck-fg);
+  font: inherit;
+  /* iOS zooms into a field under 16px. */
+  font-size: max(16px, 1rem);
+}
+.ck-model-input.ck-model-mono {
+  font-family: var(--ck-mono);
+}
+.ck-model-input:focus-visible {
+  outline: 2px solid var(--ck-focus);
+  outline-offset: 1px;
+}
+.ck-model-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ck-target);
+  color: var(--ck-fg);
+  font-size: 0.875rem;
+  text-underline-offset: 4px;
+}
+.ck-model-hint {
+  margin-top: 0.25rem;
+  color: var(--ck-muted);
+  font-size: 0.875rem;
+}
+.ck-model-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.ck-model-actions:empty {
+  display: none;
+}
+.ck-model-use {
+  min-height: var(--ck-target);
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: var(--ck-radius-sm);
+  background: var(--ck-fg);
+  color: var(--ck-bg);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ck-model-use:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ck-model-remove {
+  min-height: var(--ck-target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ck-fg);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.ck-model-saved {
+  color: var(--ck-fg);
+}
+.ck-model-error p:first-child {
+  color: var(--ck-danger);
+}
+.ck-model-vendor-said {
+  margin-top: 0.25rem;
+  color: var(--ck-fg-2);
+  overflow-wrap: anywhere;
+}
+.ck-model-notes {
+  padding-top: 1rem;
+  border-top: 1px solid var(--ck-line);
+  color: var(--ck-fg-2);
+  font-size: 0.875rem;
+}
+.ck-model-notes h3 {
+  margin: 0 0 0.25rem;
+  font-family: var(--ck-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ck-muted);
+}
+.ck-model-notes p + h3 {
+  margin-top: 1rem;
+}
+
 /* ── Messenger: people talking to people ───────────────────────────────────
    After the ChatApp boundary, so the embedded styles/chat.css keeps its
    budget. styles/messenger.css is that embedded sheet plus this section: the
