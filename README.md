@@ -48,13 +48,18 @@ Playwright's Chromium: `pnpm --dir packages/chartkit exec playwright install chr
 - **Every change** is a pull request on GitHub (bitbaum/kits; Gitea keeps an
   automatic copy). The forge merge check (`forge/verify`) runs the root
   `verify` — every package's own checks — on the merge result, then merges.
-- **A release** is one command, from a clean main:
-  `scripts/release.sh listkit patch` — raises the version, checks the
-  package and its dependents, tags `listkit-v0.2.3` and pushes the tag to
-  GitHub and to GitLab.com. GitLab's `.gitlab-ci.yml` publishes it to npm
-  through npm's trusted publishing: no npm login or token anywhere. GitLab is
-  used for that one job because npm accepts only GitHub Actions (off for the
-  org since 2026-11-15), GitLab.com and CircleCI as publishers.
+- **A release is a merged version bump.** Raise the package's `version` (and
+  its CHANGELOG) in the pull request. After the merge, Gitea pushes main on to
+  GitLab.com (a push mirror of its copy), and GitLab's `.gitlab-ci.yml` +
+  `scripts/ci-publish.sh` publish every package whose version that push
+  changed, through npm's trusted publishing: no npm login or token anywhere,
+  no command to run, no laptop. GitLab is used for that one job because npm
+  accepts only GitHub Actions (off for the org since 2026-11-15), GitLab.com
+  and CircleCI as publishers. A version already on npm is skipped.
+- **By hand, still:** `scripts/release.sh listkit patch` raises the version,
+  checks the package and its dependents, tags `listkit-v0.2.3` and pushes the
+  tag to GitHub and GitLab; the tag publishes that one package. Use it to
+  publish a version that a merge did not change (one whose publish failed).
 - **Every package is trusted** (2026-11-21): all 17 published from GitLab
   once, which is what keeps a trust for good. Releasing never needs npm.
 - **The one case that does: a brand-new package.** npm only trusts a package
