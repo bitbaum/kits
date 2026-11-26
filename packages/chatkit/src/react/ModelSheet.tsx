@@ -71,6 +71,16 @@ export type ModelSheetLabels = {
   unreachable: string;
   vendorSaid: string;
   remove: string;
+  /** With `onFreePick`: the free models as a choice. */
+  pickTitle: string;
+  pickHint: string;
+  /** The choice that lets the product pick, in order. */
+  auto: string;
+  autoHint: string;
+  /** The link to `compareHref`, where the free models are compared. */
+  compare: string;
+  /** The chip's title when `served` names the model that last answered. */
+  answeredBy: string;
   /** Optional: where the key goes, said plainly above nothing else. */
   safetyTitle?: string;
   safetyBody?: string;
@@ -99,6 +109,12 @@ export const DEFAULT_MODEL_SHEET_LABELS: ModelSheetLabels = {
     "The provider could not be reached just now. Your key may well be fine; try again in a moment.",
   vendorSaid: "The provider says:",
   remove: "Remove key",
+  pickTitle: "Model",
+  pickHint: "Without a key, a free model answers. Tap one to ask it first.",
+  auto: "Automatic",
+  autoHint: "The best free model that is up, in this order.",
+  compare: "Compare the free models",
+  answeredBy: "Answered by",
 };
 
 type Result = {
@@ -122,21 +138,39 @@ export function ModelChip({
   model,
   label,
   onOpen,
+  picked,
+  served,
+  format = (id: string) => id,
+  answeredBy = DEFAULT_MODEL_SHEET_LABELS.answeredBy,
+  className = "",
 }: {
+  /** The reader's own model (a connected key), if any. */
   model: string | null | undefined;
   label: string;
   onOpen: () => void;
+  /** The free model the reader picked in the sheet (`onFreePick`); "" or absent = automatic. */
+  picked?: string | null;
+  /** The model that wrote the last answer, so "automatic" still names who answered. */
+  served?: string | null;
+  /** How an id is shown, e.g. without its vendor prefix. Titles keep the full id. */
+  format?: (id: string) => string;
+  answeredBy?: string;
+  className?: string;
 }) {
+  const state = model ? "own" : picked ? "picked" : "free";
+  const name = model || (picked ? format(picked) : served ? format(served) : label);
+  const title = model ? model : picked ? picked : served ? `${answeredBy} ${served}` : label;
   return (
     <button
       type="button"
-      className={`ck-glass ck-model-chip${model ? " ck-model-own" : ""}`}
-      data-model-chip={model ? "own" : "free"}
+      className={`ck-glass ck-model-chip${model ? " ck-model-own" : ""}${className ? ` ${className}` : ""}`}
+      data-model-chip={state}
       onClick={onOpen}
-      aria-label={model ? `${label}: ${model}` : label}
+      title={title}
+      aria-label={name === label ? label : `${label}: ${name}`}
     >
       {model && <span aria-hidden="true" className="ck-model-dot" />}
-      <span className="ck-model-name">{model || label}</span>
+      <span className="ck-model-name">{name}</span>
     </button>
   );
 }
@@ -150,6 +184,10 @@ export function ModelSheet({
   onSave,
   onClear,
   freeModels,
+  freePick,
+  onFreePick,
+  compareHref,
+  format = (id: string) => id,
   labels: overrides,
 }: {
   open: boolean;
@@ -163,6 +201,17 @@ export function ModelSheet({
   onClear: () => void;
   /** What answers without a key, in order, so the choice has two sides. */
   freeModels?: readonly string[];
+  /**
+   * The free model the reader picked ("" = automatic). With `onFreePick` the
+   * free models are a CHOICE (tap one and it is asked first), not a list to read.
+   * Where the pick is kept is the product's.
+   */
+  freePick?: string;
+  onFreePick?: (model: string) => void;
+  /** A page comparing the free models, linked under the choice. */
+  compareHref?: string;
+  /** How a free model's id is shown (e.g. without its vendor prefix). */
+  format?: (id: string) => string;
   labels?: Partial<ModelSheetLabels>;
 }) {
   const t = { ...DEFAULT_MODEL_SHEET_LABELS, ...overrides };
@@ -235,7 +284,43 @@ export function ModelSheet({
           </p>
         )}
 
-        {!current && freeModels && freeModels.length > 0 && (
+        {!current && freeModels && freeModels.length > 0 && onFreePick && (
+          <fieldset className="ck-model-free ck-model-pick" data-model-free>
+            <legend className="ck-model-label">{t.pickTitle}</legend>
+            <p>{t.pickHint}</p>
+            <div role="radiogroup" aria-label={t.pickTitle}>
+              {["", ...freeModels].map((name) => {
+                const on =
+                  (freePick ?? "") === name ||
+                  (name === "" && !freeModels.includes(freePick ?? ""));
+                return (
+                  <button
+                    key={name || "auto"}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    data-model-pick={name || "auto"}
+                    className="ck-model-option"
+                    onClick={() => onFreePick(name)}
+                  >
+                    <span aria-hidden="true" className="ck-model-radio" />
+                    <span className="ck-model-option-text">
+                      <span className="ck-model-id">{name ? format(name) : t.auto}</span>
+                      {!name && <span className="ck-model-hint">{t.autoHint}</span>}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {compareHref && (
+              <a className="ck-model-link" href={compareHref}>
+                {t.compare}
+              </a>
+            )}
+          </fieldset>
+        )}
+
+        {!current && freeModels && freeModels.length > 0 && !onFreePick && (
           <div className="ck-model-free" data-model-free>
             <p>{t.freeNow}</p>
             <ol>

@@ -66,6 +66,16 @@ export type ModelSheetLabels = {
     unreachable: string;
     vendorSaid: string;
     remove: string;
+    /** With `onFreePick`: the free models as a choice. */
+    pickTitle: string;
+    pickHint: string;
+    /** The choice that lets the product pick, in order. */
+    auto: string;
+    autoHint: string;
+    /** The link to `compareHref`, where the free models are compared. */
+    compare: string;
+    /** The chip's title when `served` names the model that last answered. */
+    answeredBy: string;
     /** Optional: where the key goes, said plainly above nothing else. */
     safetyTitle?: string;
     safetyBody?: string;
@@ -79,12 +89,21 @@ export declare const DEFAULT_MODEL_SHEET_LABELS: ModelSheetLabels;
  * was a settings page. It names the reader's own model, or says `label`
  * ("Model") while the product's answers.
  */
-export declare function ModelChip({ model, label, onOpen, }: {
+export declare function ModelChip({ model, label, onOpen, picked, served, format, answeredBy, className, }: {
+    /** The reader's own model (a connected key), if any. */
     model: string | null | undefined;
     label: string;
     onOpen: () => void;
+    /** The free model the reader picked in the sheet (`onFreePick`); "" or absent = automatic. */
+    picked?: string | null;
+    /** The model that wrote the last answer, so "automatic" still names who answered. */
+    served?: string | null;
+    /** How an id is shown, e.g. without its vendor prefix. Titles keep the full id. */
+    format?: (id: string) => string;
+    answeredBy?: string;
+    className?: string;
 }): import("react").JSX.Element;
-export declare function ModelSheet({ open, onClose, vendors, current, check, onSave, onClear, freeModels, labels: overrides, }: {
+export declare function ModelSheet({ open, onClose, vendors, current, check, onSave, onClear, freeModels, freePick, onFreePick, compareHref, format, labels: overrides, }: {
     open: boolean;
     onClose: () => void;
     /** The vendors a key may be for: the product's allowlist. */
@@ -96,6 +115,17 @@ export declare function ModelSheet({ open, onClose, vendors, current, check, onS
     onClear: () => void;
     /** What answers without a key, in order, so the choice has two sides. */
     freeModels?: readonly string[];
+    /**
+     * The free model the reader picked ("" = automatic). With `onFreePick` the
+     * free models are a CHOICE (tap one and it is asked first), not a list to read.
+     * Where the pick is kept is the product's.
+     */
+    freePick?: string;
+    onFreePick?: (model: string) => void;
+    /** A page comparing the free models, linked under the choice. */
+    compareHref?: string;
+    /** How a free model's id is shown (e.g. without its vendor prefix). */
+    format?: (id: string) => string;
     labels?: Partial<ModelSheetLabels>;
 }): import("react").JSX.Element;
 //# sourceMappingURL=ModelSheet.d.ts.map

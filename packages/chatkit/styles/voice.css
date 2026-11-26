@@ -225,6 +225,61 @@
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;
 }
+/* The free models as a choice (ModelSheet `onFreePick`). */
+.ck-model-pick {
+  margin: 0;
+  min-width: 0;
+}
+.ck-model-pick legend {
+  padding: 0 0.25rem;
+}
+.ck-model-pick [role="radiogroup"] {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.25rem;
+}
+.ck-model-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: var(--ck-radius-sm);
+  background: none;
+  color: var(--ck-fg-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ck-model-option:hover {
+  background: var(--ck-raised, var(--ck-line));
+}
+.ck-model-option[aria-checked="true"] {
+  color: var(--ck-fg);
+  font-weight: 600;
+}
+.ck-model-radio {
+  flex-shrink: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid var(--ck-fg-2);
+  border-radius: 999px;
+}
+.ck-model-option[aria-checked="true"] .ck-model-radio {
+  border-color: var(--ck-fg);
+  background: var(--ck-fg);
+}
+.ck-model-option-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.ck-model-option-text .ck-model-hint {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--ck-muted);
+}
 .ck-model-tag,
 .ck-model-label {
   font-family: var(--ck-mono);

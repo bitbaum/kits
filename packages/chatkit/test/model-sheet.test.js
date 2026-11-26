@@ -84,6 +84,57 @@ test("with a model of the reader's own, the sheet says so and offers to remove i
   );
 });
 
+test("the button names a picked free model, else the model that last answered", () => {
+  const short = (id) => id.split("/").pop();
+  const picked = renderToStaticMarkup(
+    h(ModelChip, { model: null, label: "Model", onOpen() {}, picked: "free/one", format: short }),
+  );
+  assert.match(picked, /data-model-chip="picked"/);
+  assert.match(picked, />one</);
+  assert.match(picked, /title="free\/one"/);
+  const served = renderToStaticMarkup(
+    h(ModelChip, { model: null, label: "Model", onOpen() {}, served: "free/two", format: short }),
+  );
+  assert.match(served, /data-model-chip="free"/);
+  assert.match(served, />two</);
+  assert.match(served, /title="Answered by free\/two"/);
+  assert.match(served, /aria-label="Model: two"/);
+  // Own key wins over a pick.
+  const own = renderToStaticMarkup(
+    h(ModelChip, { model: "v/mine", label: "Model", onOpen() {}, picked: "free/one" }),
+  );
+  assert.match(own, /data-model-chip="own"/);
+  assert.match(own, />v\/mine</);
+});
+
+test("with onFreePick the free models are a choice, automatic first, the pick checked", () => {
+  const html = sheet({
+    freeModels: ["free/one", "free/two"],
+    freePick: "free/two",
+    onFreePick() {},
+    compareHref: "/models",
+    format: (id) => id.split("/").pop(),
+  });
+  assert.match(html, /<fieldset[^>]*data-model-free/);
+  assert.match(html, /role="radiogroup"/);
+  const picks = [...html.matchAll(/aria-checked="(true|false)" data-model-pick="([^"]+)"/g)].map(
+    (m) => [m[2], m[1]],
+  );
+  assert.deepEqual(picks, [
+    ["auto", "false"],
+    ["free/one", "false"],
+    ["free/two", "true"],
+  ]);
+  assert.match(html, />Automatic</);
+  assert.match(html, />two</);
+  assert.match(html, /<a class="ck-model-link" href="\/models">Compare the free models<\/a>/);
+  // A pick no longer offered falls back to automatic.
+  const gone = sheet({ freeModels: ["free/one"], freePick: "free/old", onFreePick() {} });
+  assert.match(gone, /aria-checked="true" data-model-pick="auto"/);
+  // Without onFreePick: the list to read, as before.
+  assert.doesNotMatch(sheet({ freeModels: ["free/one"] }), /role="radiogroup"/);
+});
+
 test("labels are the product's, and every one has a default", () => {
   for (const [k, v] of Object.entries(DEFAULT_MODEL_SHEET_LABELS))
     assert.ok(typeof v === "string" && v.trim(), `${k} has no default`);

@@ -22,6 +22,12 @@ export const DEFAULT_MODEL_SHEET_LABELS = {
     unreachable: "The provider could not be reached just now. Your key may well be fine; try again in a moment.",
     vendorSaid: "The provider says:",
     remove: "Remove key",
+    pickTitle: "Model",
+    pickHint: "Without a key, a free model answers. Tap one to ask it first.",
+    auto: "Automatic",
+    autoHint: "The best free model that is up, in this order.",
+    compare: "Compare the free models",
+    answeredBy: "Answered by",
 };
 const IDLE = { state: "idle", models: [], suggested: null, message: "", reachable: true };
 /** Long enough to finish pasting, short enough to feel immediate. */
@@ -32,10 +38,13 @@ const CHECK_AFTER_MS = 600;
  * was a settings page. It names the reader's own model, or says `label`
  * ("Model") while the product's answers.
  */
-export function ModelChip({ model, label, onOpen, }) {
-    return (_jsxs("button", { type: "button", className: `ck-glass ck-model-chip${model ? " ck-model-own" : ""}`, "data-model-chip": model ? "own" : "free", onClick: onOpen, "aria-label": model ? `${label}: ${model}` : label, children: [model && _jsx("span", { "aria-hidden": "true", className: "ck-model-dot" }), _jsx("span", { className: "ck-model-name", children: model || label })] }));
+export function ModelChip({ model, label, onOpen, picked, served, format = (id) => id, answeredBy = DEFAULT_MODEL_SHEET_LABELS.answeredBy, className = "", }) {
+    const state = model ? "own" : picked ? "picked" : "free";
+    const name = model || (picked ? format(picked) : served ? format(served) : label);
+    const title = model ? model : picked ? picked : served ? `${answeredBy} ${served}` : label;
+    return (_jsxs("button", { type: "button", className: `ck-glass ck-model-chip${model ? " ck-model-own" : ""}${className ? ` ${className}` : ""}`, "data-model-chip": state, onClick: onOpen, title: title, "aria-label": name === label ? label : `${label}: ${name}`, children: [model && _jsx("span", { "aria-hidden": "true", className: "ck-model-dot" }), _jsx("span", { className: "ck-model-name", children: name })] }));
 }
-export function ModelSheet({ open, onClose, vendors, current, check, onSave, onClear, freeModels, labels: overrides, }) {
+export function ModelSheet({ open, onClose, vendors, current, check, onSave, onClear, freeModels, freePick, onFreePick, compareHref, format = (id) => id, labels: overrides, }) {
     const t = { ...DEFAULT_MODEL_SHEET_LABELS, ...overrides };
     const [vendorId, setVendorId] = useState(current?.vendor ?? vendors[0]?.id ?? "");
     const [key, setKey] = useState(current?.key ?? "");
@@ -91,7 +100,11 @@ export function ModelSheet({ open, onClose, vendors, current, check, onSave, onC
         onSave({ vendor: vendor.id, key: key.trim(), model: model.trim() });
         setSaved(true);
     }
-    return (_jsx(Sheet, { open: open, onClose: onClose, title: t.title, closeLabel: t.close, children: _jsxs("div", { className: "ck-model-sheet", "data-model-sheet": true, children: [_jsx("p", { className: "ck-model-lead", children: t.lead }), current && (_jsxs("p", { className: "ck-model-current", children: [_jsx("span", { className: "ck-model-tag", children: t.connected }), _jsxs("span", { className: "ck-model-id", children: [t.connectedWith, " ", current.model] })] })), !current && freeModels && freeModels.length > 0 && (_jsxs("div", { className: "ck-model-free", "data-model-free": true, children: [_jsx("p", { children: t.freeNow }), _jsx("ol", { children: freeModels.map((name) => (_jsx("li", { className: "ck-model-id", children: name }, name))) })] })), _jsxs("div", { className: "ck-model-fields", children: [_jsxs("div", { children: [_jsx("label", { htmlFor: "ck-model-vendor", className: "ck-model-label", children: t.vendor }), _jsx("select", { id: "ck-model-vendor", className: "ck-model-input", value: vendorId, onChange: (e) => {
+    return (_jsx(Sheet, { open: open, onClose: onClose, title: t.title, closeLabel: t.close, children: _jsxs("div", { className: "ck-model-sheet", "data-model-sheet": true, children: [_jsx("p", { className: "ck-model-lead", children: t.lead }), current && (_jsxs("p", { className: "ck-model-current", children: [_jsx("span", { className: "ck-model-tag", children: t.connected }), _jsxs("span", { className: "ck-model-id", children: [t.connectedWith, " ", current.model] })] })), !current && freeModels && freeModels.length > 0 && onFreePick && (_jsxs("fieldset", { className: "ck-model-free ck-model-pick", "data-model-free": true, children: [_jsx("legend", { className: "ck-model-label", children: t.pickTitle }), _jsx("p", { children: t.pickHint }), _jsx("div", { role: "radiogroup", "aria-label": t.pickTitle, children: ["", ...freeModels].map((name) => {
+                                const on = (freePick ?? "") === name ||
+                                    (name === "" && !freeModels.includes(freePick ?? ""));
+                                return (_jsxs("button", { type: "button", role: "radio", "aria-checked": on, "data-model-pick": name || "auto", className: "ck-model-option", onClick: () => onFreePick(name), children: [_jsx("span", { "aria-hidden": "true", className: "ck-model-radio" }), _jsxs("span", { className: "ck-model-option-text", children: [_jsx("span", { className: "ck-model-id", children: name ? format(name) : t.auto }), !name && _jsx("span", { className: "ck-model-hint", children: t.autoHint })] })] }, name || "auto"));
+                            }) }), compareHref && (_jsx("a", { className: "ck-model-link", href: compareHref, children: t.compare }))] })), !current && freeModels && freeModels.length > 0 && !onFreePick && (_jsxs("div", { className: "ck-model-free", "data-model-free": true, children: [_jsx("p", { children: t.freeNow }), _jsx("ol", { children: freeModels.map((name) => (_jsx("li", { className: "ck-model-id", children: name }, name))) })] })), _jsxs("div", { className: "ck-model-fields", children: [_jsxs("div", { children: [_jsx("label", { htmlFor: "ck-model-vendor", className: "ck-model-label", children: t.vendor }), _jsx("select", { id: "ck-model-vendor", className: "ck-model-input", value: vendorId, onChange: (e) => {
                                         setVendorId(e.target.value);
                                         setModel("");
                                         schedule(e.target.value, key);
