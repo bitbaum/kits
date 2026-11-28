@@ -285,6 +285,30 @@ importers:
         specifier: ^8.68.0
         version: 8.73.0(eslint@10.15.0)(typescript@6.0.3)
 
+  packages/datakit:
+    devDependencies:
+      '@eslint/js':
+        specifier: ^10.0.1
+        version: 10.0.1(eslint@10.15.0)
+      '@types/node':
+        specifier: ^26.4.1
+        version: 26.6.6
+      eslint:
+        specifier: ^10.9.1
+        version: 10.15.0
+      globals:
+        specifier: ^17.12.0
+        version: 17.14.0
+      prettier:
+        specifier: 3.10.0
+        version: 3.10.0
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      typescript-eslint:
+        specifier: ^8.69.0
+        version: 8.73.0(eslint@10.15.0)(typescript@6.0.3)
+
   packages/design-tokens:
     devDependencies:
       '@eslint/js':

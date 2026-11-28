@@ -10,6 +10,7 @@ version, changelog and history — only the address of the source moved.
 | `@bitbaum/bip-kit` | 0.10.0 | `packages/bip-kit` |
 | `@bitbaum/chartkit` | 0.8.0 | `packages/chartkit` |
 | `@bitbaum/chatkit` | 0.45.0 | `packages/chatkit` |
+| `@bitbaum/datakit` | new here, 0.1.0 (not on npm yet) | `packages/datakit` |
 | `@bitbaum/design-tokens` | 1.7.1 | `packages/design-tokens` |
 | `@bitbaum/geo-kit` | 0.8.0 | `packages/geo-kit` |
 | `@bitbaum/limitkit` | 0.2.1 | `packages/limitkit` |
