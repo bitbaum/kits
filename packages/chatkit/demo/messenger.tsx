@@ -7,6 +7,8 @@
 //   ?fail=send      every send fails        ?fail=upload   every upload fails
 //   ?fail=list      the list fails once     ?agent=quiet   the agent never answers
 //   ?patience=<ms>  how long the agent may take before the thread says so
+//   ?hold=older     earlier pages wait for ckMessenger.release(), so a test
+//                   decides when history arrives instead of racing it
 import { useState } from "react";
 import { applyHostileHost } from "./hostile-host.js";
 import { createRoot } from "react-dom/client";
@@ -240,6 +242,9 @@ const calls = {
 const PAGE = 30;
 const editsOf = new Map<string, { body: string; replacedAt: Date }[]>();
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// ?hold=older: an earlier page is held until the test lets it through.
+const held: (() => void)[] = [];
+const release = () => held.splice(0).forEach((go) => go());
 let listFailed = false;
 
 const transport: MessengerTransport = {
@@ -255,6 +260,9 @@ const transport: MessengerTransport = {
   async messages(id, { before }) {
     calls.messages++;
     await wait(60);
+    if (before && params.get("hold") === "older") {
+      await new Promise<void>((go) => held.push(go));
+    }
     const all = store[id] ?? [];
     const end = before ? all.findIndex((m) => m.id === before) : all.length;
     const from = Math.max(0, end - PAGE);
@@ -513,6 +521,6 @@ function Fixture() {
 export function mountMessengerFixture() {
   const el = document.getElementById("messenger");
   if (!el) return;
-  Object.assign(window, { ckMessenger: { emit, calls, store, people } });
+  Object.assign(window, { ckMessenger: { emit, calls, store, people, release, held } });
   createRoot(el).render(<Fixture />);
 }
