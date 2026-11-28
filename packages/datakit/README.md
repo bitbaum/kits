@@ -63,9 +63,8 @@ thousand-fold 99.6 %, hundred-fold 92.0 %, sign 92.4 %, zero 83.1 %, ten-fold
 74.2 %; a tenth of the size is only marked (77.8 %) and two swapped digits
 mostly pass (13.6 % marked). Those need `checkIdentity` or `compareSources`.
 
-## Status
+## Install
 
-Not yet on npm (`"private": true`). The first publish of a new package needs
-one npm sign-in (see the repository README, "The one case that does"); remove
-`private`, publish 0.1.0, run `scripts/trust-gitlab.sh datakit`. Until then
-Solon carries the same source at `src/lib/datakit`.
+```bash
+pnpm add @bitbaum/datakit
+```

@@ -1,7 +1,6 @@
 {
   "name": "@bitbaum/datakit",
   "version": "0.1.0",
-  "private": true,
   "description": "How likely is a published number wrong? Checks a figure against its own series, the parts of its table and a second publisher, and scores the checks on planted mistakes. No dependencies.",
   "license": "MIT",
   "author": "Cato",
