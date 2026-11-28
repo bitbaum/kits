@@ -27,7 +27,9 @@ else
   for f in $(git ls-tree -r --name-only HEAD -- packages | grep -E '^packages/[^/]+/package\.json$'); do
     folder="${f#packages/}"; folder="${folder%/package.json}"
     new=$(node -p "require('./$f').version")
-    old=$(git show "$BEFORE:$f" 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).version||"")}catch{console.log("")}})')
+    # A package new in this push has no package.json at BEFORE: git exits 128,
+    # and under pipefail that killed the whole run (datakit, 2026-11-28).
+    old=$({ git show "$BEFORE:$f" 2>/dev/null || true; } | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).version||"")}catch{console.log("")}})')
     priv=$(node -p "require('./$f').private === true")
     [ "$new" != "$old" ] && [ "$priv" = false ] && targets+=("$folder $new")
   done
