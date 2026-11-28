@@ -115,6 +115,8 @@ const ZERO_GRAINS = 10;
 const ZERO_HISTORY = 5;
 /** How many usual steps the lowest real figure must stand above zero for a zero to be doubted. */
 const ZERO_STEPS = 8;
+/** A neighbour further away than this many usual gaps is no neighbour. */
+const SPACING_SLACK = 3;
 /** Fewer figures than this say too little about what is usual. */
 const MIN_HISTORY = 6;
 
@@ -173,6 +175,11 @@ export function assessSeries(
     }
   }
 
+  // The usual distance between two figures of the series, in its own periods.
+  const gaps: number[] = [];
+  for (let k = 1; k < finite.length; k += 1) gaps.push(finite[k]!.period - finite[k - 1]!.period);
+  const spacing = gaps.length ? median(gaps) : 0;
+
   for (const p of points) {
     if (!Number.isFinite(p.value)) {
       out.push({ ...p, check: "not_a_number", likelihood: 1, expected: null });
@@ -224,6 +231,12 @@ export function assessSeries(
       continue;
     }
     if (finite.length < MIN_HISTORY || step === 0 || context.fixedByLaw) continue;
+    // A neighbour years away says nothing about this period: a price read in 2009, 2018 and
+    // then every quarter from 2024 has no neighbours for its 2018 figure.
+    const nearBefore = i > 0 && p.period - finite[i - 1]!.period <= SPACING_SLACK * spacing;
+    const nearAfter =
+      i < finite.length - 1 && finite[i + 1]!.period - p.period <= SPACING_SLACK * spacing;
+    if (!nearBefore || (after !== undefined && !nearAfter)) continue;
     const distance = Math.abs(p.value - expected);
     const ratio =
       expected !== 0 && p.value !== 0

@@ -122,3 +122,21 @@ test("the benchmark is seeded, and steady series score clean", () => {
   assert.deepEqual(score.clean, { figures: 300, held: 0, marked: 0 });
   assert.equal(score.planted.zero.held, score.planted.zero.planted);
 });
+
+test("does not compare a figure with neighbours years away", () => {
+  // Spot price of uranium enrichment, USD per SWU (Substrata, from Centrus's filings): read for
+  // 2009, for the 2018 low, then every quarter from 2024. The low is real.
+  const swu = [
+    [2009.25, 163],
+    [2018.58, 34],
+    [2024.17, 166],
+    [2024.42, 176],
+    [2024.67, 180],
+    [2024.92, 195],
+    [2025.17, 190],
+    [2025.42, 190],
+    [2025.67, 220],
+    [2025.92, 200],
+  ].map(([period, value]) => ({ period, value }));
+  assert.deepEqual(assessSeries(swu), []);
+});
