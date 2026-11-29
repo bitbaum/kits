@@ -92,6 +92,10 @@ export const IconThumbDown = () => (_jsxs(Svg, { children: [_jsx("path", { d: "M
 // ChatApp's header and chat list.
 export const IconMenu = () => (_jsxs(Svg, { children: [_jsx("path", { d: "M4 6h16" }), _jsx("path", { d: "M4 12h16" }), _jsx("path", { d: "M4 18h10" })] }));
 export const IconNewChat = () => (_jsxs(Svg, { children: [_jsx("path", { d: "M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" }), _jsx("path", { d: "M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" })] }));
+/** Four corners pointing out: open over the whole screen. */
+export const IconExpand = () => (_jsxs(Svg, { children: [_jsx("path", { d: "M15 3h6v6" }), _jsx("path", { d: "M9 21H3v-6" }), _jsx("path", { d: "m21 3-7 7" }), _jsx("path", { d: "m3 21 7-7" })] }));
+/** The same corners pointing in: back into the page. */
+export const IconCollapse = () => (_jsxs(Svg, { children: [_jsx("path", { d: "M4 14h6v6" }), _jsx("path", { d: "M20 10h-6V4" }), _jsx("path", { d: "m14 10 7-7" }), _jsx("path", { d: "m3 21 7-7" })] }));
 export const IconMore = () => (_jsxs(Svg, { children: [_jsx("circle", { cx: "5", cy: "12", r: "1" }), _jsx("circle", { cx: "12", cy: "12", r: "1" }), _jsx("circle", { cx: "19", cy: "12", r: "1" })] }));
 export const IconGhost = () => (_jsxs(Svg, { children: [_jsx("path", { d: "M9 10h.01" }), _jsx("path", { d: "M15 10h.01" }), _jsx("path", { d: "M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z" })] }));
 export const IconTrash = () => (_jsxs(Svg, { children: [_jsx("path", { d: "M3 6h18" }), _jsx("path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" }), _jsx("path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" })] }));

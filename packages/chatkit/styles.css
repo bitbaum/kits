@@ -2090,6 +2090,17 @@ details.ck-thinking[open] > summary svg {
 .ck-app-viewport {
   height: var(--ck-viewport-height, 100dvh);
 }
+/* An `expandable` chat opened over the whole screen: the same element, lifted
+   out of the page's flow. Its height follows the visual viewport, so the
+   composer stays above a phone's keyboard as in `fill="viewport"`. */
+.ck-app-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ck-expanded-z, 1000);
+  width: 100%;
+  height: var(--ck-viewport-height, 100dvh);
+  border-radius: 0;
+}
 .ck-app-screen {
   flex: 1;
 }

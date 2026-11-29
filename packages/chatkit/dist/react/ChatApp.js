@@ -10,7 +10,7 @@ import { Composer } from "./Composer.js";
 import { readAttachmentFiles } from "./use-attachments.js";
 import { ChatHistory } from "./ChatHistory.js";
 import { useViewportHeight } from "./hooks.js";
-import { IconGhost, IconMenu, IconMore, IconNewChat, IconX } from "./icons.js";
+import { IconCollapse, IconExpand, IconGhost, IconMenu, IconMore, IconNewChat, IconX, } from "./icons.js";
 import { useChatApp, } from "./use-chat-app.js";
 export const DEFAULT_CHAT_APP_LABELS = {
     chats: "Chats",
@@ -42,6 +42,8 @@ export const DEFAULT_CHAT_APP_LABELS = {
     queued: "Sends when this answer is done",
     unqueue: (text) => `Do not send “${text}”`,
     dismiss: "Dismiss",
+    expand: "Full screen",
+    collapse: "Back to the page",
     problems: {
         load: "Your chats did not load.",
         save: "That was not saved. Check the connection and try again.",
@@ -90,7 +92,7 @@ let fallbackStore = null;
  * `store` that keeps chats (or nothing: the device then keeps them) — plus
  * its words. Everything a person sees and does is the same in every product.
  */
-export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStore, placeholder = "Ask anything", name = "", makeTitle, starters, startersTitle, empty, composer, thread, footnote, fill = "viewport", temporaryChats = true, onShare, conversationId, onConversationChange, rememberKey = "ck-chat:open", search, headerStart, headerEnd, locale, railQuery = "(min-width: 64rem)", labels: labelOverrides, className, initialMessage, deepLinkParam, deepLinkAutoSend = false, stopKeepsPartial, failureMessage, onTemporaryEnd, chipsFor, historySlot, historyEmpty, hostList = false, onListChange, }, ref) {
+export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStore, placeholder = "Ask anything", name = "", makeTitle, starters, startersTitle, empty, composer, thread, footnote, fill = "viewport", expandable = false, onExpandedChange, temporaryChats = true, onShare, conversationId, onConversationChange, rememberKey = "ck-chat:open", search, headerStart, headerEnd, locale, railQuery = "(min-width: 64rem)", labels: labelOverrides, className, initialMessage, deepLinkParam, deepLinkAutoSend = false, stopKeepsPartial, failureMessage, onTemporaryEnd, chipsFor, historySlot, historyEmpty, hostList = false, onListChange, }, ref) {
     const labels = {
         ...DEFAULT_CHAT_APP_LABELS,
         ...labelOverrides,
@@ -192,7 +194,38 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
         // `arrival` is fixed at mount; the rest is read when it fires.
     }, [app.ready]);
     const rootRef = useRef(null);
-    useViewportHeight(rootRef, fill === "viewport");
+    // Over the whole screen and back (`expandable`). The chat is not remounted:
+    // only its box changes, so the thread, the draft and a running answer stay.
+    const [expanded, setExpandedState] = useState(false);
+    const setExpanded = (next) => {
+        setExpandedState(next);
+        onExpandedChange?.(next);
+    };
+    const collapseRef = useRef(() => { });
+    collapseRef.current = () => setExpanded(false);
+    useEffect(() => {
+        if (!expanded)
+            return;
+        // The page behind stays where it was.
+        const page = document.documentElement;
+        const before = page.style.overflow;
+        page.style.overflow = "hidden";
+        const onKey = (e) => {
+            // Escape closes the innermost thing first: a sheet, a menu or the chat
+            // list handles its own and marks the event; an open dialog owns the key.
+            if (e.key !== "Escape" || e.defaultPrevented)
+                return;
+            if (document.querySelector('dialog[open], .ck-app [role="menu"]'))
+                return;
+            collapseRef.current();
+        };
+        document.addEventListener("keydown", onKey);
+        return () => {
+            page.style.overflow = before;
+            document.removeEventListener("keydown", onKey);
+        };
+    }, [expanded]);
+    useViewportHeight(rootRef, fill === "viewport" || expanded);
     const railWide = useMediaQuery(railQuery);
     // A host-drawn list: neither rail nor drawer, as if always wide.
     const wide = hostList || railWide;
@@ -271,7 +304,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
                     }, children: _jsx("input", { name: "title", defaultValue: current.title, "aria-label": labels.renameField, autoFocus: true, onBlur: (e) => e.currentTarget.form?.requestSubmit(), onKeyDown: (e) => {
                             if (e.key === "Escape")
                                 setRenaming(false);
-                        } }) })) : (_jsxs(_Fragment, { children: [_jsxs("span", { className: "ck-app-title-text", children: [app.temporary && _jsx(IconGhost, {}), _jsx("span", { className: "ck-truncate", children: title })] }), app.temporary && _jsx("span", { className: "ck-app-title-note", children: labels.temporaryNote })] })) }), headerEnd, _jsx("button", { type: "button", className: "ck-glass ck-app-icon", "aria-label": labels.newChat, title: labels.newChat, onClick: app.newChat, children: _jsx(IconNewChat, {}) }), menu.length > 0 && _jsx(HeaderMenu, { label: labels.more, items: menu })] }));
+                        } }) })) : (_jsxs(_Fragment, { children: [_jsxs("span", { className: "ck-app-title-text", children: [app.temporary && _jsx(IconGhost, {}), _jsx("span", { className: "ck-truncate", children: title })] }), app.temporary && _jsx("span", { className: "ck-app-title-note", children: labels.temporaryNote })] })) }), headerEnd, expandable && (_jsx("button", { type: "button", className: "ck-glass ck-app-icon ck-app-expand", "aria-label": expanded ? labels.collapse : labels.expand, title: expanded ? labels.collapse : labels.expand, "aria-pressed": expanded, onClick: () => setExpanded(!expanded), children: expanded ? _jsx(IconCollapse, {}) : _jsx(IconExpand, {}) })), _jsx("button", { type: "button", className: "ck-glass ck-app-icon", "aria-label": labels.newChat, title: labels.newChat, onClick: app.newChat, children: _jsx(IconNewChat, {}) }), menu.length > 0 && _jsx(HeaderMenu, { label: labels.more, items: menu })] }));
     const above = deleting && current ? (_jsxs("div", { className: "ck-app-confirm", role: "group", "aria-label": labels.deleteAsk(title), children: [_jsx("p", { children: labels.deleteAsk(title) }), _jsxs("div", { className: "ck-history-pair", children: [_jsx("button", { type: "button", className: "ck-history-danger", onClick: () => {
                             setDeleting(false);
                             void app.remove(current.id);
@@ -292,6 +325,8 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
     const cls = ["ck-app"];
     if (fill === "viewport")
         cls.push("ck-app-viewport");
+    if (expanded)
+        cls.push("ck-app-expanded");
     if (wide)
         cls.push("ck-app-wide");
     if (className)

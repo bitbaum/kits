@@ -471,6 +471,100 @@ try {
     check(errors.length === 0, `${name}: lab: no page errors ${errors.join(" | ")}`);
     await context.close();
   }
+
+  // ── A chat in a page, opened over the whole screen and put back (`expandable`).
+  for (const [name, width, height] of [
+    ["phone", 390, 844],
+    ["desktop", 1440, 900],
+  ]) {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: width < 1024,
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(`${url}?embed=1&delay=2`);
+    await page.waitForSelector(".ck-app .ck-input");
+    const box = () =>
+      page.$eval(".ck-app", (e) => {
+        const r = e.getBoundingClientRect();
+        return {
+          x: Math.round(r.x),
+          y: Math.round(r.y),
+          w: Math.round(r.width),
+          h: Math.round(r.height),
+        };
+      });
+    const pageScroll = () =>
+      page.evaluate(() => getComputedStyle(document.documentElement).overflow);
+    const inPage = await box();
+    check(inPage.h === 480, `${name}: embed: the chat sits in its box (${inPage.h}px high)`);
+    check(
+      (await page.$$("[aria-label='Full screen']")).length === 1,
+      `${name}: embed: one Full screen button in the header`,
+    );
+    await page.fill(".ck-input", "words not sent yet");
+    await page.click("[aria-label='Full screen']");
+    const open = await box();
+    check(
+      open.x === 0 && open.y === 0 && open.w === width && open.h === height,
+      `${name}: embed: open, it covers the screen (${JSON.stringify(open)})`,
+    );
+    check(
+      (await page.inputValue(".ck-input")) === "words not sent yet",
+      `${name}: embed: the words in the box are still there`,
+    );
+    check((await pageScroll()) === "hidden", `${name}: embed: the page behind does not scroll`);
+    check(
+      (await page.getAttribute("[aria-label='Back to the page']", "aria-pressed")) === "true",
+      `${name}: embed: the button now says Back to the page, pressed`,
+    );
+    {
+      const m = await layout(page);
+      check(m.overflow <= 0, `${name}: embed: open, no sideways scroll (${m.overflow}px)`);
+      check(
+        m.small.length === 0,
+        `${name}: embed: open, every control is 44px (${m.small.join(", ")})`,
+      );
+    }
+    // An answer written while open is still there when it goes back into the page.
+    await page.press(".ck-input", "Enter");
+    await page.waitForSelector(".ck-turn-answer .ck-md >> text=answer number 1");
+    // Escape closes the innermost thing: the menu first, then the full screen.
+    await page.click("[aria-label='More for this chat']");
+    await page.keyboard.press("Escape");
+    check(
+      (await box()).h === height,
+      `${name}: embed: Escape on the open menu leaves the chat open`,
+    );
+    await page.keyboard.press("Escape");
+    if ((await page.$$("[role=menu]")).length > 0) await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector(".ck-app-expanded"));
+    const back = await box();
+    check(
+      back.h === 480 && back.w <= 720,
+      `${name}: embed: Escape puts it back in its box (${JSON.stringify(back)})`,
+    );
+    check((await pageScroll()) !== "hidden", `${name}: embed: the page scrolls again`);
+    check(
+      (await page.$$(".ck-turn-answer .ck-md >> text=answer number 1")).length === 1,
+      `${name}: embed: the answer is still in the thread`,
+    );
+    await page.click("[aria-label='Full screen']");
+    await page.click("[aria-label='Back to the page']");
+    check((await box()).h === 480, `${name}: embed: the button puts it back too`);
+    {
+      const m = await layout(page);
+      check(
+        m.small.length === 0,
+        `${name}: embed: in the page, every control is 44px (${m.small.join(", ")})`,
+      );
+      check(m.broken.length === 0, `${name}: embed: no word cut (${m.broken.join(", ")})`);
+    }
+    check(errors.length === 0, `${name}: embed: no page errors ${errors.join(" | ")}`);
+    await context.close();
+  }
 } finally {
   await browser.close();
   server.close();

@@ -28,6 +28,10 @@ export declare const IconThumbUp: () => import("react").JSX.Element;
 export declare const IconThumbDown: () => import("react").JSX.Element;
 export declare const IconMenu: () => import("react").JSX.Element;
 export declare const IconNewChat: () => import("react").JSX.Element;
+/** Four corners pointing out: open over the whole screen. */
+export declare const IconExpand: () => import("react").JSX.Element;
+/** The same corners pointing in: back into the page. */
+export declare const IconCollapse: () => import("react").JSX.Element;
 export declare const IconMore: () => import("react").JSX.Element;
 export declare const IconGhost: () => import("react").JSX.Element;
 export declare const IconTrash: () => import("react").JSX.Element;
