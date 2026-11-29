@@ -32,6 +32,9 @@ function wait(ms: number, signal: AbortSignal) {
 // transport fail ("fail: <reason>"), fail plainly ("fail-raw") or stream a
 // half answer that must not be kept on Stop ("unchecked").
 const lab = params.get("lab") === "1";
+// `?embed=1`: the chat in a box inside a longer page (`fill="parent"`), with
+// the Full screen button (`expandable`). test/browser-app.mjs opens and closes it.
+const embed = params.get("embed") === "1";
 type LabWindow = Window & {
   ckChat?: ChatAppHandle | null;
   ckCalls?: { text: string; files: number; chatId: string }[];
@@ -87,6 +90,8 @@ function DemoApp() {
       }}
       transport={transport}
       store={store}
+      fill={embed ? "parent" : "viewport"}
+      expandable={embed}
       name="Demo"
       placeholder="Ask the demo anything"
       rememberKey={lab ? "ck-demo-lab:open" : "ck-demo-app:open"}
@@ -147,6 +152,18 @@ function DemoApp() {
 export function mountAppFixture() {
   const el = document.getElementById("app");
   if (!el) return;
+  if (embed) {
+    createRoot(el).render(
+      <main style={{ padding: 16 }}>
+        <h1 style={{ font: "inherit", fontWeight: 600 }}>A page with a chat in it</h1>
+        <div id="chat-box" style={{ height: 480, maxWidth: 720 }}>
+          <DemoApp />
+        </div>
+        <p style={{ height: 1500 }}>The rest of the page, long enough to scroll.</p>
+      </main>,
+    );
+    return;
+  }
   createRoot(el).render(
     lab ? (
       <StrictMode>

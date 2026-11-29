@@ -89,6 +89,7 @@ The reading column is `--ck-measure` (48rem) wide with `--ck-gutter` (1rem)
 to the edge; the page behind it is `--ck-page`. `demo/screen.html` is the
 reference: look at it at 390px before changing any of this.
 
+
 ### The whole app — `ChatApp`
 
 `ChatScreen`, `Composer` and `ChatThread` are the pieces. Until 0.18 every
@@ -117,6 +118,13 @@ const store = signedIn
   starters={["Explain this word", "Translate a message"]}
 />;
 ```
+
+**A chat inside a page** takes `fill="parent"` and a box with a height. With
+`expandable` its header gets a Full screen button: the same chat opens over the
+whole screen and goes back (the button again, or Escape), with the thread, a
+running answer and the words in the box untouched. Labels `expand` and
+`collapse`; `onExpandedChange` tells the product. It is drawn with
+`position: fixed` (layer `--ck-expanded-z`, default 1000).
 
 What it owns, so no product writes it again:
 

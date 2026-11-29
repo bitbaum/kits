@@ -40,6 +40,10 @@ export type ChatAppLabels = {
     queued: string;
     unqueue: (text: string) => string;
     dismiss: string;
+    /** The header button of an `expandable` chat, while it sits in the page. */
+    expand: string;
+    /** The same button while the chat fills the screen. */
+    collapse: string;
     problems: Record<ChatAppProblem, string>;
 };
 export declare const DEFAULT_CHAT_APP_LABELS: ChatAppLabels;
@@ -122,6 +126,18 @@ export type ChatAppProps = {
     footnote?: ReactNode;
     /** "viewport" (default) follows the visual viewport, above the phone keyboard. */
     fill?: "viewport" | "parent";
+    /**
+     * A chat that sits in a page (`fill="parent"`) gets a header button that
+     * opens it over the whole screen and puts it back: the same chat, the same
+     * words in the box, nothing reloaded. Open, it follows the visual viewport
+     * like `fill="viewport"`, the page behind does not scroll, and Escape
+     * returns it to the page. It is drawn with `position: fixed`, so an ancestor
+     * with a transform, a filter or `contain` would hold it in; `--ck-expanded-z`
+     * sets its layer (default 1000). Default false.
+     */
+    expandable?: boolean;
+    /** The chat went over the whole screen (true) or back into the page (false). */
+    onExpandedChange?: (expanded: boolean) => void;
     /** Offer Temporary chat. Default true. */
     temporaryChats?: boolean;
     /** Offer "Share this chat" in the header's menu. */

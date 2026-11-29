@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.47.0 — 2026-11-29 — `ChatApp` `expandable`: a chat in a page opens over the whole screen
+
+Owner, 2026-11-29, on Solon's "ask the law" box in a place's page: "that window with the chat should be expandable to full screen, designed and working like our other such chats". Each product with a chat in a page (Solon, Substrata's portal, OrangeCat's panels) would otherwise build its own.
+
+- **`expandable`** (with `fill="parent"`): a header button, before New chat, that opens the same chat over the whole screen and puts it back. Nothing is remounted, so the thread, a running answer and the words in the box stay. Open, it follows the visual viewport like `fill="viewport"` (the composer stays above a phone's keyboard) and the page behind does not scroll.
+- **Escape** returns it to the page, after the innermost thing: an open sheet, menu or chat list takes the key first.
+- **`onExpandedChange(expanded)`** for a product that wants to know.
+- Labels `expand` ("Full screen") and `collapse` ("Back to the page"); the button is `aria-pressed` while open.
+- Styles: `.ck-app-expanded` in the ChatApp section of `styles.css` (not in the embedded sheet). It is `position: fixed`, so an ancestor with a transform, a filter or `contain` would hold it in; `--ck-expanded-z` sets its layer (default 1000).
+- `demo/app.html?embed=1` is a chat in a box in a long page; `test/browser-app.mjs` opens and closes it at 390px and 1440px (32 new checks: it covers the screen, the draft survives, the page behind is locked and released, Escape order, 44px targets, no cut words).
+- For a consumer: nothing breaks; the option is off by default.
+
 ## 0.46.0 — 2026-11-26 — `ModelSheet` and `ModelChip`; a failed turn can carry its way on
 
 Owner, 2026-11-26: Heidi's model picker, its header button and the "Get a pass" link under a spent allowance were built in the app. A second product offering its own key or an allowance would have built them again.

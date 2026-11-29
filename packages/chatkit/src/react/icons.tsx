@@ -253,6 +253,24 @@ export const IconNewChat = () => (
     <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
   </Svg>
 );
+/** Four corners pointing out: open over the whole screen. */
+export const IconExpand = () => (
+  <Svg>
+    <path d="M15 3h6v6" />
+    <path d="M9 21H3v-6" />
+    <path d="m21 3-7 7" />
+    <path d="m3 21 7-7" />
+  </Svg>
+);
+/** The same corners pointing in: back into the page. */
+export const IconCollapse = () => (
+  <Svg>
+    <path d="M4 14h6v6" />
+    <path d="M20 10h-6V4" />
+    <path d="m14 10 7-7" />
+    <path d="m3 21 7-7" />
+  </Svg>
+);
 export const IconMore = () => (
   <Svg>
     <circle cx="5" cy="12" r="1" />

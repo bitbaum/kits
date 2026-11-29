@@ -36,7 +36,15 @@ import { ChatHistory } from "./ChatHistory.js";
 import { useViewportHeight } from "./hooks.js";
 import type { RenderLink } from "./Markdown.js";
 import type { RichRenderers } from "./renderers.js";
-import { IconGhost, IconMenu, IconMore, IconNewChat, IconX } from "./icons.js";
+import {
+  IconCollapse,
+  IconExpand,
+  IconGhost,
+  IconMenu,
+  IconMore,
+  IconNewChat,
+  IconX,
+} from "./icons.js";
 import {
   useChatApp,
   type ChatAppProblem,
@@ -76,6 +84,10 @@ export type ChatAppLabels = {
   queued: string;
   unqueue: (text: string) => string;
   dismiss: string;
+  /** The header button of an `expandable` chat, while it sits in the page. */
+  expand: string;
+  /** The same button while the chat fills the screen. */
+  collapse: string;
   problems: Record<ChatAppProblem, string>;
 };
 
@@ -109,6 +121,8 @@ export const DEFAULT_CHAT_APP_LABELS: ChatAppLabels = {
   queued: "Sends when this answer is done",
   unqueue: (text) => `Do not send “${text}”`,
   dismiss: "Dismiss",
+  expand: "Full screen",
+  collapse: "Back to the page",
   problems: {
     load: "Your chats did not load.",
     save: "That was not saved. Check the connection and try again.",
@@ -194,6 +208,18 @@ export type ChatAppProps = {
   footnote?: ReactNode;
   /** "viewport" (default) follows the visual viewport, above the phone keyboard. */
   fill?: "viewport" | "parent";
+  /**
+   * A chat that sits in a page (`fill="parent"`) gets a header button that
+   * opens it over the whole screen and puts it back: the same chat, the same
+   * words in the box, nothing reloaded. Open, it follows the visual viewport
+   * like `fill="viewport"`, the page behind does not scroll, and Escape
+   * returns it to the page. It is drawn with `position: fixed`, so an ancestor
+   * with a transform, a filter or `contain` would hold it in; `--ck-expanded-z`
+   * sets its layer (default 1000). Default false.
+   */
+  expandable?: boolean;
+  /** The chat went over the whole screen (true) or back into the page (false). */
+  onExpandedChange?: (expanded: boolean) => void;
   /** Offer Temporary chat. Default true. */
   temporaryChats?: boolean;
   /** Offer "Share this chat" in the header's menu. */
@@ -318,6 +344,8 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
     thread,
     footnote,
     fill = "viewport",
+    expandable = false,
+    onExpandedChange,
     temporaryChats = true,
     onShare,
     conversationId,
@@ -453,7 +481,35 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
     // `arrival` is fixed at mount; the rest is read when it fires.
   }, [app.ready]);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  useViewportHeight(rootRef, fill === "viewport");
+  // Over the whole screen and back (`expandable`). The chat is not remounted:
+  // only its box changes, so the thread, the draft and a running answer stay.
+  const [expanded, setExpandedState] = useState(false);
+  const setExpanded = (next: boolean) => {
+    setExpandedState(next);
+    onExpandedChange?.(next);
+  };
+  const collapseRef = useRef(() => {});
+  collapseRef.current = () => setExpanded(false);
+  useEffect(() => {
+    if (!expanded) return;
+    // The page behind stays where it was.
+    const page = document.documentElement;
+    const before = page.style.overflow;
+    page.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      // Escape closes the innermost thing first: a sheet, a menu or the chat
+      // list handles its own and marks the event; an open dialog owns the key.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelector('dialog[open], .ck-app [role="menu"]')) return;
+      collapseRef.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      page.style.overflow = before;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [expanded]);
+  useViewportHeight(rootRef, fill === "viewport" || expanded);
   const railWide = useMediaQuery(railQuery);
   // A host-drawn list: neither rail nor drawer, as if always wide.
   const wide = hostList || railWide;
@@ -591,6 +647,18 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
         )}
       </div>
       {headerEnd}
+      {expandable && (
+        <button
+          type="button"
+          className="ck-glass ck-app-icon ck-app-expand"
+          aria-label={expanded ? labels.collapse : labels.expand}
+          title={expanded ? labels.collapse : labels.expand}
+          aria-pressed={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? <IconCollapse /> : <IconExpand />}
+        </button>
+      )}
       <button
         type="button"
         className="ck-glass ck-app-icon"
@@ -692,6 +760,7 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
   const onFeedback = thread?.onFeedback;
   const cls = ["ck-app"];
   if (fill === "viewport") cls.push("ck-app-viewport");
+  if (expanded) cls.push("ck-app-expanded");
   if (wide) cls.push("ck-app-wide");
   if (className) cls.push(className);
 
