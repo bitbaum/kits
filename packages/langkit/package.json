@@ -1,6 +1,7 @@
 {
   "name": "@bitbaum/langkit",
   "version": "0.1.0",
+  "private": true,
   "description": "One way to be multilingual across the fleet: the language list with fallbacks and regional spelling variants (Swiss German as a transform, not a second translation), how a page picks its language, typed ICU messages that work in server components, a missing-key check for every app's verify, and a language switcher that sits in sitekit's header. Built on use-intl, the engine under next-intl.",
   "license": "MIT",
   "author": "Mao Nakamoto",

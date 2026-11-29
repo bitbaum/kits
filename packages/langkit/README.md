@@ -30,6 +30,12 @@ something else: [the decision](docs/decision.md).
 pnpm add @bitbaum/langkit
 ```
 
+**Not on npm yet.** The package is marked `"private": true` so that merging it
+does not start a publish that must fail: npm only trusts a package that
+already exists, and a brand-new one needs the owner's one npm sign-in (root
+README, "The one case that does"). Publishing 0.1.0 is that sign-in plus one
+line: remove `"private": true` from `package.json`.
+
 ## The language list
 
 ```ts
