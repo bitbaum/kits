@@ -1,0 +1,133 @@
+{
+  "requestFailed": "La réécriture n’a pas pu être rédigée. Vérifiez votre connexion et réessayez.",
+  "stopWaiting": "Arrêter d’attendre",
+  "stoppingHint": "Arrêter d’attendre n’annule pas une réécriture déjà enregistrée sur le serveur.",
+  "optionsChanged": "La source ou les options ont changé pendant la rédaction. Vos choix sont conservés. Réessayez.",
+  "investigationLabel": "Preuves d’une enquête (facultatif)",
+  "investigationHint": "Collez le lien d’une enquête enregistrée. La réécriture pourra citer ses résultats d’études liés, signalés [E1], [E2]…",
+  "omitted": "Ce que l’original omet",
+  "evidence": "Cite {count} {count, plural, one {résultat} other {résultats}} d’études liées ; chacun est signalé dans le texte.",
+  "title": "Atelier de réécriture",
+  "intro": "Les mêmes faits, racontés autrement — ou une réponse à l’article. Chaque résultat dit qui l’a écrit : une IA, à partir des faits de cet article.",
+  "formLabel": "Quoi écrire",
+  "forms": {
+    "rewrite": "Réécrire l’article",
+    "response": "Écrire une réponse"
+  },
+  "voiceLabel": "Dans quelle voix",
+  "voices": {
+    "neutral": "Neutre",
+    "perspective": "À partir de valeurs",
+    "outlet": "Comme un média",
+    "person": "Comme une personnalité",
+    "biaslens": "BiasLens",
+    "letter": "Courrier des lecteurs",
+    "me": "Ma réponse"
+  },
+  "lengthLabel": "Longueur",
+  "lengths": {
+    "short": "Court",
+    "full": "Long"
+  },
+  "axesLabel": "Choisissez une ou deux prémisses de valeur",
+  "outletLabel": "Média",
+  "personLabel": "Personnalité publique",
+  "personPlaceholder": "Nom complet, p. ex. un chroniqueur ou une politicienne",
+  "personHint": "Seulement des personnes ayant une œuvre publique (vérifié sur Wikidata). Le texte est marqué comme une simulation qu’elles n’ont pas écrite.",
+  "write": "Écrire",
+  "writing": "Rédaction…",
+  "original": "Original",
+  "result": "Réécriture",
+  "copy": "Copier le texte",
+  "copied": "Copié",
+  "onProfile": "Conservé sur le profil, à côté des œuvres réelles",
+  "notes": {
+    "title": "Pourquoi c’est écrit ainsi",
+    "hint": "Touchez un passage marqué pour voir d’où vient la position.",
+    "basis": {
+      "assumed": "Supposé",
+      "known": "De ses prises de position",
+      "article": "De l’article"
+    },
+    "explain": {
+      "assumed": "Supposé par l’IA. À la connaissance de BiasLens, la personne ne l’a pas dit. Pourquoi c’est écrit :",
+      "known": "Selon l’IA, c’est une position publique. BiasLens n’a pas vérifié la référence :",
+      "article": "L’article lui-même le lui attribue :"
+    },
+    "close": "Fermer",
+    "change": "Pas son avis ? Modifier",
+    "changeLabel": "Que défendrait-elle à la place ?",
+    "changePlaceholder": "En une phrase : la position qu’elle prendrait ici",
+    "changeSubmit": "Réécrire avec ce changement",
+    "corrected": "Réécrit après qu’un lecteur a modifié une position supposée.",
+    "none": "Aucune position de ce texte n’a pu être rattachée. À lire comme supposé d’un bout à l’autre."
+  },
+  "by": {
+    "aiName": "{name} (IA)",
+    "wrote": "Demandé par {author}. Écrit par une IA dans la voix de {voice}.",
+    "brought": "Apporté par {author} : écrit hors de BiasLens, par cette personne ou son IA, dans la voix de {voice}.",
+    "anonymous": "Demandé par une personne non connectée.",
+    "yours": "Publié avec votre nom : {author}.",
+    "signIn": "Vous n’êtes pas connecté : ceci est publié sans votre nom.",
+    "signInLink": "Se connecter pour signer ce que vous faites",
+    "ask": "Écrire la réponse de {name} (IA)",
+    "asking": "Rédaction…"
+  },
+  "shareText": "« {title} » : comment {name} pourrait répondre à « {article} ». Une simulation par IA, non écrite par {name}.",
+  "ownApp": {
+    "summary": "L’écrire dans votre propre app d’IA, ou vous-même",
+    "intro": "Vous payez déjà ChatGPT, Claude ou un autre assistant ? Emportez le prompt de BiasLens et rapportez la réponse. Ou écrivez-la à la main. BiasLens la met en forme, la vérifie, indique d’où vient chaque position et la publie sous l’étiquette de simulation.",
+    "step1": "1. Copier le prompt",
+    "copyPrompt": "Copier le prompt",
+    "copied": "Copié. Collez-le dans votre app d’IA.",
+    "openIn": "Ouvrir {app}",
+    "step2": "2. Coller la réponse, ou l’écrire vous-même",
+    "pasteLabel": "La réponse",
+    "pastePlaceholder": "Collez ce que votre app d’IA a écrit, ou écrivez ici",
+    "step3": "3. Publier",
+    "publish": "Mettre en forme, vérifier et publier",
+    "checking": "Vérification…",
+    "refused": "Impossible de le publier tel quel. Modifiez ces passages et réessayez :",
+    "supplied": "Écrit hors de BiasLens et collé ici ; vérifié avant publication."
+  },
+  "model": {
+    "free": "Écrit par un modèle d’IA gratuit. Un modèle plus fort ressemble bien plus à la personne.",
+    "own": "Écrit par votre propre modèle ({label}).",
+    "add": "Utiliser votre propre modèle",
+    "change": "Modifier",
+    "wrote": "Modèle : {model}.",
+    "weak": "Un modèle gratuit : il répond aux points, mais ressemble rarement à la personne."
+  },
+  "others": {
+    "title": "Qui d’autre pourrait répondre ?",
+    "hint": "Suggéré par l’IA à partir de l’article. Chaque réponse est une simulation étiquetée.",
+    "mentioned": "cité dans l’article",
+    "outside": "absent de l’article",
+    "ask": "Écrire la réponse de {name}"
+  },
+  "send": "Envoyer avec une réponse",
+  "again": "Une autre version",
+  "facts": "{kept} faits sur {total} de l’original conservés.",
+  "changed": "Modifiés",
+  "dropped": "Omis",
+  "added": "Ajoutés — absents de l’original",
+  "noAdded": "Aucun fait absent de l’original n’a été ajouté.",
+  "pickPerson": "De qui parlez-vous ?",
+  "personErrors": {
+    "not_found": "Aucune personnalité publique de ce nom n’a été trouvée sur Wikidata.",
+    "not_public_voice": "Cette personne n’a pas d’œuvre publique que BiasLens puisse simuler. Les particuliers ne sont jamais simulés.",
+    "ambiguous": "Plusieurs personnalités portent ce nom.",
+    "lookup_failed": "Wikidata n’a pas pu être joint pour vérifier le nom. Réessayez dans un instant.",
+    "opted_out": "Cette personne a demandé à ne pas être simulée."
+  },
+  "labels": {
+    "neutral": "Version neutre, écrite par une IA à partir des mêmes faits",
+    "perspective": "Écrit par une IA à partir de ces prémisses : {premises}",
+    "outlet": "Simulation · non écrit par {name}. Rédigé par une IA à partir des faits de cet article.",
+    "person": "Simulation · ni écrit ni approuvé par {name}. Rédigé par une IA dans le style de son œuvre publique, à partir des faits de cet article.",
+    "personSupplied": "Simulation · ni écrit ni approuvé par {name}. Rédigé hors de BiasLens, par un lecteur ou son IA, et collé ici.",
+    "biaslens": "Réponse rédigée par l’IA de BiasLens",
+    "letter": "Projet de courrier des lecteurs, rédigé par une IA",
+    "me": "Brouillon rédigé avec BiasLens — à relire avant envoi"
+  }
+}
