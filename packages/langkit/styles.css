@@ -1,0 +1,52 @@
+/*
+ * @bitbaum/langkit — the language switcher.
+ *
+ * One row of equal cells, each a 44px target; many languages scroll sideways
+ * rather than wrap. Colours follow the app: set --lk-* or let them fall back
+ * to sitekit's (--sk-fg, --sk-muted, --sk-focus, --sk-radius).
+ */
+.lk-switcher {
+  --lk-fg: var(--sk-muted, currentColor);
+  --lk-fg-current: var(--sk-fg, CanvasText);
+  --lk-ring: var(--sk-focus, currentColor);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.lk-switcher-list {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lk-switcher-item {
+  flex: 0 0 auto;
+}
+.lk-switcher-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border-radius: var(--sk-radius, 0.5rem);
+  color: var(--lk-fg);
+  font-size: 0.875rem;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lk-switcher-link:hover {
+  color: var(--lk-fg-current);
+}
+.lk-switcher-link[aria-current="true"] {
+  color: var(--lk-fg-current);
+  font-weight: 600;
+}
+.lk-switcher-link:focus-visible {
+  outline: 2px solid var(--lk-ring);
+  outline-offset: -2px;
+}

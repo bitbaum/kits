@@ -1,0 +1,133 @@
+{
+  "requestFailed": "The rewrite could not be written. Check your connection and try again.",
+  "stopWaiting": "Stop waiting",
+  "stoppingHint": "Stopping the wait does not undo a rewrite already saved by the server.",
+  "optionsChanged": "The source or options changed while writing. Your choices were kept. Try again.",
+  "investigationLabel": "Evidence from an investigation (optional)",
+  "investigationHint": "Paste the link of a saved investigation. The rewrite may then cite its linked study findings, each marked [E1], [E2]…",
+  "omitted": "What the original leaves out",
+  "evidence": "Cites {count} {count, plural, one {finding} other {findings}} from linked studies; each is marked in the text.",
+  "title": "Rewrite studio",
+  "intro": "The same facts, told another way — or an answer to the article. Every result says who wrote it: AI, from this article’s facts.",
+  "formLabel": "What to write",
+  "forms": {
+    "rewrite": "Rewrite the article",
+    "response": "Write a response"
+  },
+  "voiceLabel": "In which voice",
+  "voices": {
+    "neutral": "Neutral",
+    "perspective": "From stated values",
+    "outlet": "As an outlet",
+    "person": "As a public figure",
+    "biaslens": "BiasLens",
+    "letter": "Letter to the editor",
+    "me": "My reply"
+  },
+  "lengthLabel": "Length",
+  "lengths": {
+    "short": "Short",
+    "full": "Full"
+  },
+  "axesLabel": "Choose one or two value premises",
+  "outletLabel": "Outlet",
+  "personLabel": "Public figure",
+  "personPlaceholder": "Full name, e.g. a columnist or politician",
+  "personHint": "Only people with a public body of work (checked on Wikidata). The text is labelled as a simulation they did not write.",
+  "write": "Write it",
+  "writing": "Writing…",
+  "original": "Original",
+  "result": "Rewrite",
+  "copy": "Copy the text",
+  "copied": "Copied",
+  "onProfile": "Kept on their profile, next to their own work",
+  "notes": {
+    "title": "Why it reads this way",
+    "hint": "Tap a marked passage to see where the position comes from.",
+    "basis": {
+      "assumed": "Assumed",
+      "known": "From their record",
+      "article": "From the article"
+    },
+    "explain": {
+      "assumed": "Assumed by AI. They have not said this, as far as BiasLens knows. Why it was written:",
+      "known": "The AI says this is on their public record. BiasLens has not checked the reference:",
+      "article": "The article itself reports this of them:"
+    },
+    "close": "Close",
+    "change": "Not their view? Change it",
+    "changeLabel": "What would they hold instead?",
+    "changePlaceholder": "In a sentence: the position they would take here",
+    "changeSubmit": "Write it again with this change",
+    "corrected": "Written again after a reader changed an assumed position.",
+    "none": "No position in this text could be traced. Read it as assumed throughout."
+  },
+  "by": {
+    "aiName": "AI {name}",
+    "wrote": "Asked for by {author}. Written by AI in the voice of {voice}.",
+    "brought": "Brought by {author}: written outside BiasLens, by them or their AI, in the voice of {voice}.",
+    "anonymous": "Asked for by a reader who was not signed in.",
+    "yours": "Published with your name on it: {author}.",
+    "signIn": "You are not signed in, so this is published without your name.",
+    "signInLink": "Sign in to put your name on what you make",
+    "ask": "Write AI {name}’s answer",
+    "asking": "Writing…"
+  },
+  "shareText": "“{title}”: how {name} might answer “{article}”. An AI simulation, not written by {name}.",
+  "ownApp": {
+    "summary": "Write it in your own AI app, or yourself",
+    "intro": "Already pay for ChatGPT, Claude or another assistant? Take BiasLens’s prompt there and bring the answer back. Or write the answer by hand. BiasLens formats it, checks it, marks where each position comes from and publishes it under the simulation label.",
+    "step1": "1. Copy the prompt",
+    "copyPrompt": "Copy the prompt",
+    "copied": "Copied. Paste it into your AI app.",
+    "openIn": "Open {app}",
+    "step2": "2. Paste the answer, or write it yourself",
+    "pasteLabel": "The answer",
+    "pastePlaceholder": "Paste what your AI app wrote, or write here",
+    "step3": "3. Publish",
+    "publish": "Format, check and publish",
+    "checking": "Checking…",
+    "refused": "It cannot be published as it is. Change these passages and try again:",
+    "supplied": "Written outside BiasLens and pasted here; checked before it was published."
+  },
+  "model": {
+    "free": "Written by a free AI model. A stronger model sounds far more like the person.",
+    "own": "Written by your own model ({label}).",
+    "add": "Use your own model",
+    "change": "Change",
+    "wrote": "Model: {model}.",
+    "weak": "A free model: it answers the points but rarely sounds like the person."
+  },
+  "others": {
+    "title": "Who else could answer?",
+    "hint": "Suggested by AI from the article. Each answer is a labelled simulation.",
+    "mentioned": "named in the article",
+    "outside": "not in the article",
+    "ask": "Write {name}’s answer"
+  },
+  "send": "Send this with a reply",
+  "again": "Write another",
+  "facts": "{kept} of {total} facts from the original kept.",
+  "changed": "Changed",
+  "dropped": "Left out",
+  "added": "Added — not in the original",
+  "noAdded": "No facts were added that the original does not contain.",
+  "pickPerson": "Which one do you mean?",
+  "personErrors": {
+    "not_found": "No public figure with that name was found on Wikidata.",
+    "not_public_voice": "This person has no public body of work that BiasLens can simulate. Private people are never simulated.",
+    "ambiguous": "Several public figures share that name.",
+    "lookup_failed": "Wikidata could not be reached to check the name. Try again shortly.",
+    "opted_out": "This person asked not to be simulated."
+  },
+  "labels": {
+    "neutral": "Neutral version, written by AI from the same facts",
+    "perspective": "Written by AI from these value premises: {premises}",
+    "outlet": "Simulation · not written by {name}. Written by AI from this article’s facts.",
+    "person": "Simulation · not written or approved by {name}. Written by AI in the style of their public work, from this article’s facts.",
+    "personSupplied": "Simulation · not written or approved by {name}. Written outside BiasLens, by a reader or their AI, and pasted here.",
+    "biaslens": "Response written by BiasLens AI",
+    "letter": "Draft letter to the editor, written by AI",
+    "me": "Draft reply written with BiasLens — edit it before you send it"
+  }
+}

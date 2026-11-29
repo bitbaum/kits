@@ -1,0 +1,98 @@
+{
+  "name": "@bitbaum/langkit",
+  "version": "0.1.0",
+  "description": "One way to be multilingual across the fleet: the language list with fallbacks and regional spelling variants (Swiss German as a transform, not a second translation), how a page picks its language, typed ICU messages that work in server components, a missing-key check for every app's verify, and a language switcher that sits in sitekit's header. Built on use-intl, the engine under next-intl.",
+  "license": "MIT",
+  "author": "Mao Nakamoto",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/langkit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/langkit"
+  },
+  "bugs": {
+    "url": "https://github.com/bitbaum/kits/issues"
+  },
+  "keywords": [
+    "i18n",
+    "icu-messageformat",
+    "next-intl",
+    "locale",
+    "swiss-german",
+    "language-switcher"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "bin": {
+    "langkit": "./bin/langkit.js"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "styles.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./check": {
+      "types": "./dist/check.d.ts",
+      "default": "./dist/check.js"
+    },
+    "./migrate": {
+      "types": "./dist/migrate.d.ts",
+      "default": "./dist/migrate.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./styles.css": "./styles.css"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/types/tsconfig.json",
+    "test": "node --test test/*.test.js",
+    "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build && pnpm test",
+    "prepare": "pnpm run build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
+    "use-intl": "^4.15.1"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@bitbaum/sitekit": "workspace:^",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.4.1",
+    "@types/react": "^19.0.0",
+    "eslint": "^10.9.1",
+    "globals": "^17.12.0",
+    "prettier": "3.10.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.69.0"
+  }
+}

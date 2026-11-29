@@ -1,0 +1,133 @@
+{
+  "requestFailed": "Die Neufassung konnte nicht geschrieben werden. Prüfe deine Verbindung und versuche es erneut.",
+  "stopWaiting": "Nicht weiter warten",
+  "stoppingHint": "Das Beenden des Wartens macht eine bereits auf dem Server gespeicherte Neufassung nicht rückgängig.",
+  "optionsChanged": "Quelle oder Optionen haben sich während des Schreibens geändert. Deine Auswahl bleibt erhalten. Versuche es erneut.",
+  "investigationLabel": "Belege aus einer Untersuchung (optional)",
+  "investigationHint": "Link einer gespeicherten Untersuchung einfügen. Die Fassung darf dann deren verknüpfte Studienbefunde zitieren, jeweils markiert [E1], [E2]…",
+  "omitted": "Was das Original weglässt",
+  "evidence": "Zitiert {count} {count, plural, one {Befund} other {Befunde}} aus verknüpften Studien; jeder ist im Text markiert.",
+  "title": "Umschreib-Studio",
+  "intro": "Dieselben Fakten, anders erzählt – oder eine Antwort auf den Artikel. Jedes Ergebnis sagt, wer es schrieb: KI, aus den Fakten dieses Artikels.",
+  "formLabel": "Was schreiben",
+  "forms": {
+    "rewrite": "Artikel umschreiben",
+    "response": "Antwort schreiben"
+  },
+  "voiceLabel": "In welcher Stimme",
+  "voices": {
+    "neutral": "Neutral",
+    "perspective": "Aus genannten Werten",
+    "outlet": "Wie ein Medium",
+    "person": "Wie eine öffentliche Person",
+    "biaslens": "BiasLens",
+    "letter": "Leserbrief",
+    "me": "Meine Antwort"
+  },
+  "lengthLabel": "Länge",
+  "lengths": {
+    "short": "Kurz",
+    "full": "Lang"
+  },
+  "axesLabel": "Eine oder zwei Wertehaltungen wählen",
+  "outletLabel": "Medium",
+  "personLabel": "Öffentliche Person",
+  "personPlaceholder": "Voller Name, z. B. eine Kolumnistin oder ein Politiker",
+  "personHint": "Nur Personen mit öffentlichem Werk (auf Wikidata geprüft). Der Text ist als Simulation gekennzeichnet, die sie nicht geschrieben haben.",
+  "write": "Schreiben",
+  "writing": "Wird geschrieben…",
+  "original": "Original",
+  "result": "Umschrieben",
+  "copy": "Text kopieren",
+  "copied": "Kopiert",
+  "onProfile": "Steht im Profil, neben den eigenen Werken",
+  "notes": {
+    "title": "Warum es so geschrieben ist",
+    "hint": "Tippe auf eine markierte Stelle, um zu sehen, woher die Position kommt.",
+    "basis": {
+      "assumed": "Angenommen",
+      "known": "Aus dem öffentlichen Werk",
+      "article": "Aus dem Artikel"
+    },
+    "explain": {
+      "assumed": "Von der KI angenommen. Soweit BiasLens weiß, hat die Person das nicht gesagt. Darum steht es hier:",
+      "known": "Laut KI öffentlich belegt. BiasLens hat die Angabe nicht geprüft:",
+      "article": "Der Artikel selbst schreibt ihr das zu:"
+    },
+    "close": "Schließen",
+    "change": "Nicht ihre Sicht? Ändern",
+    "changeLabel": "Was würde sie stattdessen vertreten?",
+    "changePlaceholder": "In einem Satz: die Position, die sie hier einnähme",
+    "changeSubmit": "Mit dieser Änderung neu schreiben",
+    "corrected": "Neu geschrieben, nachdem jemand eine angenommene Position geändert hat.",
+    "none": "Keine Position in diesem Text ließ sich zuordnen. Lies ihn durchgehend als angenommen."
+  },
+  "by": {
+    "aiName": "KI-{name}",
+    "wrote": "Angefragt von {author}. Von KI in der Stimme von {voice} geschrieben.",
+    "brought": "Eingebracht von {author}: außerhalb von BiasLens geschrieben, selbst oder mit eigener KI, in der Stimme von {voice}.",
+    "anonymous": "Angefragt von einer Leserin oder einem Leser ohne Anmeldung.",
+    "yours": "Mit deinem Namen veröffentlicht: {author}.",
+    "signIn": "Du bist nicht angemeldet, darum erscheint das ohne deinen Namen.",
+    "signInLink": "Anmelden, damit dein Name dabeisteht",
+    "ask": "Antwort von KI-{name} schreiben",
+    "asking": "Wird geschrieben…"
+  },
+  "shareText": "«{title}»: Wie {name} auf «{article}» antworten könnte. Eine KI-Simulation, nicht von {name} geschrieben.",
+  "ownApp": {
+    "summary": "In deiner eigenen KI-App schreiben, oder selbst",
+    "intro": "Du zahlst schon für ChatGPT, Claude oder einen anderen Assistenten? Nimm den Prompt von BiasLens mit und bring die Antwort zurück. Oder schreib die Antwort von Hand. BiasLens formatiert sie, prüft sie, markiert, woher jede Position kommt, und veröffentlicht sie mit dem Simulations-Hinweis.",
+    "step1": "1. Prompt kopieren",
+    "copyPrompt": "Prompt kopieren",
+    "copied": "Kopiert. Füge ihn in deine KI-App ein.",
+    "openIn": "{app} öffnen",
+    "step2": "2. Antwort einfügen oder selbst schreiben",
+    "pasteLabel": "Die Antwort",
+    "pastePlaceholder": "Füge ein, was deine KI-App geschrieben hat, oder schreib hier",
+    "step3": "3. Veröffentlichen",
+    "publish": "Formatieren, prüfen und veröffentlichen",
+    "checking": "Wird geprüft…",
+    "refused": "So kann es nicht veröffentlicht werden. Ändere diese Stellen und versuch es erneut:",
+    "supplied": "Außerhalb von BiasLens geschrieben und hier eingefügt; vor der Veröffentlichung geprüft."
+  },
+  "model": {
+    "free": "Von einem kostenlosen KI-Modell geschrieben. Ein stärkeres Modell klingt deutlich mehr nach der Person.",
+    "own": "Von deinem eigenen Modell geschrieben ({label}).",
+    "add": "Eigenes Modell verwenden",
+    "change": "Ändern",
+    "wrote": "Modell: {model}.",
+    "weak": "Ein kostenloses Modell: Es beantwortet die Punkte, klingt aber selten nach der Person."
+  },
+  "others": {
+    "title": "Wer könnte noch antworten?",
+    "hint": "Von der KI aus dem Artikel vorgeschlagen. Jede Antwort ist eine gekennzeichnete Simulation.",
+    "mentioned": "im Artikel genannt",
+    "outside": "nicht im Artikel",
+    "ask": "Antwort von {name} schreiben"
+  },
+  "send": "Mit einer Antwort senden",
+  "again": "Noch eine Version",
+  "facts": "{kept} von {total} Fakten aus dem Original übernommen.",
+  "changed": "Verändert",
+  "dropped": "Weggelassen",
+  "added": "Hinzugefügt – nicht im Original",
+  "noAdded": "Es wurden keine Fakten hinzugefügt, die das Original nicht enthält.",
+  "pickPerson": "Welche Person meinen Sie?",
+  "personErrors": {
+    "not_found": "Auf Wikidata wurde keine öffentliche Person mit diesem Namen gefunden.",
+    "not_public_voice": "Diese Person hat kein öffentliches Werk, das BiasLens simulieren kann. Privatpersonen werden nie simuliert.",
+    "ambiguous": "Mehrere öffentliche Personen tragen diesen Namen.",
+    "lookup_failed": "Wikidata war nicht erreichbar, um den Namen zu prüfen. Bitte gleich nochmals versuchen.",
+    "opted_out": "Diese Person hat gebeten, nicht simuliert zu werden."
+  },
+  "labels": {
+    "neutral": "Neutrale Fassung, von KI aus denselben Fakten geschrieben",
+    "perspective": "Von KI aus diesen Wertehaltungen geschrieben: {premises}",
+    "outlet": "Simulation · nicht von {name} geschrieben. Von KI aus den Fakten dieses Artikels verfasst.",
+    "person": "Simulation · nicht von {name} geschrieben oder freigegeben. Von KI im Stil des öffentlichen Werks verfasst, aus den Fakten dieses Artikels.",
+    "personSupplied": "Simulation · nicht von {name} geschrieben oder freigegeben. Außerhalb von BiasLens verfasst, von einer Leserin, einem Leser oder deren KI, und hier eingefügt.",
+    "biaslens": "Antwort von BiasLens-KI",
+    "letter": "Entwurf eines Leserbriefs, von KI geschrieben",
+    "me": "Entwurf mit BiasLens geschrieben – vor dem Senden bearbeiten"
+  }
+}
