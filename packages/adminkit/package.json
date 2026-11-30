@@ -1,0 +1,81 @@
+{
+  "name": "@bitbaum/adminkit",
+  "version": "0.1.0",
+  "description": "The back office every product installs: a frame, five screens in one order (Overview, Inbox, People, Health, Money) and the contract for work that is prepared, not announced. The product passes data and functions; the package touches no database, mail or auth.",
+  "license": "MIT",
+  "author": "Mao Nakamoto",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/adminkit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/adminkit"
+  },
+  "bugs": {
+    "url": "https://github.com/bitbaum/kits/issues"
+  },
+  "keywords": [
+    "back-office",
+    "admin",
+    "react",
+    "server-components",
+    "invitations"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "files": [
+    "dist",
+    "styles.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./styles.css": "./styles.css"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/types/tsconfig.json",
+    "test": "node --test test/*.test.js",
+    "demo": "esbuild demo/demo.tsx --bundle --jsx=automatic --format=iife --define:process.env.NODE_ENV='\"production\"' --outfile=demo/dist/demo.js --log-level=warning",
+    "test:browser": "pnpm run demo && node test/browser.mjs",
+    "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build && pnpm test && pnpm run test:browser",
+    "prepare": "pnpm run build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@bitbaum/accountkit": "workspace:^",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.4.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.2.3",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.9.1",
+    "globals": "^17.12.0",
+    "playwright": "^1.64.1",
+    "prettier": "3.9.10",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.69.0"
+  }
+}
