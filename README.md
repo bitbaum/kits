@@ -6,6 +6,7 @@ version, changelog and history — only the address of the source moved.
 | Package | Version at the move | Folder |
 |---|---|---|
 | `@bitbaum/accountkit` | 0.32.1 | `packages/accountkit` |
+| `@bitbaum/adminkit` | new here, 0.1.0 | `packages/adminkit` |
 | `@bitbaum/ai-kit` | 1.31.0 | `packages/ai-kit` |
 | `@bitbaum/bip-kit` | 0.10.0 | `packages/bip-kit` |
 | `@bitbaum/chartkit` | 0.8.0 | `packages/chartkit` |
@@ -42,7 +43,7 @@ History: every package's full commit history was carried over
 (`git log packages/<name>`); old release tags are prefixed with the package
 name, e.g. `chatkit-v0.45.0`.
 
-The browser checks (accountkit, chartkit, chatkit, whenkit, writingkit) need
+The browser checks (accountkit, adminkit, chartkit, chatkit, whenkit, writingkit) need
 Playwright's Chromium: `pnpm --dir packages/chartkit exec playwright install chromium-headless-shell chromium`.
 
 ## Checks and releases

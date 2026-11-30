@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>adminkit demo</title>
+    <link rel="stylesheet" href="../styles.css" />
+    <style>
+      /* Page chrome only: the back office's look comes from styles.css. The
+         host has side padding and no box-sizing reset, as a bare page has. */
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+      }
+      :root {
+        --adk-gutter: 1.25rem;
+      }
+      .demo-bar {
+        display: flex;
+        gap: 1rem;
+        padding: 0.75rem 1.25rem;
+        border-bottom: 1px solid #ddd;
+        font-size: 0.875rem;
+      }
+      .demo-case {
+        border-bottom: 4px solid #ddd;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ?lang=de or ?lang=en (default de). Every screen, filled and empty, one under another. -->
+    <div class="demo-bar"><a href="?lang=de">Deutsch</a> <a href="?lang=en">English</a></div>
+    <div id="root"></div>
+    <script src="./dist/demo.js"></script>
+  </body>
+</html>

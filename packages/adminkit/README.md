@@ -1,0 +1,211 @@
+# @bitbaum/adminkit
+
+The back office every product installs: one place where the people who run a
+product see what needs them and act on it. A frame, five screens in one order
+(Overview, Inbox, People, Health, Money), then the product's own.
+
+It shows work that is **prepared**, not notices: the reply already written,
+the post already worded, the page to open named. The person approves, edits
+or skips.
+
+The package never touches a database, mail or auth. The product passes data
+and functions.
+
+```bash
+pnpm add @bitbaum/adminkit
+```
+
+| Entry | What is in it |
+|---|---|
+| `@bitbaum/adminkit` | Types and pure functions: the contract for prepared work, the screen list, the words |
+| `@bitbaum/adminkit/react` | `BackOfficeFrame`, `Overview`, `Inbox`, `People`, `Health`, `Money`, `InvitationLanding` |
+| `@bitbaum/adminkit/styles.css` | The look: classes `adk-*`, variables `--adk-*` |
+
+## Prepared work
+
+```ts
+import { prepared, type Provider } from '@bitbaum/adminkit';
+
+const requests: Provider = async () =>
+  (await openRequests()).map((r) => ({
+    id: `request:${r.id}`,
+    area: 'customers',
+    urgency: 'now',
+    title: `${r.organisation} asked for a pilot.`,
+    detail: 'The reply is written. Read it through and send it.',
+    draft: { kind: 'mail', to: r.email, body: replyFor(r) },
+    act: { label: 'See the reply and send it', href: `inbox#r-${r.id}` },
+    since: r.createdAt,
+  }));
+
+const actions = await prepared([requests, people, health]);
+```
+
+- `act` is required: an action without something to press does not compile.
+- `prepared` puts the urgent (`now`) first, then the oldest waiting (`since`);
+  shows the same `id` once; and skips a provider that throws, so one broken
+  area does not blank the Overview.
+- `act.href` is a path inside the back office (`inbox`, `people`). Anything
+  that starts with `/`, `#`, `?` or a scheme is used as written.
+
+## The screens
+
+```ts
+import { defineBackOffice, mayOpen } from '@bitbaum/adminkit';
+
+export const office = defineBackOffice({
+  product: 'Heidi',
+  screens: [{ id: 'quality', title: { de: 'Qualität', en: 'Quality' } }],
+});
+// office.screens: overview, inbox, people, health, money, quality
+// people and money are adminOnly; a screen of the product's can be too.
+```
+
+`mayOpen(office, 'people', role)` is the gate's question; the product answers
+a "no" with 404. `BackOfficeFrame` is not a gate.
+
+## In a Next.js app
+
+The package exports no server action: Next compiles `"use server"` reliably
+only in the app. A screen takes the app's functions and renders
+`<form action={…}>`; `FIELDS` names the inputs it posts.
+
+```tsx
+// app/[locale]/manage/inbox/page.tsx
+import Link from 'next/link';
+import { notFound, redirect } from 'next/navigation';
+import { FIELDS, backOfficeLang, mayOpen } from '@bitbaum/adminkit';
+import { BackOfficeFrame, Inbox } from '@bitbaum/adminkit/react';
+import '@bitbaum/adminkit/styles.css';
+import { office } from '@/lib/office';
+
+export default async function Page({ params, searchParams }: PageProps<'/[locale]/manage/inbox'>) {
+  const { locale } = await params;
+  const { sent, failed } = await searchParams;
+  const who = await caller(); // the product's own: who is signed in, and their role
+  if (!who || !mayOpen(office, 'inbox', who.role)) notFound();
+  const base = `/${locale}/manage`;
+  const lang = backOfficeLang(locale);
+
+  async function reply(form: FormData) {
+    'use server';
+    const me = await caller();
+    if (!me || !mayOpen(office, 'inbox', me.role)) return; // every action checks again
+    const id = String(form.get(FIELDS.id));
+    const ok = await sendReply(id, String(form.get(FIELDS.body) ?? '')); // sends, records, closes
+    redirect(`${base}/inbox?${ok ? 'sent' : 'failed'}=${encodeURIComponent(id)}`);
+  }
+  async function setDone(form: FormData) {
+    'use server';
+    if (!(await caller())) return;
+    await markDone(String(form.get(FIELDS.id)), form.get(FIELDS.done) === '1');
+  }
+
+  return (
+    <BackOfficeFrame office={office} current="inbox" role={who.role} base={base} lang={lang} Link={Link}>
+      <Inbox
+        product={office.product}
+        lang={lang}
+        items={await inboxItems(who)} // InboxItem[], each with its `draft`
+        reply={reply}
+        setDone={setDone}
+        notice={sent ? 'sent' : failed ? 'failed' : undefined}
+      />
+    </BackOfficeFrame>
+  );
+}
+```
+
+## What each screen takes
+
+Every screen takes `product`, `lang` (`'de' | 'en'`, default `en`) and
+`labels` (any of the words, replaced). Screens that link take `base` (the back
+office's path) and `Link` (default: a plain anchor); screens that show a date
+take `formatDate` (default: `formatDay`, in `Europe/Zurich`).
+
+| Screen | Data | Functions |
+|---|---|---|
+| `BackOfficeFrame` | `office`, `current`, `role`, `base`, `lead?`, `children` | |
+| `Overview` | `actions`, `trends?`, `all?`, `allHref?`, `welcome?`, `emptyAction?` | |
+| `Inbox` | `items: InboxItem[]`, `notice?: 'sent' \| 'failed'`, `emptyAction?` | `reply` (`id`, `body`), `setDone` (`id`, `done`), `renderReplyField?` |
+| `People` | `managers`, `pending`, `events`, `actor`, `fresh?` | `invite` (`role`), `revoke` (`id`), `remove` (`user`), `mayRemove?` |
+| `Health` | `checks: HealthCheck[] \| null`, `notes?`, `support?` | |
+| `Money` | `figures: MoneyFigure[] \| null`, `ways?`, `links?` | |
+| `InvitationLanding` | `state: 'dead' \| 'signed-out' \| 'signed-in'` with `homeHref` / `role`, `signInHref` / `role`, `account` | `accept` |
+
+- **Overview** shows five actions and «See all»; the first one has the
+  screen's primary button. With none it says so and offers one button
+  (default: a look at Health; `emptyAction` replaces it).
+- **Inbox**: the reply is in the field already (`item.draft`); sending closes
+  the item. `renderReplyField({ name, defaultValue, label })` puts the
+  product's own field there, with its microphone; the default is a textarea
+  with 16px text. An item without `replyTo` can only be closed.
+- **People**: `fresh` is the whole address of an invitation that was just
+  made, shown once with a copy button. The data shapes are the ones
+  `@bitbaum/accountkit/auth/managers` returns (`managers()`,
+  `pendingInvites()`, `recentEvents()`). Which rows get «Remove» is decided
+  by `mayRemove`, the same rules as accountkit's (compared in the tests); the
+  package does not import accountkit, because that module holds the
+  statements and `node:crypto`. The `remove` action must enforce the rules
+  again.
+- **Health**: one sentence first, then rows. `site`, `data`, `mail` and
+  `chat` have words in the catalogue (`{ id: 'mail', ok: false }`); a check
+  of the product's own brings `name` and `status`. A row that is not working
+  can carry `act`. `support` (version, recent errors, links) is folded.
+- **Money**: `figures` in the product's words, `null` when they could not be
+  read; `ways` to pay, each on or with what is `missing` and where to fix it.
+- **InvitationLanding**: opening the page changes nothing; a button accepts.
+  The token stays with the product (bound into `accept`).
+
+A form action is a function passed from the app's server component to the
+package's: it never crosses to the client as anything but a form's action.
+`renderReplyField` and `mayRemove` are plain functions called while the
+server renders, so the screen that takes them must be rendered from a server
+component (or, in a client tree, be given client functions).
+
+## Words
+
+German (informal, Swiss spelling) and English for every string. `{product}`
+is filled with the product's name. Replace any line:
+
+```tsx
+<Inbox labels={{ inbox: { none: 'No feedback yet.' } }} … />
+<BackOfficeFrame labels={{ screens: { inbox: 'Feedback' } }} … />
+```
+
+`backOfficeWords(lang, product, overrides)` returns the catalogue a screen
+uses; `BACK_OFFICE_WORDS` is the two catalogues as written; `backOfficeLang`
+maps a locale to `de` (German and its varieties) or `en`. The sentences of a
+product's own actions, trends, figures and checks are the product's.
+
+## Styling
+
+Import `@bitbaum/adminkit/styles.css` once. Every colour, radius and face is
+a variable; by default they read `@bitbaum/design-tokens`.
+
+| Variable | For | Default |
+|---|---|---|
+| `--adk-bg` | The page behind the screens; the text on the current tab and the primary button | `--surface-page` |
+| `--adk-raised` | A quoted text, a hovered button | `--surface-raised` |
+| `--adk-fg`, `--adk-fg-2`, `--adk-fg-3` | Text: primary, secondary, small print | `--text-primary`, `-secondary`, `-tertiary` |
+| `--adk-line`, `--adk-line-strong` | Borders: quiet, and of things to press | `--border-subtle`, `--border-interactive` |
+| `--adk-action`, `--adk-on-action` | The one primary button | `--adk-fg`, `--adk-bg` |
+| `--adk-link` | Text links | `--adk-fg` |
+| `--adk-danger` | What is not working | `--status-negative` |
+| `--adk-focus` | The focus ring | `--accent-primary` |
+| `--adk-radius` | Corners | `--radius-control` |
+| `--adk-font`, `--adk-font-heading`, `--adk-font-mono` | Faces | `--font-sans`, `--adk-font`, `--font-mono` |
+| `--adk-measure` | The width of a screen's column | `42rem` |
+| `--adk-gutter` | Side padding when the frame is not inside a padded shell; the navigation row runs through it | `0px` |
+| `--adk-target` | The least height of anything pressable | `2.75rem` |
+
+Not configurable: nothing scrolls sideways at 320px, the navigation is one
+row that scrolls, and there is one primary button per screen.
+
+## Checks
+
+```bash
+pnpm run verify        # format, lint, types, build, unit tests, browser test
+CHROMIUM_PATH=/path/to/chrome pnpm run test:browser   # where Chromium is pre-installed
+pnpm run demo          # then open demo/index.html?lang=de
+```
