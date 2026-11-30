@@ -30,11 +30,9 @@ something else: [the decision](docs/decision.md).
 pnpm add @bitbaum/langkit
 ```
 
-**Not on npm yet.** The package is marked `"private": true` so that merging it
-does not start a publish that must fail: npm only trusts a package that
-already exists, and a brand-new one needs the owner's one npm sign-in (root
-README, "The one case that does"). Publishing 0.1.0 is that sign-in plus one
-line: remove `"private": true` from `package.json`.
+The first version on npm is 0.2.0 (0.1.0 was merged private and never
+published). A brand-new package needs the owner's one npm sign-in before
+GitLab may publish it (root README, "The one case that does").
 
 ## The language list
 
@@ -86,6 +84,40 @@ A tag is matched to itself (`de-CH`), then to its language (`de-AT` → `de`),
 then — for the spoken language — to how it is written (`gsw` → `de-CH`, then
 `de`), then to the only variant the app has (`de` → `de-CH`).
 `LOCALE_COOKIE` is `NEXT_LOCALE`, the name next-intl writes.
+
+### Remembering the choice without a language in the URL
+
+An app whose URLs carry no language (BiasLens, sbb-fundbuero, hirnli) needs
+one route that sets the cookie and sends the reader back:
+
+```ts
+// app/api/locale/route.ts
+import { rememberLocale } from "@bitbaum/langkit";
+import { languages } from "@/lib/languages";
+
+export const GET = (request: Request) => rememberLocale(languages, request);
+```
+
+`/api/locale?to=fr&next=/fundsachen` answers `303` with the cookie set. Three
+lessons from sbb-fundbuero's route are built in: `next` must be a path on this
+site (`//evil.example` and `/\evil.example` go to `/`); the `Location` is
+relative, because behind the box's proxy the app's own origin is a loopback
+port; and an unknown language gets the default, not an error page. `Secure`
+is added when the reader came over HTTPS. `switchLocaleHref(to, path)` builds
+the link; `localeCookie` and `isSafeNextPath` are there for a route of your own.
+
+### Search engines
+
+```ts
+export const generateMetadata = () => ({
+  alternates: {
+    languages: alternateLanguages(languages, (l) => `/${l}/about`, "https://example.ch"),
+  },
+});
+```
+
+Every language's page by its `lang` (`zh` → `zh-Hans`), plus `x-default` for
+the default language's.
 
 ## Messages
 
@@ -165,6 +197,29 @@ Tables that are not JSON files go through the function:
 `checkMessages({ source, tables, pending, swiss })` from
 `@bitbaum/langkit/check`, in a test.
 
+### Messages nobody uses
+
+```bash
+langkit check messages --code app,components,lib
+```
+
+also lists source messages no code under those folders appears to ask for: a
+sentence translated into every language for nothing, which nobody notices
+when it stops being true. The code is read, not run, so a key counts as asked
+for when the whole key is a string in the code, when a namespace and the rest
+both are (`useTranslations("Nav")` … `t("home")`), when it is built from a
+fixed start or end (`` t(`forms.${kind}`) ``, `` t(`${g.key}.body`) ``), or
+when its parent is read whole (`t.raw("mega")`). It errs towards "used", so
+what it lists is worth reading. It is a report (exit 0); add `--fail-unused`
+to make it fail `verify` once an app's list is clean.
+
+Measured on 2026-11-30 against the apps' mirrors: causius 61 of 983 messages,
+solon 30 of 2295, diplodoctor 58 of 663, petvity 111 of 1417, surf-your-life
+164 of 1487, vitareba 97 of 398, evig 345 of 6306, hirnli 0 of 56. The samples
+traced by hand were dead: causius's `Nav.cases` after its header moved to
+"matters", diplodoctor's whole `Reports` namespace, vitareba's `auth.login.*`
+labels after its sign-in page took them from accountkit.
+
 The messages are parsed by FormatJS's ICU parser, not matched with a regular
 expression, so a `{` inside a plural branch is not mistaken for an argument
 and a dropped link tag is found.
@@ -198,7 +253,13 @@ shows names instead of codes. Colours follow sitekit's variables
 (`--sk-fg`, `--sk-muted`, `--sk-focus`, `--sk-radius`) or your own `--lk-*`.
 
 An app that keeps the choice in a cookie points `hrefFor` at the route that
-sets it: `` (to) => `/api/locale?to=${to}&next=${encodeURIComponent(path)}` ``.
+sets it: `(to) => switchLocaleHref(to, path)` (see "Remembering the choice").
+
+In sitekit's application masthead the switcher sits in `actions`. Up to 380px
+wide sitekit moves those into the menu, so on the narrowest phones the
+languages are one tap away. A long list scrolls sideways inside the switcher
+rather than widening the page: `test/switcher-browser.test.js` checks four
+and nineteen languages at 320, 390 and 1280px.
 
 ## Migrating
 
@@ -310,8 +371,8 @@ Nothing about the messages or the components changes.
 
 | Import | Holds |
 | --- | --- |
-| `@bitbaum/langkit` | `defineLanguages`, `LANGUAGES`, `pickLocale`, `matchLocale`, `parseAcceptLanguage`, `LOCALE_COOKIE`, `LOCALE_COOKIE_MAX_AGE`, `createMessages`, `withFallback`, `swissGerman`, `spellTree` |
-| `@bitbaum/langkit/check` | `checkMessages`, `formatProblems`, `leaves` |
+| `@bitbaum/langkit` | `defineLanguages`, `LANGUAGES`, `pickLocale`, `matchLocale`, `parseAcceptLanguage`, `LOCALE_COOKIE`, `LOCALE_COOKIE_MAX_AGE`, `createMessages`, `withFallback`, `swissGerman`, `spellTree`, `rememberLocale`, `switchLocaleHref`, `localeCookie`, `isSafeNextPath`, `alternateLanguages` |
+| `@bitbaum/langkit/check` | `checkMessages`, `formatProblems`, `leaves`, `findUnused`, `literalsOf` |
 | `@bitbaum/langkit/migrate` | `toIcu`, `escapeIcu` |
 | `@bitbaum/langkit/react` | `LanguageSwitcher` |
 | `@bitbaum/langkit/styles.css` | the switcher's styles |
@@ -325,6 +386,10 @@ Depends on `use-intl` (MIT) and `@formatjs/icu-messageformat-parser` (MIT);
 ```bash
 pnpm run verify   # format, lint, types (incl. test/types/consumer.ts), build, tests
 ```
+
+The browser check needs Playwright's Chromium, as sitekit's does. Where the
+installed Chromium is not the one this Playwright expects, point
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` at it.
 
 `test/fixtures/biaslens/rewrite-copy.ts` is a verbatim copy of another repo's
 file at a named commit. It is not formatted or linted here, and it is not
