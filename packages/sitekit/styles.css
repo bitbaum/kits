@@ -570,3 +570,186 @@
     margin-top: 0.75rem;
   }
 }
+
+/* ── PlanTable: what a product offers, as cards to compare and act on ───── */
+:where(.sk-plans, .sk-plans *) {
+  box-sizing: border-box;
+}
+.sk-plans {
+  /* A card never asks for more than the screen: min(100%, …) keeps one column
+     on a phone from becoming wider than it. */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--sk-fg, CanvasText);
+  font-family: var(--sk-font, system-ui, sans-serif);
+}
+.sk-plan {
+  /* Subgrid would align the parts across cards; a column with the action
+     pushed to the foot does it everywhere and reads the same. */
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--sk-line, #d6d6d6);
+  border-radius: var(--sk-radius, 0.5rem);
+  background: var(--sk-surface, Canvas);
+}
+.sk-plan-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.sk-plan-badge {
+  align-self: flex-start;
+  margin: 0 0 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--sk-line, #d6d6d6);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--sk-muted, #555);
+}
+.sk-plan-name {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.sk-plan-tagline,
+.sk-plan-note {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--sk-muted, #555);
+}
+.sk-plan-price {
+  margin: 0;
+  line-height: 1.2;
+}
+.sk-plan-amount {
+  font-size: 1.75rem;
+  font-weight: 600;
+  /* "CHF 12" stays one piece; a long "By agreement" may wrap between words. */
+  overflow-wrap: normal;
+}
+.sk-plan-per {
+  font-size: 0.875rem;
+  color: var(--sk-muted, #555);
+}
+.sk-plan-features {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.sk-plan-features li {
+  position: relative;
+  padding-left: 1.25rem;
+}
+.sk-plan-features li::before {
+  content: '';
+  position: absolute;
+  left: 0.125rem;
+  top: 0.55em;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.45;
+}
+.sk-plan-action {
+  margin-top: auto;
+  padding-top: 0.25rem;
+}
+.sk-plan-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--sk-fg, CanvasText);
+  border-radius: var(--sk-radius, 0.5rem);
+  background: var(--sk-fg, CanvasText);
+  color: var(--sk-surface, Canvas);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sk-plan-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.sk-plan-button:focus-visible,
+.sk-plan-quiet:focus-visible,
+.sk-plan-input:focus-visible {
+  outline: 2px solid var(--sk-focus, Highlight);
+  outline-offset: 2px;
+}
+.sk-plan-quiet {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.sk-plan-current,
+.sk-plan-done {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--sk-line, #d6d6d6);
+  border-radius: var(--sk-radius, 0.5rem);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.sk-plan-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.sk-plan-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.sk-plan-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--sk-line-strong, var(--sk-line, #8a8a8a));
+  border-radius: var(--sk-radius, 0.5rem);
+  background: var(--sk-surface, Canvas);
+  color: inherit;
+  /* 16px: a smaller field makes a phone zoom the page on focus. */
+  font: inherit;
+  font-size: 1rem;
+}
+.sk-plan-input[aria-invalid='true'] {
+  border-color: var(--sk-negative, #b3261e);
+}
+.sk-plan-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.sk-plan-form-actions .sk-plan-button {
+  width: auto;
+  flex: 1 1 10rem;
+}

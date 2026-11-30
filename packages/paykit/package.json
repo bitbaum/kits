@@ -1,7 +1,7 @@
 {
   "name": "@bitbaum/paykit",
-  "version": "0.4.0",
-  "description": "Let a website get paid without holding the money. Sell time-boxed passes through a payment provider (Bitcoin through an OrangeCat account; cards, TWINT and wallets through a Stripe account), classify a pasted Bitcoin receive string, and record a shown code (Twint, another currency) the visitor pays in their own app.",
+  "version": "0.5.0",
+  "description": "Let a website get paid without holding the money. Say what is offered at what price and keep a waitlist until it can be bought; sell time-boxed passes through a payment provider (Bitcoin through an OrangeCat account; cards, TWINT and wallets through a Stripe account), classify a pasted Bitcoin receive string, and record a shown code (Twint, another currency) the visitor pays in their own app.",
   "license": "MIT",
   "author": "Mao Nakamoto",
   "homepage": "https://bitbaum.orangecat.ch/packages/paykit/",
@@ -21,7 +21,9 @@
     "webhook",
     "orangecat",
     "stripe",
-    "twint"
+    "twint",
+    "pricing",
+    "waitlist"
   ],
   "type": "module",
   "sideEffects": false,
@@ -43,6 +45,10 @@
     "./checkout": {
       "types": "./dist/checkout/index.d.ts",
       "default": "./dist/checkout/index.js"
+    },
+    "./plans": {
+      "types": "./dist/plans/index.d.ts",
+      "default": "./dist/plans/index.js"
     },
     "./orangecat": {
       "types": "./dist/orangecat/index.d.ts",

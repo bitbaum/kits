@@ -24,3 +24,12 @@ export { FeatureSection, ContactSection, FaqSection } from './sections/BusinessS
 export { FormSection, type SiteFormsContext } from './sections/FormSection.js';
 export { GallerySection } from './sections/GallerySection.js';
 export { MapSection, osmLink, osmEmbed } from './sections/MapSection.js';
+export {
+  PlanTable,
+  WaitlistForm,
+  DEFAULT_PLAN_TABLE_LABELS,
+  type PlanCard,
+  type PlanAction,
+  type PlanTableLabels,
+  type WaitlistResult,
+} from './PlanTable.js';

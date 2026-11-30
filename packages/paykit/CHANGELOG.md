@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.5.0 — 2026-11-30
+
+- `@bitbaum/paykit/plans`: what a product offers before it can take money. Owner, 2026-11-30: "we can put the real prices there, what we will charge, but we can say wait list". `Tier` (`price`, `period`, `access`: `open`, `waitlist`, `checkout` or `contact`), `formatMoney(money, locale)` (smallest unit in, "CHF 12" or "21,000 sats" out), `readWaitlistEntry` (a request can only join a list the product keeps; one person is one row), `WaitlistStore` and `joinWaitlist`, which is the whole of a product's waitlist route. A tier goes on sale by changing `waitlist` to `checkout`. The screen is `@bitbaum/sitekit/react`'s `PlanTable`. No new dependency.
+
 ## 0.4.0 — 2026-11-26
 
 - `@bitbaum/paykit/stripe`: a second provider, cards, TWINT and wallets through a Stripe account. One-time hosted Checkout Sessions, the session read back for `status`, and the `Stripe-Signature` webhook check. Which methods are offered is the seller's Stripe Dashboard. No Stripe SDK and no new dependency.
