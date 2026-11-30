@@ -11,6 +11,9 @@ import {
   ChatTurnError,
   ModelChip,
   ModelSheet,
+  ModelNudge,
+  modelChoiceFields,
+  modelChoiceStore,
   DEFAULT_MODEL_SHEET_LABELS,
   chatTurnFailure,
 } from "../dist/react/index.js";
@@ -218,4 +221,80 @@ test("the stylesheet gives the new controls full-size targets and a 16px field",
     );
   }
   assert.match(css, /\.ck-model-input\s*\{[^}]*font-size:\s*max\(16px/);
+});
+
+// ── 0.48: the third choice, the note on free models, the store and the nudge ──
+
+test("a product that sells no plan shows none", () => {
+  assert.doesNotMatch(sheet({ freeModels: ["free/one"] }), /data-model-plan/);
+});
+
+test("the plan is offered as a link to where it is bought, in the product's words", () => {
+  const html = sheet({
+    plan: { href: "/pass" },
+    labels: { planTitle: "Heidi Pass", planBody: "A stronger model.", planAction: "Get a pass" },
+  });
+  assert.match(html, /data-model-plan="offer"/);
+  assert.match(html, /<h3[^>]*>Heidi Pass<\/h3>/);
+  assert.match(html, /<a[^>]*href="\/pass"[^>]*>Get a pass<\/a>/);
+});
+
+test("a reader who holds the plan is told so and offered nothing", () => {
+  const html = sheet({ plan: { href: "/pass", active: true } });
+  assert.match(html, /data-model-plan="active"/);
+  assert.match(html, new RegExp(DEFAULT_MODEL_SHEET_LABELS.planActive));
+  assert.doesNotMatch(html, /href="\/pass"/);
+});
+
+test("with their own key connected, the plan is not pushed at the reader", () => {
+  const html = sheet({
+    plan: { href: "/pass" },
+    current: { vendor: "groq", key: "gsk_EXAMPLENOTREAL", model: "m" },
+  });
+  assert.doesNotMatch(html, /data-model-plan/);
+});
+
+test("what the free models give up is said under them, only when the product says it", () => {
+  const picker = { freeModels: ["free/one"], onFreePick() {} };
+  assert.doesNotMatch(sheet(picker), /weaker/);
+  const html = sheet({
+    ...picker,
+    labels: { freeNote: "Free models are weaker on hard questions." },
+  });
+  assert.match(html, /<p class="ck-model-hint">Free models are weaker on hard questions\.<\/p>/);
+});
+
+test("the choice is kept under the product's key and sent as `own` or `prefer`, never both", () => {
+  const kept = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => kept.get(k) ?? null,
+    setItem: (k, v) => void kept.set(k, v),
+    removeItem: (k) => void kept.delete(k),
+  };
+  try {
+    const store = modelChoiceStore("test.model.a");
+    assert.deepEqual(modelChoiceFields("test.model.a"), {});
+    store.write({ own: null, pick: "free/two" });
+    assert.deepEqual(modelChoiceFields("test.model.a"), { prefer: "free/two" });
+    const own = { vendor: "groq", key: "gsk_EXAMPLENOTREAL", model: "m" };
+    store.write({ own, pick: "free/two" });
+    assert.deepEqual(modelChoiceFields("test.model.a"), { own });
+    assert.equal(JSON.parse(kept.get("test.model.a")).own.model, "m");
+    // Removing the key and the pick leaves nothing behind.
+    store.write({ own: null, pick: "" });
+    assert.equal(kept.has("test.model.a"), false);
+    // Something unreadable in storage is nothing, not a crash.
+    kept.set("test.model.b", "{not json");
+    assert.deepEqual(modelChoiceFields("test.model.b"), {});
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+test("the nudge is one line and a real button", () => {
+  const html = renderToStaticMarkup(
+    h(ModelNudge, { text: "A free model wrote this.", action: "Choose a model", onOpen() {} }),
+  );
+  assert.match(html, /<p class="ck-model-nudge"[^>]*><span>A free model wrote this\.<\/span>/);
+  assert.match(html, /<button type="button">Choose a model<\/button>/);
 });

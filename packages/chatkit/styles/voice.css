@@ -225,6 +225,60 @@
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;
 }
+/* The product's own paid way to a stronger model (ModelSheet `plan`). */
+.ck-model-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.75rem;
+  border: 1px solid var(--ck-line);
+  border-radius: var(--ck-radius-sm);
+  background: var(--ck-page);
+  font-size: 0.875rem;
+}
+.ck-model-plan h3,
+.ck-model-own-title {
+  margin: 0;
+}
+.ck-model-plan p {
+  color: var(--ck-fg-2);
+}
+.ck-model-plan[data-model-plan="active"] {
+  border-color: var(--ck-accent);
+}
+a.ck-model-plan-go {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.ck-model-free > .ck-model-hint {
+  margin-top: 0.5rem;
+}
+/* One line under an answer a free model wrote: there is a stronger way (ModelNudge). */
+.ck-model-nudge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  line-height: var(--ck-leading);
+  color: var(--ck-fg-2);
+}
+.ck-model-nudge button {
+  min-height: 2.75rem;
+  margin: -0.75rem 0;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--ck-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
 /* The free models as a choice (ModelSheet `onFreePick`). */
 .ck-model-pick {
   margin: 0;

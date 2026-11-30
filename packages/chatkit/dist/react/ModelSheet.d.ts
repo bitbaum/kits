@@ -81,6 +81,35 @@ export type ModelSheetLabels = {
     safetyBody?: string;
     whyTitle?: string;
     whyBody?: string;
+    /**
+     * Optional, under the free models: what a reader gives up with them, e.g.
+     * "Free models answer simple questions well; a stronger one is more
+     * accurate on a hard one." Said where the choice is made, not after a wrong answer.
+     */
+    freeNote?: string;
+    /** Optional heading above the key fields, once the sheet holds more than one way. */
+    ownTitle?: string;
+    /** With `plan`: the product's own paid way to a stronger model. */
+    planTitle: string;
+    planBody: string;
+    planAction: string;
+    /** Said instead of the offer to a reader who holds the plan. */
+    planActive: string;
+};
+/**
+ * The product's own paid way to a stronger model: the third choice beside the
+ * free models and the reader's own key. What it costs and what it buys are the
+ * product's (its plan page, `@bitbaum/paykit`); the sheet only says it exists
+ * and leads there. A product that sells nothing passes no `plan` and the sheet
+ * does not mention one.
+ */
+export type ModelPlan = {
+    /** This reader holds it: the sheet says so and offers nothing. */
+    active?: boolean;
+    /** Where the plan is bought or managed. */
+    href?: string;
+    /** Instead of `href`: the product opens its own checkout. */
+    onOpen?: () => void;
 };
 export declare const DEFAULT_MODEL_SHEET_LABELS: ModelSheetLabels;
 /**
@@ -103,7 +132,7 @@ export declare function ModelChip({ model, label, onOpen, picked, served, format
     answeredBy?: string;
     className?: string;
 }): import("react").JSX.Element;
-export declare function ModelSheet({ open, onClose, vendors, current, check, onSave, onClear, freeModels, freePick, onFreePick, compareHref, format, labels: overrides, }: {
+export declare function ModelSheet({ open, onClose, vendors, current, check, onSave, onClear, freeModels, freePick, onFreePick, compareHref, plan, format, labels: overrides, }: {
     open: boolean;
     onClose: () => void;
     /** The vendors a key may be for: the product's allowlist. */
@@ -124,6 +153,8 @@ export declare function ModelSheet({ open, onClose, vendors, current, check, onS
     onFreePick?: (model: string) => void;
     /** A page comparing the free models, linked under the choice. */
     compareHref?: string;
+    /** The product's paid way to a stronger model, if it sells one. */
+    plan?: ModelPlan;
     /** How a free model's id is shown (e.g. without its vendor prefix). */
     format?: (id: string) => string;
     labels?: Partial<ModelSheetLabels>;

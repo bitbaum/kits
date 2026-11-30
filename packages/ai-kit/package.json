@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/ai-kit",
-  "version": "1.32.0",
+  "version": "1.33.0",
   "license": "MIT",
   "author": "Mao Nakamoto",
   "homepage": "https://github.com/bitbaum/ai-kit#readme",
@@ -91,6 +91,10 @@
     "./seal": {
       "types": "./dist/seal.d.ts",
       "default": "./dist/seal.js"
+    },
+    "./choice": {
+      "types": "./dist/choice.d.ts",
+      "default": "./dist/choice.js"
     },
     "./byok-probe": {
       "types": "./dist/byok-probe.d.ts",

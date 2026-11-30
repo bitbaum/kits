@@ -28,6 +28,10 @@ export const DEFAULT_MODEL_SHEET_LABELS = {
     autoHint: "The best free model that is up, in this order.",
     compare: "Compare the free models",
     answeredBy: "Answered by",
+    planTitle: "A stronger model, without a key",
+    planBody: "With a plan, a stronger model answers you here. Nothing to set up.",
+    planAction: "See the plans",
+    planActive: "Your plan is active: a stronger model answers you.",
 };
 const IDLE = { state: "idle", models: [], suggested: null, message: "", reachable: true };
 /** Long enough to finish pasting, short enough to feel immediate. */
@@ -44,7 +48,7 @@ export function ModelChip({ model, label, onOpen, picked, served, format = (id) 
     const title = model ? model : picked ? picked : served ? `${answeredBy} ${served}` : label;
     return (_jsxs("button", { type: "button", className: `ck-glass ck-model-chip${model ? " ck-model-own" : ""}${className ? ` ${className}` : ""}`, "data-model-chip": state, onClick: onOpen, title: title, "aria-label": name === label ? label : `${label}: ${name}`, children: [model && _jsx("span", { "aria-hidden": "true", className: "ck-model-dot" }), _jsx("span", { className: "ck-model-name", children: name })] }));
 }
-export function ModelSheet({ open, onClose, vendors, current, check, onSave, onClear, freeModels, freePick, onFreePick, compareHref, format = (id) => id, labels: overrides, }) {
+export function ModelSheet({ open, onClose, vendors, current, check, onSave, onClear, freeModels, freePick, onFreePick, compareHref, plan, format = (id) => id, labels: overrides, }) {
     const t = { ...DEFAULT_MODEL_SHEET_LABELS, ...overrides };
     const [vendorId, setVendorId] = useState(current?.vendor ?? vendors[0]?.id ?? "");
     const [key, setKey] = useState(current?.key ?? "");
@@ -104,7 +108,7 @@ export function ModelSheet({ open, onClose, vendors, current, check, onSave, onC
                                 const on = (freePick ?? "") === name ||
                                     (name === "" && !freeModels.includes(freePick ?? ""));
                                 return (_jsxs("button", { type: "button", role: "radio", "aria-checked": on, "data-model-pick": name || "auto", className: "ck-model-option", onClick: () => onFreePick(name), children: [_jsx("span", { "aria-hidden": "true", className: "ck-model-radio" }), _jsxs("span", { className: "ck-model-option-text", children: [_jsx("span", { className: "ck-model-id", children: name ? format(name) : t.auto }), !name && _jsx("span", { className: "ck-model-hint", children: t.autoHint })] })] }, name || "auto"));
-                            }) }), compareHref && (_jsx("a", { className: "ck-model-link", href: compareHref, children: t.compare }))] })), !current && freeModels && freeModels.length > 0 && !onFreePick && (_jsxs("div", { className: "ck-model-free", "data-model-free": true, children: [_jsx("p", { children: t.freeNow }), _jsx("ol", { children: freeModels.map((name) => (_jsx("li", { className: "ck-model-id", children: name }, name))) })] })), _jsxs("div", { className: "ck-model-fields", children: [_jsxs("div", { children: [_jsx("label", { htmlFor: "ck-model-vendor", className: "ck-model-label", children: t.vendor }), _jsx("select", { id: "ck-model-vendor", className: "ck-model-input", value: vendorId, onChange: (e) => {
+                            }) }), t.freeNote && _jsx("p", { className: "ck-model-hint", children: t.freeNote }), compareHref && (_jsx("a", { className: "ck-model-link", href: compareHref, children: t.compare }))] })), !current && freeModels && freeModels.length > 0 && !onFreePick && (_jsxs("div", { className: "ck-model-free", "data-model-free": true, children: [_jsx("p", { children: t.freeNow }), _jsx("ol", { children: freeModels.map((name) => (_jsx("li", { className: "ck-model-id", children: name }, name))) }), t.freeNote && _jsx("p", { className: "ck-model-hint", children: t.freeNote })] })), plan && !current && (_jsxs("div", { className: "ck-model-plan", "data-model-plan": plan.active ? "active" : "offer", children: [_jsx("h3", { className: "ck-model-label", children: t.planTitle }), _jsx("p", { children: plan.active ? t.planActive : t.planBody }), !plan.active && plan.href && (_jsx("a", { className: "ck-model-use ck-model-plan-go", href: plan.href, children: t.planAction })), !plan.active && !plan.href && plan.onOpen && (_jsx("button", { type: "button", className: "ck-model-use ck-model-plan-go", onClick: plan.onOpen, children: t.planAction }))] })), t.ownTitle && _jsx("h3", { className: "ck-model-label ck-model-own-title", children: t.ownTitle }), _jsxs("div", { className: "ck-model-fields", children: [_jsxs("div", { children: [_jsx("label", { htmlFor: "ck-model-vendor", className: "ck-model-label", children: t.vendor }), _jsx("select", { id: "ck-model-vendor", className: "ck-model-input", value: vendorId, onChange: (e) => {
                                         setVendorId(e.target.value);
                                         setModel("");
                                         schedule(e.target.value, key);
