@@ -202,6 +202,49 @@ What is the same everywhere, and not configurable per product: one password rule
 
 Needs `BETTER_AUTH_SECRET` (32+ characters; a product moving off next-auth may keep its `AUTH_SECRET`) and a database; without them every auth route answers 503 `accounts_unavailable` instead of crashing. Peer dependencies: `better-auth`, `@better-auth/passkey`, `drizzle-orm`, and `next` for `/auth/next`.
 
+## Back-office access
+
+Who may manage a product is the same in every product (fleet `AGENTS.md`, "The back office"): the role on the account decides (`admin` runs the product, `staff` works in it; `@bitbaum/accountkit/auth/roles`), the first admin is named once, and everybody after is invited from inside by a single-use link. `@bitbaum/accountkit/auth/managers` holds those rules. It imports no React, no Next and no Drizzle: the product hands it one function that runs a parameterised statement.
+
+```ts
+// lib/db/schema.ts — the two tables, beside the account tables
+export * from "@bitbaum/accountkit/auth/schema";
+import { createManagerTables } from "@bitbaum/accountkit/auth/schema";
+export const { adminInvites, adminEvents } = createManagerTables();
+
+// lib/people.ts
+import { createManagers, requireManager } from "@bitbaum/accountkit/auth/managers";
+export const people = createManagers({
+  run: async (text, params) => (await pool.query(text, [...params])).rows,
+  isBootstrapAdmin: (user) => user.emailVerified === true && user.email === ownerAddress, // first admin only
+});
+
+// app/manage/people/actions.ts — every action starts with the same line
+export async function inviteAction(role: "staff" | "admin") {
+  const actor = requireManager(await people.managerOf((await getSession())?.user), "admin");
+  const token = await people.invite(actor, role);   // shown once; only its hash is stored
+  return `${siteUrl}/manage/invite?token=${token}`;
+}
+export async function acceptAction(token: string) {  // a POST, from the page that showed people.peek(token)
+  const user = await requireUser();
+  return people.accept(token, user.id);              // the role, or null for a dead link
+}
+```
+
+`createManagers({ run, tables?, inviteTtlMs?, isBootstrapAdmin? })` returns `managers`, `hasAdmin`, `managerOf`, `claimFirstAdmin`, `invite`, `pendingInvites`, `revoke`, `peek`, `accept`, `remove`, `makeAdmin` and `recentEvents`. A product whose account tables carry a prefix passes `tables: managerTableNames("auth_")` and creates the tables with `createManagerTables("auth_")`; a table name must match `/^[a-z_][a-z0-9_]*$/` and everything else is a parameter. The users table is AccountKit's own (text ids, also with `ids: "uuid"`). The two tables are not part of `authSchema` and are not passed to the runtime.
+
+What holds, each in the statement that makes the change:
+
+- **Invitations.** A random token, of which only the SHA-256 is stored; single use (one `UPDATE … RETURNING` takes the link, sets the role and writes the history); open for 7 days (`inviteTtlMs`); dead once the admin who made it is no longer an admin; cancelled with `revoke`. `peek` never uses a link up. A link never lowers an admin.
+- **Only an admin invites, cancels and removes.** `invite`, `revoke` and `remove` take the actor (`{ userId, role }`), throw `ManagerRefusal` for anybody else, and check the actor's role in the database as well, so a session that still says `admin` for somebody removed a minute ago changes nothing. Nobody removes themselves, and the last admin cannot be removed: `remove` locks the managers' rows before it counts the admins, so two admins removing each other at the same moment leave one.
+- **The access history.** Every change writes exactly one `admin_events` row in the same statement; a refusal writes none. `recentEvents()` reads it with names.
+- **The first admin.** `isBootstrapAdmin(user)` is asked only while no admin exists. `managerOf(user)` never writes (it is safe in the header of every page); `claimFirstAdmin(user)` turns that way in into the role, once. Until it has, the person sees the back office but cannot invite: call it when they open it.
+- `makeAdmin(userId, by?)` asks nobody: it is for a deploy script and a verified owner link, never for an action that takes the id from a request.
+
+`requireManager(actor, "staff" | "admin")` returns the actor or throws `ManagerRefusal` (`code`: `signed-out`, `not-a-manager`, `admin-only`); `managerRefusal(actor, min)` returns the code instead. Answer a refusal with 404.
+
+Left to the product: sending the link, and limits. Rate-limit invite creation and the accept route with limitkit, as the product does for its other actions. Grant the role on POST, never on GET: mail scanners, link previews and prefetching browsers fetch every link in a message, so a link that grants on GET is used up by a machine before the person opens it. The GET page shows what `peek` returns and a button.
+
 ## Verify
 
 ```sh

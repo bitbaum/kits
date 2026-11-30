@@ -4,7 +4,9 @@
  * staff and admins all sign in the same way (fleet STACK.md, "Identity").
  *
  * Adding a role is one line here. A role is never chosen by the person it
- * describes: sign-up ignores it, and only `pnpm run role:grant` changes it.
+ * describes: sign-up ignores it. Two things change it: `pnpm run role:grant`,
+ * and the back office (./managers), where an admin's single-use invitation
+ * gives `staff` or `admin` and an admin's removal gives `customer` back.
  */
 export declare const ROLES: readonly ["customer", "helper", "professional", "staff", "admin"];
 export type Role = (typeof ROLES)[number];
