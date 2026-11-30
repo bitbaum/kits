@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.33.0 — 2026-11-30
+
+- **Which model answers one request, decided in one place** (`@bitbaum/ai-kit/choice`). Heidi offers a reader three ways to be answered (their own key, the model a pass buys, the free ones) and kept the rules for it in its own `lib/domain/model/`. Solon needed the same (owner, 2026-11-30: "We need to package this stuff. Those all should be options"). `chooseChain({ free, env, own, prefer, plan, entitled })` returns the chain, the env to call it with and `by: "own" | "plan" | "free"`: a reader's own key replaces everything and never falls through to the product's models; a plan holder gets the plan's links first with the free chain behind them; everybody else gets the free chain with their pick first. `readOwnKey` reads a key from a request against the closed vendor list, `preferFirst` and `pickableModels` never move or name a paid link, `redactKeys` removes key-shaped text, and `checkOwnKey(body)` is the whole of a product's "does this key work" route. The screen is `@bitbaum/chatkit` 0.48's `useModelOptions`.
+
 ## 1.32.0 — 2026-11-21
 
 - **A brief is fitted, never refused; a refusal says what to change** (`input`). On 15 Nov 2026 a pasted chat (~1,500 characters) in OrangeCat's "What would you like to write about?" box answered "Invalid request": the route capped the topic at 300 characters and replied with the bare phrase. `fitPromptText(text, max = PROMPT_TEXT_MAX_CHARS)` keeps text whole when it fits (12,000 characters by default) and otherwise keeps its beginning and end around a marker saying how much was left out. `explainInputIssues(issuesOrZodError, { labels, input })` turns validation issues (zod v3/v4 or alike) into sentences naming the field, its length, the limit and the fix, and never returns a bare "Invalid request".

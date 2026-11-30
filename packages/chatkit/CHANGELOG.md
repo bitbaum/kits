@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.48.0 — 2026-11-30 — every way to a model in one sheet, and one hook that wires it
+
+Owner, 2026-11-30: "We need to package this stuff. Those all should be options": bring your own key, use the free models knowing the results are not those of a strong model, or pay the product for a stronger one. Heidi had the first two on screen and the third on a page of its own; Solon had none.
+
+- **`ModelSheet` `plan`**: the product's own paid way to a stronger model, as the third choice. `{ href }` or `{ onOpen }` leads to where it is bought; `{ active: true }` says the reader holds it. Labels `planTitle`, `planBody`, `planAction`, `planActive`. A product that sells nothing passes no `plan` and the sheet does not mention one. What it costs is the product's page to say, not the sheet's.
+- **`freeNote`** (optional label): one sentence under the free models on what a reader gives up with them. **`ownTitle`** (optional label): a heading above the key fields.
+- **`useModelOptions({ storageKey, vendors })`**: the chip, the sheet, where the key is kept (this browser), the check call (`/api/model/check`), the free list (`/api/model/free`) and `fields()`, which a transport spreads into a request (`{ own }` or `{ prefer }`). The server side is `@bitbaum/ai-kit/choice` (`chooseChain`, `checkOwnKey`). `modelChoiceStore` and `modelChoiceFields` are the same store outside React.
+- **`ModelNudge`** and the hook's `nudge(text, action)`: one line under an answer a free model wrote, with the button that opens the sheet. Null for a reader who already has a stronger model.
+- `test/model-sheet.test.js`: 7 new tests.
+
 ## 0.47.0 — 2026-11-29 — `ChatApp` `expandable`: a chat in a page opens over the whole screen
 
 Owner, 2026-11-29, on Solon's "ask the law" box in a place's page: "that window with the chat should be expandable to full screen, designed and working like our other such chats". Each product with a chat in a page (Solon, Substrata's portal, OrangeCat's panels) would otherwise build its own.
