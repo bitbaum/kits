@@ -149,7 +149,11 @@ export function WaitlistForm({
           if (state !== 'sending') setState('idle');
         }}
       />
-      <p id={`${id}-note`} className="sk-plan-note" role={state === 'idle' ? undefined : 'alert'}>
+      <p
+        id={`${id}-note`}
+        className="sk-plan-note" // Announced only when it says something went wrong, not while sending.
+        role={state === 'invalid' || state === 'failed' ? 'alert' : undefined}
+      >
         {state === 'invalid' ? t.invalid : state === 'failed' ? t.failed : t.privacy}
       </p>
       <div className="sk-plan-form-actions">
