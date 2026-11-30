@@ -9,9 +9,18 @@
   --lk-fg: var(--sk-muted, currentColor);
   --lk-fg-current: var(--sk-fg, CanvasText);
   --lk-ring: var(--sk-focus, currentColor);
+  min-width: 0;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
+}
+/* sitekit's actions slot keeps its full width (flex-shrink: 0), which is right
+   for an account button and wrong for a row of nineteen languages: the phone
+   page scrolled sideways to 1081px at 390. Holding a switcher, the slot may
+   shrink, and the switcher scrolls inside it instead. */
+.sk-account-actions:has(> .lk-switcher) {
+  flex-shrink: 1;
+  min-width: 0;
 }
 .lk-switcher-list {
   display: flex;

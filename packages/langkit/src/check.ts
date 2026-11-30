@@ -219,3 +219,6 @@ export function formatProblems(result: CheckResult): string {
     ? `langkit check: every language says what the source says (${total}).`
     : [`langkit check: ${result.problems.length} finding(s) (${total}).`, ...lines].join("\n");
 }
+
+export { findUnused, literalsOf } from "./usage.js";
+export type { CodeFile, Literals, UnusedResult } from "./usage.js";

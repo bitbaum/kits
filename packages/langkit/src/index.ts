@@ -12,3 +12,11 @@ export { spellTree, swissGerman } from "./spelling.js";
 export type { Spelling } from "./spelling.js";
 export { createMessages, withFallback } from "./messages.js";
 export type { Messages, MessagesOptions, MessageTree } from "./messages.js";
+export {
+  alternateLanguages,
+  isSafeNextPath,
+  localeCookie,
+  rememberLocale,
+  switchLocaleHref,
+} from "./route.js";
+export type { CookieOptions, RememberOptions } from "./route.js";
