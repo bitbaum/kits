@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0 — 2026-11-30
+
+First version: the back office every product installs (fleet `AGENTS.md`, "The back office"), moved out of heidi's `/manage`, its first implementation.
+
+- **The contract for prepared work** (`@bitbaum/adminkit`): `PreparedAction` (what happened, the work already done as a `Draft`, and the one thing to press: `act` is required, so a notice does not compile), `Provider`, and `prepared(providers)`: the urgent first, then the oldest waiting, the same id once, a failing provider skipped. `Trend` and `trendWord` for the Overview's numbers.
+- **The screens in one order**: `defineBackOffice({ product, screens })` gives Overview, Inbox, People, Health, Money, then the product's own; People and Money are for admins. `screensFor(office, role)` and `mayOpen(office, id, role)` for the navigation and the gate.
+- **The frame and the screens** (`@bitbaum/adminkit/react`): `BackOfficeFrame`, `Overview`, `Inbox`, `People`, `Health`, `Money`, `InvitationLanding`. They render on the server, take data as props and the product's own functions as form actions (field names in `FIELDS`); the package reads no database, sends no mail and exports no server action. The reply field can be the product's own (`renderReplyField`), so it has the microphone its other fields have. Every list has an empty state.
+- **Words** in German (informal, Swiss spelling) and English for everything the frame, the five screens and the invitation page say, with the product's name filled in; `labels` replaces any of them. No line uses a builder's word (checked).
+- **`styles.css`**: classes `adk-*` on `--adk-*` variables that read `@bitbaum/design-tokens` by default. Checked in a browser at 320 and 390px in both languages (`test/browser.mjs`): nothing reaches past the screen, everything pressable is at least 44px tall, the navigation is one row that scrolls, one primary button per screen, typed text is 16px.
+- `mayRemove` gives the same answers as `@bitbaum/accountkit/auth/managers` (compared case by case in `test/people.test.js`) without importing it, and accountkit's `Manager`, `PendingInvite` and `AdminEvent` go straight into `People` (compiled in `test/types`).

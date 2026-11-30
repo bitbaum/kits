@@ -105,6 +105,51 @@ importers:
         specifier: ^8.68.0
         version: 8.73.0(eslint@10.15.0)(typescript@6.0.3)
 
+  packages/adminkit:
+    devDependencies:
+      '@bitbaum/accountkit':
+        specifier: workspace:^
+        version: link:../accountkit
+      '@eslint/js':
+        specifier: ^10.0.1
+        version: 10.0.1(eslint@10.15.0)
+      '@types/node':
+        specifier: ^26.4.1
+        version: 26.6.6
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.2.3
+        version: 19.3.0(@types/react@19.3.0)
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      eslint:
+        specifier: ^10.9.1
+        version: 10.15.0
+      globals:
+        specifier: ^17.12.0
+        version: 17.14.0
+      playwright:
+        specifier: ^1.64.1
+        version: 1.65.0
+      prettier:
+        specifier: 3.9.10
+        version: 3.9.10
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      typescript-eslint:
+        specifier: ^8.69.0
+        version: 8.73.0(eslint@10.15.0)(typescript@6.0.3)
+
   packages/ai-kit:
     dependencies:
       '@mozilla/readability':
