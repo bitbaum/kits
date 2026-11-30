@@ -12,7 +12,7 @@
  * real. A method that brings no email gets an address under `.invalid`
  * (see methods.ts `placeholderEmail`).
  */
-import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid, } from "drizzle-orm/pg-core";
 import { DEFAULT_ROLE } from "./roles.js";
 const timestamps = {
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -117,6 +117,46 @@ export function createAuthTables(prefix = "") {
         index(`${prefix}two_factors_secret_idx`).on(t.secret),
     ]);
     return { user, session, account, verification, passkey, twoFactor };
+}
+/**
+ * The two back-office tables (./managers): open and used invitations, and the
+ * append-only access history. A product adds them to its schema file:
+ *
+ *   export const { adminInvites, adminEvents } = createManagerTables();
+ *
+ * They are NOT part of `authSchema` and are not passed to the runtime:
+ * better-auth never reads them. The ids in them are `users.id` as text with
+ * no foreign key, so a history row outlives the account it names. Columns are
+ * the ones heidi's migrations 0028 and 0030 created, so a product that
+ * already has the tables generates no migration.
+ */
+export function createManagerTables(prefix = "") {
+    const adminInvites = pgTable(`${prefix}admin_invites`, {
+        /** SHA-256 of the link's token. The token itself is never stored. */
+        tokenHash: text("token_hash").primaryKey(),
+        role: text("role").notNull(),
+        /** `users.id` of who invited. The invitation is dead once they are no longer an admin. */
+        invitedBy: text("invited_by").notNull(),
+        createdAt: timestamp("created_at", { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+        expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+        usedBy: text("used_by"),
+        usedAt: timestamp("used_at", { withTimezone: true }),
+    });
+    const adminEvents = pgTable(`${prefix}admin_events`, {
+        id: uuid("id").primaryKey().defaultRandom(),
+        at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+        /** `users.id` of who did it, or `system` (the owner link, a deploy). */
+        actor: text("actor").notNull(),
+        /** invited · accepted · revoked · removed · made-admin · first-admin */
+        action: text("action").notNull(),
+        /** `users.id` of whose access changed; none for an invitation, which names nobody yet. */
+        target: text("target"),
+        /** The role it was about. */
+        detail: text("detail"),
+    });
+    return { adminInvites, adminEvents };
 }
 export const authSchema = createAuthTables();
 export const { user, session, account, verification, passkey, twoFactor } = authSchema;

@@ -4,6 +4,50 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.34.0 — 2026-11-30
+
+### 2026-11-30: who may manage a product (`@bitbaum/accountkit/auth/managers`)
+
+- New: the back-office access rules of the fleet contract (`AGENTS.md`, "The
+  back office"), moved out of heidi (`lib/domain/admin/people.ts`,
+  `access.ts`) so every product has the same ones.
+  `createManagers({ run, tables?, inviteTtlMs?, isBootstrapAdmin? })` returns
+  `managers`, `hasAdmin`, `managerOf`, `claimFirstAdmin`, `invite`,
+  `pendingInvites`, `revoke`, `peek`, `accept`, `remove`, `makeAdmin` and
+  `recentEvents`. `run` is one function that runs a parameterised statement;
+  the module imports no React, no Next and no Drizzle. README, "Back-office
+  access".
+- New: `requireManager(actor, "staff" | "admin")` and `managerRefusal`, the one
+  call a back-office server action starts with; `ManagerRefusal` carries
+  `signed-out`, `not-a-manager` or `admin-only`.
+- New: `createManagerTables(prefix)` in `@bitbaum/accountkit/auth/schema`
+  gives `admin_invites` and `admin_events`, column for column the tables
+  heidi's migrations 0028 and 0030 created (the test compares the DDL). They
+  are not in `authSchema`, are not exported as tables from the schema entry
+  and are not passed to better-auth, so no product gets a migration it did not
+  ask for.
+- New subpaths: `@bitbaum/accountkit/auth/managers` and
+  `@bitbaum/accountkit/auth/roles` (the fleet contract cites the second; the
+  roles were reachable only through `@bitbaum/accountkit/auth`).
+- Stricter than the code it replaces, on purpose:
+  - `invite`, `revoke` and `remove` take the actor and refuse inside the
+    function, and their statements check the actor's role in the database too.
+    heidi checked the role in the page.
+  - `accept` is one statement (link used, role set, history written) where
+    heidi sent two, and it does not use a link up for an account that does not
+    exist or a role that does not manage.
+  - `remove` locks the managers' rows before counting admins. heidi's
+    statement counted in a subselect without a lock: on PostgreSQL 16, two
+    overlapping removals of each other both succeeded and left no admin
+    (reproduced in `test/managers.test.js`, the test that needs
+    `MANAGERS_PG_URL`). The removed person's open invitations are deleted in
+    the same statement.
+  - `claimFirstAdmin` repeats "no admin exists" in its `UPDATE`.
+- `roles.ts`: the comment said only `pnpm run role:grant` changes a role;
+  invitations and removals now do too.
+- Tests: `test/managers.test.js`, 24 on an in-process Postgres and one on a
+  real server when `MANAGERS_PG_URL` is set.
+
 ## 0.33.0 — 2026-11-21
 
 ### 2026-11-14: a text action is centred in any form layout
