@@ -674,3 +674,52 @@ test("empty completion diagnostics retain the provider's finish reason", async (
       error.failures[0].message.includes("finish_reason: length"),
   );
 });
+
+test("a link's output cap lowers max_tokens for that link only", async () => {
+  const sent = [];
+  const groq = {
+    ...provider("groq", "GROQ_API_KEY", ["qwen", "big"]),
+    // Groq's free tier: 1,000 output tokens a minute for this model.
+    maxOutputTokens: { qwen: 950 },
+  };
+  const or = provider("openrouter", "OPENROUTER_API_KEY", ["free"]);
+  const record = (reply) => async (_url, init) => {
+    const body = JSON.parse(init.body);
+    sent.push([body.model, body.max_tokens]);
+    return reply;
+  };
+  const fetchImpl = async (url, init) => {
+    const model = JSON.parse(init.body).model;
+    return record(model === "free" ? ok("from the next vendor") : err(503, "busy"))(url, init);
+  };
+  await complete({
+    chain: [
+      { provider: groq, model: "qwen" },
+      { provider: groq, model: "big" },
+      { provider: or, model: "free" },
+    ],
+    env: ENV,
+    messages: [{ role: "user", content: "hi" }],
+    maxTokens: 1500,
+    fetchImpl,
+  });
+  assert.deepEqual(sent, [
+    ["qwen", 950],
+    ["big", 1500],
+    ["free", 1500],
+  ]);
+});
+
+test("the caller's max_tokens stays the ceiling; a capped link sends its cap when none is asked", async () => {
+  const { linkMaxTokens } = await import("@bitbaum/ai-kit");
+  const groq = { ...provider("groq", "GROQ_API_KEY", ["qwen"]), maxOutputTokens: { qwen: 950 } };
+  const link = { provider: groq, model: "qwen" };
+  assert.equal(linkMaxTokens(link, 400), 400);
+  assert.equal(linkMaxTokens(link, 5000), 950);
+  assert.equal(linkMaxTokens(link, undefined), 950);
+  assert.equal(linkMaxTokens({ provider: groq, model: "other" }, 1500), 1500);
+  assert.equal(linkMaxTokens({ provider: groq, model: "other" }, undefined), undefined);
+  // A nonsense cap is ignored rather than sent.
+  const broken = { ...groq, maxOutputTokens: { qwen: 0 } };
+  assert.equal(linkMaxTokens({ provider: broken, model: "qwen" }, 1500), 1500);
+});

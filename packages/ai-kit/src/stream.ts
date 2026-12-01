@@ -32,7 +32,7 @@
  * package already refuses to report as success elsewhere.
  */
 import { reasoningBody } from "./reasoning.js";
-import type { Link } from "./chain.js";
+import { linkMaxTokens, type Link } from "./chain.js";
 import {
   LinkFailure,
   linkId,
@@ -278,7 +278,7 @@ export async function* completeStream(
           model: link.model,
           messages: options.messages,
           stream: true,
-          ...(options.maxTokens === undefined ? {} : { max_tokens: options.maxTokens }),
+          ...maxTokensBody(link, options.maxTokens),
           ...(options.temperature === undefined ? {} : { temperature: options.temperature }),
           ...(options.tools === undefined ? {} : { tools: options.tools }),
           ...reasoningBody(link, options.reasoning),
@@ -462,4 +462,10 @@ export async function* completeStream(
     toolCalls,
     finishReason,
   };
+}
+
+/** `max_tokens` for this link: the caller's, lowered to the link's cap (chain.ts). */
+function maxTokensBody(link: Link, requested?: number): { max_tokens?: number } {
+  const value = linkMaxTokens(link, requested);
+  return value === undefined ? {} : { max_tokens: value };
 }

@@ -66,6 +66,7 @@ export {
   healthFor,
   usableChain,
   chainFrom,
+  linkMaxTokens,
 } from "./chain.js";
 
 export {

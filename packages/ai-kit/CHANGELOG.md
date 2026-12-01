@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.34.0 — 2026-12-01
+
+- **A link can have its own output cap** (`Provider.maxOutputTokens`, by model id). Groq's free tier allows some models 1,000 output tokens a minute; asked for 1,500 in one answer, such a link is refused as too large and the walk moves on, so it never answers. With `maxOutputTokens: { "<model id>": 950 }` on its provider that link is asked for 950, in `complete` and `completeStream` alike. The caller's `maxTokens` stays the ceiling; the cap only lowers it, for that link; with no `maxTokens` a capped link still sends its cap. `linkMaxTokens(link, requested)` is the rule, exported.
+
 ## 1.33.0 — 2026-11-30
 
 - **Which model answers one request, decided in one place** (`@bitbaum/ai-kit/choice`). Heidi offers a reader three ways to be answered (their own key, the model a pass buys, the free ones) and kept the rules for it in its own `lib/domain/model/`. Solon needed the same (owner, 2026-11-30: "We need to package this stuff. Those all should be options"). `chooseChain({ free, env, own, prefer, plan, entitled })` returns the chain, the env to call it with and `by: "own" | "plan" | "free"`: a reader's own key replaces everything and never falls through to the product's models; a plan holder gets the plan's links first with the free chain behind them; everybody else gets the free chain with their pick first. `readOwnKey` reads a key from a request against the closed vendor list, `preferFirst` and `pickableModels` never move or name a paid link, `redactKeys` removes key-shaped text, and `checkOwnKey(body)` is the whole of a product's "does this key work" route. The screen is `@bitbaum/chatkit` 0.48's `useModelOptions`.
