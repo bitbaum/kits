@@ -202,7 +202,7 @@ export type ChatAppProps = {
       info: { index: number; messages: readonly ChatMessageData[] },
     ) => ReactNode;
     /** After the last turn, inside the thread (a pending action, a picker). */
-    after?: ReactNode;
+    after?: ReactNode | ((messages: readonly ChatMessageData[]) => ReactNode);
     renderers?: RichRenderers;
     speaker?: Speaker | null;
     share?: { title?: string; url?: string } | false;
@@ -837,7 +837,7 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
             ))
           }
         >
-          {thread?.after}
+          {typeof thread?.after === "function" ? thread.after(app.messages) : thread?.after}
         </ChatThread>
       </ChatScreen>
     </div>

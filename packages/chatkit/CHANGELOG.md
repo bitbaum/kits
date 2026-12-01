@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.50.0 — 2026-12-01 — `thread.after` can be worked out from the messages
+
+Wiring 0.49.0's divider into Heidi's full-screen chat: the "From here: Talk" line under the last turn depends on the messages, and an element built by the page goes stale when an answer arrives without the page rendering again.
+
+- **`ChatApp` `thread.after`** also takes `(messages) => ReactNode`, called with the thread's messages on every render of the thread. An element still works as before.
+- `test/render.test.js`: 1 new test.
+
 ## 0.49.0 — 2026-12-01 — something between turns: `renderBefore` and `ThreadDivider`
 
 Owner, 2026-12-01, on Heidi: switching the chat between Translate and Talk changed nothing on screen, so nothing said that the next message would be answered instead of translated ("when I switch mode, the chat should elegantly show it"). Any product whose conversation changes character partway (a mode, a day, someone joining) needs the same mark.

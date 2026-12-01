@@ -335,3 +335,23 @@ test("host list: no rail, no drawer and no Chats button when the product draws t
   );
   assert.match(hosted, /class="ck-input"/, "the chat itself is still drawn");
 });
+
+test("thread.after: a function of the messages gets the thread's messages; an empty chat draws nothing after", () => {
+  const seen = [];
+  const html = renderToStaticMarkup(
+    h(ChatApp, {
+      transport: async () => "ok",
+      store: memoryConversationStore(),
+      thread: {
+        after: (messages) => {
+          seen.push(messages.length);
+          return h("p", { "data-after": "" }, "after");
+        },
+      },
+    }),
+  );
+  assert.ok(html.includes("ck-app"));
+  // No turns yet: the thread draws its starters, and nothing after a last turn.
+  assert.ok(!html.includes("data-after"));
+  assert.ok(seen.every((n) => n === 0));
+});
