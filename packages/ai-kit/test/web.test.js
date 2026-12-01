@@ -679,3 +679,22 @@ test("article body and methods are selected before menus consume the character c
   assert.ok(!result.text.includes("Explore menu item"));
   assert.equal(result.truncated, false);
 });
+
+test("Brave is configured by the fleet's key name too, and webSearchConfigured says so", async () => {
+  const { defaultProviders, webSearchConfigured, braveProvider } =
+    await import("@bitbaum/ai-kit/web");
+  assert.deepEqual(
+    defaultProviders({ BRAVE_API_KEY: "k" }).map((p) => p.name),
+    ["brave"],
+  );
+  assert.equal(webSearchConfigured({ BRAVE_API_KEY: "k" }), true);
+  assert.equal(webSearchConfigured({ TAVILY_API_KEY: "t" }), true);
+  assert.equal(webSearchConfigured({}), false);
+  let sent;
+  const fetchImpl = async (url, init) => {
+    sent = init.headers["X-Subscription-Token"] ?? init.headers["x-subscription-token"];
+    return new Response(JSON.stringify({ web: { results: [] } }), { status: 200 });
+  };
+  await braveProvider({ BRAVE_API_KEY: "fleet-key" }, fetchImpl).search("q", {});
+  assert.equal(sent, "fleet-key");
+});
