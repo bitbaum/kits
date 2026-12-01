@@ -5,6 +5,12 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+
+## 1.35.0 — 2026-12-01
+
+- **Brave search with the fleet's key name.** The fleet hands every app its Brave key as `BRAVE_API_KEY` (loki `scripts/hetzner/fleet-keys.conf`); `braveProvider` read only `BRAVE_SEARCH_API_KEY`, so a box holding the key never searched Brave. It now reads either, the longer name first.
+- **`webSearchConfigured(env)`**: whether any backend `defaultProviders` reads is set. Solon had copied the list of variable names twice (its law and statistics research) and both copies missed `BRAVE_API_KEY`; an app asks this instead.
+
 ## 1.34.0 — 2026-12-01
 
 - **A link can have its own output cap** (`Provider.maxOutputTokens`, by model id). Groq's free tier allows some models 1,000 output tokens a minute; asked for 1,500 in one answer, such a link is refused as too large and the walk moves on, so it never answers. With `maxOutputTokens: { "<model id>": 950 }` on its provider that link is asked for 950, in `complete` and `completeStream` alike. The caller's `maxTokens` stays the ceiling; the cap only lowers it, for that link; with no `maxTokens` a capped link still sends its cap. `linkMaxTokens(link, requested)` is the rule, exported.
