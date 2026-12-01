@@ -3223,6 +3223,25 @@ a.ck-model-plan-go {
   margin-top: 1rem;
 }
 
+/* Something between turns (ThreadDivider): a thin rule with a word in it.
+   Here rather than in the embedded sheet, which is at its transfer budget;
+   without it the divider is a plain line of text. */
+.ck-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  color: var(--ck-muted);
+  font-size: 0.75rem;
+}
+.ck-divider::before,
+.ck-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--ck-line);
+}
+
 /* ── Messenger: people talking to people ───────────────────────────────────
    After the ChatApp boundary, so the embedded styles/chat.css keeps its
    budget. styles/messenger.css is that embedded sheet plus this section: the

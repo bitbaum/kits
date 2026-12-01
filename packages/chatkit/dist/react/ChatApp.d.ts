@@ -109,6 +109,11 @@ export type ChatAppProps = {
     thread?: {
         renderLink?: RenderLink;
         renderFooter?: (m: ChatMessageData, info: ChatAppFooterInfo) => ReactNode;
+        /** Between turns, before this message (`ThreadDivider`); see ChatThread. */
+        renderBefore?: (m: ChatMessageData, info: {
+            index: number;
+            messages: readonly ChatMessageData[];
+        }) => ReactNode;
         /** After the last turn, inside the thread (a pending action, a picker). */
         after?: ReactNode;
         renderers?: RichRenderers;

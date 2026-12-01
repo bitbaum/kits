@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.49.0 — 2026-12-01 — something between turns: `renderBefore` and `ThreadDivider`
+
+Owner, 2026-12-01, on Heidi: switching the chat between Translate and Talk changed nothing on screen, so nothing said that the next message would be answered instead of translated ("when I switch mode, the chat should elegantly show it"). Any product whose conversation changes character partway (a mode, a day, someone joining) needs the same mark.
+
+- **`ChatThread` `renderBefore(message, { index, messages })`**: drawn before that message, null for nothing. `ChatApp` takes it as `thread.renderBefore`; `thread.after` already draws after the last turn.
+- **`ThreadDivider({ label })`**: a thin rule with the word in it (`.ck-divider`, muted, small), `role="separator"`. Quiet on purpose: read in passing, not acted on. Its style is in the full `styles.css`, after the ChatApp boundary: the embedded sheet is at its transfer budget, and without the style the divider is a plain line of text.
+- `test/render.test.js`: 1 new test (placement between the right turns, one separator, the style present).
+- For a consumer: nothing changes unless `renderBefore` is passed.
+
 ## 0.48.0 — 2026-11-30 — every way to a model in one sheet, and one hook that wires it
 
 Owner, 2026-11-30: "We need to package this stuff. Those all should be options": bring your own key, use the free models knowing the results are not those of a strong model, or pay the product for a stronger one. Heidi had the first two on screen and the third on a page of its own; Solon had none.

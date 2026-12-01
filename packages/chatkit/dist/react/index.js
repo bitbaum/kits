@@ -8,7 +8,7 @@
  * app's tokens through `--ck-*` variables (see styles.css).
  */
 export { Composer, DEFAULT_COMPOSER_LABELS } from "./Composer.js";
-export { ChatThread, ChatMessage, ChatReplies, ChatStarters, starterParts, ThinkingRow, formatThinkingDuration, DEFAULT_THREAD_LABELS, } from "./Thread.js";
+export { ChatThread, ChatMessage, ChatReplies, ChatStarters, starterParts, ThinkingRow, ThreadDivider, formatThinkingDuration, DEFAULT_THREAD_LABELS, } from "./Thread.js";
 export { DictationField, DEFAULT_DICTATION_FIELD_LABELS } from "./DictationField.js";
 export { CommentThread, CommentRefused, commentFailure, DEFAULT_COMMENT_THREAD_LABELS, } from "./CommentThread.js";
 export { ChatScreen } from "./Screen.js";
