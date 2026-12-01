@@ -1128,6 +1128,7 @@ export function AccountPanel({
   linked,
   accountPath,
   homePath,
+  deletedPath,
   deletion,
   ownProfile = false,
 }: Common & {
@@ -1142,7 +1143,14 @@ export function AccountPanel({
   /** Provider ids of the sign-in methods this account has ("credential", "orangecat", …). */
   linked: string[];
   accountPath: string;
+  /** Where signing out leads. */
   homePath: string;
+  /**
+   * Where a person lands once their account is deleted: a page that can say
+   * so plainly ("Your account was deleted"), which the page after signing
+   * out cannot. Defaults to `homePath`.
+   */
+  deletedPath?: string;
   /**
    * What the panel offers in place of deleting the account, for a product
    * created with `accountDeletion: false`: its own way, such as a link to an
@@ -1277,7 +1285,7 @@ export function AccountPanel({
       password: password || undefined,
     });
     if (e) return fail(e);
-    window.location.assign(homePath);
+    window.location.assign(deletedPath ?? homePath);
   }
 
   const oidc = [

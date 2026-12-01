@@ -417,7 +417,7 @@ function Section({ title, id, classes, children, }) {
     return (_jsxs("section", { className: classes.section, "aria-labelledby": id, children: [_jsx("h2", { id: id, className: classes.sectionTitle, children: title }), children] }));
 }
 /** Everything about one's own account, and the way out of it. */
-export function AccountPanel({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, user, linked, accountPath, homePath, deletion, ownProfile = false, }) {
+export function AccountPanel({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile = false, }) {
     const c = merge(classes);
     const a = labels.account;
     const [error, setError] = useState(null);
@@ -535,7 +535,7 @@ export function AccountPanel({ client, methods, labels = DEFAULT_AUTH_LABELS, cl
         });
         if (e)
             return fail(e);
-        window.location.assign(homePath);
+        window.location.assign(deletedPath ?? homePath);
     }
     const oidc = [
         {

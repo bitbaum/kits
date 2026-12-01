@@ -473,6 +473,9 @@ example a link to its erasure request, which the panel shows in place of the
 delete control, beside "Sign out".
 A product that shows and edits the person's name on its own page passes
 `ownProfile` to `AccountPanel`, which then leaves its Profile section out.
+After deleting an account the panel leads to `deletedPath`, a page of the
+product's that can say "Your account was deleted"; without it, to `homePath`,
+where signing out also leads.
 
 ### Account tables beside a product's own
 

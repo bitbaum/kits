@@ -1194,6 +1194,38 @@ try {
       await page.close();
     }
   }
+
+  // Signing out leads home; deleting the account leads to the product's own
+  // page for it, or home when the product names none.
+  for (const [mode, deleted] of [
+    ["panel", "#home"],
+    ["panel=deleted", "#deleted"],
+  ]) {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+    });
+    await page.goto(`${base}?${mode}`);
+    const panel = page.locator("#auth-panel");
+    await panel.locator("#acct-confirm-delete").fill("delete");
+    await panel.getByRole("button", { name: "Delete my account" }).click();
+    await page.waitForFunction(() => location.hash !== "");
+    check(
+      (await page.evaluate(() => document.body.dataset.left)) ===
+        "deleteUser" && (await page.evaluate(() => location.hash)) === deleted,
+      `[${mode}] deleting the account leads to ${deleted}`,
+    );
+    await page.goto(`${base}?${mode}`);
+    await page
+      .locator("#auth-panel")
+      .getByRole("button", { name: "Sign out" })
+      .click();
+    await page.waitForFunction(() => location.hash !== "");
+    check(
+      (await page.evaluate(() => location.hash)) === "#home",
+      `[${mode}] signing out leads to #home`,
+    );
+    await page.close();
+  }
 } finally {
   await browser.close();
   server.close();
