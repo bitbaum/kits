@@ -685,3 +685,24 @@ test("DictationField: uncontrolled — defaultValue and name render on the serve
   const empty = renderToStaticMarkup(h(DictationField, { ariaLabel: "Blank" }));
   assert.match(empty, /<textarea[^>]*><\/textarea>/, "no value and no defaultValue: an empty box");
 });
+
+test("thread: renderBefore draws between turns, in order, and a divider is one quiet separator", () => {
+  const { ThreadDivider } = reactMod;
+  const messages = [
+    { id: "a", role: "user", content: "First" },
+    { id: "b", role: "assistant", content: "Answer one" },
+    { id: "c", role: "user", content: "Second" },
+  ];
+  const html = renderToStaticMarkup(
+    h(ChatThread, {
+      messages,
+      renderBefore: (m) => (m.id === "c" ? h(ThreadDivider, { label: "From here: Talk" }) : null),
+    }),
+  );
+  const divider = html.indexOf('class="ck-divider"');
+  assert.ok(divider > html.indexOf("Answer one") && divider < html.indexOf("Second"), html);
+  assert.match(html, /role="separator" aria-label="From here: Talk"/);
+  assert.equal(html.match(/ck-divider/g).length, 1);
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.ck-divider\s*\{/);
+});

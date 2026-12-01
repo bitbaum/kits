@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode } from "react";
 import { type CitationMap, type RenderLink } from "./Markdown.js";
 import type { Speaker } from "../speech.js";
 import type { AlertKind } from "../markdown.js";
@@ -188,7 +188,7 @@ export declare function ThinkingRow({ thinking, live, labels, }: {
  * bottom, with a button back down once they are not; a turn in flight can be
  * stopped from where it is being written.
  */
-export declare function ChatThread({ messages, live, loading, stopped, unanswered, onStop, onRetry, onReply, renderLink, renderFooter, showSpeakers, speaker, share, onFeedback, renderers, empty, children, labels: labelOverrides, }: {
+export declare function ChatThread({ messages, live, loading, stopped, unanswered, onStop, onRetry, onReply, renderLink, renderFooter, renderBefore, showSpeakers, speaker, share, onFeedback, renderers, empty, children, labels: labelOverrides, }: {
     messages: ChatMessageData[];
     /** Thumbs under every answer (chatkit's feedback loop, README). */
     onFeedback?: (feedback: AnswerFeedback) => void;
@@ -229,6 +229,15 @@ export declare function ChatThread({ messages, live, loading, stopped, unanswere
     /** App-specific content under an answer (sources, an action card); the
      *  second argument says whether it is the latest answer, and where it is. */
     renderFooter?: (m: ChatMessageData, info: FooterInfo) => ReactNode;
+    /**
+     * Something between turns, drawn before this message (usually a
+     * `ThreadDivider`: "From here: Talk", a day, someone joining). Null for
+     * none. The thread decides where it sits; the app decides when.
+     */
+    renderBefore?: (m: ChatMessageData, info: {
+        index: number;
+        messages: readonly ChatMessageData[];
+    }) => ReactNode;
     /** Default: shown when more than one speaker appears in the thread. */
     showSpeakers?: boolean;
     /** Shown instead of the thread before the first message (starters). */
@@ -264,5 +273,13 @@ export declare function ChatStarters({ starters, onPick, title, }: {
     starters: readonly Starter[];
     onPick: (prompt: string) => void;
     title?: ReactNode;
+}): import("react").JSX.Element;
+/**
+ * A thin rule with a word in it, between two turns: where the conversation
+ * changed (a mode, a day, a participant). Quiet on purpose; it is read in
+ * passing, not acted on. Put it in `renderBefore`, or after the last turn.
+ */
+export declare function ThreadDivider({ label }: {
+    label: string;
 }): import("react").JSX.Element;
 //# sourceMappingURL=Thread.d.ts.map

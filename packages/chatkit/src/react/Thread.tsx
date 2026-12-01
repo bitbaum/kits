@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Markdown, defaultRenderLink, type CitationMap, type RenderLink } from "./Markdown.js";
 import { useStickToBottom } from "./hooks.js";
 import { dropReplyLabel, extractReplies } from "../replies.js";
@@ -452,6 +452,7 @@ export function ChatThread({
   onReply,
   renderLink = defaultRenderLink,
   renderFooter,
+  renderBefore,
   showSpeakers,
   speaker,
   share,
@@ -498,6 +499,15 @@ export function ChatThread({
   /** App-specific content under an answer (sources, an action card); the
    *  second argument says whether it is the latest answer, and where it is. */
   renderFooter?: (m: ChatMessageData, info: FooterInfo) => ReactNode;
+  /**
+   * Something between turns, drawn before this message (usually a
+   * `ThreadDivider`: "From here: Talk", a day, someone joining). Null for
+   * none. The thread decides where it sits; the app decides when.
+   */
+  renderBefore?: (
+    m: ChatMessageData,
+    info: { index: number; messages: readonly ChatMessageData[] },
+  ) => ReactNode;
   /** Default: shown when more than one speaker appears in the thread. */
   showSpeakers?: boolean;
   /** Shown instead of the thread before the first message (starters). */
@@ -532,21 +542,23 @@ export function ChatThread({
       <div ref={scrollRef} className="ck-thread" onScroll={onScroll}>
         <div className="ck-thread-inner">
           {messages.map((m, index) => (
-            <ChatMessage
-              key={m.id}
-              message={m}
-              onRetry={onRetry && m.id === lastAnswer?.id && !live ? onRetry : undefined}
-              renderLink={renderLink}
-              showSpeaker={named}
-              footer={renderFooter?.(m, { isLatest: m.id === lastAnswer?.id, index })}
-              last={m.id === lastAnswer?.id}
-              onReply={live || stopped ? undefined : onReply}
-              speaker={speaker}
-              share={share}
-              onFeedback={onFeedback}
-              renderers={renderers}
-              labels={labels}
-            />
+            <Fragment key={m.id}>
+              {renderBefore?.(m, { index, messages }) ?? null}
+              <ChatMessage
+                message={m}
+                onRetry={onRetry && m.id === lastAnswer?.id && !live ? onRetry : undefined}
+                renderLink={renderLink}
+                showSpeaker={named}
+                footer={renderFooter?.(m, { isLatest: m.id === lastAnswer?.id, index })}
+                last={m.id === lastAnswer?.id}
+                onReply={live || stopped ? undefined : onReply}
+                speaker={speaker}
+                share={share}
+                onFeedback={onFeedback}
+                renderers={renderers}
+                labels={labels}
+              />
+            </Fragment>
           ))}
           {live && (
             <div className="ck-turn ck-turn-answer">
@@ -661,5 +673,18 @@ export function ChatStarters({
         })}
       </div>
     </div>
+  );
+}
+
+/**
+ * A thin rule with a word in it, between two turns: where the conversation
+ * changed (a mode, a day, a participant). Quiet on purpose; it is read in
+ * passing, not acted on. Put it in `renderBefore`, or after the last turn.
+ */
+export function ThreadDivider({ label }: { label: string }) {
+  return (
+    <p className="ck-divider" role="separator" aria-label={label}>
+      <span aria-hidden>{label}</span>
+    </p>
   );
 }

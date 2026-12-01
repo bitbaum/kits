@@ -327,6 +327,15 @@ thread={{ renderFooter: (m, { isLatest, send }) =>
 **After the last turn.** `thread.after` is drawn inside the thread, after the
 last turn (a pending action, a picker), not over the composer.
 
+**Between turns.** `thread.renderBefore(m, { index, messages })` is drawn
+before a message; `ThreadDivider({ label })` is the thin rule with a word in
+it for where the conversation changed (a mode, a day, someone joining).
+
+```tsx
+thread={{ renderBefore: (m, { index, messages }) =>
+  switchedAt(index, messages) && <ThreadDivider label="From here: Talk" /> }}
+```
+
 `demo/app.html?lab=1` is the page these are checked on: StrictMode around
 ChatApp, the handle on `window.ckChat`. `test/browser-app.mjs` drives it at
 390px and 1440px.

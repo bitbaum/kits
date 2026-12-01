@@ -22,6 +22,7 @@ export {
   ChatStarters,
   starterParts,
   ThinkingRow,
+  ThreadDivider,
   formatThinkingDuration,
   DEFAULT_THREAD_LABELS,
 } from "./Thread.js";
