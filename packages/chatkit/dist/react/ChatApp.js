@@ -341,7 +341,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
                             fill: (text) => fillBox(text),
                         })
                         : undefined, renderBefore: thread?.renderBefore, speaker: thread?.speaker, share: thread?.share, onFeedback: onFeedback ? (f) => onFeedback({ ...f, conversationId: app.stored }) : undefined, labels: thread?.labels, empty: empty ??
-                        (starters && starters.length > 0 ? (_jsx(ChatStarters, { starters: starters, title: startersTitle, onPick: (text) => void app.send(text) })) : (_jsx("div", { className: "ck-starters", children: startersTitle && _jsx("div", { className: "ck-starters-title", children: startersTitle }) }))), children: thread?.after }, app.activeId ?? (app.temporary ? "temporary" : "new")) })] }));
+                        (starters && starters.length > 0 ? (_jsx(ChatStarters, { starters: starters, title: startersTitle, onPick: (text) => void app.send(text) })) : (_jsx("div", { className: "ck-starters", children: startersTitle && _jsx("div", { className: "ck-starters-title", children: startersTitle }) }))), children: typeof thread?.after === "function" ? thread.after(app.messages) : thread?.after }, app.activeId ?? (app.temporary ? "temporary" : "new")) })] }));
 });
 /** The wire shape only: a preview URL never leaves the page. */
 function stripPreview(a) {

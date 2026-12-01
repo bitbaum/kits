@@ -115,7 +115,7 @@ export type ChatAppProps = {
             messages: readonly ChatMessageData[];
         }) => ReactNode;
         /** After the last turn, inside the thread (a pending action, a picker). */
-        after?: ReactNode;
+        after?: ReactNode | ((messages: readonly ChatMessageData[]) => ReactNode);
         renderers?: RichRenderers;
         speaker?: Speaker | null;
         share?: {
