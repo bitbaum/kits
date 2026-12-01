@@ -459,3 +459,21 @@ test("the last link is never cut by firstTokenMs — a slow answer beats none", 
   );
   assert.equal(deltas.at(-1).text, "late but here");
 });
+
+test("a streamed link's output cap lowers max_tokens for that link", async () => {
+  const sent = [];
+  const capped = { ...provider("groq"), maxOutputTokens: { m: 950 } };
+  await collect(
+    completeStream({
+      messages: [{ role: "user", content: "hi" }],
+      chain: [{ provider: capped, model: "m" }],
+      env,
+      maxTokens: 1500,
+      fetchImpl: async (_url, init) => {
+        sent.push(JSON.parse(init.body).max_tokens);
+        return okStream([chunk("ok"), "data: [DONE]\n\n"]);
+      },
+    }),
+  );
+  assert.deepEqual(sent, [950]);
+});

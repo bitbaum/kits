@@ -135,12 +135,36 @@ export type Provider = {
   paid?: boolean;
   /** The app prefix this row was built for (withEnvPrefix); the app a call spends for. */
   envPrefix?: string;
+  /**
+   * The most output tokens to ask of a model at this vendor, by model id:
+   * `{ "qwen/qwen3.8-27b": 950 }`.
+   *
+   * For a model whose vendor allows fewer output tokens per minute than the
+   * caller asks for in one answer. Groq's free tier gives some models 1,000
+   * output tokens a minute; a request for 1,500 is refused as too large, and
+   * the walk moves on, so that link never answers at all. With a cap the link
+   * is asked for what it can give. The caller's `maxTokens` stays the
+   * ceiling: the cap only lowers it, for that link (`linkMaxTokens`).
+   */
+  maxOutputTokens?: Record<string, number>;
 };
 
 export type Env = Record<string, string | undefined>;
 
 /** One attempt: a model at a provider. */
 export type Link = { provider: Provider; model: string };
+
+/**
+ * The `max_tokens` to send to one link: the caller's, lowered to the link's
+ * cap (`Provider.maxOutputTokens`) where it has one. With no caller value a
+ * capped link still sends its cap, so the vendor never assumes a larger
+ * default; an uncapped link sends whatever the caller asked (or nothing).
+ */
+export function linkMaxTokens(link: Link, requested?: number): number | undefined {
+  const cap = link.provider.maxOutputTokens?.[link.model];
+  if (cap === undefined || !Number.isFinite(cap) || cap <= 0) return requested;
+  return requested === undefined ? Math.floor(cap) : Math.min(requested, Math.floor(cap));
+}
 
 function readEnv(env: Env, name: string | undefined): string | undefined {
   if (!name) return undefined;
