@@ -228,7 +228,7 @@ export declare function SignUpForm({ client, methods, labels, classes, locale, n
     signInLink: ReactNode;
 }): import("react").JSX.Element;
 /** Everything about one's own account, and the way out of it. */
-export declare function AccountPanel({ client, methods, labels, classes, user, linked, accountPath, homePath, deletion, ownProfile, }: Common & {
+export declare function AccountPanel({ client, methods, labels, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile, }: Common & {
     user: {
         name: string;
         /** Null when the account has no address that can receive mail. */
@@ -240,7 +240,14 @@ export declare function AccountPanel({ client, methods, labels, classes, user, l
     /** Provider ids of the sign-in methods this account has ("credential", "orangecat", …). */
     linked: string[];
     accountPath: string;
+    /** Where signing out leads. */
     homePath: string;
+    /**
+     * Where a person lands once their account is deleted: a page that can say
+     * so plainly ("Your account was deleted"), which the page after signing
+     * out cannot. Defaults to `homePath`.
+     */
+    deletedPath?: string;
     /**
      * What the panel offers in place of deleting the account, for a product
      * created with `accountDeletion: false`: its own way, such as a link to an

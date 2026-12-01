@@ -1,6 +1,7 @@
 // The visual check: three menus as an app would mount them.
 import { createRoot } from "react-dom/client";
 import { AccountControl, AccountMenu, SignInError } from "../src/index.js";
+import { AccountPanel } from "../src/auth/react.js";
 import {
   PasswordRecoveryForm,
   SignInForm,
@@ -23,6 +24,8 @@ const lightningMode = query.has("lightning");
 // A product's own code as a way in, and a claim (AOZ).
 const doorMode = query.has("door");
 const claimMode = query.has("claim");
+// ?panel: the account panel; ?panel=deleted gives it a page for after deletion.
+const panelMode = query.has("panel");
 
 // An Auth.js product has no Better Auth client: it passes the two recovery
 // calls only. The first call of each kind fails like a dropped connection.
@@ -306,6 +309,7 @@ function mount(id: string, node: React.ReactNode) {
     (id === "auth-lightning" && !lightningMode) ||
     (id === "auth-door" && !doorMode) ||
     (id === "auth-claim" && !claimMode) ||
+    (id === "auth-panel" && !panelMode) ||
     (id === "auth-recovery-adapter" && !adapterMode) ||
     (id === "auth-recovery" &&
       (signupMode ||
@@ -499,5 +503,55 @@ mount(
     next="/account"
     signUpPath="/sign-up"
     signInLink={<a href="#signin">Sign in</a>}
+  />,
+);
+
+// Every call the panel makes answers with nothing, except the two ways out,
+// which leave a mark the browser test reads.
+const quiet: unknown = new Proxy(() => Promise.resolve({ data: [] }), {
+  get: () => quiet,
+});
+const panelClient = new Proxy(
+  {
+    signOut: async () => {
+      document.body.dataset.left = "signOut";
+      return {};
+    },
+    deleteUser: async () => {
+      document.body.dataset.left = "deleteUser";
+      return {};
+    },
+  },
+  {
+    get: (own, key) => (key in own ? own[key as keyof typeof own] : quiet),
+  },
+) as unknown as AuthClientLike;
+
+// The account panel: where signing out and deleting the account lead.
+mount(
+  "auth-panel",
+  <AccountPanel
+    client={panelClient}
+    methods={{
+      password: true,
+      passkey: false,
+      twoFactor: false,
+      magicLink: false,
+      verifyEmail: false,
+      signin: false,
+      orangecat: false,
+      passwordReset: false,
+    }}
+    user={{
+      name: "Ada",
+      email: "ada@example.ch",
+      emailVerified: true,
+      role: "customer",
+      twoFactorEnabled: false,
+    }}
+    linked={["credential"]}
+    accountPath="#account"
+    homePath="#home"
+    deletedPath={query.get("panel") === "deleted" ? "#deleted" : undefined}
   />,
 );

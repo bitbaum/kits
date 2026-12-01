@@ -4,6 +4,18 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.35.0 — 2026-12-01
+
+### 2026-12-01: a page for after deleting an account (`AccountPanel`)
+
+- New: `AccountPanel` takes an optional `deletedPath`, where a person lands
+  once their account is deleted, so a product can say plainly "Your account
+  was deleted" instead of showing the page that follows signing out. Without
+  it, deletion still leads to `homePath`, as before. Signing out is unchanged.
+- Tests: the demo's `?panel` mode, and browser checks that signing out leads
+  to `homePath` and deleting to `deletedPath`, or to `homePath` when none is
+  given.
+
 ## 0.34.0 — 2026-11-30
 
 ### 2026-11-30: who may manage a product (`@bitbaum/accountkit/auth/managers`)
