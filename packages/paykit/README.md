@@ -96,7 +96,7 @@ const checkout = await provider.createCheckout({ plan: month, reference: user.id
 ```
 
 - Which ways to pay are offered is the seller's Stripe Dashboard, not this code. No `payment_method_types` is sent, so Stripe shows every method the account has switched on that fits the currency. [TWINT](https://docs.stripe.com/payments/twint) needs a price in `CHF` and is limited to 5000.00 CHF a payment.
-- It is one payment (`mode=payment`), never a subscription.
+- It is one payment (`mode=payment`). A renewing subscription is `stripeBilling`, below; the one-time provider ignores a subscription's checkout, so both can share one webhook endpoint.
 - `plan.price.amount` is in the currency's smallest unit (`1200` is CHF 12.00). A `providerRef` that is a Stripe Price id (`price_…`) charges that price instead; `applySettlement` still checks what arrived against the stored amount.
 - `reference` is sent as `client_reference_id` so a payment can be found in the Dashboard. `sendReference: false` sends nothing about the buyer; settling does not need it.
 - Stripe replaces `{CHECKOUT_SESSION_ID}` in `successUrl` and `cancelUrl` with the session's id, which is the checkout's `id`.
@@ -104,6 +104,49 @@ const checkout = await provider.createCheckout({ plan: month, reference: user.id
 - No Stripe SDK is used. `@bitbaum/paykit/stripe` uses `node:crypto` and belongs on the server.
 
 An app can offer more than one provider at once: each stored checkout says which provider made it, and each provider gets its own webhook path.
+
+## Sell a subscription
+
+A price charged every month or every year until the buyer cancels, through the same Stripe account. Bitcoin has no recurring charge, so a product that takes Bitcoin keeps selling a pass beside it.
+
+```ts
+import { applySubscriptionEvent, subscriptionAccessUntil, subscriptionStanding } from '@bitbaum/paykit/checkout';
+import { subscriptionPricing } from '@bitbaum/paykit/plans';
+import { stripeBilling } from '@bitbaum/paykit/stripe';
+
+const monthly = { id: 'plus-month', interval: 'month', price: { amount: 1200, currency: 'CHF' }, intro: { amount: { amount: 600, currency: 'CHF' }, months: 3 } };
+const billing = stripeBilling({ secretKey, webhookSecret, successUrl, cancelUrl, sendReference: false });
+
+const checkout = await billing.createSubscriptionCheckout({ plan: monthly, reference: user.id });
+// Store it; send the buyer to checkout.payUrl.
+
+const verdict = billing.verifyWebhook(rawBody, request.headers);
+// verdict.event: checkout_completed | invoice_paid | payment_failed | subscription_updated | subscription_ended
+record = applySubscriptionEvent(record, verdict.event);
+subscriptionAccessUntil(record); // access runs to the paid period's end
+subscriptionStanding(record);    // renews on / ends on / payment failed / ended
+
+const { url } = await billing.createPortalSession({ customerId: record.customerId, returnUrl });
+```
+
+- The checkout is a hosted session in `mode=subscription` with an inline recurring price (`price_data[recurring][interval]`), so nothing is set up in the Dashboard first. Ways to pay are the Dashboard's, as for a pass; Stripe lists [TWINT](https://docs.stripe.com/payments/twint) as supporting recurring payments and Billing, through a mandate the buyer approves in the TWINT app.
+- An intro price ("first 3 months at CHF 6") is a coupon with `duration=repeating`, created once under an id derived from the offer (`paykit-intro-chf-600-3m`) and found again after that.
+- Point the webhook endpoint at `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted` (`STRIPE_SUBSCRIPTION_EVENTS`). Both the current API shape (period end on subscription items, `invoice.parent.subscription_details`) and the pre-2025-03-31 one are read.
+- `applySubscriptionEvent` is pure and safe with repeated and out-of-order events: the paid period end only moves later, an older state change cannot undo a newer one, and an ended subscription keeps the period it paid for. Idempotency by event id is the app's (`event.eventId`).
+- The portal (`createPortalSession`) is where the buyer cancels or changes the card; what it allows is set in the Dashboard's customer portal settings.
+- `subscriptionPricing({ month, year, intro })` computes the year per month and the saving in whole percent, rounded down, so a page never prints a saving the prices do not give.
+
+## The plan screens (React)
+
+```tsx
+import { PlanPicker, PlanReview } from '@bitbaum/paykit/react';
+import '@bitbaum/paykit/styles.css';
+```
+
+- `PlanPicker`: a segmented switch of tiers, the chosen tier's benefits, period cards (monthly and yearly, an intro line, the saving), one primary button and the fine print. A tier without periods shows one price line: a free tier, "your own key" (the product's AI paid by the person's own provider key, at no charge from the product), or "contact us".
+- `PlanReview`: the step before the payment page. A summary card, expandable notes, the signed-in account, required terms as checkboxes that keep the button off until ticked (and say how many are left), optional opt-ins, and an overlap warning that replaces the buy button with "manage the plan you have".
+- The app passes words, prices, benefits, links and callbacks. Colours, radius and fonts are `--pk-*` variables that fall back to `--sk-*` and then to the system's light or dark colours; map them to your tokens once. Targets are at least 44 px and nothing overflows at 320 px.
+- `react` is an optional peer dependency: only `@bitbaum/paykit/react` needs it.
 
 ## Licence
 

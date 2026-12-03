@@ -81,3 +81,23 @@ export async function joinWaitlist(opts) {
     const result = await opts.store.add({ ...read.entry, at });
     return { status: 200, body: { ok: true, ...(result === "already" ? { already: true } : {}) } };
 }
+export function subscriptionPricing(input) {
+    const month = input.month && input.month.amount > 0 ? input.month : null;
+    const year = input.year && input.year.amount > 0 ? input.year : null;
+    const yearPerMonth = year ? { amount: Math.round(year.amount / 12), currency: year.currency } : null;
+    let savePercent = null;
+    if (month && year && month.currency.toUpperCase() === year.currency.toUpperCase()) {
+        const percent = Math.floor((1 - year.amount / (12 * month.amount)) * 100);
+        savePercent = percent > 0 ? percent : null;
+    }
+    const intro = month &&
+        input.intro &&
+        Number.isInteger(input.intro.months) &&
+        input.intro.months > 0 &&
+        input.intro.amount.currency.toUpperCase() === month.currency.toUpperCase() &&
+        input.intro.amount.amount >= 0 &&
+        input.intro.amount.amount < month.amount
+        ? input.intro
+        : null;
+    return { month, year, yearPerMonth, savePercent, intro };
+}

@@ -9,6 +9,7 @@ import type {
   WebhookResult,
 } from "../checkout/types.js";
 import { STRIPE_SIGNATURE_HEADER, verifyStripeSignature } from "./signature.js";
+import { StripeError, isRecord, isoFromUnix, stripeHttp } from "./http.js";
 
 /**
  * Cards, TWINT and wallets through a Stripe account.
@@ -26,8 +27,10 @@ import { STRIPE_SIGNATURE_HEADER, verifyStripeSignature } from "./signature.js";
  * release (https://docs.stripe.com/payments/twint: CHF only, at most
  * 5000.00 CHF a payment).
  *
- * It is one payment (`mode=payment`), never a subscription: what is sold is
- * a pass, and a pass does not renew by itself.
+ * It is one payment (`mode=payment`): what is sold is a pass, and a pass
+ * does not renew by itself. A subscription is `stripeBilling` (`./billing.ts`);
+ * its sessions (`mode=subscription`) are left alone here, so one webhook
+ * endpoint can carry both.
  *
  * Three things follow, and the app has to know them:
  *
@@ -76,18 +79,7 @@ export const STRIPE_COMPLETED_EVENT = "checkout.session.completed";
 /** A method that confirms later (a bank debit) has now paid. */
 export const STRIPE_ASYNC_PAID_EVENT = "checkout.session.async_payment_succeeded";
 
-export class StripeError extends Error {
-  readonly status: number;
-  constructor(message: string, status: number) {
-    super(message);
-    this.name = "StripeError";
-    this.status = status;
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+export { StripeError };
 
 /** A session's two fields as one state. Paid is `payment_status`, not `status`: a completed session may still wait for money. */
 function toState(session: Record<string, unknown>): CheckoutState {
@@ -96,35 +88,9 @@ function toState(session: Record<string, unknown>): CheckoutState {
   return "pending";
 }
 
-const isoFromUnix = (seconds: unknown): string | null =>
-  typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000).toISOString() : null;
-
 export function stripeProvider(config: StripeConfig): PaymentProvider {
-  const baseUrl = (config.baseUrl ?? "https://api.stripe.com").replace(/\/+$/, "");
-  const doFetch = config.fetch ?? fetch;
   const now = config.now ?? (() => new Date());
-  const timeoutMs = config.timeoutMs ?? 15_000;
-
-  /** Stripe takes form fields and answers JSON; an error carries `error.message`, written for the caller. */
-  async function call(path: string, init: { method: "GET" | "POST"; form?: URLSearchParams }): Promise<Record<string, unknown>> {
-    if (!config.secretKey) throw new StripeError("No Stripe key is configured.", 0);
-    const response = await doFetch(`${baseUrl}${path}`, {
-      method: init.method,
-      headers: {
-        authorization: `Bearer ${config.secretKey}`,
-        ...(init.form ? { "content-type": "application/x-www-form-urlencoded" } : {}),
-      },
-      ...(init.form ? { body: init.form.toString() } : {}),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    const body: unknown = await response.json().catch(() => null);
-    if (!response.ok || !isRecord(body)) {
-      const error = isRecord(body) ? body.error : null;
-      const message = isRecord(error) && typeof error.message === "string" ? error.message : `Stripe answered ${response.status}`;
-      throw new StripeError(message, response.status);
-    }
-    return body;
-  }
+  const call = stripeHttp(config);
 
   return {
     id: STRIPE_PROVIDER_ID,
@@ -190,6 +156,8 @@ export function stripeProvider(config: StripeConfig): PaymentProvider {
 
       const session = isRecord(payload.data) ? payload.data.object : null;
       if (!isRecord(session) || typeof session.id !== "string" || !session.id) return { ok: false, reason: "malformed_body" };
+      // A subscription's checkout is not a pass: `stripeBilling().verifyWebhook` reads it.
+      if (session.mode === "subscription") return { ok: true, event: null };
       // Completed but not yet paid (a method that confirms later): the
       // async event follows when the money is there.
       if (session.payment_status !== "paid") return { ok: true, event: null };
