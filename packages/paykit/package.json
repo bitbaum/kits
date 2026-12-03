@@ -1,7 +1,7 @@
 {
   "name": "@bitbaum/paykit",
-  "version": "0.6.0",
-  "description": "Let a website get paid without holding the money. Say what is offered at what price and keep a waitlist until it can be bought; sell time-boxed passes and renewing subscriptions through a payment provider (Bitcoin through an OrangeCat account; cards, TWINT and wallets through a Stripe account), classify a pasted Bitcoin receive string, and record a shown code (Twint, another currency) the visitor pays in their own app. Ships the plan screens as React components (`@bitbaum/paykit/react`).",
+  "version": "0.7.0",
+  "description": "Let a website get paid without holding the money. Say what is offered at what price and keep a waitlist until it can be bought; sell time-boxed passes, renewing subscriptions and prepaid credit (top-ups, auto top-up, per-key limits) through a payment provider (Bitcoin through an OrangeCat account; cards, TWINT and wallets through a Stripe account), classify a pasted Bitcoin receive string, and record a shown code (Twint, another currency) the visitor pays in their own app. Ships the plan screens as React components (`@bitbaum/paykit/react`).",
   "license": "MIT",
   "author": "Mao Nakamoto",
   "homepage": "https://bitbaum.orangecat.ch/packages/paykit/",
@@ -25,6 +25,7 @@
     "pricing",
     "waitlist",
     "subscription",
+    "credits",
     "react"
   ],
   "type": "module",
@@ -54,6 +55,10 @@
     "./plans": {
       "types": "./dist/plans/index.d.ts",
       "default": "./dist/plans/index.js"
+    },
+    "./credits": {
+      "types": "./dist/credits/index.d.ts",
+      "default": "./dist/credits/index.js"
     },
     "./orangecat": {
       "types": "./dist/orangecat/index.d.ts",

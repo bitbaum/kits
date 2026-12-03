@@ -1,5 +1,6 @@
 /*
- * @bitbaum/paykit/react: PlanPicker and PlanReview.
+ * @bitbaum/paykit/react: PlanPicker, PlanReview and the credit screens
+ * (CreditBalance, TopUp, AutoTopUp, CreditActivity).
  *
  * Every colour, radius and font is a --pk-* variable. Each falls back to the
  * --sk-* variable sitekit's chrome already reads, and then to the system's
@@ -13,7 +14,7 @@
  * words, so 320 px is one column without sideways scroll.
  */
 
-:where(.pk-picker, .pk-review) {
+:where(.pk-picker, .pk-review, .pk-credits) {
   --pk-fg-: var(--pk-fg, var(--sk-fg, CanvasText));
   --pk-muted-: var(--pk-muted, var(--sk-muted, color-mix(in srgb, CanvasText 64%, Canvas)));
   --pk-surface-: var(--pk-surface, var(--sk-surface, Canvas));
@@ -36,11 +37,12 @@
   font-family: var(--pk-font-);
   line-height: 1.5;
 }
-:where(.pk-picker, .pk-review, .pk-picker *, .pk-review *) {
+:where(.pk-picker, .pk-review, .pk-credits, .pk-picker *, .pk-review *, .pk-credits *) {
   box-sizing: border-box;
 }
 .pk-picker,
-.pk-review {
+.pk-review,
+.pk-credits {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -329,7 +331,9 @@
 .pk-switch-tab:focus-visible,
 .pk-quiet:focus-visible,
 .pk-note-row:focus-visible,
-.pk-checkbox:focus-visible {
+.pk-checkbox:focus-visible,
+.pk-chip:has(input:focus-visible),
+.pk-input:focus-visible {
   outline: 2px solid var(--pk-focus-);
   outline-offset: 2px;
 }
@@ -568,6 +572,267 @@ details[open] > summary .pk-note-chevron {
 .pk-overlap-body {
   color: var(--pk-muted-);
   font-size: 0.9375rem;
+}
+
+/* ── Pay as you go: rates in the plan picker ─────────────────────────── */
+.pk-rates-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-bottom: 1.25rem;
+}
+.pk-rates {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.pk-rate {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--pk-line-);
+  font-size: 0.9375rem;
+}
+.pk-rate dt,
+.pk-rate dd {
+  min-width: 0;
+  margin: 0;
+}
+.pk-rate-price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Credit: balance ─────────────────────────────────────────────────── */
+.pk-credits {
+  gap: 1rem;
+}
+.pk-topup,
+.pk-auto,
+.pk-activity {
+  gap: 1.25rem;
+}
+.pk-balance {
+  padding: 1.25rem;
+  border: 1px solid var(--pk-line-);
+  border-radius: var(--pk-radius-);
+  background: var(--pk-raised-);
+}
+.pk-balance p {
+  margin: 0;
+}
+.pk-balance-label {
+  color: var(--pk-muted-);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.pk-balance-amount {
+  font-family: var(--pk-display-);
+  /* A seven-figure balance still fits a 320 px phone on one line. */
+  font-size: clamp(1.375rem, 7.5vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.pk-balance[data-state="negative"] .pk-balance-amount {
+  color: var(--pk-warning-);
+}
+.pk-balance-held {
+  color: var(--pk-muted-);
+  font-size: 0.875rem;
+}
+.pk-balance-note {
+  font-size: 0.9375rem;
+}
+.pk-balance[data-state="negative"] .pk-balance-note,
+.pk-balance[data-state="low"] .pk-balance-note {
+  color: var(--pk-warning-);
+}
+
+/* ── Credit: choosing an amount, a way to pay, the quote ─────────────── */
+.pk-chips {
+  /* Wraps: as many chips per row as fit, each at least a thumb wide. */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6rem), 1fr));
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pk-chips > legend {
+  margin-bottom: 0.5rem;
+}
+.pk-field-label {
+  padding: 0;
+  color: var(--pk-muted-);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.pk-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--pk-line-);
+  border-radius: var(--pk-radius-small-);
+  background: var(--pk-surface-);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: pointer;
+}
+.pk-chip[data-checked] {
+  border-color: var(--pk-selected-);
+  box-shadow: inset 0 0 0 1px var(--pk-selected-);
+}
+.pk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+.pk-input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--pk-line-strong-);
+  border-radius: var(--pk-radius-small-);
+  background: var(--pk-surface-);
+  color: var(--pk-fg-);
+  font: inherit;
+}
+.pk-input[aria-invalid="true"] {
+  border-color: var(--pk-warning-);
+}
+.pk-rails {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pk-rails > legend {
+  margin-bottom: 0.5rem;
+}
+.pk-rail {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--pk-line-);
+  border-radius: var(--pk-radius-);
+  cursor: pointer;
+}
+.pk-rail[data-checked] {
+  border-color: var(--pk-selected-);
+  box-shadow: inset 0 0 0 1px var(--pk-selected-);
+}
+.pk-rail-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pk-rail-label {
+  font-weight: 600;
+}
+.pk-rail-note {
+  color: var(--pk-muted-);
+  font-size: 0.8125rem;
+}
+.pk-quote {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--pk-radius-);
+  background: var(--pk-raised-);
+}
+.pk-quote-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.25rem 0;
+}
+.pk-quote-row dt,
+.pk-quote-row dd {
+  min-width: 0;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.pk-quote-row dt {
+  color: var(--pk-muted-);
+}
+.pk-quote-total {
+  margin-top: 0.25rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--pk-line-);
+  font-weight: 700;
+}
+.pk-quote-total dt {
+  color: var(--pk-fg-);
+}
+.pk-auto-summary {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+/* ── Credit: activity ────────────────────────────────────────────────── */
+.pk-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+}
+.pk-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pk-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--pk-line-);
+}
+.pk-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.pk-row-kind {
+  font-weight: 600;
+}
+.pk-row-detail {
+  /* Words the app passes (a model's name) may be one long token. */
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+}
+.pk-row-meta {
+  color: var(--pk-muted-);
+  font-size: 0.8125rem;
+}
+.pk-row-amount {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pk-row-amount[data-sign="plus"] {
+  color: var(--pk-positive-);
 }
 
 @media (prefers-reduced-motion: reduce) {
