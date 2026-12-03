@@ -15,7 +15,8 @@ export function recordFromSnapshot(snapshot, at = null) {
         customerId: snapshot.customerId,
         planId: snapshot.planId,
         status: snapshot.status,
-        periodEnd: snapshot.periodEnd,
+        // Only a subscription in good standing has paid for its period (see `applySubscriptionEvent`).
+        periodEnd: snapshot.status === "active" || snapshot.status === "trialing" ? snapshot.periodEnd : null,
         cancelAtPeriodEnd: snapshot.cancelAtPeriodEnd || snapshot.cancelAt !== null,
         paymentFailed: FAILING.has(snapshot.status),
         updatedAt: at,
@@ -78,9 +79,17 @@ export function applySubscriptionEvent(record, event) {
             if (record && record.subscriptionId !== s.id)
                 return record;
             const base = record ?? recordFromSnapshot(s, null);
-            const periodEnd = later(base.periodEnd, s.periodEnd);
+            // A subscription's period moves on when the renewal invoice is made, not
+            // when it is paid: a `past_due` or `unpaid` subscription "continues to
+            // generate invoices each billing period"
+            // (https://docs.stripe.com/billing/subscriptions/overview#subscription-statuses),
+            // so its period end names a period nobody has paid for.
+            // Only a subscription in good standing vouches for its period; a paid
+            // renewal arrives as `invoice_paid`, with the period it paid for.
+            const vouched = s.status === "active" || s.status === "trialing" ? s.periodEnd : null;
+            const periodEnd = later(base.periodEnd, vouched);
             if (record && (record.status === "canceled" || stale(record, event.createdAt)))
-                return { ...record, periodEnd: later(record.periodEnd, s.periodEnd) };
+                return { ...record, periodEnd: later(record.periodEnd, vouched) };
             const status = event.type === "subscription_ended" ? "canceled" : s.status;
             return {
                 ...base,

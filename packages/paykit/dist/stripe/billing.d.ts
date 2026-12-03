@@ -112,6 +112,15 @@ export declare function stripeBilling(config: StripeBillingConfig): {
     readSubscriptionCheckout(id: string): Promise<SubscriptionCheckoutState>;
     /** The subscription as Stripe has it now. */
     readSubscription(id: string): Promise<SubscriptionSnapshot>;
+    /**
+     * Stop the subscription now, with no further charge
+     * (https://docs.stripe.com/api/subscriptions/cancel: "Cancels a
+     * customer's subscription immediately. The customer won't be charged
+     * again"). For an app's own reasons, such as the account being deleted;
+     * a buyer who cancels does so in the portal, where by default it runs to
+     * the period end. A subscription that is already gone is not an error.
+     */
+    cancelSubscription(id: string): Promise<SubscriptionSnapshot | null>;
     /** A page at Stripe where the customer manages or cancels, and comes back to `returnUrl`. */
     createPortalSession(input: {
         customerId: string;

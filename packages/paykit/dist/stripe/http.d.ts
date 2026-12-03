@@ -12,7 +12,7 @@ export declare class StripeError extends Error {
 }
 export declare function isRecord(value: unknown): value is Record<string, unknown>;
 export type StripeHttp = (path: string, init: {
-    method: "GET" | "POST";
+    method: "GET" | "POST" | "DELETE";
     form?: URLSearchParams;
 }) => Promise<Record<string, unknown>>;
 export declare function stripeHttp(config: {

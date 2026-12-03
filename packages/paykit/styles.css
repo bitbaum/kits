@@ -95,9 +95,10 @@
   cursor: pointer;
 }
 .pk-switch-name {
+  /* Wraps between words, never inside one: a name too long for a quarter of
+     a phone gets a half (the two-row layout below). */
   min-width: 0;
   overflow-wrap: normal;
-  hyphens: auto;
 }
 .pk-switch-tab[aria-selected="true"] {
   border-color: var(--pk-line-);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applySubscriptionEvent, subscriptionAccessUntil, subscriptionStanding } from '../dist/checkout/index.js';
+import { applySubscriptionEvent, recordFromSnapshot, subscriptionAccessUntil, subscriptionStanding } from '../dist/checkout/index.js';
 import { subscriptionPricing } from '../dist/plans/index.js';
 import { StripeError, introCouponId, signStripePayload, stripeBilling, stripeProvider } from '../dist/stripe/index.js';
 
@@ -144,6 +144,15 @@ test('the portal is a Billing Portal session for the customer', async () => {
   await assert.rejects(billing.createPortalSession({ customerId: '', returnUrl: 'x' }), StripeError);
 });
 
+test('cancelSubscription stops it now, and one that is already gone is not an error', async () => {
+  const seen = [];
+  const answers = [json(200, { id: 'sub_1', status: 'canceled', ended_at: unix('2026-12-03T08:00:00Z'), items: { data: [] } }), json(404, { error: { code: 'resource_missing', message: 'No such subscription' } })];
+  const billing = stripeBilling({ secretKey: 'sk_test_x', fetch: async (url, init) => (seen.push([new URL(url).pathname, init.method]), answers.shift()) });
+  assert.equal((await billing.cancelSubscription('sub_1')).status, 'canceled');
+  assert.equal(await billing.cancelSubscription('sub_1'), null);
+  assert.deepEqual(seen[0], ['/v1/subscriptions/sub_1', 'DELETE']);
+});
+
 test('reading back: the checkout and the subscription, in the current and the older API shape', async () => {
   const answers = {
     '/v1/checkout/sessions/cs_sub_1': { id: 'cs_sub_1', status: 'complete', payment_status: 'paid', subscription: 'sub_1', customer: 'cus_1' },
@@ -271,4 +280,42 @@ test('pricing: the year per month and the saving are computed, rounded down, and
   assert.equal(subscriptionPricing({ month: chf(1200), intro: { amount: chf(1200), months: 3 } }).intro, null);
   assert.equal(subscriptionPricing({ year: chf(9900), intro: { amount: chf(600), months: 3 } }).intro, null);
   assert.deepEqual(subscriptionPricing({}), { month: null, year: null, yearPerMonth: null, savePercent: null, intro: null });
+});
+
+test("a past_due or unpaid subscription does not extend access: its period end is not a paid one", () => {
+  const record = {
+    subscriptionId: "sub_pd",
+    customerId: "cus_pd",
+    planId: "plus-month",
+    status: "active",
+    periodEnd: "2027-02-01T00:00:00.000Z",
+    cancelAtPeriodEnd: false,
+    paymentFailed: false,
+    updatedAt: "2027-01-01T00:00:00.000Z",
+  };
+  const snapshot = (status, periodEnd) => ({ id: "sub_pd", customerId: "cus_pd", status, periodEnd, cancelAtPeriodEnd: false, cancelAt: null, endedAt: null, planId: "plus-month" });
+  const pastDue = applySubscriptionEvent(record, {
+    type: "subscription_updated",
+    eventId: "evt_pd",
+    createdAt: "2027-02-01T01:00:00.000Z",
+    subscription: snapshot("past_due", "2027-03-01T00:00:00.000Z"),
+  });
+  assert.equal(pastDue.periodEnd, "2027-02-01T00:00:00.000Z");
+  assert.equal(pastDue.paymentFailed, true);
+  assert.equal(subscriptionAccessUntil(pastDue), "2027-02-01T00:00:00.000Z");
+  // First seen as past_due: nothing is granted until an invoice is paid.
+  assert.equal(recordFromSnapshot(snapshot("unpaid", "2027-03-01T00:00:00.000Z")).periodEnd, null);
+  // The paid invoice then moves it.
+  const paid = applySubscriptionEvent(pastDue, {
+    type: "invoice_paid",
+    eventId: "evt_pd2",
+    createdAt: "2027-02-03T00:00:00.000Z",
+    subscriptionId: "sub_pd",
+    customerId: "cus_pd",
+    invoiceId: "in_pd",
+    periodEnd: "2027-03-01T00:00:00.000Z",
+    amount: null,
+  });
+  assert.equal(paid.periodEnd, "2027-03-01T00:00:00.000Z");
+  assert.equal(paid.paymentFailed, false);
 });

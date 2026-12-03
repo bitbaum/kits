@@ -20,7 +20,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export type StripeHttp = (path: string, init: { method: "GET" | "POST"; form?: URLSearchParams }) => Promise<Record<string, unknown>>;
+export type StripeHttp = (path: string, init: { method: "GET" | "POST" | "DELETE"; form?: URLSearchParams }) => Promise<Record<string, unknown>>;
 
 export function stripeHttp(config: { secretKey?: string; baseUrl?: string; fetch?: typeof fetch; timeoutMs?: number }): StripeHttp {
   const baseUrl = (config.baseUrl ?? "https://api.stripe.com").replace(/\/+$/, "");

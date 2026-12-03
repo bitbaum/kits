@@ -133,7 +133,7 @@ const { url } = await billing.createPortalSession({ customerId: record.customerI
 - An intro price ("first 3 months at CHF 6") is a coupon with `duration=repeating`, created once under an id derived from the offer (`paykit-intro-chf-600-3m`) and found again after that.
 - Point the webhook endpoint at `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted` (`STRIPE_SUBSCRIPTION_EVENTS`). Both the current API shape (period end on subscription items, `invoice.parent.subscription_details`) and the pre-2025-03-31 one are read.
 - `applySubscriptionEvent` is pure and safe with repeated and out-of-order events: the paid period end only moves later, an older state change cannot undo a newer one, and an ended subscription keeps the period it paid for. Idempotency by event id is the app's (`event.eventId`).
-- The portal (`createPortalSession`) is where the buyer cancels or changes the card; what it allows is set in the Dashboard's customer portal settings.
+- The portal (`createPortalSession`) is where the buyer cancels or changes the card; what it allows is set in the Dashboard's customer portal settings. `cancelSubscription` stops one at once, for the app's own reasons (an account being deleted).
 - `subscriptionPricing({ month, year, intro })` computes the year per month and the saving in whole percent, rounded down, so a page never prints a saving the prices do not give.
 
 ## The plan screens (React)

@@ -300,6 +300,23 @@ export function stripeBilling(config: StripeBillingConfig) {
       return snapshot;
     },
 
+    /**
+     * Stop the subscription now, with no further charge
+     * (https://docs.stripe.com/api/subscriptions/cancel: "Cancels a
+     * customer's subscription immediately. The customer won't be charged
+     * again"). For an app's own reasons, such as the account being deleted;
+     * a buyer who cancels does so in the portal, where by default it runs to
+     * the period end. A subscription that is already gone is not an error.
+     */
+    async cancelSubscription(id: string): Promise<SubscriptionSnapshot | null> {
+      try {
+        return snapshotOf(await call(`/v1/subscriptions/${encodeURIComponent(id)}`, { method: "DELETE" }));
+      } catch (error) {
+        if (error instanceof StripeError && (error.code === "resource_missing" || error.status === 404)) return null;
+        throw error;
+      }
+    },
+
     /** A page at Stripe where the customer manages or cancels, and comes back to `returnUrl`. */
     async createPortalSession(input: { customerId: string; returnUrl: string; locale?: string }): Promise<{ url: string }> {
       if (!input.customerId) throw new StripeError("No customer to manage.", 0);
