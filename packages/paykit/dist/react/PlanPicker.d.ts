@@ -17,7 +17,8 @@
  * TIERS OF EVERY KIND have the same parts in the same place (name, one line,
  * price, what is in it, one action): a subscription with periods, a free
  * tier, "your own key" (the product's AI is paid by the person's own key,
- * at no charge from the product), or "contact us". Only a subscription has
+ * at no charge from the product), "pay as you go" (prepaid credit, with
+ * `rates`: what each use costs), or "contact us". Only a subscription has
  * period cards.
  *
  * STYLE comes from `@bitbaum/paykit/styles.css` (`pk-*` classes) and the
@@ -40,6 +41,14 @@ export type PickerPeriod = {
     detail?: string;
     /** A small mark on the card, e.g. «Save 31%». */
     badge?: string;
+};
+export type PickerRate = {
+    /** What is paid for: «A question», «A minute of audio». */
+    label: string;
+    /** «CHF 0.01». */
+    price: string;
+    /** «each», «per minute». */
+    per?: string;
 };
 export type PickerAction = 
 /** Go somewhere: a sign-up, a settings page, a contact form. */
@@ -77,6 +86,14 @@ export type PickerTier = {
     price?: string;
     /** Under that price: «You pay your AI provider directly». */
     per?: string;
+    /**
+     * Pay as you go: what each use costs, drawn as a short price list under the
+     * price line. «Question» «CHF 0.01» «each». The amounts are the app's,
+     * written from its prices.
+     */
+    rates?: readonly PickerRate[];
+    /** A heading over the rates: «What it costs». */
+    ratesLabel?: string;
     /** How often to pay. Two or more draw period cards. */
     periods?: readonly PickerPeriod[];
     defaultPeriod?: string;

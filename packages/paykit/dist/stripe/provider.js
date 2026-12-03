@@ -88,6 +88,9 @@ export function stripeProvider(config) {
             // A subscription's checkout is not a pass: `stripeBilling().verifyWebhook` reads it.
             if (session.mode === "subscription")
                 return { ok: true, event: null };
+            // A credit top-up is not a pass either: `stripeCredits().verifyWebhook` reads it.
+            if (isRecord(session.metadata) && session.metadata.paykit_kind === "credit_top_up")
+                return { ok: true, event: null };
             // Completed but not yet paid (a method that confirms later): the
             // async event follows when the money is there.
             if (session.payment_status !== "paid")
