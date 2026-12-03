@@ -161,3 +161,49 @@ export async function joinWaitlist(opts: {
   const result = await opts.store.add({ ...read.entry, at });
   return { status: 200, body: { ok: true, ...(result === "already" ? { already: true } : {}) } };
 }
+
+/**
+ * A monthly and a yearly price side by side, as a plans page compares them.
+ *
+ * Every number a page prints about the two is computed here from the prices
+ * the product set, never typed: the year divided by twelve, and how much the
+ * year saves against twelve months, in whole percent, rounded down so the
+ * page never promises more than is true. `savePercent` is null unless the
+ * year really is cheaper. An intro (`firstMonths` at `introAmount`) is shown
+ * as it is; the saving is against the regular monthly price, because that is
+ * what a monthly subscriber pays after the intro.
+ */
+export type SubscriptionPricing = {
+  month: Money | null;
+  year: Money | null;
+  /** The year's price spread over twelve months, in whole smallest units (rounded to the nearest). */
+  yearPerMonth: Money | null;
+  savePercent: number | null;
+  intro: { amount: Money; months: number } | null;
+};
+
+export function subscriptionPricing(input: {
+  month?: Money | null;
+  year?: Money | null;
+  intro?: { amount: Money; months: number } | null;
+}): SubscriptionPricing {
+  const month = input.month && input.month.amount > 0 ? input.month : null;
+  const year = input.year && input.year.amount > 0 ? input.year : null;
+  const yearPerMonth = year ? { amount: Math.round(year.amount / 12), currency: year.currency } : null;
+  let savePercent: number | null = null;
+  if (month && year && month.currency.toUpperCase() === year.currency.toUpperCase()) {
+    const percent = Math.floor((1 - year.amount / (12 * month.amount)) * 100);
+    savePercent = percent > 0 ? percent : null;
+  }
+  const intro =
+    month &&
+    input.intro &&
+    Number.isInteger(input.intro.months) &&
+    input.intro.months > 0 &&
+    input.intro.amount.currency.toUpperCase() === month.currency.toUpperCase() &&
+    input.intro.amount.amount >= 0 &&
+    input.intro.amount.amount < month.amount
+      ? input.intro
+      : null;
+  return { month, year, yearPerMonth, savePercent, intro };
+}

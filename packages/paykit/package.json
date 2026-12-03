@@ -1,7 +1,7 @@
 {
   "name": "@bitbaum/paykit",
-  "version": "0.5.0",
-  "description": "Let a website get paid without holding the money. Say what is offered at what price and keep a waitlist until it can be bought; sell time-boxed passes through a payment provider (Bitcoin through an OrangeCat account; cards, TWINT and wallets through a Stripe account), classify a pasted Bitcoin receive string, and record a shown code (Twint, another currency) the visitor pays in their own app.",
+  "version": "0.6.0",
+  "description": "Let a website get paid without holding the money. Say what is offered at what price and keep a waitlist until it can be bought; sell time-boxed passes and renewing subscriptions through a payment provider (Bitcoin through an OrangeCat account; cards, TWINT and wallets through a Stripe account), classify a pasted Bitcoin receive string, and record a shown code (Twint, another currency) the visitor pays in their own app. Ships the plan screens as React components (`@bitbaum/paykit/react`).",
   "license": "MIT",
   "author": "Mao Nakamoto",
   "homepage": "https://bitbaum.orangecat.ch/packages/paykit/",
@@ -23,10 +23,14 @@
     "stripe",
     "twint",
     "pricing",
-    "waitlist"
+    "waitlist",
+    "subscription",
+    "react"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "packageManager": "pnpm@11.25.0",
   "engines": {
     "node": ">=20"
@@ -35,7 +39,8 @@
     "access": "public"
   },
   "files": [
-    "dist"
+    "dist",
+    "styles.css"
   ],
   "exports": {
     ".": {
@@ -57,7 +62,12 @@
     "./stripe": {
       "types": "./dist/stripe/index.d.ts",
       "default": "./dist/stripe/index.js"
-    }
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./styles.css": "./styles.css"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -65,8 +75,19 @@
     "test": "node --test test/*.test.js",
     "verify": "pnpm run typecheck && pnpm run build && pnpm test"
   },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "^26.4.1",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "@types/react": "^19.2.18",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
   }
 }

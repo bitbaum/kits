@@ -1,21 +1,12 @@
 import { readHeader } from "../checkout/types.js";
 import { STRIPE_SIGNATURE_HEADER, verifyStripeSignature } from "./signature.js";
+import { StripeError, isRecord, isoFromUnix, stripeHttp } from "./http.js";
 export const STRIPE_PROVIDER_ID = "stripe";
 /** The session finished; paid at once unless `payment_status` says otherwise. */
 export const STRIPE_COMPLETED_EVENT = "checkout.session.completed";
 /** A method that confirms later (a bank debit) has now paid. */
 export const STRIPE_ASYNC_PAID_EVENT = "checkout.session.async_payment_succeeded";
-export class StripeError extends Error {
-    status;
-    constructor(message, status) {
-        super(message);
-        this.name = "StripeError";
-        this.status = status;
-    }
-}
-function isRecord(value) {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+export { StripeError };
 /** A session's two fields as one state. Paid is `payment_status`, not `status`: a completed session may still wait for money. */
 function toState(session) {
     if (session.payment_status === "paid")
@@ -24,33 +15,9 @@ function toState(session) {
         return "expired";
     return "pending";
 }
-const isoFromUnix = (seconds) => typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000).toISOString() : null;
 export function stripeProvider(config) {
-    const baseUrl = (config.baseUrl ?? "https://api.stripe.com").replace(/\/+$/, "");
-    const doFetch = config.fetch ?? fetch;
     const now = config.now ?? (() => new Date());
-    const timeoutMs = config.timeoutMs ?? 15_000;
-    /** Stripe takes form fields and answers JSON; an error carries `error.message`, written for the caller. */
-    async function call(path, init) {
-        if (!config.secretKey)
-            throw new StripeError("No Stripe key is configured.", 0);
-        const response = await doFetch(`${baseUrl}${path}`, {
-            method: init.method,
-            headers: {
-                authorization: `Bearer ${config.secretKey}`,
-                ...(init.form ? { "content-type": "application/x-www-form-urlencoded" } : {}),
-            },
-            ...(init.form ? { body: init.form.toString() } : {}),
-            signal: AbortSignal.timeout(timeoutMs),
-        });
-        const body = await response.json().catch(() => null);
-        if (!response.ok || !isRecord(body)) {
-            const error = isRecord(body) ? body.error : null;
-            const message = isRecord(error) && typeof error.message === "string" ? error.message : `Stripe answered ${response.status}`;
-            throw new StripeError(message, response.status);
-        }
-        return body;
-    }
+    const call = stripeHttp(config);
     return {
         id: STRIPE_PROVIDER_ID,
         async createCheckout({ plan, reference }) {
@@ -118,6 +85,9 @@ export function stripeProvider(config) {
             const session = isRecord(payload.data) ? payload.data.object : null;
             if (!isRecord(session) || typeof session.id !== "string" || !session.id)
                 return { ok: false, reason: "malformed_body" };
+            // A subscription's checkout is not a pass: `stripeBilling().verifyWebhook` reads it.
+            if (session.mode === "subscription")
+                return { ok: true, event: null };
             // Completed but not yet paid (a method that confirms later): the
             // async event follows when the money is there.
             if (session.payment_status !== "paid")

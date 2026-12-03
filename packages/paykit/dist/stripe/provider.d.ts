@@ -1,4 +1,5 @@
 import type { CheckoutInput, PaymentProvider } from "../checkout/types.js";
+import { StripeError } from "./http.js";
 /**
  * Cards, TWINT and wallets through a Stripe account.
  *
@@ -15,8 +16,10 @@ import type { CheckoutInput, PaymentProvider } from "../checkout/types.js";
  * release (https://docs.stripe.com/payments/twint: CHF only, at most
  * 5000.00 CHF a payment).
  *
- * It is one payment (`mode=payment`), never a subscription: what is sold is
- * a pass, and a pass does not renew by itself.
+ * It is one payment (`mode=payment`): what is sold is a pass, and a pass
+ * does not renew by itself. A subscription is `stripeBilling` (`./billing.ts`);
+ * its sessions (`mode=subscription`) are left alone here, so one webhook
+ * endpoint can carry both.
  *
  * Three things follow, and the app has to know them:
  *
@@ -63,8 +66,5 @@ export declare const STRIPE_PROVIDER_ID = "stripe";
 export declare const STRIPE_COMPLETED_EVENT = "checkout.session.completed";
 /** A method that confirms later (a bank debit) has now paid. */
 export declare const STRIPE_ASYNC_PAID_EVENT = "checkout.session.async_payment_succeeded";
-export declare class StripeError extends Error {
-    readonly status: number;
-    constructor(message: string, status: number);
-}
+export { StripeError };
 export declare function stripeProvider(config: StripeConfig): PaymentProvider;

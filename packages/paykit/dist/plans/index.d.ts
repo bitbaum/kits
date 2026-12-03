@@ -107,3 +107,33 @@ export declare function joinWaitlist(opts: {
     status: 200 | 400;
     body: WaitlistAnswer;
 }>;
+/**
+ * A monthly and a yearly price side by side, as a plans page compares them.
+ *
+ * Every number a page prints about the two is computed here from the prices
+ * the product set, never typed: the year divided by twelve, and how much the
+ * year saves against twelve months, in whole percent, rounded down so the
+ * page never promises more than is true. `savePercent` is null unless the
+ * year really is cheaper. An intro (`firstMonths` at `introAmount`) is shown
+ * as it is; the saving is against the regular monthly price, because that is
+ * what a monthly subscriber pays after the intro.
+ */
+export type SubscriptionPricing = {
+    month: Money | null;
+    year: Money | null;
+    /** The year's price spread over twelve months, in whole smallest units (rounded to the nearest). */
+    yearPerMonth: Money | null;
+    savePercent: number | null;
+    intro: {
+        amount: Money;
+        months: number;
+    } | null;
+};
+export declare function subscriptionPricing(input: {
+    month?: Money | null;
+    year?: Money | null;
+    intro?: {
+        amount: Money;
+        months: number;
+    } | null;
+}): SubscriptionPricing;
