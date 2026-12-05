@@ -15,6 +15,7 @@ version, changelog and history — only the address of the source moved.
 | `@bitbaum/design-tokens` | 1.7.1 | `packages/design-tokens` |
 | `@bitbaum/geo-kit` | 0.8.0 | `packages/geo-kit` |
 | `@bitbaum/langkit` | new here; first published as 0.2.0 | `packages/langkit` |
+| `@bitbaum/learnkit` | new here, 0.1.0; private until its name is agreed | `packages/learnkit` |
 | `@bitbaum/limitkit` | 0.2.1 | `packages/limitkit` |
 | `@bitbaum/listkit` | 0.2.2 | `packages/listkit` |
 | `@bitbaum/mail-kit` | 0.4.0 | `packages/mail-kit` |
