@@ -7,26 +7,35 @@ export {
   runEval,
   pairName,
   isEvalModel,
+  normaliseOutput,
   EVAL_MODELS,
   type EvalModel,
   type EvalContext,
   type EvalCompleteOptions,
   type EvalCompleteResult,
+  type EvalToolLoopOptions,
   type EvalTarget,
   type EvalTargetResult,
+  type EvalRecord,
   type RunEvalOptions,
   type RunEvalResult,
 } from "./run.js";
-export { parseTasks, loadTasks, taskMessages, EvalUsageError, type EvalTask } from "./tasks.js";
 export {
-  loadEvalKey,
-  parseEnvText,
-  readEnvFile,
-  EvalKeyError,
-  EVAL_KEY_ENV,
-  EVAL_KEY_DIR,
-  type LoadEvalKeyOptions,
-} from "./keys.js";
+  parseTasks,
+  loadTasks,
+  directMessages,
+  evalModelOf,
+  taskFolder,
+  taskModels,
+  taskAllows,
+  taskMaxTokens,
+  taskTimeoutMs,
+  taskCostCap,
+  taskTemperature,
+  EvalUsageError,
+  type EvalTask,
+} from "./tasks.js";
+export { loadEvalKey, parseEnvText, readEnvFile, EvalKeyError, EVAL_KEY_ENV, EVAL_KEY_DIR, type LoadEvalKeyOptions } from "./keys.js";
 export {
   EvalBudget,
   BudgetExceededError,
@@ -37,17 +46,25 @@ export {
   withFileLock,
   type SpendFile,
   type SpendEntry,
+  type SpendRun,
   type Reservation,
 } from "./budget.js";
 export {
   anthropicCall,
   toAnthropicBody,
+  toAnthropicTools,
   AnthropicCallError,
+  TaskCapError,
   ANTHROPIC_URL,
   ANTHROPIC_VERSION,
   DEFAULT_EVAL_MAX_TOKENS,
+  DEFAULT_MIN_CLAUDE_TOKENS,
+  type EvalEffort,
   type AnthropicCallOptions,
   type AnthropicCallResult,
 } from "./anthropic.js";
+export { taskNow, withClock } from "./clock.js";
+export { createReplay, toolScriptOf, type ToolFixture, type ToolScript, type ReplayedCall } from "./tools.js";
+export { withFetchShim, isChatCompletions, openAIResponse, openAIError, type ShimRequest, type ShimRoute } from "./shim.js";
 export { isGrokLink, evalFreeLinks, freeArmEnv } from "./free.js";
 export { redact } from "./redact.js";

@@ -7,7 +7,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { freeChain, usableChain, type Env, type Link } from "../chain.js";
-import { complete, linkId, type ChatMessage } from "../complete.js";
+import { complete, linkId, type ChatMessage, type ToolCall } from "../complete.js";
 import { isPaidProvider } from "../spend.js";
 import { EVAL_KEY_ENV } from "./keys.js";
 
@@ -36,6 +36,7 @@ export function evalFreeLinks(env: Env, prefix = "AI", chain?: Link[]): Link[] {
 export interface FreeCallResult {
   text: string;
   linkId: string;
+  toolCalls: ToolCall[];
   inputTokens: number | null;
   outputTokens: number | null;
 }
@@ -44,6 +45,8 @@ export async function freeCall(options: {
   messages: ChatMessage[];
   maxTokens?: number;
   temperature?: number;
+  tools?: unknown[];
+  timeoutMs?: number;
   links: Link[];
   env: Env;
   app: string;
@@ -61,6 +64,8 @@ export async function freeCall(options: {
     feature: "eval",
     ...(options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens }),
     ...(options.temperature === undefined ? {} : { temperature: options.temperature }),
+    ...(options.tools ? { tools: options.tools } : {}),
+    ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
     ...(options.signal ? { signal: options.signal } : {}),
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
   });
@@ -69,6 +74,7 @@ export async function freeCall(options: {
   return {
     text: r.text,
     linkId: linkId(r.link),
+    toolCalls: r.toolCalls,
     inputTokens: n(usage?.prompt_tokens),
     outputTokens: n(usage?.completion_tokens),
   };

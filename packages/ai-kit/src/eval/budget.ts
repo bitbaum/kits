@@ -38,12 +38,12 @@ export class BudgetExceededError extends Error {
 
 export interface SpendEntry {
   at: string;
-  taskId?: string;
+  task_id?: string;
   model: string;
   status: "settled" | "released" | "uncertain";
-  costUsd: number;
-  inputTokens?: number;
-  outputTokens?: number;
+  cost_usd: number;
+  input_tokens?: number;
+  output_tokens?: number;
 }
 
 export interface Reservation {
@@ -53,18 +53,39 @@ export interface Reservation {
   at: string;
 }
 
+export interface SpendRun {
+  run_id: string;
+  started_at: string;
+  pair: string;
+  tasks: number;
+  cost_usd: number;
+  status: "running" | "done" | "failed" | "refused";
+  ended_at?: string;
+}
+
+/**
+ * spend.json, in the shape the apps' eval folders already hold
+ * (`{ app, cap_usd, spent_usd, currency, runs, note }`), with the runner's
+ * fields added. Unknown keys and `note` are kept as they are.
+ */
 export interface SpendFile {
   app: string;
-  capUsd: number;
+  cap_usd: number;
   /** Settled costs plus uncertain (kept pessimistic) ones. */
-  spentUsd: number;
-  /** The part of `spentUsd` whose outcome is unknown. */
-  uncertainUsd: number;
+  spent_usd: number;
+  currency?: string;
+  runs: SpendRun[];
+  note?: string;
+  /** The part of `spent_usd` whose outcome is unknown. */
+  uncertain_usd: number;
+  /** Open reservations (calls in flight). */
+  reserved_usd: number;
   calls: number;
-  updatedAt: string;
+  updated_at: string;
   reservations: Reservation[];
   entries: SpendEntry[];
-  refusals: Array<{ at: string; neededUsd: number; leftUsd: number; model: string }>;
+  refusals: Array<{ at: string; needed_usd: number; left_usd: number; model: string; scope: "app" | "task" }>;
+  [key: string]: unknown;
 }
 
 const round = (n: number) => Math.round(n * 1e8) / 1e8;
@@ -158,61 +179,83 @@ export class EvalBudget {
     if (!(capUsd > 0) || capUsd > EVAL_CAP_USD) {
       throw new Error(`cap must be above 0 and at most ${EVAL_CAP_USD} USD`);
     }
-    this.capUsd = capUsd;
     mkdirSync(outDir, { recursive: true });
     this.path = join(outDir, "spend.json");
+    const existing = readJson<{ cap_usd?: unknown }>(this.path);
+    const fileCap = typeof existing?.cap_usd === "number" ? existing.cap_usd : EVAL_CAP_USD;
+    if (fileCap > EVAL_CAP_USD) {
+      throw new Error(`${this.path} says cap_usd ${fileCap}: the cap is at most ${EVAL_CAP_USD} USD; refusing to run`);
+    }
+    this.capUsd = Math.min(capUsd, fileCap);
   }
 
-  /** The current file (or an empty one). A reservation whose process is gone counts as uncertain spend. */
+  /** The current file (or a new one). A reservation whose process is gone counts as uncertain spend. */
   read(): SpendFile {
-    const f = readJson<SpendFile>(this.path) ?? {
+    const f = (readJson<SpendFile>(this.path) ?? {
       app: this.app,
-      capUsd: this.capUsd,
-      spentUsd: 0,
-      uncertainUsd: 0,
-      calls: 0,
-      updatedAt: new Date().toISOString(),
-      reservations: [],
-      entries: [],
-      refusals: [],
-    };
-    f.reservations ??= [];
-    f.entries ??= [];
-    f.refusals ??= [];
+      cap_usd: EVAL_CAP_USD,
+      spent_usd: 0,
+      currency: "USD",
+      runs: [],
+    }) as SpendFile;
+    f.spent_usd = typeof f.spent_usd === "number" ? f.spent_usd : 0;
+    f.uncertain_usd = typeof f.uncertain_usd === "number" ? f.uncertain_usd : 0;
+    f.calls = typeof f.calls === "number" ? f.calls : 0;
+    f.runs = Array.isArray(f.runs) ? f.runs : [];
+    f.reservations = Array.isArray(f.reservations) ? f.reservations : [];
+    f.entries = Array.isArray(f.entries) ? f.entries : [];
+    f.refusals = Array.isArray(f.refusals) ? f.refusals : [];
     for (const r of [...f.reservations]) {
       if (r.pid !== process.pid && !alive(r.pid)) {
         f.reservations = f.reservations.filter((x) => x !== r);
-        f.spentUsd = round(f.spentUsd + r.usd);
-        f.uncertainUsd = round(f.uncertainUsd + r.usd);
-        f.entries.push({ at: r.at, model: "unknown", status: "uncertain", costUsd: r.usd });
+        f.spent_usd = round(f.spent_usd + r.usd);
+        f.uncertain_usd = round(f.uncertain_usd + r.usd);
+        f.entries.push({ at: r.at, model: "unknown", status: "uncertain", cost_usd: r.usd });
       }
     }
+    f.reserved_usd = round(f.reservations.reduce((s, r) => s + r.usd, 0));
     return f;
   }
 
   private save(f: SpendFile): void {
-    f.capUsd = Math.min(f.capUsd ?? this.capUsd, this.capUsd);
-    f.updatedAt = new Date().toISOString();
+    f.reserved_usd = round(f.reservations.reduce((s, r) => s + r.usd, 0));
+    f.updated_at = new Date().toISOString();
     writeJsonAtomic(this.path, f);
   }
 
-  /** Spent so far (settled + uncertain), without the lock: for display. */
+  /** Spent so far (settled + uncertain). */
   spent(): number {
-    return this.read().spentUsd;
+    return this.read().spent_usd;
+  }
+
+  /** Record a run in `runs` (and create spend.json in the apps' shape when absent). */
+  async startRun(run: Omit<SpendRun, "cost_usd" | "status">): Promise<void> {
+    await withFileLock(this.path, () => {
+      const f = this.read();
+      f.runs.push({ ...run, cost_usd: 0, status: "running" });
+      this.save(f);
+    });
+  }
+
+  async endRun(runId: string, costUsd: number, status: SpendRun["status"]): Promise<void> {
+    await withFileLock(this.path, () => {
+      const f = this.read();
+      const run = f.runs.find((r) => r.run_id === runId);
+      if (run) Object.assign(run, { cost_usd: round(costUsd), status, ended_at: new Date().toISOString() });
+      this.save(f);
+    });
   }
 
   /** Reserve `usd` or throw `BudgetExceededError` (and record the refusal). */
   async reserve(usd: number, model: string): Promise<string> {
     return withFileLock(this.path, () => {
       const f = this.read();
-      const cap = Math.min(f.capUsd ?? this.capUsd, this.capUsd);
-      const held = f.reservations.reduce((s, r) => s + r.usd, 0);
-      const left = round(cap - f.spentUsd - held);
+      const left = round(this.capUsd - f.spent_usd - f.reserved_usd);
       if (usd > left) {
-        f.refusals.push({ at: new Date().toISOString(), neededUsd: round(usd), leftUsd: left, model });
+        f.refusals.push({ at: new Date().toISOString(), needed_usd: round(usd), left_usd: left, model, scope: "app" });
         this.save(f);
         throw new BudgetExceededError(
-          `budget refused: this call could cost up to $${usd.toFixed(4)}, $${Math.max(0, left).toFixed(4)} of the $${cap} cap is left for ${this.app}`,
+          `budget refused: this call could cost up to $${usd.toFixed(4)}, $${Math.max(0, left).toFixed(4)} of the $${this.capUsd} cap is left for ${this.app}`,
           usd,
           left,
         );
@@ -224,18 +267,27 @@ export class EvalBudget {
     });
   }
 
+  /** Note a refusal by a task's own cap (limits.max_cost_usd); nothing is reserved. */
+  async refuseTask(usd: number, left: number, model: string): Promise<void> {
+    await withFileLock(this.path, () => {
+      const f = this.read();
+      f.refusals.push({ at: new Date().toISOString(), needed_usd: round(usd), left_usd: round(left), model, scope: "task" });
+      this.save(f);
+    });
+  }
+
   private async finish(id: string, entry: Omit<SpendEntry, "at">, uncertain: boolean): Promise<SpendFile> {
     return withFileLock(this.path, () => {
       const f = this.read();
       const r = f.reservations.find((x) => x.id === id);
       f.reservations = f.reservations.filter((x) => x.id !== id);
-      const cost = uncertain ? (r?.usd ?? entry.costUsd) : entry.costUsd;
+      const cost = uncertain ? (r?.usd ?? entry.cost_usd) : entry.cost_usd;
       if (entry.status !== "released") {
-        f.spentUsd = round(f.spentUsd + cost);
+        f.spent_usd = round(f.spent_usd + cost);
         f.calls += 1;
       }
-      if (uncertain) f.uncertainUsd = round(f.uncertainUsd + cost);
-      f.entries.push({ at: new Date().toISOString(), ...entry, costUsd: round(cost) });
+      if (uncertain) f.uncertain_usd = round(f.uncertain_usd + cost);
+      f.entries.push({ at: new Date().toISOString(), ...entry, cost_usd: round(cost) });
       this.save(f);
       return f;
     });
@@ -247,12 +299,12 @@ export class EvalBudget {
   }
 
   /** The request got an HTTP error: nothing was billed, the reservation goes. */
-  release(id: string, entry: { taskId?: string; model: string }): Promise<SpendFile> {
-    return this.finish(id, { ...entry, status: "released", costUsd: 0 }, false);
+  release(id: string, entry: { task_id?: string; model: string }): Promise<SpendFile> {
+    return this.finish(id, { ...entry, status: "released", cost_usd: 0 }, false);
   }
 
   /** The outcome is unknown: keep the pessimistic figure as spent, flagged uncertain. */
-  uncertain(id: string, entry: { taskId?: string; model: string }): Promise<SpendFile> {
-    return this.finish(id, { ...entry, status: "uncertain", costUsd: 0 }, true);
+  uncertain(id: string, entry: { task_id?: string; model: string }): Promise<SpendFile> {
+    return this.finish(id, { ...entry, status: "uncertain", cost_usd: 0 }, true);
   }
 }
