@@ -1,0 +1,3 @@
+# Rubric
+
+Hard rules (synthetic).
