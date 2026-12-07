@@ -353,3 +353,6 @@ export type {
   AppUsage,
   UsageSummary,
 } from "./usage-log.js";
+
+// wire — what a vendor's own API accepts where it differs from everyone else.
+export { wireModelId, refusesSampling, SAMPLING_REFUSED } from "./wire.js";

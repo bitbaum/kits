@@ -60,6 +60,7 @@ import { reasoningBody } from "./reasoning.js";
 import { linkMaxTokens, type Env, type Link, type Provider } from "./chain.js";
 import type { HealthTracker } from "./health.js";
 import { classifyRateLimit, retryAfterSeconds, type RateLimitKind } from "./limits.js";
+import { refusesSampling } from "./wire.js";
 import { readQuota, readingFromRefusal, type QuotaReading } from "./meter.js";
 import { parseTextToolCalls, stripToolCallLines, toolNamesFrom } from "./tool-protocol.js";
 import { walkLinks, walkChain, type WalkOptions } from "./walk.js";
@@ -462,6 +463,11 @@ async function callLink(
   report(readQuota(res.headers, link));
 
   if (!res.ok) {
+    // A model that refuses sampling parameters (current Claude models refuse
+    // any `temperature`) is asked once more, on this same link, without it.
+    if (options.temperature !== undefined && refusesSampling(res.status, text)) {
+      return callLink(link, { ...options, temperature: undefined }, key);
+    }
     if (res.status === 429) {
       const kind = classifyRateLimit(text);
       const retryAfter = retryAfterSeconds(text);
