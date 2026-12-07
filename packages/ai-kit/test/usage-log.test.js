@@ -94,8 +94,21 @@ test("with AI_USAGE_DIR set and no sink, each call is a line in the day's file",
     },
     { AI_USAGE_DIR: dir },
   );
-  await new Promise((r) => setTimeout(r, 100));
-  const lines = readFileSync(join(dir, "2026-11-13.jsonl"), "utf8").trim().split("\n");
+  // The writes are fire-and-forget appends: wait until both landed, bounded,
+  // rather than a fixed 100 ms that a loaded machine overruns (it failed 2 of
+  // 3 runs during a parallel verify, 2026-12-07).
+  const file = join(dir, "2026-11-13.jsonl");
+  const read = () => {
+    try {
+      return readFileSync(file, "utf8").trim().split("\n").filter(Boolean);
+    } catch {
+      return [];
+    }
+  };
+  for (let waited = 0; read().length < 2 && waited < 3000; waited += 25) {
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  const lines = read();
   assert.equal(lines.length, 2);
   const day = readUsageDay(dir, "2026-11-13");
   assert.deepEqual(day.map((e) => e.app).sort(), ["CAT", "LOKI"]);

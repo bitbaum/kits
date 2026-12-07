@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/ai-kit",
-  "version": "1.36.0",
+  "version": "1.37.0",
   "license": "MIT",
   "author": "Mao Nakamoto",
   "homepage": "https://github.com/bitbaum/ai-kit#readme",
@@ -98,6 +98,14 @@
     "./choice": {
       "types": "./dist/choice.d.ts",
       "default": "./dist/choice.js"
+    },
+    "./plan-keys": {
+      "types": "./dist/plan-keys.d.ts",
+      "default": "./dist/plan-keys.js"
+    },
+    "./wire": {
+      "types": "./dist/wire.d.ts",
+      "default": "./dist/wire.js"
     },
     "./byok-probe": {
       "types": "./dist/byok-probe.d.ts",

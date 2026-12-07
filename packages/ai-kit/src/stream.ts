@@ -44,6 +44,7 @@ import {
 import { classifyRateLimit, retryAfterSeconds } from "./limits.js";
 import { readQuota, readingFromRefusal, type QuotaReading } from "./meter.js";
 import { walkChain, walkLinks } from "./walk.js";
+import { refusesSampling } from "./wire.js";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
@@ -262,33 +263,50 @@ export async function* completeStream(
     const why = (error: unknown) =>
       late ? `no first token within ${options.firstTokenMs} ms` : (error as Error).message;
 
-    let res: Response;
-    try {
-      res = await doFetch(`${link.provider.baseUrl}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          accept: "text/event-stream",
-          ...options.extraHeaders,
-          // Last on purpose — see callLink. A caller may override any header
-          // but this one.
-          authorization: `Bearer ${key}`,
-        },
-        body: JSON.stringify({
-          model: link.model,
-          messages: options.messages,
-          stream: true,
-          ...maxTokensBody(link, options.maxTokens),
-          ...(options.temperature === undefined ? {} : { temperature: options.temperature }),
-          ...(options.tools === undefined ? {} : { tools: options.tools }),
-          ...reasoningBody(link, options.reasoning),
-          ...options.extraBody,
-        }),
-        signal: controller.signal,
-      });
-    } catch (error) {
-      cleanup();
-      throw new LinkFailure(link, `${linkId(link)}: ${why(error)}`);
+    let res!: Response;
+    // At most two requests on this link: the second only when the first was
+    // refused for a sampling parameter (current Claude models refuse any
+    // `temperature`), sent again without it — as complete() does.
+    let sampling = options.temperature !== undefined;
+    for (;;) {
+      try {
+        res = await doFetch(`${link.provider.baseUrl}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "text/event-stream",
+            ...options.extraHeaders,
+            // Last on purpose — see callLink. A caller may override any header
+            // but this one.
+            authorization: `Bearer ${key}`,
+          },
+          body: JSON.stringify({
+            model: link.model,
+            messages: options.messages,
+            stream: true,
+            ...maxTokensBody(link, options.maxTokens),
+            ...(sampling ? { temperature: options.temperature } : {}),
+            ...(options.tools === undefined ? {} : { tools: options.tools }),
+            ...reasoningBody(link, options.reasoning),
+            ...options.extraBody,
+          }),
+          signal: controller.signal,
+        });
+      } catch (error) {
+        cleanup();
+        throw new LinkFailure(link, `${linkId(link)}: ${why(error)}`);
+      }
+      if (sampling && res.status === 400) {
+        const peek = await res
+          .clone()
+          .text()
+          .catch(() => "");
+        if (refusesSampling(res.status, peek)) {
+          sampling = false;
+          continue;
+        }
+      }
+      break;
     }
 
     report(readQuota(res.headers, link));
