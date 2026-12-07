@@ -6,6 +6,10 @@ dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
 
+## 1.36.0 — 2026-12-07
+
+- **Offline eval runner** (`ai-kit eval`, `@bitbaum/ai-kit/eval`). For the December frontier-model eval: an app's real prompt chain runs on the free chain and on Claude Sonnet/Opus, and the outputs are written blind for QA into the task sets as the devs wrote them. Loose task schema (only `id` required, everything else passed to the adapter); a per-app adapter calls the app's own functions through `ctx.complete` or `ctx.shim` (the app's chat-completions requests routed to the arm, tool calls translated for Claude); a fixed clock per task, scripted tool replay, a `--backstops` switch, and one record per task × arm in the shape Causius' grader reads. The Anthropic key comes from the environment or a root-only file and is never written anywhere; a hard $22 cap per app in `spend.json`, checked before every request with a pessimistic estimate under a lock. Grok is never used. Package `bin`: `ai-kit`.
+
 ## 1.35.0 — 2026-12-01
 
 - **Brave search with the fleet's key name.** The fleet hands every app its Brave key as `BRAVE_API_KEY` (loki `scripts/hetzner/fleet-keys.conf`); `braveProvider` read only `BRAVE_SEARCH_API_KEY`, so a box holding the key never searched Brave. It now reads either, the longer name first.

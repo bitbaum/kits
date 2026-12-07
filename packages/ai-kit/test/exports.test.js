@@ -128,3 +128,21 @@ test("./server resolves, and is what the most-adopted package actually ships", a
   const server = await import("@bitbaum/ai-kit/server");
   assert.equal(typeof server.createFormAssistHandler, "function");
 });
+
+test("./eval resolves: the offline eval runner's API", async () => {
+  const ev = await import("@bitbaum/ai-kit/eval");
+  for (const name of [
+    "runEval",
+    "defineEvalTarget",
+    "parseTasks",
+    "loadEvalKey",
+    "EvalBudget",
+    "anthropicCall",
+    "withClock",
+    "createReplay",
+    "withFetchShim",
+  ]) {
+    assert.equal(typeof ev[name], "function", `missing export: ${name}`);
+  }
+  assert.equal(ev.EVAL_CAP_USD, 22);
+});

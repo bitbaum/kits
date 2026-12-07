@@ -1,0 +1,9 @@
+{
+  "app": "causius",
+  "cap_usd": 22,
+  "spent_usd": 1.25,
+  "currency": "USD",
+  "runs": [],
+  "note": "Owned by the harness. Do not hand-edit.",
+  "owner": "dev-causius"
+}

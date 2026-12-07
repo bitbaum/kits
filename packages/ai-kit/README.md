@@ -889,3 +889,281 @@ without `:free`) runs only for an app that opted in with the kill switch off,
 or with `ownKey: true` for a person's own key; otherwise it answers
 `{ ok: false, error: "limit reached: …" }` and sends nothing. Failures return `{ ok: false, error }`
 and never throw. Label what it makes as AI-generated wherever it is shown.
+
+## Offline eval runner — `ai-kit eval` and `@bitbaum/ai-kit/eval`
+
+Runs an app's real prompt chain on the free chain and on the Claude models, with
+a hard dollar cap per app key, and writes the results for blind scoring. It is an
+offline tool for an operator: no app toggle, no app env var, no deploy.
+
+```sh
+npx @bitbaum/ai-kit eval --app causius --out /workspace/model-eval/causius \
+  --target /workspace/model-eval/causius/adapter.mjs#run \
+  --pair free:sonnet --pair sonnet:opus
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--app <app>` | The app. Its key file is `/etc/bitbaum/eval/<app>.env`; its budget is `<out>/spend.json`. |
+| `--tasks <file>` | The task set (JSONL). Default `<out>/tasks.jsonl`. |
+| `--out <dir>` | Where results go. Default: the folder of `--tasks` (the task set's own folder). |
+| `--target <file>#<export>` | The app's adapter (below). Without it, each task is sent as one call (direct mode). |
+| `--pair a:b` | Run both arms on every task that allows them, blind A/B. Repeatable. `free`, `sonnet` (`claude-sonnet`), `opus` (`claude-opus`). |
+| `--model m` | A one-arm run. |
+| `--backstops on\|off` | Passed to the adapter as `ctx.backstops` (default on). An `off` pass writes under `<out>/nobackstops/`. |
+| `--max-tokens n` | Default max_tokens when neither the call nor the task gives one (4096). |
+| `--min-claude-tokens n` | The least max_tokens a Claude arm sends (default 2048). |
+| `--effort low\|medium\|high` | `output_config.effort` for the Claude arms (default medium; tasks capped below `--min-claude-tokens` get low). |
+| `--only id,id` | Only these tasks. |
+| `--env-file path` | `KEY=VALUE` provider keys for the free arm. Never evaluated, never echoed. |
+| `--key-file path` | Instead of `/etc/bitbaum/eval/<app>.env`. |
+| `--cap-usd n` | Lower the cap for this run. It can never be raised above $22. |
+| `--force` | Run arms again that already have output (otherwise they are skipped, so nothing is paid twice). |
+| `--dry-run` | Load the tasks and the adapter, print the plan and the worst case, call nothing. |
+
+Exit codes: 0 ok, 2 usage, 3 budget refused (the run stops cleanly), 4 some task
+failed (the run goes on and records it).
+
+### Tasks: the apps' sets run as written
+
+One JSON object per line. Only `id` is required (`[A-Za-z0-9._-]+`, unique).
+Every other field is handed to the adapter untouched as `task`: unknown fields
+are never stripped or validated. The runner itself reads only these:
+
+| Field | Used for |
+| --- | --- |
+| `id` | The record's `task_id`; the folder name when there is no `folder`/`task_dir`. |
+| `folder`, `task_dir` (basename) | The task's existing folder under the set. |
+| `models` / `model_tiers` | Arms the task takes (`free`, `sonnet`, `opus`, or the full names). An arm not listed is not run for it. |
+| `opus` | `true` (or `"opus"` in `models`) lets the task take an Opus pair. Others are reported as not run for that pair, not as errors. |
+| `maxTokens`, `max_tokens`, `limits.max_output_tokens` | max_tokens when a call does not give one. |
+| `limits.max_cost_usd` | A per-task, per-arm cap: a call whose worst case would pass it is refused before sending, recorded as `task_cap`; the run goes on. The lower of it and the app cap wins. |
+| `limits.max_rounds` | `ctx.toolLoop`'s default round limit. |
+| `timeoutMs` | Per call on the free arm. (Claude arms keep a long timeout: a timed-out paid call is counted at its worst case.) |
+| `temperature` | Sent on the free arm; never sent to Claude (the models reject it), recorded as `temperature_ignored`. |
+| `now`, `clock`, `runner.clock`, `input.now`, `inputs.now` | The task's fixed clock (below). |
+| `tools` | Scripted tool results for `ctx.replayTool` (below). |
+| direct mode: `messages`, `messages_file`, `prompt` + `system`, `input.question` / `input.message` | The one call sent when there is no adapter, first match wins. `messages_file` is relative to the task folder, else to the set. |
+
+### The adapter
+
+A module the app's dev writes next to the task set (e.g.
+`/workspace/model-eval/<app>/adapter.mjs`). It calls the app's REAL functions,
+it does not copy prompts:
+
+```js
+// (task, ctx) => string | { answer | output, tool_calls?, case?, stages?, parts?, notes? }
+export async function run(task, ctx) { … }
+```
+
+`ctx`: `app`, `taskId`, `model` (the arm), `task`, `taskDir` (the task's existing
+folder: `input.json`, `article.txt`, `messages.json`, …), `tasksDir`, `now`,
+`backstops`, `signal`, and:
+
+- `ctx.complete({ messages, system?, maxTokens?, tools?, responseFormat?, temperature?, label? })`
+  → `{ text, toolCalls, usage, model }`. One model call on this arm, metered and
+  recorded. On the free arm it is the kit's `usableChain(freeChain(prefix))`.
+- `ctx.shim(() => appFunction())`. While it runs, every OpenAI-shape
+  chat-completions request the app's own code makes (any host, path ending in
+  `/chat/completions`) goes to this arm. Free arm: the request goes to the real
+  network as the app would send it, with the app's own keys; only its usage is
+  recorded. Claude arm: the request is translated to the Messages API (system,
+  messages, tools ↔ `tool_use`/`tool_result`, a JSON `response_format` as an
+  instruction line, max_tokens; temperature/top_p dropped) and answered in the
+  OpenAI shape (`choices[0].message.content`/`tool_calls`, `usage`), so the
+  app's parsing and post-processing run unchanged. Any other fetch passes
+  through. Requests to `api.x.ai` or a `grok` model are refused and recorded,
+  never sent. Streaming requests are refused on the Claude arms. The clock is
+  applied too. Tasks run one at a time, so the global fetch is never shared.
+- `ctx.withClock(fn)`: `Date.now()`, `new Date()` and `Date()` start at
+  `ctx.now` and advance with real elapsed time; `Date` with arguments, `Intl` and
+  time zones are untouched; restored even when `fn` throws. `ctx.now` comes from
+  `task.now`, else `task.clock` or `task.runner.clock` (an ISO string or a JSON
+  file `{ now }`, relative to the task folder, then the set), else
+  `task.input.now` / `task.inputs.now`, else none. Latency uses
+  `performance.now()`.
+- `ctx.fixtures(relPath)`: a fixture file (task folder, then the set), JSON parsed, else text.
+- `ctx.replayTool(name, args)`: scripted tool results from
+  `task.tools = { fixtures: [{ tool, when?, result }], default_result, final_round_tool_less }`.
+  The first fixture for that tool whose `when` (a regex over the JSON of the
+  arguments) matches wins, else `default_result`, else an error result. Every
+  call is recorded `{ name, args, result }` in order and becomes
+  `output.tool_calls` when the adapter gives none. No live tool is ever called.
+- `ctx.toolLoop({ system, messages, tools, maxRounds? })`: `complete` → replay
+  each tool call → feed the results back, until no tool call or `maxRounds`
+  (default `task.limits.max_rounds`, else 6). With `final_round_tool_less` the
+  last round is sent without tools.
+
+A `.ts` adapter works when the node running the CLI strips types (Node ≥ 23.6,
+or `--experimental-strip-types`) or when it is run under `tsx`
+(`npx tsx node_modules/@bitbaum/ai-kit/dist/cli.js eval …`). The kit adds no
+dependency for it.
+
+What the adapter returns is normalised into the record's `output`: a string →
+`{ answer }`; `{ output: string }` → `{ answer }`; `{ answer, tool_calls, case,
+stages }` passes through; `{ output: object }` → `answer` is its JSON and the
+object is `output.value`.
+
+Examples, one per shape in the December task sets (app imports abbreviated):
+
+```js
+// OrangeCat oc-article-media: two calls in sequence through ctx.complete.
+export async function run(task, ctx) {
+  const plan = await ctx.complete({ label: "media_plan", messages: buildPlan(task.input), maxTokens: 900 });
+  const queries = await ctx.complete({ label: "image_queries", messages: buildQueries(plan.text), maxTokens: 400 });
+  return { output: queries.text, parts: { media_plan: plan.text, image_queries: queries.text } };
+}
+
+// OrangeCat orchestrateCatChat with dry_run_tools: the app's own loop under the shim.
+export async function run(task, ctx) {
+  const writer = ctx.fixtures("fixtures/writer-mira.json");
+  const reply = await ctx.shim(() =>
+    orchestrateCatChat(task.input, { context: writer, dryRunTools: true, runTool: ctx.replayTool }),
+  );
+  return { answer: reply.text };
+}
+
+// Causius matter_turn: the app's loop, scripted tools, the task's clock, backstops switch.
+export async function run(task, ctx) {
+  const turn = await ctx.shim(() =>
+    matterTurn(task.input, { executeTool: (name, args) => ctx.replayTool(name, args), checks: ctx.backstops }),
+  );
+  return { answer: turn.text }; // tool_calls come from replayTool
+}
+
+// Causius quick_check: the parsed case is what the grader reads.
+export async function run(task, ctx) {
+  const reply = await ctx.shim(() => quickCheck(task.input.request, { checks: ctx.backstops }));
+  return { answer: reply.text, case: parseCase(reply.text) };
+}
+
+// Diplodoctor: the model's raw reply and the report after the app's own code, scored apart.
+export async function run(task, ctx) {
+  const reply = await ctx.complete({ messages: buildMessages(task.request), maxTokens: 12000 });
+  const report = backfillQuotes(reportFromReply(reply.text), [task.request.text]);
+  return { output: report, stages: { raw: reply.text, after_code: report } };
+}
+
+// BiasLens writeRewrite: several calls inside (draft, stance, repairs); score the final text.
+export async function run(task, ctx) {
+  const input = ctx.fixtures("input.json");
+  const article = String(ctx.fixtures("article.txt")).replace(/^#[\s\S]*?\n\n/, "");
+  const result = await ctx.shim(() => writeRewrite({ ...input, article }));
+  return result.text;
+}
+
+// Solon, fixture mode: the provisions in the task are the retrieval.
+export async function run(task, ctx) {
+  const messages = buildAnswerMessages(task.inputs.question, task.inputs.fixture_provisions, task.locale);
+  return (await ctx.complete({ messages })).text;
+}
+```
+
+Heidi needs no adapter: direct mode reads each task's `messages_file` and uses
+its `temperature`, `maxTokens` and `timeoutMs`. Solon's code tasks (unified
+diffs scored by hidden tests, tsc and eslint) are recorded only: the model's
+diff is `output.answer`; applying and scoring it is a separate grader outside
+the kit. The runner never executes a diff, a fixture or anything a model wrote.
+
+### The Claude arms
+
+`claude-sonnet` is `claude-sonnet-5-5`, `claude-opus` is `claude-opus-5-5`
+(prices from `PRICE_LIST`: $2/$10 and $4/$20 per million tokens in/out). Native
+Messages API (`POST https://api.anthropic.com/v1/messages`, `anthropic-version:
+2026-10-21`). No temperature/top_p/top_k is sent. These models think
+adaptively, thinking is billed as output and counts against max_tokens, so a
+tiny app cap would answer empty: the Claude arms send
+`max(task cap, --min-claude-tokens)` (2048 by default) and `output_config.effort`
+low for such short tasks; the meta records `max_tokens_requested` and
+`max_tokens_sent`, and the answer is not cut to the app's cap. Only `text`
+blocks are the answer; `stop_reason: max_tokens` is an error-flagged, still
+billed answer. Cache token fields are counted at the full input price.
+429/529/5xx are retried twice (honouring `retry-after`); other 4xx are not.
+
+### The key
+
+`AI_EVAL_ANTHROPIC_KEY`, from the environment, else read (that one variable,
+`KEY=VALUE`, never shell-evaluated) from the root-only `/etc/bitbaum/eval/<app>.env`.
+A key file readable by group or others is refused. The key is never printed,
+logged or written; `sk-ant-…` text and the loaded value are redacted from every
+error; it is removed from `process.env` before the adapter loads. No app env var
+or flag is read or set, and nothing here gives a browser or a BYOK path to the
+key: it is server env or file only.
+
+### Budget (hard, per app key)
+
+`<out>/spend.json`, in the shape the task sets already hold:
+`{ app, cap_usd, spent_usd, currency, runs: [{ run_id, started_at, pair, tasks, cost_usd, status }], note }`,
+plus `uncertain_usd`, `reserved_usd`, `calls`, `updated_at`, `reservations`,
+`entries` and `refusals`; `note` and unknown keys are kept. The cap is $22,
+lowered by `--cap-usd`, never raised (a file saying more is refused).
+
+Before EVERY Claude request, retries included: take `spend.json.lock` (O_EXCL;
+stale after 60 s when its pid is gone; bounded wait), re-read the file, and
+reserve the pessimistic cost: input tokens estimated high (characters / 2.5) at
+the input price plus all of max_tokens (as sent) at the output price. If spent +
+open reservations + this would pass the cap, the call is refused: nothing is
+sent, the refusal is recorded, the run stops with exit 3. After the reply the
+reservation is replaced by the cost from usage. An HTTP error releases it. A
+timeout or dropped connection (outcome unknown) keeps the worst case as spent,
+flagged in `uncertain_usd`. Two runners sharing one `--out` cannot overspend.
+Every call prints the running total; the run ends with the total. This cap is
+separate from `./spend` (the fleet's daily caps, AI_PAID_DISABLED), which guard
+live traffic. The free arm costs 0; its `complete()` usage events go to
+`<out>/_private/usage/`, never the fleet's usage log.
+
+### Layout
+
+```
+<out>/
+  tasks.jsonl, README.md, <task folders>…        the dev's files: never overwritten or deleted
+  <folder>/                                      first pair
+    eval-prompt.json                             the exact calls' messages (first arm run)
+    A.md  A.json  A.calls.json  A.meta.json      readable answer, record, calls, totals
+    A.part.<name>.md|json  A.stage.<name>.md|json
+    B.…                                          the same for B
+    errors.json                                  only when something failed
+  <pair>/<folder>/                               further pairs, e.g. sonnet-vs-opus/
+  nobackstops/<folder>/, nobackstops/<pair>/…    a --backstops off pass
+  KEY.json                                       { "<relative folder>": { "A": "free", "B": "claude-sonnet" } }
+  spend.json
+  _private/results.jsonl                         every record, appended (grader input)
+  _private/runs/<UTC stamp>-<pair>.jsonl         one file per run
+  _private/usage/                                the free arm's usage events
+  _private/created.json                          the files the runner wrote
+```
+
+A/B is random per task (`crypto.randomInt`), kept when the task is run again
+(also with `--force`), and written only to `KEY.json`, merged under a lock. A
+task folder never names a model, provider or chain link: `A.json`, `A.calls.json`
+and `A.meta.json` carry no model, model id or link, and errors there are kinds
+only (`http_error`, `task_cap`, …). The runner writes only files it created
+(`_private/created.json`); a dev file with the same name is reported, not
+overwritten.
+
+The record (one per task × arm, in `_private/results.jsonl` and the run's
+file) is Causius' grader contract first, extras after:
+
+```
+{ task_id, model, output: { answer, tool_calls: [{ name, args, result }], case?, stages?, value? },
+  tokens_in, tokens_out, tokens: { input, output }, cost_usd, latency_ms, errors, retries,
+  backstops, now, calls: [...], model_id, link, started_at, max_tokens_requested,
+  max_tokens_sent, effort, temperature_ignored, notes?, pair, folder, slot }
+```
+
+`model` is the arm (`free`, `claude-sonnet`, `claude-opus`); `model_id` the
+model used. A re-run appends: for grading, a later line for the same task and
+arm wins, earlier lines stay. `node _tools/grade.mjs <out>/_private/results.jsonl`
+reads it as is.
+
+### Where results go, and the blind hand-off
+
+Runs on CX43 pass `--out /var/lib/bitbaum/model-eval/<app>` (with a copy of the
+task set there); the result folder is then copied to the box's
+`/workspace/model-eval/<app>` with rsync or scp. The runner never reaches the box
+itself.
+
+QA gets only the task folders. `KEY.json` and `_private/` are never handed to QA
+(they name the models), and QA opens `KEY.json` only after scoring. A/B leak
+note: the free arm's cost of 0 and its latency can give it away, so a scorer
+should read `A.md`/`B.md` (and parts/stages), not the meta files.
