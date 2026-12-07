@@ -104,7 +104,11 @@ function textOf(content: ChatMessage["content"]): string {
   return content
     .map((p) => {
       if (p.type === "text") return p.text;
-      throw new AnthropicCallError("the eval runner sends text only; this message carries an image", null, null);
+      throw new AnthropicCallError(
+        "the eval runner sends text only; this message carries an image",
+        null,
+        null,
+      );
     })
     .join("");
 }
@@ -121,7 +125,12 @@ function parseArgs(args: string): unknown {
 /** OpenAI function tools to Anthropic tools; Anthropic-shaped ones pass through. */
 export function toAnthropicTools(tools: unknown[]): AnthropicBody["tools"] {
   return tools.map((t) => {
-    const o = t as { function?: { name: string; description?: string; parameters?: unknown }; name?: string; description?: string; input_schema?: unknown };
+    const o = t as {
+      function?: { name: string; description?: string; parameters?: unknown };
+      name?: string;
+      description?: string;
+      input_schema?: unknown;
+    };
     if (o.function) {
       return {
         name: o.function.name,
@@ -129,14 +138,21 @@ export function toAnthropicTools(tools: unknown[]): AnthropicBody["tools"] {
         input_schema: o.function.parameters ?? { type: "object", properties: {} },
       };
     }
-    return { name: String(o.name), ...(o.description ? { description: o.description } : {}), input_schema: o.input_schema ?? { type: "object", properties: {} } };
+    return {
+      name: String(o.name),
+      ...(o.description ? { description: o.description } : {}),
+      input_schema: o.input_schema ?? { type: "object", properties: {} },
+    };
   });
 }
 
 function formatLine(format: unknown): string | null {
   const f = format as { type?: string; json_schema?: { schema?: unknown } } | undefined;
   if (!f || (f.type !== "json_object" && f.type !== "json_schema")) return null;
-  const schema = f.type === "json_schema" && f.json_schema?.schema ? ` matching this JSON Schema: ${JSON.stringify(f.json_schema.schema)}` : "";
+  const schema =
+    f.type === "json_schema" && f.json_schema?.schema
+      ? ` matching this JSON Schema: ${JSON.stringify(f.json_schema.schema)}`
+      : "";
   return `Answer with one JSON object only${schema}. No prose and no code fence.`;
 }
 
@@ -164,11 +180,18 @@ export function toAnthropicBody(
       const text = textOf(m.content);
       const blocks: Block[] = text ? [{ type: "text", text }] : [];
       for (const c of m.tool_calls ?? []) {
-        blocks.push({ type: "tool_use", id: c.id, name: c.function.name, input: parseArgs(c.function.arguments) });
+        blocks.push({
+          type: "tool_use",
+          id: c.id,
+          name: c.function.name,
+          input: parseArgs(c.function.arguments),
+        });
       }
       push("assistant", blocks.length ? blocks : [{ type: "text", text: "" }]);
     } else if (m.role === "tool") {
-      push("user", [{ type: "tool_result", tool_use_id: String(m.tool_call_id), content: textOf(m.content) }]);
+      push("user", [
+        { type: "tool_result", tool_use_id: String(m.tool_call_id), content: textOf(m.content) },
+      ]);
     }
   }
   const line = formatLine(extra.responseFormat);
@@ -197,7 +220,10 @@ export async function anthropicCall(options: AnthropicCallOptions): Promise<Anth
   const fetchImpl = options.fetchImpl ?? fetch;
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const requested = options.maxTokens ?? null;
-  const sent = Math.max(requested ?? DEFAULT_EVAL_MAX_TOKENS, options.minMaxTokens ?? DEFAULT_MIN_CLAUDE_TOKENS);
+  const sent = Math.max(
+    requested ?? DEFAULT_EVAL_MAX_TOKENS,
+    options.minMaxTokens ?? DEFAULT_MIN_CLAUDE_TOKENS,
+  );
   const body = toAnthropicBody(options.model, options.messages, sent, {
     ...(options.tools ? { tools: options.tools } : {}),
     ...(options.responseFormat ? { responseFormat: options.responseFormat } : {}),
@@ -230,7 +256,12 @@ export async function anthropicCall(options: AnthropicCallOptions): Promise<Anth
     } catch (e) {
       // The request may have reached the model: keep the worst case as spent.
       await options.budget.uncertain(reservation, who);
-      throw new AnthropicCallError(`no reply (outcome unknown, counted at worst case): ${errorText(e)}`, null, null, true);
+      throw new AnthropicCallError(
+        `no reply (outcome unknown, counted at worst case): ${errorText(e)}`,
+        null,
+        null,
+        true,
+      );
     }
 
     if (!res.ok) {
@@ -256,7 +287,13 @@ export async function anthropicCall(options: AnthropicCallOptions): Promise<Anth
     }
 
     let j: {
-      content?: Array<{ type?: string; text?: string; id?: string; name?: string; input?: unknown }>;
+      content?: Array<{
+        type?: string;
+        text?: string;
+        id?: string;
+        name?: string;
+        input?: unknown;
+      }>;
       stop_reason?: string | null;
       usage?: Record<string, unknown>;
     };
@@ -264,15 +301,26 @@ export async function anthropicCall(options: AnthropicCallOptions): Promise<Anth
       j = (await res.json()) as typeof j;
     } catch (e) {
       await options.budget.uncertain(reservation, who);
-      throw new AnthropicCallError(`unreadable reply (counted at worst case): ${errorText(e)}`, res.status, null, true);
+      throw new AnthropicCallError(
+        `unreadable reply (counted at worst case): ${errorText(e)}`,
+        res.status,
+        null,
+        true,
+      );
     }
     const u = j.usage ?? {};
     const num = (k: string) => (typeof u[k] === "number" ? (u[k] as number) : 0);
     // Cache tokens are counted at the full input price: the runner never asks for caching.
-    const inputTokens = num("input_tokens") + num("cache_creation_input_tokens") + num("cache_read_input_tokens");
+    const inputTokens =
+      num("input_tokens") + num("cache_creation_input_tokens") + num("cache_read_input_tokens");
     const outputTokens = num("output_tokens");
     const costUsd = costOf("anthropic", options.model, inputTokens, outputTokens) ?? estimate;
-    const after = await options.budget.settle(reservation, { ...who, cost_usd: costUsd, input_tokens: inputTokens, output_tokens: outputTokens });
+    const after = await options.budget.settle(reservation, {
+      ...who,
+      cost_usd: costUsd,
+      input_tokens: inputTokens,
+      output_tokens: outputTokens,
+    });
     options.onSpend?.(costUsd, after.spent_usd, options.budget.capUsd);
 
     const blocks = j.content ?? [];
@@ -282,7 +330,11 @@ export async function anthropicCall(options: AnthropicCallOptions): Promise<Anth
       .join("");
     const toolCalls: ToolCall[] = blocks
       .filter((b) => b.type === "tool_use" && typeof b.name === "string")
-      .map((b) => ({ id: String(b.id), name: b.name as string, args: JSON.stringify(b.input ?? {}) }));
+      .map((b) => ({
+        id: String(b.id),
+        name: b.name as string,
+        args: JSON.stringify(b.input ?? {}),
+      }));
     const stopReason = j.stop_reason ?? null;
     return {
       text,

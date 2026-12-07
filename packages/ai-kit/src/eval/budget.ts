@@ -15,7 +15,16 @@
  * those guard live app traffic; this runner is offline and does not use them.
  */
 import { randomUUID } from "node:crypto";
-import { closeSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 import { priceOf } from "../prices.js";
@@ -84,7 +93,13 @@ export interface SpendFile {
   updated_at: string;
   reservations: Reservation[];
   entries: SpendEntry[];
-  refusals: Array<{ at: string; needed_usd: number; left_usd: number; model: string; scope: "app" | "task" }>;
+  refusals: Array<{
+    at: string;
+    needed_usd: number;
+    left_usd: number;
+    model: string;
+    scope: "app" | "task";
+  }>;
   [key: string]: unknown;
 }
 
@@ -136,7 +151,7 @@ export async function withFileLock<T>(path: string, fn: () => T, waitMs = 15_000
       } catch {
         // Half-written or just removed: try again.
       }
-      if (Date.now() > deadline) throw new Error(`timed out waiting for ${lock}`);
+      if (Date.now() > deadline) throw new Error(`timed out waiting for ${lock}`, { cause: e });
       await sleep(10 + Math.floor(Math.random() * 20));
     }
   }
@@ -163,7 +178,7 @@ export function readJson<T>(path: string): T | null {
     return JSON.parse(readFileSync(path, "utf8")) as T;
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw new Error(`cannot parse ${path}: refusing to guess what was spent`);
+    throw new Error(`cannot parse ${path}: refusing to guess what was spent`, { cause: e });
   }
 }
 
@@ -184,7 +199,9 @@ export class EvalBudget {
     const existing = readJson<{ cap_usd?: unknown }>(this.path);
     const fileCap = typeof existing?.cap_usd === "number" ? existing.cap_usd : EVAL_CAP_USD;
     if (fileCap > EVAL_CAP_USD) {
-      throw new Error(`${this.path} says cap_usd ${fileCap}: the cap is at most ${EVAL_CAP_USD} USD; refusing to run`);
+      throw new Error(
+        `${this.path} says cap_usd ${fileCap}: the cap is at most ${EVAL_CAP_USD} USD; refusing to run`,
+      );
     }
     this.capUsd = Math.min(capUsd, fileCap);
   }
@@ -241,7 +258,12 @@ export class EvalBudget {
     await withFileLock(this.path, () => {
       const f = this.read();
       const run = f.runs.find((r) => r.run_id === runId);
-      if (run) Object.assign(run, { cost_usd: round(costUsd), status, ended_at: new Date().toISOString() });
+      if (run)
+        Object.assign(run, {
+          cost_usd: round(costUsd),
+          status,
+          ended_at: new Date().toISOString(),
+        });
       this.save(f);
     });
   }
@@ -252,7 +274,13 @@ export class EvalBudget {
       const f = this.read();
       const left = round(this.capUsd - f.spent_usd - f.reserved_usd);
       if (usd > left) {
-        f.refusals.push({ at: new Date().toISOString(), needed_usd: round(usd), left_usd: left, model, scope: "app" });
+        f.refusals.push({
+          at: new Date().toISOString(),
+          needed_usd: round(usd),
+          left_usd: left,
+          model,
+          scope: "app",
+        });
         this.save(f);
         throw new BudgetExceededError(
           `budget refused: this call could cost up to $${usd.toFixed(4)}, $${Math.max(0, left).toFixed(4)} of the $${this.capUsd} cap is left for ${this.app}`,
@@ -271,12 +299,22 @@ export class EvalBudget {
   async refuseTask(usd: number, left: number, model: string): Promise<void> {
     await withFileLock(this.path, () => {
       const f = this.read();
-      f.refusals.push({ at: new Date().toISOString(), needed_usd: round(usd), left_usd: round(left), model, scope: "task" });
+      f.refusals.push({
+        at: new Date().toISOString(),
+        needed_usd: round(usd),
+        left_usd: round(left),
+        model,
+        scope: "task",
+      });
       this.save(f);
     });
   }
 
-  private async finish(id: string, entry: Omit<SpendEntry, "at">, uncertain: boolean): Promise<SpendFile> {
+  private async finish(
+    id: string,
+    entry: Omit<SpendEntry, "at">,
+    uncertain: boolean,
+  ): Promise<SpendFile> {
     return withFileLock(this.path, () => {
       const f = this.read();
       const r = f.reservations.find((x) => x.id === id);

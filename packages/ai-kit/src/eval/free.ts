@@ -54,7 +54,9 @@ export async function freeCall(options: {
   fetchImpl?: typeof fetch;
 }): Promise<FreeCallResult> {
   if (options.links.length === 0) {
-    throw new Error("no free link is usable: set a free provider key (GROQ_API_KEY, OPENROUTER_API_KEY) or pass --env-file");
+    throw new Error(
+      "no free link is usable: set a free provider key (GROQ_API_KEY, OPENROUTER_API_KEY) or pass --env-file",
+    );
   }
   const r = await complete({
     messages: options.messages,
@@ -69,7 +71,9 @@ export async function freeCall(options: {
     ...(options.signal ? { signal: options.signal } : {}),
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
   });
-  const usage = (r.raw as { usage?: { prompt_tokens?: unknown; completion_tokens?: unknown } } | null)?.usage;
+  const usage = (
+    r.raw as { usage?: { prompt_tokens?: unknown; completion_tokens?: unknown } } | null
+  )?.usage;
   const n = (v: unknown) => (typeof v === "number" ? v : null);
   return {
     text: r.text,

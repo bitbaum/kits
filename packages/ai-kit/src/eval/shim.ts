@@ -36,9 +36,14 @@ let active = false;
 export async function withFetchShim<T>(route: ShimRoute, fn: () => Promise<T> | T): Promise<T> {
   if (active) throw new Error("ctx.shim is already active: tasks and shims run one at a time");
   const original = globalThis.fetch;
-  const shimmed = async (input: Parameters<typeof fetch>[0], init?: RequestInit): Promise<Response> => {
+  const shimmed = async (
+    input: Parameters<typeof fetch>[0],
+    init?: RequestInit,
+  ): Promise<Response> => {
     const url = urlOf(input);
-    const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+    const method = (
+      init?.method ?? (input instanceof Request ? input.method : "GET")
+    ).toUpperCase();
     if (method !== "POST" || !isChatCompletions(url)) return original(input, init);
     let text: string;
     if (typeof init?.body === "string") text = init.body;
@@ -71,7 +76,11 @@ export function openAIResponse(r: {
   inputTokens: number;
   outputTokens: number;
 }): Response {
-  const finish = r.toolCalls.length ? "tool_calls" : r.stopReason === "max_tokens" ? "length" : "stop";
+  const finish = r.toolCalls.length
+    ? "tool_calls"
+    : r.stopReason === "max_tokens"
+      ? "length"
+      : "stop";
   const body = {
     id: `eval-${Date.now()}`,
     object: "chat.completion",
@@ -84,18 +93,34 @@ export function openAIResponse(r: {
           role: "assistant",
           content: r.text || null,
           ...(r.toolCalls.length
-            ? { tool_calls: r.toolCalls.map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: c.args } })) }
+            ? {
+                tool_calls: r.toolCalls.map((c) => ({
+                  id: c.id,
+                  type: "function",
+                  function: { name: c.name, arguments: c.args },
+                })),
+              }
             : {}),
         },
         finish_reason: finish,
       },
     ],
-    usage: { prompt_tokens: r.inputTokens, completion_tokens: r.outputTokens, total_tokens: r.inputTokens + r.outputTokens },
+    usage: {
+      prompt_tokens: r.inputTokens,
+      completion_tokens: r.outputTokens,
+      total_tokens: r.inputTokens + r.outputTokens,
+    },
   };
-  return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
 }
 
 /** An OpenAI-shaped error response (what a vendor would send), so the app's chain handles it its own way. */
 export function openAIError(status: number, message: string, type = "eval_error"): Response {
-  return new Response(JSON.stringify({ error: { message, type } }), { status, headers: { "content-type": "application/json" } });
+  return new Response(JSON.stringify({ error: { message, type } }), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
 }

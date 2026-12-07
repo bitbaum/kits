@@ -35,7 +35,15 @@ export {
   EvalUsageError,
   type EvalTask,
 } from "./tasks.js";
-export { loadEvalKey, parseEnvText, readEnvFile, EvalKeyError, EVAL_KEY_ENV, EVAL_KEY_DIR, type LoadEvalKeyOptions } from "./keys.js";
+export {
+  loadEvalKey,
+  parseEnvText,
+  readEnvFile,
+  EvalKeyError,
+  EVAL_KEY_ENV,
+  EVAL_KEY_DIR,
+  type LoadEvalKeyOptions,
+} from "./keys.js";
 export {
   EvalBudget,
   BudgetExceededError,
@@ -64,7 +72,20 @@ export {
   type AnthropicCallResult,
 } from "./anthropic.js";
 export { taskNow, withClock } from "./clock.js";
-export { createReplay, toolScriptOf, type ToolFixture, type ToolScript, type ReplayedCall } from "./tools.js";
-export { withFetchShim, isChatCompletions, openAIResponse, openAIError, type ShimRequest, type ShimRoute } from "./shim.js";
+export {
+  createReplay,
+  toolScriptOf,
+  type ToolFixture,
+  type ToolScript,
+  type ReplayedCall,
+} from "./tools.js";
+export {
+  withFetchShim,
+  isChatCompletions,
+  openAIResponse,
+  openAIError,
+  type ShimRequest,
+  type ShimRoute,
+} from "./shim.js";
 export { isGrokLink, evalFreeLinks, freeArmEnv } from "./free.js";
 export { redact } from "./redact.js";

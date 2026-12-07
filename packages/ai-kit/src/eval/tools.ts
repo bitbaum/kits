@@ -26,13 +26,16 @@ export interface ReplayedCall {
 }
 
 /** The task's tool script (`task.tools`), or an empty one. */
-export function toolScriptOf(task: { tools?: unknown }): ToolScript {
-  const t = task.tools;
+export function toolScriptOf(task: object): ToolScript {
+  const t = (task as { tools?: unknown }).tools;
   return t && typeof t === "object" && !Array.isArray(t) ? (t as ToolScript) : {};
 }
 
 /** A replayer bound to one script; `calls` keeps every call in order. */
-export function createReplay(script: ToolScript): { replay(name: string, args: unknown): unknown; calls: ReplayedCall[] } {
+export function createReplay(script: ToolScript): {
+  replay(name: string, args: unknown): unknown;
+  calls: ReplayedCall[];
+} {
   const calls: ReplayedCall[] = [];
   return {
     calls,
@@ -58,7 +61,10 @@ export function createReplay(script: ToolScript): { replay(name: string, args: u
       });
       if (fixture) result = fixture.result;
       else if (script.default_result !== undefined) result = script.default_result;
-      else result = { error: `no fixture for tool ${name} and no default_result: the eval runner calls no live tool` };
+      else
+        result = {
+          error: `no fixture for tool ${name} and no default_result: the eval runner calls no live tool`,
+        };
       calls.push({ name, args: parsed, result });
       return result;
     },

@@ -150,7 +150,9 @@ test("the key file is read for that one variable only, and must be chmod 600", (
   assert.throws(
     () => loadEvalKey({ app: "app", env: {}, keyFile: file }),
     (e) =>
-      e instanceof EvalKeyError && /group or others/.test(e.message) && !e.message.includes(FAKE_KEY),
+      e instanceof EvalKeyError &&
+      /group or others/.test(e.message) &&
+      !e.message.includes(FAKE_KEY),
   );
   assert.throws(
     () => loadEvalKey({ app: "app", env: {}, keyFile: join(dir, "missing.env") }),
@@ -852,7 +854,8 @@ test("an existing spend.json keeps its shape, note and unknown keys, and continu
   for (const k of ["run_id", "started_at", "pair", "tasks", "cost_usd", "status"]) {
     assert.ok(k in spend.runs[0], k);
   }
-  for (const k of ["uncertain_usd", "reserved_usd", "calls", "updated_at"]) assert.ok(k in spend, k);
+  for (const k of ["uncertain_usd", "reserved_usd", "calls", "updated_at"])
+    assert.ok(k in spend, k);
 });
 
 test("matter turn: toolLoop replays scripted tools, the last round goes without tools, under the task's clock", async () => {
@@ -864,7 +867,12 @@ test("matter turn: toolLoop replays scripted tools, the last round goes without 
       body.tools
         ? json(200, {
             content: [
-              { type: "tool_use", id: `tu${n}`, name: "web_search", input: { q: "account closing" } },
+              {
+                type: "tool_use",
+                id: `tu${n}`,
+                name: "web_search",
+                input: { q: "account closing" },
+              },
             ],
             stop_reason: "tool_use",
             usage: { input_tokens: 10, output_tokens: 5 },
@@ -967,9 +975,7 @@ test("backstops off is passed to the adapter and written under nobackstops/, lea
     return (await ctx.complete({ messages: [{ role: "user", content: "x" }] })).text;
   };
   await runEval(baseOptions(dir, mockFetch(), { tasks, target }));
-  const onPass = Object.fromEntries(
-    walk(join(dir, "t1")).map((f) => [f, readFileSync(f, "utf8")]),
-  );
+  const onPass = Object.fromEntries(walk(join(dir, "t1")).map((f) => [f, readFileSync(f, "utf8")]));
   await runEval(baseOptions(dir, mockFetch(), { tasks, target, backstops: false }));
   assert.deepEqual([...new Set(seen)], [true, false]);
   assert.ok(existsSync(join(dir, "nobackstops", "t1", "A.md")));
@@ -1058,7 +1064,9 @@ test("shim: the app's own chat-completions requests pass through on free and are
   // The "app": its own client and its own tool loop.
   async function appChat(topic, runTool) {
     const messages = [{ role: "user", content: `about ${topic}` }];
-    const tools = [{ type: "function", function: { name: "lookup", parameters: { type: "object" } } }];
+    const tools = [
+      { type: "function", function: { name: "lookup", parameters: { type: "object" } } },
+    ];
     await fetch("https://search.example/api", { method: "POST", body: "{}" });
     for (let i = 0; i < 3; i++) {
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {

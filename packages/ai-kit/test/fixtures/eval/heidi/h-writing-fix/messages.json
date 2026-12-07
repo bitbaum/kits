@@ -1,1 +1,4 @@
-[{"role":"system","content":"Fix the grammar. Reply with the fixed sentence only."},{"role":"user","content":"Ich habe gestern nach Bern gegangen."}]
+[
+  { "role": "system", "content": "Fix the grammar. Reply with the fixed sentence only." },
+  { "role": "user", "content": "Ich habe gestern nach Bern gegangen." }
+]

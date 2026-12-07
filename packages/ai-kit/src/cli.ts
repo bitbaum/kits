@@ -68,7 +68,10 @@ async function loadTarget(spec: string): Promise<EvalTarget> {
 }
 
 /** Run the CLI with `argv` (without node and script). Returns the exit code. */
-export async function main(argv: string[], io = { out: console.log, err: console.error }): Promise<number> {
+export async function main(
+  argv: string[],
+  io = { out: console.log, err: console.error },
+): Promise<number> {
   const [command, ...rest] = argv;
   if (!command || command === "-h" || command === "--help" || command === "help") {
     io.out(USAGE);
@@ -131,11 +134,14 @@ export async function main(argv: string[], io = { out: console.log, err: console
       return n;
     };
     const maxTokens = num("--max-tokens", values["max-tokens"]);
-    if (maxTokens !== undefined && !Number.isInteger(maxTokens)) throw new Usage("--max-tokens must be an integer");
+    if (maxTokens !== undefined && !Number.isInteger(maxTokens))
+      throw new Usage("--max-tokens must be an integer");
     const minClaude = num("--min-claude-tokens", values["min-claude-tokens"]);
-    if (minClaude !== undefined && !Number.isInteger(minClaude)) throw new Usage("--min-claude-tokens must be an integer");
+    if (minClaude !== undefined && !Number.isInteger(minClaude))
+      throw new Usage("--min-claude-tokens must be an integer");
     const capUsd = num("--cap-usd", values["cap-usd"]);
-    if (capUsd !== undefined && capUsd > EVAL_CAP_USD) throw new Usage(`--cap-usd can only lower the $${EVAL_CAP_USD} cap`);
+    if (capUsd !== undefined && capUsd > EVAL_CAP_USD)
+      throw new Usage(`--cap-usd can only lower the $${EVAL_CAP_USD} cap`);
 
     const tasks = loadTasks(tasksPath);
     const target = values.target ? await loadTarget(values.target) : undefined;
@@ -144,7 +150,11 @@ export async function main(argv: string[], io = { out: console.log, err: console
 
     let anthropicKey: string | undefined;
     if (needsKey && !dryRun) {
-      anthropicKey = loadEvalKey({ app: values.app, env: process.env, ...(values["key-file"] ? { keyFile: values["key-file"] } : {}) });
+      anthropicKey = loadEvalKey({
+        app: values.app,
+        env: process.env,
+        ...(values["key-file"] ? { keyFile: values["key-file"] } : {}),
+      });
     }
     // Keep the key out of the environment any target code can read.
     delete process.env[EVAL_KEY_ENV];
@@ -171,7 +181,14 @@ export async function main(argv: string[], io = { out: console.log, err: console
       ...(values.effort ? { effort: values.effort as "low" | "medium" | "high" } : {}),
       ...(target ? { target } : {}),
       ...(maxTokens ? { maxTokens } : {}),
-      ...(values.only ? { only: values.only.split(",").map((s) => s.trim()).filter(Boolean) } : {}),
+      ...(values.only
+        ? {
+            only: values.only
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean),
+          }
+        : {}),
       env,
       ...(values["free-prefix"] ? { freePrefix: values["free-prefix"] } : {}),
       ...(anthropicKey ? { anthropicKey } : {}),
@@ -183,7 +200,12 @@ export async function main(argv: string[], io = { out: console.log, err: console
     if (result.failed.length) io.err(`failed: ${result.failed.join(", ")}`);
     return result.exitCode;
   } catch (e) {
-    if (e instanceof Usage || e instanceof EvalUsageError || e instanceof EvalKeyError || (e as { code?: string })?.code?.startsWith?.("ERR_PARSE_ARGS")) {
+    if (
+      e instanceof Usage ||
+      e instanceof EvalUsageError ||
+      e instanceof EvalKeyError ||
+      (e as { code?: string })?.code?.startsWith?.("ERR_PARSE_ARGS")
+    ) {
       io.err(`${errorText(e)}\n\nai-kit eval --help for usage`);
       return 2;
     }

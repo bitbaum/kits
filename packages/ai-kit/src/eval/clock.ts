@@ -28,9 +28,12 @@ function fromValue(v: unknown, dirs: string[]): string | undefined {
 /** `task.now` | `task.clock` | `task.runner.clock` (ISO, or a JSON file with `now`) | `task.input.now` | `task.inputs.now`. */
 export function taskNow(task: EvalTask, taskDir: string, tasksDir: string): string | undefined {
   const dirs = [taskDir, tasksDir];
-  const runner = task.runner && typeof task.runner === "object" ? (task.runner as { clock?: unknown }) : {};
-  const input = task.input && typeof task.input === "object" ? (task.input as { now?: unknown }) : {};
-  const inputs = task.inputs && typeof task.inputs === "object" ? (task.inputs as { now?: unknown }) : {};
+  const runner =
+    task.runner && typeof task.runner === "object" ? (task.runner as { clock?: unknown }) : {};
+  const input =
+    task.input && typeof task.input === "object" ? (task.input as { now?: unknown }) : {};
+  const inputs =
+    task.inputs && typeof task.inputs === "object" ? (task.inputs as { now?: unknown }) : {};
   return (
     fromValue(task.now, dirs) ??
     fromValue(task.clock, dirs) ??
