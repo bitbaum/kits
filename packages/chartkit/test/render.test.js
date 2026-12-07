@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
+  RaceChart,
   BarChart,
   ColumnChart,
   DoughnutChart,
@@ -147,7 +148,7 @@ test("BarChart: ranked largest first, a null drawn as a dash, an estimate marked
   assert.match(html, /<span class="ck-bar-est" title="Estimated">≈<\/span>900,000/);
   assert.match(html, /<span class="ck-bar-share">99%<\/span>/);
   assert.match(html, />Other countries with a…<\/span>/);
-  assert.match(html, /style="width:100%"/);
+  assert.match(html, /--ck-ratio:1"/);
   assert.match(html, /<td>—<\/td>/);
   assert.match(html, /<td>900,000 \(estimated\)<\/td>/);
 });
@@ -292,7 +293,7 @@ test("BarChart: a small percentage uses the explicit whole without exaggerating 
       caption: "Share of the whole",
     }),
   );
-  assert.match(html, /style="width:1.6%"/);
+  assert.match(html, /--ck-ratio:0.016/);
   assert.match(html, /<td>1.6<\/td>/);
 });
 
@@ -305,8 +306,8 @@ test("BarChart: the scale accommodates larger rows and ignores invalid whole val
         caption: "Safe scale",
       }),
     );
-    assert.match(html, /style="width:100%"/);
-    assert.doesNotMatch(html, /width:(?:NaN|Infinity|2500)/);
+    assert.match(html, /--ck-ratio:1"/);
+    assert.doesNotMatch(html, /--ck-ratio:(?:NaN|Infinity|25")/);
   }
 });
 
@@ -564,7 +565,7 @@ test("BarChart: ordinal input order, semantic tones and localized accessible val
   assert.match(html, /data-tone="negative"/);
   assert.match(html, /data-tone="warning"/);
   assert.match(html, /data-tone="positive"/);
-  assert.match(html, /width:7.5%/);
+  assert.match(html, /--ck-ratio:0.075"/);
   assert.match(html, /<th scope="col">Anzahl<\/th>/);
   assert.match(html, /<td>1,5 \(geschätzt\)<\/td>/);
   assert.match(html, /12,5/);
@@ -810,4 +811,67 @@ test("LineExplorer defaultView: a series the app keeps off is off, and that is n
   );
   assert.equal((html.match(/class="ck-line-path"/g) ?? []).length, 1);
   assert.doesNotMatch(html, /ck-explore-reset/);
+});
+
+test("BarChart: several rows highlighted, the rest stepped back; the value sits at its bar's end", () => {
+  const html = renderToStaticMarkup(
+    h(BarChart, {
+      rows: [
+        { label: "Bavaria", value: 13.4 },
+        { label: "Switzerland", value: 9 },
+        { label: "Veneto", value: 4.9 },
+      ],
+      highlight: ["Bavaria", "Veneto"],
+      title: "Bavaria has more people than Switzerland",
+      subtitle: "Population, millions, about 2024",
+      caption: "National statistics offices.",
+    }),
+  );
+  assert.match(html, /class="ck-bars ck-bars-focus"/);
+  assert.equal([...html.matchAll(/ck-bar-row ck-bar-row-hi/g)].length, 2);
+  assert.match(html, /<p class="ck-chart-title">Bavaria has more people than Switzerland<\/p>/);
+  assert.match(html, /<p class="ck-chart-subtitle">Population, millions, about 2024<\/p>/);
+  // The value is inside the track, after the fill: it moves with its bar.
+  assert.match(
+    html,
+    /class="ck-bar-track"><span class="ck-bar-fill"[^>]*><\/span><span class="ck-bar-value">/,
+  );
+});
+
+test("BarChart: no highlight, no focus: every bar in the ink", () => {
+  const html = renderToStaticMarkup(
+    h(BarChart, { rows: [{ label: "A", value: 1 }], caption: "c" }),
+  );
+  assert.match(html, /class="ck-bars"/);
+  assert.doesNotMatch(html, /ck-bars-focus|ck-chart-head/);
+});
+
+test("RaceChart: drawn on the server at the latest period, every period in the table", () => {
+  const html = renderToStaticMarkup(
+    h(RaceChart, {
+      frames: [
+        {
+          period: "2000",
+          rows: [
+            { label: "A", value: 1 },
+            { label: "B", value: 2 },
+          ],
+        },
+        {
+          period: "2010",
+          rows: [
+            { label: "A", value: 5 },
+            { label: "B", value: null },
+          ],
+        },
+      ],
+      caption: "Race",
+    }),
+  );
+  assert.match(html, /<span class="ck-race-period">2010<\/span>/);
+  assert.match(html, /<th scope="col">2000<\/th><th scope="col">2010<\/th>/);
+  // B has no figure in 2010: it sits out the frame, and the table says "—".
+  assert.match(html, /class="ck-race-row" data-out=""/);
+  assert.match(html, /<td>2<\/td><td>—<\/td>/);
+  assert.match(html, /<input class="ck-race-slider" type="range" min="0" max="1"/);
 });

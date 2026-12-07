@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.5.0 — 2026-12-07: charts that say what they show
+
+Requires `@bitbaum/chartkit` ^0.10.0.
+
+- **The title is the chart's headline.** A ` ```chart ` block's `title` is
+  drawn above the chart, a new `subtitle:` under it says what is measured,
+  and the caption under the drawing is the source alone.
+- **`highlight:`** names the labels (or, in a race, the series) to draw in
+  the accent; the rest step back. A comma list in the text spelling, an
+  array in JSON.
+- **`kind: race`**: ranked bars through time, drawn by chartkit's
+  `RaceChart`. Each series is one thing that races (a country); its points
+  are periods. `raceFrames(chart)` turns a chart into frames.
+- **Names are a ranking.** Columns read left to right as time. A chart of
+  one series over names ("Bavaria", "Veneto"), whether written as `bar` or
+  `line`, is drawn as horizontal ranked bars, every name whole. Before, eleven
+  regions as columns printed every third name on a phone. Several series over
+  names stay columns side by side; a race over anything but periods is a
+  ranking of its last point.
+
 ## 0.4.1 — 2026-11-21
 
 - Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.

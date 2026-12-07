@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.10.0
+
+Measured against Datawrapper, Observable Plot and the FT's and the Economist's
+charts, chartkit's ranked bars read as a list of hairlines with their numbers
+far away at the right edge, and no chart could say what it shows before the
+reader worked it out. On 2026-12-07 the owner called a published article's
+chart "terrible" and asked for the best. This release:
+
+- **A headline on every chart.** `title` (the finding: "Bavaria has more
+  people than Switzerland") and `subtitle` (what is measured) above the
+  drawing, on `BarChart`, `ColumnChart`, `LineChart` and `RaceChart`. A chart
+  with a title may leave `caption` empty: the caption is then the source
+  alone, or nothing, and the table behind the chart is named by the title.
+- **`BarChart`: the value at the end of its bar.** Every bar leaves room for
+  the widest value of its chart, counted from the text on the server, so the
+  number sits where the eye already is and never leaves the figure; all bars
+  keep one scale. Bars are 18px, not 12px.
+- **`BarChart`: several highlights, the rest stepped back.** `highlight`
+  takes a label or a list; when any row is highlighted, the others are drawn
+  in a muted ink and their labels and values greyed, so the subject is seen
+  first.
+- **`RaceChart`, new: ranked bars through time.** Each period's rows ranked
+  largest first, sliding to their new places as the periods play, the period
+  large behind them, one scale for every frame. Drawn on the server at the
+  latest period; plays once when half of it is in view, unless the reader
+  prefers less motion; play/pause and a period slider always; every value of
+  every period in the table.
+- **Chart labels in the body face**, with tabular figures, instead of the
+  monospace face. Column ticks stay monospace: their fit is planned from it.
+
+Changed rendering: a `BarChart` fill is sized by `--ck-ratio` (its share of
+the largest bar) instead of an inline `width`, and its value sits inside the
+row's track.
+
 ## 0.9.0
 
 Additions only; every existing prop and default behaves as before.

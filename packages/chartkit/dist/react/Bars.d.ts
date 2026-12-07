@@ -1,3 +1,4 @@
+import type React from "react";
 export interface BarRow {
     label: string;
     /** `null` when the source gives no number: drawn as "—", never as zero. */
@@ -15,8 +16,16 @@ export interface BarChartProps {
     rows: BarRow[];
     unit?: string;
     caption: string;
-    /** The label of the row to draw in the accent: "this one", among the rest. */
-    highlight?: string;
+    /**
+     * The row, or rows, to draw in the accent: "these", among the rest. When
+     * any row is highlighted the others step back to a muted ink, so the eye
+     * lands on the subject first.
+     */
+    highlight?: string | readonly string[];
+    /** The finding, above the drawing. */
+    title?: string;
+    /** What is measured, above the drawing. */
+    subtitle?: string;
     /** Full-scale value for proportional bars (for example 100 for percentages).
      * Values above this still fit. Invalid/non-positive scales use the largest row. */
     max?: number;
@@ -38,7 +47,7 @@ export interface BarChartProps {
  * called ranked that trusts its caller's order is sometimes not ranked.
  * Ordinal scales explicitly opt into input order instead.
  */
-export declare function BarChart({ rows, unit, caption, highlight, max: whole, order, locale, labels, }: BarChartProps): import("react").JSX.Element;
+export declare function BarChart({ rows, unit, caption, highlight, max: whole, order, locale, labels, title, subtitle, }: BarChartProps): React.JSX.Element;
 export interface ShareRow {
     label: string;
     /** 0–1. */
@@ -63,5 +72,5 @@ export interface ShareBarsProps {
  * container query, so the same markup decides at every width); every
  * segment is named in the legend.
  */
-export declare function ShareBars({ rows, caption, other, otherLabel }: ShareBarsProps): import("react").JSX.Element;
+export declare function ShareBars({ rows, caption, other, otherLabel }: ShareBarsProps): React.JSX.Element;
 //# sourceMappingURL=Bars.d.ts.map

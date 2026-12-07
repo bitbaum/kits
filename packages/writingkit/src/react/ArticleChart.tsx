@@ -7,12 +7,13 @@
  *   import { ArticleChart, ArticleChartBlock } from "@bitbaum/writingkit/react/chart";
  *   import "@bitbaum/chartkit/styles.css";
  */
-import { BarChart, ColumnChart, LineChart } from "@bitbaum/chartkit/react";
+import { BarChart, ColumnChart, LineChart, RaceChart } from "@bitbaum/chartkit/react";
 
 import {
   chartTable,
   drawnKind,
   parseChartBlock,
+  raceFrames,
   type ArticleChart as ArticleChartSpec,
 } from "../chart.js";
 
@@ -25,21 +26,29 @@ export function ArticleChart({
   locale?: string;
   height?: number;
 }) {
-  // chartkit prints the unit on the axis; the caption names and sources it.
-  const caption = chart.source
-    ? `${chart.title}. Source: ${chart.source}`
-    : chart.title;
+  // The title is the chart's headline, the subtitle says what is measured,
+  // and the caption under the drawing is the source alone.
+  const caption = chart.source ? `Source: ${chart.source}` : "";
+  const head = {
+    title: chart.title,
+    ...(chart.subtitle ? { subtitle: chart.subtitle } : {}),
+  };
+  const highlight = chart.highlight ?? [];
   const kind = drawnKind(chart);
+  const common = {
+    caption,
+    ...head,
+    ...(chart.unit ? { unit: chart.unit } : {}),
+    ...(locale ? { locale } : {}),
+  };
   const drawing =
-    kind === "ranking" ? (
+    kind === "race" ? (
+      <RaceChart frames={raceFrames(chart)} highlight={highlight} {...common} />
+    ) : kind === "ranking" ? (
       <BarChart
-        rows={(chart.series[0]?.points ?? []).map(([label, value]) => ({
-          label,
-          value,
-        }))}
-        caption={caption}
-        {...(chart.unit ? { unit: chart.unit } : {})}
-        {...(locale ? { locale } : {})}
+        rows={(chart.series.at(-1)?.points ?? []).map(([label, value]) => ({ label, value }))}
+        highlight={highlight}
+        {...common}
       />
     ) : kind === "bar" ? (
       <ColumnChart
@@ -48,10 +57,8 @@ export function ArticleChart({
           label: s.name,
           points: s.points.map(([x, y]) => ({ x, y })),
         }))}
-        caption={caption}
         height={height}
-        {...(chart.unit ? { unit: chart.unit } : {})}
-        {...(locale ? { locale } : {})}
+        {...common}
       />
     ) : (
       <LineChart
@@ -60,18 +67,17 @@ export function ArticleChart({
           label: s.name,
           points: s.points
             .filter((p): p is [string, number] => p[1] !== null)
-            .map(([x, y]) => ({ x: /^-?\d+(\.\d+)?$/.test(x) && !/^\d{4}$/.test(x) ? Number(x) : x, y })),
+            .map(([x, y]) => ({
+              x: /^-?\d+(\.\d+)?$/.test(x) && !/^\d{4}$/.test(x) ? Number(x) : x,
+              y,
+            })),
         }))}
-        caption={caption}
         height={height}
         area={kind === "area"}
         markers="auto"
-        {...(chart.unit ? { unit: chart.unit } : {})}
-        {...(locale ? { locale } : {})}
+        {...common}
       />
     );
-  // chartkit's own caption carries the title and the source: one caption,
-  // under the drawing, with the table behind it for screen readers.
   return <div className="wk-chart">{drawing}</div>;
 }
 

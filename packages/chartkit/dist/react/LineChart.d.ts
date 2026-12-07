@@ -1,5 +1,9 @@
 import { type LineMarkers, type LineSeries } from "../index.js";
 export interface LineChartProps {
+    /** The finding, above the drawing. */
+    title?: string;
+    /** What is measured, above the drawing. */
+    subtitle?: string;
     series: LineSeries[];
     /** "GW", "weeks", "USD m": shown with every value. */
     unit?: string;
@@ -56,5 +60,5 @@ export interface LineChartProps {
  * plot. Every point is an anchor to the page its number came from, with its
  * value, period and note on hover and on keyboard focus.
  */
-export declare function LineChart({ series, unit, caption, yFrom, yDomain, height, markers, area, locale, periodLabel, preliminaryLabel, referenceBands, numbers, }: LineChartProps): import("react").JSX.Element;
+export declare function LineChart({ series, unit, caption, yFrom, yDomain, height, markers, area, locale, periodLabel, preliminaryLabel, referenceBands, numbers, title, subtitle, }: LineChartProps): import("react").JSX.Element;
 //# sourceMappingURL=LineChart.d.ts.map

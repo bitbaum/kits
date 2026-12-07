@@ -32,11 +32,15 @@ delivered it:
 
 ```md
 <!-- ROADMAP.md -->
+
 ### Events, end to end {#events}
+
 - [x] Pay the crew from the event {#crew-pay}
 
 <!-- CHANGELOG.md -->
+
 ## 2026-10-07
+
 - Organizers pay each crew member in one click {#crew-pay}
 ```
 
@@ -149,9 +153,11 @@ One syntax example per block. Everything the v0.1 parser understood still parses
 ### Headings — `h2` / `h3` / `h4`
 
 ```md
-## Section        → { type: "h2", text, id: "section", spans }
-### Subsection    → h3
-#### Detail       → h4
+## Section → { type: "h2", text, id: "section", spans }
+
+### Subsection → h3
+
+#### Detail → h4
 ```
 
 Headings carry a slugified, de-duplicated `id` (`## Über uns` → `ueber-uns`) — anchors and TOC for free. Which slug you get is a [policy you choose](#slug-policy).
@@ -159,20 +165,20 @@ Headings carry a slugified, de-duplicated `id` (`## Über uns` → `ueber-uns`) 
 ### Paragraphs & inline markup — `p`
 
 ```md
-Body text with **bold**, *emphasis*, `code`, [links](https://example.com) and footnote refs[^1].
+Body text with **bold**, _emphasis_, `code`, [links](https://example.com) and footnote refs[^1].
 ```
 
 Every text-bearing block keeps its raw `text` AND carries `spans: Inline[]` — a parsed tree of `text | strong | em | code | link | footnoteRef` nodes. Consumers stop re-parsing `**bold**` themselves.
 
 Emphasis follows **CommonMark's flanking-delimiter rules** (since v0.2.2), so what authors type is what every other markdown reader would show them:
 
-| Markdown            | Result                          | Why                                                          |
-| ------------------- | ------------------------------- | ------------------------------------------------------------ |
-| `\*not emphasis\*`  | literal `*not emphasis*`        | backslash escapes the full ASCII punctuation set              |
-| `` `a\*b` ``        | code `a\*b`                     | code spans take no escapes — the backslash is content         |
-| `foo*bar*baz`       | `foo`·_bar_·`baz`               | `*` may open and close intraword                              |
-| `snake_case_name`   | literal `snake_case_name`       | `_` may **not** — identifiers survive untouched               |
-| `***bold italic***` | em wrapping strong              | also `___x___`, `**_x_**`, `_**x**_`                          |
+| Markdown            | Result                    | Why                                                   |
+| ------------------- | ------------------------- | ----------------------------------------------------- |
+| `\*not emphasis\*`  | literal `*not emphasis*`  | backslash escapes the full ASCII punctuation set      |
+| `` `a\*b` ``        | code `a\*b`               | code spans take no escapes — the backslash is content |
+| `foo*bar*baz`       | `foo`·_bar_·`baz`         | `*` may open and close intraword                      |
+| `snake_case_name`   | literal `snake_case_name` | `_` may **not** — identifiers survive untouched       |
+| `***bold italic***` | em wrapping strong        | also `___x___`, `**_x_**`, `_**x**_`                  |
 
 Anything that does not resolve — a dangling `**`, an unmatched `_` — stays literal text, exactly as before. There is still no raw HTML and no markdown dependency: this is a hand-rolled scanner over one line.
 
@@ -180,6 +186,7 @@ Anything that does not resolve — a dangling `**`, an unmatched `_` — stays l
 
 ```md
 - unordered item
+
 1. ordered item
 ```
 
@@ -190,8 +197,8 @@ Items come with parallel `itemSpans` for inline markup.
 ```md
 > An ordinary quote.
 
->> A big centered pull quote for the one sentence that matters.
->> — Attribution
+> > A big centered pull quote for the one sentence that matters.
+> > — Attribution
 ```
 
 The trailing `— Name` line (on a multi-line pull quote) becomes `cite`.
@@ -208,10 +215,10 @@ Kinds: `[!NOTE]` `[!TIP]` `[!WARN]`/`[!WARNING]` `[!CAUTION]`/`[!DANGER]` → `n
 ### Images — `image`, `figure`, `gallery`
 
 ```md
-![alt](/img/a.png)                     → image (v0.1, unchanged)
-![alt](/img/a.png "A caption")         → figure (caption supports inline markup)
+![alt](/img/a.png) → image (v0.1, unchanged)
+![alt](/img/a.png "A caption") → figure (caption supports inline markup)
 ![one](/img/1.png)
-![two](/img/2.png)                     → adjacent image lines merge into a gallery
+![two](/img/2.png) → adjacent image lines merge into a gallery
 ```
 
 A blank line between images keeps them separate.
@@ -228,7 +235,7 @@ The first word of the fence info is the language; the rest becomes a filename la
 
 The filename label and the copy button share a toolbar row (`.bp-codeblock-toolbar`) **above** the code, in normal flow — since 0.2.7. Earlier versions overlaid the button on the `<pre>` and reserved a fixed band for it, which broke the moment a consumer's own CSS made buttons taller (a `min-height: 2.75rem` touch-target rule on coarse pointers, say). In flow, the button can be any height your stylesheet gives it and never covers code. On hover-capable pointers the button rests faded and reveals on hover/focus; on touch it is always visible.
 
-**Deploying with `output: "standalone"`?** Because shiki is an *optional* peer, bip-kit's zero-config load goes through an import that bundlers (and Next.js output file tracing) cannot see — a standalone deploy would silently ship without shiki and lose highlighting. Register the loader once, at module scope (e.g. in your root layout), so the literal specifier lives in *your* code where the bundler and tracer can follow it:
+**Deploying with `output: "standalone"`?** Because shiki is an _optional_ peer, bip-kit's zero-config load goes through an import that bundlers (and Next.js output file tracing) cannot see — a standalone deploy would silently ship without shiki and lose highlighting. Register the loader once, at module scope (e.g. in your root layout), so the literal specifier lives in _your_ code where the bundler and tracer can follow it:
 
 ```ts
 import { setHighlighterLoader } from "@bitbaum/bip-kit/react";
@@ -261,6 +268,18 @@ series Paid: Jan=4, Feb=9
 
 Or strict JSON: `{ "kind": "line", "series": [{ "name": "A", "points": [["W1", 10]] }] }`. Kinds: `bar | line | area`. The renderer draws an inline, theme-aware SVG — axis, gridlines, legend, categorical palette from CSS vars, no chart library. In a column under 480px (a container query, no JavaScript) it switches to a compact form whose text stays at reading size: HTML rows for bar charts, a 340-unit SVG for line and area charts. **A malformed spec throws at parse time** with the reason — committed content is the trust boundary, and a broken chart should fail the build like a broken import, never vanish silently.
 
+**Charts people write on a site** (articles, posts) are drawn better by chartkit, through writingkit, which reads more (a source, a unit, highlights, ranked bars, races through time). Parse leniently, so one broken chart never takes a page down, and hand every chart to it:
+
+```tsx
+import { ArticleChartBlock } from "@bitbaum/writingkit/react/chart";
+import "@bitbaum/chartkit/styles.css";
+
+const blocks = parseContentBlocks(body, { charts: "lenient" });
+<ArticleBody blocks={blocks} components={{ chart: ArticleChartBlock }} />;
+```
+
+Every chart block keeps its text as written (`block.source`); in lenient parsing a chart bip-kit cannot read has `spec: null` and a `problem`.
+
 ### Math — `math`
 
 ```md
@@ -278,8 +297,9 @@ With the `katex` peer: server-rendered (import KaTeX's stylesheet in your app: `
 ```md
 A claim[^src] in running text.
 
-[^src]: The definition, with **inline markup**.
-  Continuation lines are indented.
+[^src]:
+    The definition, with **inline markup**.
+    Continuation lines are indented.
 ```
 
 Refs render as superscript links; definitions collect into a footnotes section at the end with backlinks.
@@ -298,10 +318,10 @@ A row of value/label tiles.
 ### The rest
 
 ```md
----                          → hr
-| A | B |                    → table (GFM, separator row required)
+--- → hr
+| A | B | → table (GFM, separator row required)
 |---|---|
-https://youtu.be/VIDEO_ID    → embed (lone URL on its own line, allowlisted)
+https://youtu.be/VIDEO_ID → embed (lone URL on its own line, allowlisted)
 ```
 
 Video embeds are **allowlisted, never arbitrary**: only YouTube/Vimeo URLs become `embed` blocks, rendered via `youtube-nocookie.com` / `player.vimeo.com`. Everything else stays a paragraph.
@@ -323,10 +343,10 @@ authors:
 It will get real YAML wrong, quietly:
 
 ```md
-draft: true                             → "true"      ← the string, not a boolean
-order: 3                                → "3"         ← the string, not a number
-author:                                                ← nesting is not supported
-  name: Mao
+draft: true → "true" ← the string, not a boolean
+order: 3 → "3" ← the string, not a number
+author: ← nesting is not supported
+name: Mao
 ```
 
 If your frontmatter needs booleans, numbers, dates, or nesting, use a real YAML parser — [`gray-matter`](https://www.npmjs.com/package/gray-matter) is what kivvi keeps in front of bip-kit for exactly this — and hand the `body` it returns to `parseContentBlocks`:
@@ -405,10 +425,10 @@ for your own markup.
 ## Helpers
 
 ```ts
-extractToc(blocks);   // → { id, text, level }[]   (h2/h3/h4)
-readingTime(blocks);  // → { words, minutes }      (200 wpm, min 1)
-parseInline(text);    // → Inline[]                (the inline parser, standalone)
-slugify("Über uns");  // → "ueber-uns"
+extractToc(blocks); // → { id, text, level }[]   (h2/h3/h4)
+readingTime(blocks); // → { words, minutes }      (200 wpm, min 1)
+parseInline(text); // → Inline[]                (the inline parser, standalone)
+slugify("Über uns"); // → "ueber-uns"
 ```
 
 ## Slug policy
@@ -420,10 +440,10 @@ A slug policy is your site's **anchor contract**. `## Das Geschäftsmodell` beco
 
 Because of that, bip-kit's default never moves. Two policies ship:
 
-| Policy                  | `Geschäftsmodell` → | `日本語` →  | For                                             |
-| ----------------------- | ------------------- | ----------- | ----------------------------------------------- |
-| `slugify` **(default)** | `geschaeftsmodell`  | `section`   | ASCII anchors; German transliteration (ä→ae, ß→ss) |
-| `unicodeSlugify`        | `geschäftsmodell`   | `日本語`    | Multilingual sites keeping non-Latin anchors    |
+| Policy                  | `Geschäftsmodell` → | `日本語` → | For                                                |
+| ----------------------- | ------------------- | ---------- | -------------------------------------------------- |
+| `slugify` **(default)** | `geschaeftsmodell`  | `section`  | ASCII anchors; German transliteration (ä→ae, ß→ss) |
+| `unicodeSlugify`        | `geschäftsmodell`   | `日本語`   | Multilingual sites keeping non-Latin anchors       |
 
 Non-Latin headings have no ASCII spelling, so under the default they strip to nothing and fall back to `section`, `section-2`, … That is the reason `unicodeSlugify` exists.
 
@@ -457,25 +477,25 @@ Client islands (each tiny, dependency-free): `Toc` (sticky scroll-spy; hides its
 
 `@bitbaum/bip-kit/styles.css` is a complete neutral theme; every visual decision is a CSS custom property you may override — light, and dark via `@media (prefers-color-scheme)` plus an explicit `data-theme="dark" | "light"` attribute on `<html>` that always wins.
 
-| Variable | Role |
-| --- | --- |
-| `--bp-font-sans` / `--bp-font-mono` | Type stacks |
-| `--bp-size` | Base font size (17px mobile / 18px ≥720px) |
-| `--bp-leading` | Body line-height (1.7) |
-| `--bp-measure` | Line length (70ch) |
-| `--bp-flow` | Vertical rhythm unit (1.5rem) |
-| `--bp-gutter` | Least space between the text and the screen edge (`clamp(1rem, 4vw, 1.5rem)`); a centred host column that already pads itself by this much gets none added |
-| `--bp-diagram-text` / `--bp-diagram-min-text` | Mermaid label size (0.875em of the body) and the smallest a wide diagram may shrink it to (`max(12px, 0.75em)`) before it scrolls sideways |
-| `--bp-radius` / `--bp-radius-sm` | Corner radii |
-| `--bp-bg` / `--bp-surface` | Page & raised-surface backgrounds |
-| `--bp-fg` / `--bp-fg-muted` / `--bp-fg-faint` | Text hierarchy |
-| `--bp-border` | Hairlines & frames |
-| `--bp-accent` / `--bp-accent-contrast` | Links, active TOC, progress bar |
-| `--bp-note` / `--bp-note-bg` | Note callout |
-| `--bp-tip` / `--bp-tip-bg` | Tip callout |
-| `--bp-warn` / `--bp-warn-bg` | Warning callout |
-| `--bp-danger` / `--bp-danger-bg` | Danger callout |
-| `--bp-chart-1` … `--bp-chart-6` | Categorical chart palette |
+| Variable                                      | Role                                                                                                                                                       |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--bp-font-sans` / `--bp-font-mono`           | Type stacks                                                                                                                                                |
+| `--bp-size`                                   | Base font size (17px mobile / 18px ≥720px)                                                                                                                 |
+| `--bp-leading`                                | Body line-height (1.7)                                                                                                                                     |
+| `--bp-measure`                                | Line length (70ch)                                                                                                                                         |
+| `--bp-flow`                                   | Vertical rhythm unit (1.5rem)                                                                                                                              |
+| `--bp-gutter`                                 | Least space between the text and the screen edge (`clamp(1rem, 4vw, 1.5rem)`); a centred host column that already pads itself by this much gets none added |
+| `--bp-diagram-text` / `--bp-diagram-min-text` | Mermaid label size (0.875em of the body) and the smallest a wide diagram may shrink it to (`max(12px, 0.75em)`) before it scrolls sideways                 |
+| `--bp-radius` / `--bp-radius-sm`              | Corner radii                                                                                                                                               |
+| `--bp-bg` / `--bp-surface`                    | Page & raised-surface backgrounds                                                                                                                          |
+| `--bp-fg` / `--bp-fg-muted` / `--bp-fg-faint` | Text hierarchy                                                                                                                                             |
+| `--bp-border`                                 | Hairlines & frames                                                                                                                                         |
+| `--bp-accent` / `--bp-accent-contrast`        | Links, active TOC, progress bar                                                                                                                            |
+| `--bp-note` / `--bp-note-bg`                  | Note callout                                                                                                                                               |
+| `--bp-tip` / `--bp-tip-bg`                    | Tip callout                                                                                                                                                |
+| `--bp-warn` / `--bp-warn-bg`                  | Warning callout                                                                                                                                            |
+| `--bp-danger` / `--bp-danger-bg`              | Danger callout                                                                                                                                             |
+| `--bp-chart-1` … `--bp-chart-6`               | Categorical chart palette                                                                                                                                  |
 
 Retheme by redefining vars on `:root` (and your dark scope) — zero rule overrides needed. Components emit **semantic classes only** (`bp-p`, `bp-h2`, `bp-callout bp-callout--warn`, `bp-figure`, …), so a from-scratch stylesheet is equally supported.
 

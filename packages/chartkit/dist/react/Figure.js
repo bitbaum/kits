@@ -7,8 +7,10 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
  * anchors in it do not, because a keyboard reaches them and a reader must be
  * told what they are.
  */
-export function ChartFigure({ kind, caption, table, children, style, numbers, }) {
-    return (_jsxs("figure", { className: `ck-chart ck-chart-${kind}`, style: style, children: [_jsx("div", { className: "ck-chart-draw", children: children }), _jsx("figcaption", { className: "ck-chart-caption", children: caption }), numbers ? (_jsxs("details", { className: "ck-numbers", children: [_jsx("summary", { className: "ck-numbers-summary", children: numbers }), _jsx(DataTable, { caption: caption, head: table.head, rows: table.rows, visible: true })] })) : (_jsx(DataTable, { caption: caption, head: table.head, rows: table.rows }))] }));
+export function ChartFigure({ kind, caption, table, children, style, numbers, title, subtitle, }) {
+    // The table behind the drawing is named by what the chart shows, then where it is from.
+    const named = title ? (caption ? `${title}. ${caption}` : title) : caption;
+    return (_jsxs("figure", { className: `ck-chart ck-chart-${kind}`, style: style, children: [(title || subtitle) && (_jsxs("div", { className: "ck-chart-head", children: [title && _jsx("p", { className: "ck-chart-title", children: title }), subtitle && _jsx("p", { className: "ck-chart-subtitle", children: subtitle })] })), _jsx("div", { className: "ck-chart-draw", children: children }), caption && _jsx("figcaption", { className: "ck-chart-caption", children: caption }), numbers ? (_jsxs("details", { className: "ck-numbers", children: [_jsx("summary", { className: "ck-numbers-summary", children: numbers }), _jsx(DataTable, { caption: named, head: table.head, rows: table.rows, visible: true })] })) : (_jsx(DataTable, { caption: named, head: table.head, rows: table.rows }))] }));
 }
 /** The values behind a chart, as a table a screen reader walks and a test reads. */
 export function DataTable({ caption, head, rows, visible = false, }) {

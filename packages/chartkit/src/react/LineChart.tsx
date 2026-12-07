@@ -23,6 +23,10 @@ import {
 import { ChartFigure } from "./Figure.js";
 
 export interface LineChartProps {
+  /** The finding, above the drawing. */
+  title?: string;
+  /** What is measured, above the drawing. */
+  subtitle?: string;
   series: LineSeries[];
   /** "GW", "weeks", "USD m": shown with every value. */
   unit?: string;
@@ -89,6 +93,8 @@ export function LineChart({
   preliminaryLabel = "preliminary",
   referenceBands = [],
   numbers,
+  title,
+  subtitle,
 }: LineChartProps) {
   for (const band of referenceBands) {
     if (!Number.isFinite(band.from) || !Number.isFinite(band.to) || band.from > band.to)
@@ -133,6 +139,8 @@ export function LineChart({
     <ChartFigure
       kind="line"
       caption={caption}
+      title={title}
+      subtitle={subtitle}
       table={table}
       numbers={numbers}
       style={{ "--ck-gutter": `${gutter}ch`, "--ck-plot-height": `${height}px` }}

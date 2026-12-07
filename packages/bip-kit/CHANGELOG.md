@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 — 2026-12-07
+
+Includes the phone-readable charts below, which were bumped as 0.11.0 and
+never reached npm.
+
+- **A chart fence keeps the text it was written in** (`source` on the
+  `chart` block), and **`components.chart`** hands every chart to an app's
+  own renderer: pass writingkit's `ArticleChartBlock` and every chart is
+  drawn by chartkit, with what bip-kit's spec does not know (a source, a
+  unit, highlights, a race). Before, writingkit's own chart spelling (a CSV
+  table, `unit:`, `source:`, `kind: ranking`), which its Chart tool
+  inserts, made `parseContentBlocks` throw, so a page with such a chart
+  could not be rendered.
+- **`parseContentBlocks(body, { charts: "lenient" })`** for text people
+  write on a site: a chart bip-kit cannot read keeps its text and the
+  problem (`spec: null`, `problem`) and the rest of the article renders.
+  `strict` stays the default, so a repo-authored post with a broken chart
+  still fails its build.
+- Changed type: the `chart` block's `spec` may be `null` (lenient parsing
+  only), and the block carries `source` and, when unread, `problem`.
+
 
 - **Charts are readable on a phone.** A chart was one SVG drawn 640 units
   wide, and an SVG scales its text with it: in a ~330px phone column the 12px

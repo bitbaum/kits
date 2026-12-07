@@ -23,5 +23,7 @@ export { ChartFigure, DataTable } from "./Figure.js";
 export type { TableCell } from "./Figure.js";
 export type { LineMarkers, LinePoint, LineSeries, XValue } from "../index.js";
 export { DoughnutChart } from "./Doughnut.js";
+export { RaceChart } from "./Race.js";
+export type { RaceChartProps, RaceFrame, RaceRow } from "./Race.js";
 export type { DoughnutChartProps, DoughnutRow } from "./Doughnut.js";
 //# sourceMappingURL=index.d.ts.map

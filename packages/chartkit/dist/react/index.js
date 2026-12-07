@@ -16,4 +16,5 @@ export { Sparkline, Meter, StatTiles } from "./Small.js";
 export { Timeline } from "./Timeline.js";
 export { ChartFigure, DataTable } from "./Figure.js";
 export { DoughnutChart } from "./Doughnut.js";
+export { RaceChart } from "./Race.js";
 //# sourceMappingURL=index.js.map

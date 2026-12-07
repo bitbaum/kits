@@ -10,6 +10,7 @@ import {
   DoughnutChart,
   LineChart,
   Meter,
+  RaceChart,
   ShareBars,
   Sparkline,
   StatTiles,
@@ -226,6 +227,48 @@ function Demo() {
           unit="GW"
           yFrom="zero"
           caption="GE Vernova gas turbine backlog beside slot reservations not yet in it, GW, quarterly."
+        />
+      </section>
+      <section>
+        <h2>BarChart — a headline, several rows highlighted, the rest stepped back</h2>
+        <BarChart
+          rows={[
+            { label: "Liechtenstein", value: 0.04 },
+            { label: "South Tyrol", value: 0.54 },
+            { label: "Luxembourg", value: 0.67 },
+            { label: "Liguria", value: 1.5 },
+            { label: "Basque Country", value: 2.2 },
+            { label: "Veneto", value: 4.9 },
+            { label: "Denmark", value: 6.0 },
+            { label: "Catalonia", value: 8.0 },
+            { label: "Switzerland", value: 9.0 },
+            { label: "Lombardy", value: 10.0 },
+            { label: "Bavaria", value: 13.4 },
+          ]}
+          unit="million"
+          highlight={["Veneto", "Lombardy", "Bavaria", "Catalonia"]}
+          title="Bavaria has more people than Switzerland"
+          subtitle="Population, millions, about 2024, rounded"
+          caption="Rounded estimates from each national statistics office, about 2024."
+        />
+      </section>
+      <section>
+        <h2>RaceChart — ranked bars through time</h2>
+        <RaceChart
+          frames={["2000", "2005", "2010", "2015", "2020", "2025"].map((period, i) => ({
+            period,
+            rows: [
+              { label: "Alpha", value: 10 + i * 1 },
+              { label: "Bravo", value: 14 - i * 1.5 },
+              { label: "Charlie", value: 4 + i * 2.4 },
+              { label: "Delta", value: 8 + (i % 2) * 3 },
+              { label: "Echo", value: i < 2 ? null : 2 + i * 1.8 },
+            ],
+          }))}
+          highlight="Charlie"
+          title="Charlie passes everyone"
+          subtitle="Illustrative values, 2000–2025"
+          caption="Generated values, not a measurement."
         />
       </section>
       <section>

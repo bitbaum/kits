@@ -27,7 +27,7 @@ export function columnScale(values, tickCount = 3) {
  * on hover and focus; a link when it has a source. The table carries every
  * figure, a missing one as "—".
  */
-export function ColumnChart({ series, unit, caption, height = 176, locale, periodLabel = "Period", stacked = false, }) {
+export function ColumnChart({ series, unit, caption, height = 176, locale, periodLabel = "Period", stacked = false, title, subtitle, }) {
     const periods = [];
     for (const s of series)
         for (const p of s.points)
@@ -73,7 +73,7 @@ export function ColumnChart({ series, unit, caption, height = 176, locale, perio
             }),
         ]),
     };
-    return (_jsxs(ChartFigure, { kind: "columns", caption: caption, table: table, style: {
+    return (_jsxs(ChartFigure, { kind: "columns", caption: caption, title: title, subtitle: subtitle, table: table, style: {
             "--ck-gutter": `${gutter}ch`,
             "--ck-plot-height": `${height}px`,
             "--ck-periods": periods.length,
