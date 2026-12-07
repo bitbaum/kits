@@ -1,3 +1,4 @@
+import type React from "react";
 import { formatNumber, formatShare, truncate } from "../index.js";
 import { ChartFigure, MaybeLink } from "./Figure.js";
 
@@ -19,8 +20,16 @@ export interface BarChartProps {
   rows: BarRow[];
   unit?: string;
   caption: string;
-  /** The label of the row to draw in the accent: "this one", among the rest. */
-  highlight?: string;
+  /**
+   * The row, or rows, to draw in the accent: "these", among the rest. When
+   * any row is highlighted the others step back to a muted ink, so the eye
+   * lands on the subject first.
+   */
+  highlight?: string | readonly string[];
+  /** The finding, above the drawing. */
+  title?: string;
+  /** What is measured, above the drawing. */
+  subtitle?: string;
   /** Full-scale value for proportional bars (for example 100 for percentages).
    * Values above this still fit. Invalid/non-positive scales use the largest row. */
   max?: number;
@@ -49,7 +58,12 @@ export function BarChart({
   order = "ranked",
   locale,
   labels,
+  title,
+  subtitle,
 }: BarChartProps) {
+  const highlighted = new Set(
+    highlight === undefined ? [] : typeof highlight === "string" ? [highlight] : highlight,
+  );
   const ranked =
     order === "input"
       ? [...rows]
@@ -68,6 +82,19 @@ export function BarChart({
       : formatShare(share);
   const floor = whole !== undefined && Number.isFinite(whole) && whole > 0 ? whole : 0;
   const max = Math.max(floor, ...ranked.map((r) => r.value ?? 0));
+  // Every bar leaves room at its end for the widest value of this chart, so
+  // the longest bar's number stays inside the figure and every bar keeps the
+  // same scale. Counted in characters of the value text ("≈ 900,000 99%").
+  const widest = Math.max(
+    1,
+    ...ranked.map(
+      (r) =>
+        (r.value === null ? 1 : formatNumber(r.value, locale).length) +
+        (r.estimated ? 2 : 0) +
+        (r.share === undefined ? 0 : shareText(r.share).length + 1),
+    ),
+  );
+  const room = { "--ck-bar-room": `calc(${widest} * 0.62em + 0.75rem)` } as React.CSSProperties;
   const table = {
     head: [words.row, unit ? `${words.value} (${unit})` : words.value, words.share, words.note],
     rows: ranked.map((r) => [
@@ -80,12 +107,16 @@ export function BarChart({
     ]),
   };
   return (
-    <ChartFigure kind="bars" caption={caption} table={table}>
-      <ol className="ck-bars" aria-hidden="true">
+    <ChartFigure kind="bars" caption={caption} table={table} title={title} subtitle={subtitle}>
+      <ol
+        className={`ck-bars${highlighted.size ? " ck-bars-focus" : ""}`}
+        style={room}
+        aria-hidden="true"
+      >
         {ranked.map((r) => (
           <li
             key={r.label}
-            className={`ck-bar-row${r.label === highlight ? " ck-bar-row-hi" : ""}`}
+            className={`ck-bar-row${highlighted.has(r.label) ? " ck-bar-row-hi" : ""}`}
             data-tone={r.tone}
           >
             <MaybeLink
@@ -97,23 +128,30 @@ export function BarChart({
             </MaybeLink>
             <span className="ck-bar-track">
               {r.value !== null && max > 0 && (
-                <span className="ck-bar-fill" style={{ width: `${(r.value / max) * 100}%` }} />
+                <span
+                  className="ck-bar-fill"
+                  style={
+                    { "--ck-ratio": String(Math.max(0, r.value) / max) } as React.CSSProperties
+                  }
+                />
               )}
-            </span>
-            <span className="ck-bar-value">
-              {r.value === null ? (
-                <span className="ck-bar-none">—</span>
-              ) : (
-                <>
-                  {r.estimated && (
-                    <span className="ck-bar-est" title={labels?.estimated ?? "Estimated"}>
-                      ≈
-                    </span>
-                  )}
-                  {formatNumber(r.value, locale)}
-                </>
-              )}
-              {r.share !== undefined && <span className="ck-bar-share">{shareText(r.share)}</span>}
+              <span className="ck-bar-value">
+                {r.value === null ? (
+                  <span className="ck-bar-none">—</span>
+                ) : (
+                  <>
+                    {r.estimated && (
+                      <span className="ck-bar-est" title={labels?.estimated ?? "Estimated"}>
+                        ≈
+                      </span>
+                    )}
+                    {formatNumber(r.value, locale)}
+                  </>
+                )}
+                {r.share !== undefined && (
+                  <span className="ck-bar-share">{shareText(r.share)}</span>
+                )}
+              </span>
             </span>
           </li>
         ))}

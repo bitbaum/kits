@@ -38,6 +38,13 @@ import {
 export interface ArticleBodyComponents {
   /** Renderer for mermaid blocks; default is an honest source fallback. */
   mermaid?: ComponentType<{ code: string }>;
+  /**
+   * Renderer for chart blocks, given the fence's text as written: pass
+   * writingkit's `ArticleChartBlock` and every chart is drawn by chartkit,
+   * with what bip-kit's own spec does not know (sources, highlights, races).
+   * Left out, bip-kit draws the charts it can read and leaves out the rest.
+   */
+  chart?: ComponentType<{ source: string }>;
 }
 
 export interface ArticleBodyProps {
@@ -180,8 +187,11 @@ function renderBlock(block: ContentBlock, ctx: RenderContext, key: number): Reac
       const Mermaid = ctx.components?.mermaid ?? MermaidFallback;
       return <Mermaid key={key} code={block.code} />;
     }
-    case "chart":
-      return <Chart key={key} spec={block.spec} />;
+    case "chart": {
+      const ChartRenderer = ctx.components?.chart;
+      if (ChartRenderer) return <ChartRenderer key={key} source={block.source} />;
+      return block.spec ? <Chart key={key} spec={block.spec} /> : null;
+    }
     case "math":
       return (
         <MathView

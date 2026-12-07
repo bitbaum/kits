@@ -45,12 +45,27 @@ const CALLOUT_KINDS: Record<string, CalloutKind> = {
  * @param options.slugify Heading-id policy (default: ASCII `slugify`).
  *   Pass the SAME policy to `extractToc` — see `SlugOptions`.
  */
-export function parseContentBlocks(body: string, options: SlugOptions = {}): ContentBlock[] {
-  const slug = createSlugger(options.slugify);
-  return parseBlocks(body.replace(/\r\n/g, "\n").split("\n"), slug);
+export interface ParseOptions extends SlugOptions {
+  /**
+   * `strict` (the default): a chart fence bip-kit cannot read throws, so a
+   * repo-authored post with a broken chart fails its build. `lenient`: for
+   * text people write on a site (articles, posts), the block keeps its text
+   * and the problem, `spec` is null, and the page still renders. Give
+   * user-written content `lenient`: one typo in a chart must not take a page down.
+   */
+  charts?: "strict" | "lenient";
 }
 
-function parseBlocks(lines: string[], slug: (text: string) => string): ContentBlock[] {
+export function parseContentBlocks(body: string, options: ParseOptions = {}): ContentBlock[] {
+  const slug = createSlugger(options.slugify);
+  return parseBlocks(body.replace(/\r\n/g, "\n").split("\n"), slug, options.charts ?? "strict");
+}
+
+function parseBlocks(
+  lines: string[],
+  slug: (text: string) => string,
+  charts: "strict" | "lenient",
+): ContentBlock[] {
   const blocks: ContentBlock[] = [];
   let i = 0;
 
@@ -145,7 +160,7 @@ function parseBlocks(lines: string[], slug: (text: string) => string): ContentBl
         bodyLines.push(lines[i].replace(/^(?: {2,}|\t)/, ""));
         i += 1;
       }
-      blocks.push({ type: "footnote", id: fnDef[1], blocks: parseBlocks(bodyLines, slug) });
+      blocks.push({ type: "footnote", id: fnDef[1], blocks: parseBlocks(bodyLines, slug, charts) });
       continue;
     }
 
@@ -202,7 +217,7 @@ function parseBlocks(lines: string[], slug: (text: string) => string): ContentBl
           type: "callout",
           kind,
           title: marker[2].trim() || undefined,
-          blocks: parseBlocks(inner.slice(1), slug),
+          blocks: parseBlocks(inner.slice(1), slug, charts),
         });
       } else {
         const text = inner.filter((l) => l.trim().length > 0).map((l) => l.trim());
@@ -225,7 +240,16 @@ function parseBlocks(lines: string[], slug: (text: string) => string): ContentBl
       if (langId === "mermaid") {
         blocks.push({ type: "mermaid", code });
       } else if (langId === "chart") {
-        blocks.push({ type: "chart", spec: parseChartSpec(code) });
+        if (charts === "strict") {
+          blocks.push({ type: "chart", spec: parseChartSpec(code), source: code });
+        } else {
+          try {
+            blocks.push({ type: "chart", spec: parseChartSpec(code), source: code });
+          } catch (error) {
+            const problem = error instanceof Error ? error.message : String(error);
+            blocks.push({ type: "chart", spec: null, source: code, problem });
+          }
+        }
       } else if (langId === "stats") {
         blocks.push({ type: "stats", items: parseStats(code) });
       } else {

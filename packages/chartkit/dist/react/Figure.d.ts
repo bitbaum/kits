@@ -15,7 +15,7 @@ export type TableCell = string | number | {
  * anchors in it do not, because a keyboard reaches them and a reader must be
  * told what they are.
  */
-export declare function ChartFigure({ kind, caption, table, children, style, numbers, }: {
+export declare function ChartFigure({ kind, caption, table, children, style, numbers, title, subtitle, }: {
     kind: string;
     caption: string;
     table: {
@@ -29,6 +29,10 @@ export declare function ChartFigure({ kind, caption, table, children, style, num
      * summary ("Show the numbers"), instead of to screen readers alone.
      */
     numbers?: string;
+    /** The finding, above the drawing: "Bavaria has more people than Switzerland". */
+    title?: string;
+    /** What is measured and in what: "Population, millions, 2024". */
+    subtitle?: string;
 }): import("react").JSX.Element;
 /** The values behind a chart, as a table a screen reader walks and a test reads. */
 export declare function DataTable({ caption, head, rows, visible, }: {

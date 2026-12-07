@@ -14,6 +14,10 @@ export interface ColumnSeries {
     points: ColumnPoint[];
 }
 export interface ColumnChartProps {
+    /** The finding, above the drawing. */
+    title?: string;
+    /** What is measured, above the drawing. */
+    subtitle?: string;
     /** One series, or a few side by side per period. Same unit, one axis. */
     series: ColumnSeries[];
     /** "USD", "EUR m": shown with every value. */
@@ -44,5 +48,5 @@ export declare function columnScale(values: readonly number[], tickCount?: numbe
  * on hover and focus; a link when it has a source. The table carries every
  * figure, a missing one as "—".
  */
-export declare function ColumnChart({ series, unit, caption, height, locale, periodLabel, stacked, }: ColumnChartProps): import("react").JSX.Element;
+export declare function ColumnChart({ series, unit, caption, height, locale, periodLabel, stacked, title, subtitle, }: ColumnChartProps): import("react").JSX.Element;
 //# sourceMappingURL=Columns.d.ts.map

@@ -28,7 +28,7 @@
  */
 
 export const CHART_FENCE = "chart";
-export const CHART_KINDS = ["bar", "ranking", "line", "area"] as const;
+export const CHART_KINDS = ["bar", "ranking", "line", "area", "race"] as const;
 export type ArticleChartKind = (typeof CHART_KINDS)[number];
 
 export const CHART_LIMITS = {
@@ -54,6 +54,10 @@ export interface ArticleChart {
   unit?: string;
   /** Where the numbers come from, said under the chart. */
   source?: string;
+  /** What is measured, said under the title: "Population, millions, 2024". */
+  subtitle?: string;
+  /** Labels (or series names, in a race) drawn in the accent, the rest stepped back. */
+  highlight?: string[];
   series: ArticleChartSeries[];
 }
 
@@ -107,6 +111,17 @@ function finish(
     return fail("Every value is empty.");
   const unit = clip(meta.unit, CHART_LIMITS.unit) || undefined;
   const source = clip(meta.source, CHART_LIMITS.source) || undefined;
+  const subtitle = clip(meta.subtitle, CHART_LIMITS.title) || undefined;
+  const highlight = (
+    Array.isArray(meta.highlight)
+      ? meta.highlight
+      : typeof meta.highlight === "string"
+        ? meta.highlight.split(",")
+        : []
+  )
+    .map((h) => clip(h, CHART_LIMITS.label))
+    .filter(Boolean)
+    .slice(0, CHART_LIMITS.points);
   return {
     ok: true,
     chart: {
@@ -114,6 +129,8 @@ function finish(
       title,
       ...(unit ? { unit } : {}),
       ...(source ? { source } : {}),
+      ...(subtitle ? { subtitle } : {}),
+      ...(highlight.length ? { highlight } : {}),
       series,
     },
   };
@@ -192,7 +209,7 @@ function parseCsv(text: string): ParsedChart {
       lineSeries.push({ name: named[1]!.slice(0, CHART_LIMITS.label), points });
       continue;
     }
-    const kv = rows.length === 0 ? line.match(/^\s*(title|kind|unit|ylabel|source)\s*:\s*(.*)$/i) : null;
+    const kv = rows.length === 0 ? line.match(/^\s*(title|kind|unit|ylabel|source|subtitle|highlight)\s*:\s*(.*)$/i) : null;
     if (kv) {
       const key = kv[1]!.toLowerCase();
       meta[key === "ylabel" ? "unit" : key] = kv[2];
@@ -248,12 +265,38 @@ export function chartHasOrderedLabels(chart: ArticleChart): boolean {
   );
 }
 
-/** The kind that will actually be drawn: a line over non-periods is columns. */
+/**
+ * The kind that will actually be drawn. Columns read left to right as time:
+ * over names ("Bavaria", "Veneto"), one series is a ranking, drawn as
+ * horizontal bars with every name whole; a line over names is columns; a race
+ * over anything but periods has no time to play, and is a ranking of its last
+ * point.
+ */
 export function drawnKind(chart: ArticleChart): ArticleChartKind {
-  return (chart.kind === "line" || chart.kind === "area") &&
-    !chartHasOrderedLabels(chart)
-    ? "bar"
-    : chart.kind;
+  const ordered = chartHasOrderedLabels(chart);
+  if (chart.kind === "race") return ordered ? "race" : "ranking";
+  if ((chart.kind === "line" || chart.kind === "area") && !ordered)
+    return chart.series.length === 1 ? "ranking" : "bar";
+  if (chart.kind === "bar" && !ordered && chart.series.length === 1) return "ranking";
+  return chart.kind;
+}
+
+/**
+ * A race's frames: one per period, oldest first, each with every series'
+ * value at that period. Series are the things that race (countries); their
+ * points are periods.
+ */
+export function raceFrames(
+  chart: ArticleChart,
+): { period: string; rows: { label: string; value: number | null }[] }[] {
+  const periods = [...new Set(chart.series.flatMap((s) => s.points.map(([x]) => x)))].sort();
+  return periods.map((period) => ({
+    period,
+    rows: chart.series.map((s) => ({
+      label: s.name,
+      value: s.points.find(([x]) => x === period)?.[1] ?? null,
+    })),
+  }));
 }
 
 /** The numbers as rows: first column the label, one column per series. */

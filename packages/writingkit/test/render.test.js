@@ -55,9 +55,10 @@ test('a chart block draws through chartkit on the server, with title and source'
   );
   assert.match(html, /class="wk-chart"/);
   assert.match(html, /ck-chart-columns/);
-  assert.match(html, /<figcaption class="ck-chart-caption">Boxes sold. Source: Our ledger/);
+  assert.match(html, /<p class="ck-chart-title">Boxes sold<\/p>/);
+  assert.match(html, /<figcaption class="ck-chart-caption">Source: Our ledger<\/figcaption>/);
   assert.match(html, /<table class="ck-chart-table"/);
-  assert.equal((html.match(/Boxes sold/g) ?? []).length, 2); // caption + table caption, once each
+  assert.equal((html.match(/Boxes sold/g) ?? []).length, 2); // headline + table caption, once each
   assert.equal(renderToStaticMarkup(createElement(ArticleChartBlock, { source: 'nope' })), '');
   assert.match(
     renderToStaticMarkup(createElement(ArticleChartBlock, { source: 'nope', showProblem: true })),

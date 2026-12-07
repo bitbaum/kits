@@ -21,6 +21,8 @@ export function ChartFigure({
   children,
   style,
   numbers,
+  title,
+  subtitle,
 }: {
   kind: string;
   caption: string;
@@ -32,18 +34,30 @@ export function ChartFigure({
    * summary ("Show the numbers"), instead of to screen readers alone.
    */
   numbers?: string;
+  /** The finding, above the drawing: "Bavaria has more people than Switzerland". */
+  title?: string;
+  /** What is measured and in what: "Population, millions, 2024". */
+  subtitle?: string;
 }) {
+  // The table behind the drawing is named by what the chart shows, then where it is from.
+  const named = title ? (caption ? `${title}. ${caption}` : title) : caption;
   return (
     <figure className={`ck-chart ck-chart-${kind}`} style={style}>
+      {(title || subtitle) && (
+        <div className="ck-chart-head">
+          {title && <p className="ck-chart-title">{title}</p>}
+          {subtitle && <p className="ck-chart-subtitle">{subtitle}</p>}
+        </div>
+      )}
       <div className="ck-chart-draw">{children}</div>
-      <figcaption className="ck-chart-caption">{caption}</figcaption>
+      {caption && <figcaption className="ck-chart-caption">{caption}</figcaption>}
       {numbers ? (
         <details className="ck-numbers">
           <summary className="ck-numbers-summary">{numbers}</summary>
-          <DataTable caption={caption} head={table.head} rows={table.rows} visible />
+          <DataTable caption={named} head={table.head} rows={table.rows} visible />
         </details>
       ) : (
-        <DataTable caption={caption} head={table.head} rows={table.rows} />
+        <DataTable caption={named} head={table.head} rows={table.rows} />
       )}
     </figure>
   );

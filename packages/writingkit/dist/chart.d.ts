@@ -27,7 +27,7 @@
  * A spec that does not parse is reported in words, never drawn half.
  */
 export declare const CHART_FENCE = "chart";
-export declare const CHART_KINDS: readonly ["bar", "ranking", "line", "area"];
+export declare const CHART_KINDS: readonly ["bar", "ranking", "line", "area", "race"];
 export type ArticleChartKind = (typeof CHART_KINDS)[number];
 export declare const CHART_LIMITS: {
     readonly series: 8;
@@ -50,6 +50,10 @@ export interface ArticleChart {
     unit?: string;
     /** Where the numbers come from, said under the chart. */
     source?: string;
+    /** What is measured, said under the title: "Population, millions, 2024". */
+    subtitle?: string;
+    /** Labels (or series names, in a race) drawn in the accent, the rest stepped back. */
+    highlight?: string[];
     series: ArticleChartSeries[];
 }
 export type ParsedChart = {
@@ -63,8 +67,26 @@ export type ParsedChart = {
 export declare function parseChartBlock(source: string): ParsedChart;
 /** Periods (2025, 2025-Q2, 2025-03, 2025-03-31) or plain numbers: a line can join them. */
 export declare function chartHasOrderedLabels(chart: ArticleChart): boolean;
-/** The kind that will actually be drawn: a line over non-periods is columns. */
+/**
+ * The kind that will actually be drawn. Columns read left to right as time:
+ * over names ("Bavaria", "Veneto"), one series is a ranking, drawn as
+ * horizontal bars with every name whole; a line over names is columns; a race
+ * over anything but periods has no time to play, and is a ranking of its last
+ * point.
+ */
 export declare function drawnKind(chart: ArticleChart): ArticleChartKind;
+/**
+ * A race's frames: one per period, oldest first, each with every series'
+ * value at that period. Series are the things that race (countries); their
+ * points are periods.
+ */
+export declare function raceFrames(chart: ArticleChart): {
+    period: string;
+    rows: {
+        label: string;
+        value: number | null;
+    }[];
+}[];
 /** The numbers as rows: first column the label, one column per series. */
 export declare function chartTable(chart: ArticleChart): {
     head: string[];

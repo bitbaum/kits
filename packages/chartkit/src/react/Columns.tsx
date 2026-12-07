@@ -18,6 +18,10 @@ export interface ColumnSeries {
 }
 
 export interface ColumnChartProps {
+  /** The finding, above the drawing. */
+  title?: string;
+  /** What is measured, above the drawing. */
+  subtitle?: string;
   /** One series, or a few side by side per period. Same unit, one axis. */
   series: ColumnSeries[];
   /** "USD", "EUR m": shown with every value. */
@@ -65,6 +69,8 @@ export function ColumnChart({
   locale,
   periodLabel = "Period",
   stacked = false,
+  title,
+  subtitle,
 }: ColumnChartProps) {
   const periods: XValue[] = [];
   for (const s of series)
@@ -111,6 +117,8 @@ export function ColumnChart({
     <ChartFigure
       kind="columns"
       caption={caption}
+      title={title}
+      subtitle={subtitle}
       table={table}
       style={{
         "--ck-gutter": `${gutter}ch`,

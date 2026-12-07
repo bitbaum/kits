@@ -32,7 +32,15 @@ export type ContentBlock =
   | { type: "pullquote"; text: string; spans: Inline[]; cite?: string }
   | { type: "code"; lang: string; text: string }
   | { type: "mermaid"; code: string }
-  | { type: "chart"; spec: ChartSpec }
+  | {
+      type: "chart";
+      /** The spec bip-kit reads; null when it could not (lenient parsing only). */
+      spec: ChartSpec | null;
+      /** The fence's text as written, for a renderer that reads more (`components.chart`). */
+      source: string;
+      /** Why `spec` is null, in lenient parsing. */
+      problem?: string;
+    }
   | { type: "math"; tex: string; display: boolean }
   | { type: "footnote"; id: string; blocks: ContentBlock[] }
   | { type: "stats"; items: { value: string; label: string }[] }

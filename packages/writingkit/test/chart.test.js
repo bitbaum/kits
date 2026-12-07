@@ -7,6 +7,7 @@ import {
   chartValuesNotInText,
   chartsToTables,
   drawnKind,
+  raceFrames,
   parseChartBlock,
   splitChartBlocks,
 } from '@bitbaum/writingkit';
@@ -47,11 +48,33 @@ test('problems are said in words', () => {
   }
 });
 
-test('a line between places is drawn as columns; between years it stays a line', () => {
+test('time reads left to right; names are a ranking', () => {
   const places = parseChartBlock('title: t\nkind: line\ncity,n\nZurich,1\nBasel,2').chart;
+  const placesTwo = parseChartBlock('title: t\nkind: line\ncity,a,b\nZurich,1,2\nBasel,2,3').chart;
   const years = parseChartBlock('title: t\nkind: line\nyear,n\n2024,1\n2025,2').chart;
-  assert.equal(drawnKind(places), 'bar');
+  const columnsOfNames = parseChartBlock('title: t\nkind: bar\nregion,people\nVeneto,4.9\nBavaria,13.4').chart;
+  const columnsOfYears = parseChartBlock('title: t\nkind: bar\nyear,n\n2024,1\n2025,2').chart;
+  assert.equal(drawnKind(places), 'ranking');
+  assert.equal(drawnKind(placesTwo), 'bar');
   assert.equal(drawnKind(years), 'line');
+  assert.equal(drawnKind(columnsOfNames), 'ranking');
+  assert.equal(drawnKind(columnsOfYears), 'bar');
+});
+
+test('a race plays periods; highlight and subtitle are read', () => {
+  const race = parseChartBlock(
+    'title: t\nkind: race\nsubtitle: People, millions\nhighlight: Veneto, Bavaria\nseries Veneto: 2000=4.5, 2020=4.9\nseries Bavaria: 2000=12.2, 2020=13.1'
+  ).chart;
+  assert.equal(drawnKind(race), 'race');
+  assert.equal(race.subtitle, 'People, millions');
+  assert.deepEqual(race.highlight, ['Veneto', 'Bavaria']);
+  assert.deepEqual(raceFrames(race), [
+    { period: '2000', rows: [{ label: 'Veneto', value: 4.5 }, { label: 'Bavaria', value: 12.2 }] },
+    { period: '2020', rows: [{ label: 'Veneto', value: 4.9 }, { label: 'Bavaria', value: 13.1 }] },
+  ]);
+  const json = parseChartBlock('{"kind":"race","title":"t","highlight":["A"],"series":[{"name":"A","points":[["x",1]]}]}').chart;
+  assert.equal(drawnKind(json), 'ranking');
+  assert.deepEqual(json.highlight, ['A']);
 });
 
 test('without a drawing the chart is a table with its title and source', () => {

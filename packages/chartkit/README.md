@@ -15,7 +15,7 @@ chartkit is the drawing.)
 ## Install
 
 ```sh
-pnpm add @bitbaum/chartkit@^0.9.0
+pnpm add @bitbaum/chartkit@^0.10.0
 ```
 
 Install releases from npm, never a commit or a branch, for the reason chatkit's
