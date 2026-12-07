@@ -21,7 +21,7 @@ import { taskNow, withClock } from "./clock.js";
 import { BudgetExceededError, EVAL_CAP_USD, EvalBudget, pessimisticCost, readJson, withFileLock, writeJsonAtomic } from "./budget.js";
 import { evalFreeLinks, freeArmEnv, freeCall } from "./free.js";
 import { errorText } from "./redact.js";
-import { isChatCompletions, openAIError, openAIResponse, withFetchShim, type ShimRequest } from "./shim.js";
+import { openAIError, openAIResponse, withFetchShim, type ShimRequest } from "./shim.js";
 import {
   directMessages,
   EvalUsageError,
@@ -556,9 +556,8 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
       backstops,
       signal: controller.signal,
       complete: async (o) => {
-        const { stopReason: _s, ...r } = await call(o);
-        void _s;
-        return r;
+        const r = await call(o);
+        return { text: r.text, toolCalls: r.toolCalls, usage: r.usage, model: r.model };
       },
       withClock: (fn) => withClock(now, fn),
       shim: (fn) => withFetchShim(route, () => withClock(now, fn)),
@@ -693,9 +692,10 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
             try {
               const answer = record.output.value !== undefined ? asText(record.output.value) : record.output.answer;
               put(f(".md"), answer);
-              const { model: _m, model_id: _id, link: _l, calls: _c, errors: _e, notes: _n, ...rest } = record;
-              void _m, void _id, void _l, void _c, void _e, void _n;
-              put(f(".json"), JSON.stringify({ ...rest, errors: pubErrors }));
+              // The record without anything that names the arm.
+              const pub: Record<string, unknown> = { ...record, errors: pubErrors };
+              for (const k of ["model", "model_id", "link", "calls", "notes", "effort"]) delete pub[k];
+              put(f(".json"), JSON.stringify(pub));
               put(f(".calls.json"), JSON.stringify(pubCalls));
               put(
                 f(".meta.json"),

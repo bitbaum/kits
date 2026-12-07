@@ -85,7 +85,7 @@ function claudeReply(text, usage = { input_tokens: 100, output_tokens: 50 }, sto
 }
 
 /** Answers Anthropic with `anthropic(n, body)` and any OpenAI-shaped chat request with "stub answer". */
-function mockFetch({ anthropic = () => claudeReply("claude answer"), other } = {}) {
+function mockFetch({ anthropic = () => claudeReply("deep answer"), other } = {}) {
   const calls = [];
   const fn = async (url, init) => {
     const body = init?.body ? JSON.parse(init.body) : null;
@@ -695,7 +695,7 @@ test("a pair run with a two-call adapter writes blind folders, KEY.json, results
     assert.deepEqual([v.A, v.B].sort(), ["claude-sonnet", "free"]);
   }
   const claudeSlot = key.t1.A === "claude-sonnet" ? "A" : "B";
-  assert.match(readFileSync(join(dir, "t1", `${claudeSlot}.md`), "utf8"), /claude answer/);
+  assert.match(readFileSync(join(dir, "t1", `${claudeSlot}.md`), "utf8"), /deep answer/);
 
   // Causius' grader contract, key order included.
   const records = readLines(join(dir, "_private", "results.jsonl"));
