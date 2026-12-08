@@ -97,3 +97,4 @@ export * from "./chart.js";
 export * from "./suggest.js";
 export * from "./media.js";
 export * from "./compose.js";
+export * from "./rich-blocks.js";
