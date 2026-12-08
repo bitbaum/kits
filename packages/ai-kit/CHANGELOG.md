@@ -6,6 +6,10 @@ dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
 
+## 1.37.1 — 2026-12-08
+
+- **A retired free model removed from `freeChain`.** OpenRouter now answers `nvidia/nemotron-3-super-120b-a12b:free` with 404 "This model is unavailable for free"; every app still walked to it first on the OpenRouter link, spending a refusal per turn, and Loki's model menu offered it. The other four free links are unchanged.
+
 ## 1.37.0 — 2026-12-07
 
 - **A paid plan on a key the vendor caps** (`@bitbaum/ai-kit/plan-keys`). The owner's rule: charge from day one, never be billed for a runaway model. `createPlanKey` makes one OpenRouter key per paid pass through the management API, with `limit` = what the pass includes, no calendar reset (a 30-day pass would get a second allowance on the 1st) and `expires_at` = the pass's end; OpenRouter refuses everything past either. `retirePlanKeys` switches off a reader's older keys in one app only (keys are named per app, since one account serves several). `planKeyRemaining` reads what is left from OpenRouter itself. `planFunding` compares the prepaid balance with every live plan key across apps, so a pass is never sold beyond the money behind it. `planChain` turns the reader's key into `chooseChain`'s `plan` links, the key living only in the returned env. `claudeCodeGatewayEnv` runs a coding agent on the same capped key through OpenRouter's Anthropic-compatible endpoint, the direct login emptied. Inert without a management key.

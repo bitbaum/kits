@@ -212,7 +212,7 @@ export function withEnvPrefix(
  *   groq/llama-3.3-70b-versatile              native
  *   groq/llama-3.1-8b-instant                 text
  *   openai/gpt-oss-20b:free                   native
- *   nvidia/nemotron-3-super-120b-a12b:free    native
+ *   nvidia/nemotron-3-super-120b-a12b:free    native  (free tier retired 2026-12-08)
  *   nvidia/nemotron-3.5-lightning:free        native
  *   google/gemma-4-26b-a4b-it:free            text
  *   nvidia/nemotron-3-nano-30b-a3b:free       text
@@ -323,9 +323,13 @@ export function freeChain(prefix = "AI"): Provider[] {
       // Re-checked 2026-08-25 against the 419-model live catalog. Two entries
       // were retired and are removed here: `openai/gpt-oss-20b:free` — which
       // was FIRST, so the preferred fallback 404'd on every call — and
-      // `nvidia/nemotron-3-nano-30b-a3b:free`. The five below were present.
+      // `nvidia/nemotron-3-nano-30b-a3b:free`.
+      // 2026-12-08: `nvidia/nemotron-3-super-120b-a12b:free` retired too —
+      // OpenRouter answers it with 404 "This model is unavailable for free.
+      // The paid version is available now" (seen live in Loki, where it was
+      // also still offered in the model menu). Removed; the paid slug is not a
+      // free link.
       models: [
-        "nvidia/nemotron-3-super-120b-a12b:free",
         "nvidia/nemotron-3.5-lightning:free",
         "google/gemma-4-26b-a4b-it:free",
         "cohere/north-mini-code:free",
