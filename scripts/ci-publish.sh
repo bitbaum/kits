@@ -59,8 +59,17 @@ for t in "${targets[@]}"; do
     rm -rf /tmp/pkg && mkdir -p /tmp/pkg && (cd "$DIR" && pnpm pack --pack-destination /tmp/pkg)
     # Provenance off: npm rejects it while package.json `repository` names
     # GitHub, not this GitLab project. The env var does not turn it off; the flag does.
-    npm publish /tmp/pkg/*.tgz --access public --provenance=false
-  ) || { echo "$NAME@$VER: publish failed"; rc=1; continue; }
+    npm publish /tmp/pkg/*.tgz --access public --provenance=false 2>&1 | tee /tmp/publish.log
+  ) || {
+    echo "$NAME@$VER: publish failed"
+    # ENEEDAUTH here is never a login problem: npm has no trust for this job on
+    # this package (it still trusts its old GitHub workflow, or none). Say the fix.
+    if grep -q ENEEDAUTH /tmp/publish.log 2>/dev/null; then
+      echo "FIX: npm does not trust this GitLab job for $NAME. On the laptop, in kits:"
+      echo "       scripts/trust-gitlab.sh $PKG    (one security-key tap; revokes the old trust)"
+      echo "     then re-run this job, or push the tag $PKG-v$VER."
+    fi
+    rc=1; continue; }
   # npm answers "being processed" first; the version shows up within minutes.
   for i in $(seq 1 30); do published "$NAME" "$VER" && { echo "$NAME@$VER is on npm"; continue 2; }; sleep 10; done
   echo "$NAME@$VER not visible on npm after 5 min"; rc=1

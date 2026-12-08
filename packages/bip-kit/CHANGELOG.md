@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.1 — 2026-12-08
+
+The same code as 0.12.0, which npm refused (no trusted publisher for
+GitLab yet) and so never reached npm.
+
 ## 0.12.0 — 2026-12-07
 
 Includes the phone-readable charts below, which were bumped as 0.11.0 and

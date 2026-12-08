@@ -31,7 +31,11 @@ for f in "${folders[@]}"; do
   # parse below crashed instead of saying npm wanted a sign-in (EOTP).
   entries=$("${NPM[@]}" trust list "$name" --json || true)
   plan=$(printf '%s' "$entries" | PROJECT="$PROJECT" node -e '
-    let d = JSON.parse(require("fs").readFileSync(0, "utf8").trim() || "[]");
+    // With two or more trusts npm prints one JSON document per trust, back to
+    // back (design-tokens, 2026-12-08): read them as one array.
+    const raw = require("fs").readFileSync(0, "utf8").trim() || "[]";
+    let d;
+    try { d = JSON.parse(raw); } catch { d = JSON.parse("[" + raw.replace(/}\s*{/g, "},{") + "]"); }
     if (d && d.error) {
       if (d.error.code !== "E404") { console.log("ERROR", d.error.code, d.error.authUrl || d.error.summary || ""); process.exit(); }
       d = [];

@@ -135,7 +135,7 @@
     "react": ">=18"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.json && node scripts/build-cjs.mjs",
+    "build": "rm -rf dist && tsc -p tsconfig.json && node scripts/build-cjs.mjs && chmod +x dist/bin/*.js",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.types.json",
     "test": "node --test test/*.test.js",
