@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0 — 2026-12-08: lossless visual-block model for articles
+
+- **Lossless rich blocks (`parseRichBlocks`, `serializeRichBlocks`, `createEmptyBlock`, `defaultChartSpec`).**
+  Parses Markdown articles into structured visual blocks (`heading`, `paragraph`,
+  `quote`, `list`, `stats`, `chart`, `image`, `fold`, `divider`, `raw`) and
+  serializes them back to clean Markdown without losing raw/unknown syntax.
+- Supports `stat:` strips, fenced `chart` specs, standalone captioned images,
+  `<details><summary>…</summary>…</details>` collapsible folds, headings
+  (`h2`/`h3`), blockquotes, unordered/ordered lists, and horizontal rules, so
+  apps (`orangecat`, `biaslens`, and future products) can share one visual
+  article block parser/serializer instead of duplicating Markdown parsing.
+
 ## 0.5.0 — 2026-12-07: charts that say what they show
 
 Requires `@bitbaum/chartkit` ^0.10.0.
