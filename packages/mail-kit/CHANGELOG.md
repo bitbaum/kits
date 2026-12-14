@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## Unreleased
+
+- The shared sender is `<app>@orangecat.ch`, not `<app>@fleetcrown.orangecat.ch`: the old product-name subdomain is gone (`FLEET_SENDER_DOMAIN`, `conventionalFrom()`). The apex is verified in the shared Resend account, and the apps' live `RESEND_FROM` values were moved on 2026-12-14. An app that still sets the old address keeps working until the old domain is removed from the account.
+
 ## 0.4.1 — 2026-11-21
 
 - Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.

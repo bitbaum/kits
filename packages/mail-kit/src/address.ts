@@ -2,7 +2,7 @@
  * One address per app, on the app's own host: `hello@<host>`.
  *
  * Why one, and why `hello`: a customer should be able to guess it. Before
- * this, every app's mail came from `<app>@fleetcrown.orangecat.ch` and nobody
+ * this, every app's mail came from `<app>@orangecat.ch` and nobody
  * could write back to the app at all. Now the address is the site's own name
  * with `hello@` in front of it, whether the site lives at
  * `skif.orangecat.ch` or later at its own domain.

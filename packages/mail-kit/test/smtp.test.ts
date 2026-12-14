@@ -187,7 +187,7 @@ describe("sending over SMTP", () => {
     const rest: Record<string, string | undefined> = { ...env(), SMTP_FROM: undefined };
     const result = await sendMail(
       { to: "a@b.ch", subject: "s", text: "t" },
-      { env: { ...rest, RESEND_FROM: "X <x@fleetcrown.orangecat.ch>" } },
+      { env: { ...rest, RESEND_FROM: "X <x@orangecat.ch>" } },
     );
     expect(result).toMatchObject({ sent: false, retryable: false });
     if (!result.sent) expect(result.error).toContain("SMTP_FROM");
