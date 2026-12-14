@@ -10,7 +10,7 @@ import {
 
 const GOOD_ENV = {
   RESEND_API_KEY: "re_test_123",
-  RESEND_FROM: "App <app@fleetcrown.orangecat.ch>",
+  RESEND_FROM: "App <app@orangecat.ch>",
 };
 
 function mockFetch(status: number, body: unknown) {
@@ -44,7 +44,7 @@ describe("isMailConfigured", () => {
 describe("sender helpers", () => {
   it("usesSandboxSender sees through display names", () => {
     expect(usesSandboxSender("Foo <onboarding@resend.dev>")).toBe(true);
-    expect(usesSandboxSender("app@fleetcrown.orangecat.ch")).toBe(false);
+    expect(usesSandboxSender("app@orangecat.ch")).toBe(false);
   });
 
   it("fromAddress reads RESEND_FROM, empty = undefined", () => {
@@ -54,10 +54,8 @@ describe("sender helpers", () => {
   });
 
   it("conventionalFrom builds the fleet sender", () => {
-    expect(conventionalFrom("Evig")).toBe("Evig <evig@fleetcrown.orangecat.ch>");
-    expect(conventionalFrom("Surf Your Life")).toBe(
-      "Surf Your Life <surf-your-life@fleetcrown.orangecat.ch>",
-    );
+    expect(conventionalFrom("Evig")).toBe("Evig <evig@orangecat.ch>");
+    expect(conventionalFrom("Surf Your Life")).toBe("Surf Your Life <surf-your-life@orangecat.ch>");
   });
 });
 
@@ -176,10 +174,10 @@ describe("sendMail", () => {
 
 describe("mailHealth", () => {
   it("reports domains on a valid key", async () => {
-    mockFetch(200, { data: [{ name: "fleetcrown.orangecat.ch", status: "verified" }] });
+    mockFetch(200, { data: [{ name: "orangecat.ch", status: "verified" }] });
     expect(await mailHealth({ env: GOOD_ENV })).toEqual({
       ok: true,
-      domains: [{ name: "fleetcrown.orangecat.ch", status: "verified" }],
+      domains: [{ name: "orangecat.ch", status: "verified" }],
     });
   });
 

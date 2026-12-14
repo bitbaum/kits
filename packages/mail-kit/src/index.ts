@@ -33,9 +33,9 @@
  *                         Every message carries it as Reply-To.
  * - MAIL_INBOUND_SECRET — verifies mail the gateway delivers (inbound.ts).
  *
- * Fleet convention: only `fleetcrown.orangecat.ch` is verified in the shared
- * Resend account (free tier = 1 domain, 100 emails/day, 3000/month), so every
- * app sends as `<app>@fleetcrown.orangecat.ch` — see `conventionalFrom()`.
+ * Fleet convention: `orangecat.ch` is the verified sending domain in the shared
+ * Resend account (free tier = 100 emails/day, 3000/month), so every app sends
+ * as `<app>@orangecat.ch` — see `conventionalFrom()`.
  */
 
 import { appAddressFromEnv } from "./address.js";
@@ -52,12 +52,13 @@ export type MailTransport = "resend" | "smtp";
 
 const RESEND_API_URL = "https://api.resend.com";
 
-/** The shared account's single verified sender domain. */
-// The Resend-verified sending domain. It still carries the old product name:
-// the product became Loki on 2026-09-14, but a sending domain is DNS + DKIM,
-// not a string — until loki.orangecat.ch is verified in Resend, mail from any
-// other domain is rejected. Do not "fix" this to match the product name.
-export const FLEET_SENDER_DOMAIN = "fleetcrown.orangecat.ch";
+/**
+ * The sending domain the fleet's apps send as: `<app>@orangecat.ch`. It is
+ * verified (DKIM) in the shared Resend account. Until 2026-12-14 this was the
+ * old product-name subdomain, kept only because it was the one domain verified;
+ * the apex was verified too, so the subdomain was dropped.
+ */
+export const FLEET_SENDER_DOMAIN = "orangecat.ch";
 
 /**
  * Resend's sandbox domain: mail "sends" fine but reaches ONLY the account
@@ -175,7 +176,7 @@ export function fromAddress(
 
 /**
  * Build the fleet-conventional sender for an app:
- * `conventionalFrom("Evig")` → `Evig <evig@fleetcrown.orangecat.ch>`.
+ * `conventionalFrom("Evig")` → `Evig <evig@orangecat.ch>`.
  * Use as the fallback when RESEND_FROM is unset.
  */
 export function conventionalFrom(appName: string): string {

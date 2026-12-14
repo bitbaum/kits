@@ -54,7 +54,7 @@ describe("the app's address", () => {
     vi.stubGlobal("fetch", fetch);
     const env = {
       RESEND_API_KEY: "re_1",
-      RESEND_FROM: "Skif <skif@fleetcrown.orangecat.ch>",
+      RESEND_FROM: "Skif <skif@orangecat.ch>",
       APP_URL: "https://skif.orangecat.ch",
     };
     await sendMail({ to: "a@b.ch", subject: "s", text: "t" }, { env });
@@ -188,7 +188,7 @@ describe("headers", () => {
         text: "t",
         headers: { "List-Unsubscribe": "<https://x.example/u>" },
       },
-      { env: { RESEND_API_KEY: "re_live_abc", RESEND_FROM: "App <app@fleetcrown.orangecat.ch>" } },
+      { env: { RESEND_API_KEY: "re_live_abc", RESEND_FROM: "App <app@orangecat.ch>" } },
     );
     expect(result).toEqual({ sent: true, id: "e_1" });
     const sent = JSON.parse(
