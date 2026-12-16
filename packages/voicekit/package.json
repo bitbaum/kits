@@ -1,0 +1,80 @@
+{
+  "name": "@bitbaum/voicekit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A person speaks; get a transcript plus who / what / when / where.",
+  "license": "MIT",
+  "author": "Cato",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/voicekit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/voicekit"
+  },
+  "bugs": {
+    "url": "https://github.com/bitbaum/kits/issues"
+  },
+  "keywords": [
+    "voice",
+    "speech-to-text",
+    "intake",
+    "whisper",
+    "privacy"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "test:dist": "node --test test/*.test.mjs",
+    "check:dist": "git diff --exit-code --stat -- dist",
+    "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build && pnpm test && pnpm run test:dist",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "peerDependencies": {
+    "@bitbaum/ai-kit": ">=1.37.0"
+  },
+  "peerDependenciesMeta": {
+    "@bitbaum/ai-kit": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@bitbaum/ai-kit": "workspace:^",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.4.0",
+    "eslint": "^10.9.1",
+    "globals": "^17.11.0",
+    "prettier": "^3.9.6",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.68.0"
+  }
+}
