@@ -65,8 +65,10 @@ export function createRecorder(opts: { maxMs?: number; mimeCandidates?: string[]
   let audio: Audio | null = null;
   let timer: ReturnType<typeof setInterval> | undefined;
   let take: Promise<Blob> | null = null;
-  /** Bumped by cancel(), so anything still in flight knows it was discarded. */
+  /** One per start(), so anything still in flight knows it was overtaken. */
   let session = 0;
+  /** Takes up to this session were cancelled. */
+  let discarded = 0;
 
   const set = (next: RecorderState) => {
     state = next;
@@ -105,6 +107,8 @@ export function createRecorder(opts: { maxMs?: number; mimeCandidates?: string[]
     if (recorder && state.status === "recording") {
       set({ ...state, status: "stopped", level: 0 });
       recorder.stop();
+      // Now, not in onstop: a new take may start before that fires.
+      release();
     }
   };
 
@@ -140,12 +144,16 @@ export function createRecorder(opts: { maxMs?: number; mimeCandidates?: string[]
         const current = new Rec(got, { mimeType });
         const chunks: Blob[] = [];
         current.ondataavailable = (event) => {
-          if (mine === session && event.data.size) chunks.push(event.data);
+          if (mine > discarded && event.data.size) chunks.push(event.data);
         };
         take = new Promise<Blob>((resolve, reject) => {
           current.onstop = () => {
-            if (mine !== session) return reject(new VoicekitError("empty"));
-            release();
+            if (mine <= discarded) return reject(new VoicekitError("empty"));
+            // The browser can end a take by itself (the microphone was unplugged).
+            if (mine === session && state.status === "recording") {
+              release();
+              set({ ...state, status: "stopped", level: 0 });
+            }
             resolve(new Blob(chunks, { type: current.mimeType || mimeType }));
           };
           current.onerror = () => {
@@ -184,6 +192,7 @@ export function createRecorder(opts: { maxMs?: number; mimeCandidates?: string[]
     },
 
     cancel() {
+      discarded = session;
       session += 1;
       const current = recorder;
       const wasRecording = state.status === "recording";

@@ -32,7 +32,15 @@ function explicitDates(text, lang, now) {
             hits.push(hit);
     };
     for (const m of text.matchAll(words("(\\d{1,2})[./](\\d{1,2})[./](\\d{4})"))) {
-        add(m, validDay(Number(m[3]), Number(m[2]), Number(m[1])));
+        const [a, b] = [Number(m[1]), Number(m[2])];
+        // English writes 12/03 both ways round: no date unless only one reading exists.
+        const either = lang === "en" && m[0].includes("/") && a <= 12 && b <= 12 && a !== b;
+        if (either) {
+            hits.push({ start: m.index, end: m.index + m[0].length, day: null, confidence: 0.4 });
+        }
+        else {
+            add(m, validDay(Number(m[3]), b, a));
+        }
     }
     for (const m of text.matchAll(words("(\\d{4})-(\\d{2})-(\\d{2})"))) {
         add(m, validDay(Number(m[1]), Number(m[2]), Number(m[3])));

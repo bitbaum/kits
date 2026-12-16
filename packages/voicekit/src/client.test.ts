@@ -140,3 +140,17 @@ test("sendRecording throws the server's code, or one for the status", async () =
   await assert.rejects(answer(new Response("<html>", { status: 413 })), { code: "too-large" });
   await assert.rejects(answer(Response.json({})), { code: "transcription-failed" });
 });
+
+test("stop then start at once: the first take survives and its track is stopped", async () => {
+  granted();
+  const recorder = createRecorder();
+  await recorder.start();
+  const first = recorder.stop();
+  assert.equal(stopped, 1);
+  const again = recorder.start();
+  assert.equal(await (await first).text(), "take");
+  await again;
+  assert.equal(recorder.state().status, "recording");
+  recorder.cancel();
+  assert.equal(stopped, 2);
+});

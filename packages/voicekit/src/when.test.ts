@@ -111,3 +111,10 @@ test("German glues the part of day to the weekday", () => {
 test("the verb may is not the month", () => {
   assert.equal(extractWhenByRules("I may 3 times have asked", "en", NOW), null);
 });
+
+test("an English slash date that reads two ways gives no date", () => {
+  const now = "2027-01-16T10:00:00+01:00";
+  assert.equal(iso("on 12/03/2026", "en", now), undefined);
+  assert.equal(iso("on 25/03/2026", "en", now), "2026-03-25");
+  assert.equal(iso("le 12/03/2026", "fr", now), "2026-03-12");
+});
