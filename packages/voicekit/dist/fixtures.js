@@ -68,7 +68,10 @@ export const FIXTURES = [
         text: "Am Freitag um drei, also nachmittags, so um 15 Uhr, war die Frau Muster beim Schalter.",
         who: "die Frau Muster",
         where: "beim Schalter",
-        when: { said: "Freitag", iso: "2026-12-11T15:00:00+01:00" },
+        when: {
+            said: "Freitag um drei, also nachmittags, so um 15 Uhr",
+            iso: "2026-12-11T15:00:00+01:00",
+        },
     },
     // en
     {

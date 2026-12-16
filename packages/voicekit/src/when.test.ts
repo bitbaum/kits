@@ -70,3 +70,44 @@ test("two different days are left for the person to settle", () => {
   assert.equal(got?.iso, undefined);
   assert.equal(got?.text, "Gestern");
 });
+
+test("a longer word that begins like a part of day is not one", () => {
+  const now = "2026-12-16T10:00:00+01:00";
+  assert.equal(iso("Gestern vor dem grossen Abendessen", "de", now), "2026-12-15");
+});
+
+test("a counted thing after a preposition is not a time", () => {
+  const cases: [Lang, string][] = [
+    ["de", "um 3 Franken"],
+    ["en", "at 5 minutes notice"],
+    ["fr", "à 3 personnes"],
+    ["it", "alle 2 ragazzi"],
+    ["ru", "в 2 раза"],
+    ["es", "a las 2 niñas"],
+  ];
+  for (const [lang, text] of cases) {
+    assert.equal(extractWhenByRules(text, lang, NOW), null, text);
+  }
+});
+
+test("the part of day after a time sets which half of the day", () => {
+  const now = "2026-12-16T10:00:00+01:00";
+  const fr = "hier à 3 heures de l'après-midi";
+  assert.equal(iso(fr, "fr", now), "2026-12-15T15:00:00+01:00");
+  assert.equal(iso("ieri alle 8 di sera", "it", now), "2026-12-15T20:00:00+01:00");
+  assert.equal(iso("gestern um 8 Uhr abends", "de", now), "2026-12-15T20:00:00+01:00");
+});
+
+test("a range of times keeps only the day", () => {
+  const now = "2026-12-16T10:00:00+01:00";
+  assert.equal(iso("gestern von 14 bis 16 Uhr", "de", now), "2026-12-15");
+});
+
+test("German glues the part of day to the weekday", () => {
+  const now = "2026-12-16T10:00:00+01:00";
+  assert.equal(iso("am Montagabend", "de", now), "2026-12-14T18:00:00+01:00");
+});
+
+test("the verb may is not the month", () => {
+  assert.equal(extractWhenByRules("I may 3 times have asked", "en", NOW), null);
+});

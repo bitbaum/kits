@@ -14,8 +14,14 @@ export interface LangWords {
   parts: { re: string; part: Part }[];
   /** Words next to a weekday that point to the future: no date is resolved. */
   future: string;
-  /** Hour with a marker: group "h", optional "min". */
+  /** A number that says it is a time ("14 Uhr", "3 pm"): group "h", optional "min". */
   times: string[];
+  /** A preposition and a number ("um 3"): a time only if nothing else is being counted. */
+  atTimes: string[];
+  /** Between an hour and the part of day that follows it ("3 de la tarde"). */
+  link: string;
+  /** Suffixes that glue a part of day to a weekday ("Montagabend"). */
+  compound?: { re: string; part: Part }[];
   /** 24-hour speech: "3 Uhr" means 03:00 unless a part of day says otherwise. */
   clock24: boolean;
 }
@@ -62,7 +68,16 @@ export const WORDS: Record<Lang, LangWords> = {
       { re: "nachts?", part: "night" },
     ],
     future: "nächste[nmr]?|kommende[nmr]?",
-    times: [`${H}(?:[:.](?<min>\\d{2}))?\\s*uhr(?:\\s*(?<min2>\\d{2}))?`, `um\\s+${HM}`],
+    times: [`${H}(?:[:.](?<min>\\d{2}))?\\s*uhr(?:\\s*(?<min2>\\d{2}))?`],
+    atTimes: [`um\\s+${HM}`],
+    link: "am|in der",
+    compound: [
+      { re: "morgen|vormittag", part: "morning" },
+      { re: "nachmittag", part: "afternoon" },
+      { re: "mittag", part: "noon" },
+      { re: "abend", part: "evening" },
+      { re: "nacht", part: "night" },
+    ],
     clock24: true,
   },
   en: {
@@ -98,7 +113,9 @@ export const WORDS: Record<Lang, LangWords> = {
       { re: "night", part: "night" },
     ],
     future: "next|coming",
-    times: [`${HM}\\s*(?<ampm>a\\.?m\\.?|p\\.?m\\.?)`, `(?:at|around)\\s+${HM}(?:\\s*o'clock)?`],
+    times: [`${HM}\\s*(?<ampm>a\\.?m\\.?|p\\.?m\\.?)`, `${H}\\s*o'clock`],
+    atTimes: [`(?:at|around)\\s+${HM}`],
+    link: "in the|at",
     clock24: false,
   },
   fr: {
@@ -134,7 +151,9 @@ export const WORDS: Record<Lang, LangWords> = {
       { re: "nuit", part: "night" },
     ],
     future: "prochain",
-    times: [`${H}\\s*(?:heures?|h)(?:\\s*(?<min>\\d{2}))?`, `à\\s+${HM}`],
+    times: [`${H}\\s*(?:heures?|h)(?:\\s*(?<min>\\d{2}))?`],
+    atTimes: [`à\\s+${HM}`],
+    link: "du|de l['’]|le|ce",
     clock24: true,
   },
   it: {
@@ -169,7 +188,9 @@ export const WORDS: Record<Lang, LangWords> = {
       { re: "notte", part: "night" },
     ],
     future: "prossim[oa]",
-    times: [`(?:alle(?: ore)?|ore)\\s+${HM}`],
+    times: [`(?:alle ore|ore)\\s+${HM}`],
+    atTimes: [`alle\\s+${HM}`],
+    link: "di|del|della",
     clock24: true,
   },
   ru: {
@@ -210,7 +231,9 @@ export const WORDS: Record<Lang, LangWords> = {
       { re: "ночью|ночи", part: "night" },
     ],
     future: "следующ(?:ий|ую|ее)|будущ(?:ий|ую|ее)",
-    times: [`${H}\\s*(?:часов|часа|час)(?:\\s*(?<min>\\d{2}))?`, `в\\s+${HM}`],
+    times: [`${H}\\s*(?:часов|часа|час)(?:\\s*(?<min>\\d{2}))?`],
+    atTimes: [`в\\s+${HM}`],
+    link: "",
     clock24: true,
   },
   es: {
@@ -245,7 +268,9 @@ export const WORDS: Record<Lang, LangWords> = {
       { re: "noche", part: "night" },
     ],
     future: "próxim[oa]|que viene",
-    times: [`a las?\\s+${HM}`],
+    times: [],
+    atTimes: [`a las?\\s+${HM}`],
+    link: "de la|del|por la",
     clock24: true,
   },
 };

@@ -83,6 +83,8 @@ function explicitDates(text: string, lang: Lang, now: Day): DateHit[] {
       const g = m.groups!;
       const index = months.findIndex((alt) => new RegExp(`^(?:${alt})$`, "iu").test(g.month!));
       const d = Number(g.d);
+      // "I may 3 times" is not a date: the month before the day needs its capital.
+      if (/^may\s/.test(m[0])) continue;
       add(m, g.year ? validDay(Number(g.year), index + 1, d) : mostRecent(now, index + 1, d));
     }
   }
@@ -108,31 +110,40 @@ function relativeDates(text: string, w: LangWords, now: Day, taken: Span[]): Dat
 
 function weekdayDates(text: string, w: LangWords, now: Day, taken: Span[]): DateHit[] {
   const hits: DateHit[] = [];
+  const suffix = w.compound ? `(?<glued>${w.compound.map((c) => c.re).join("|")})?` : "";
   for (const [index, name] of w.weekdays.entries()) {
-    for (const m of text.matchAll(words(name))) {
+    for (const m of text.matchAll(words(`(?:${name})${suffix}`))) {
+      const glued = m.groups?.glued;
+      const part = glued
+        ? w.compound!.find((c) => new RegExp(`^(?:${c.re})$`, "iu").test(glued))?.part
+        : undefined;
       const start = m.index!;
       const end = start + m[0].length;
-      const around = text.slice(Math.max(0, start - 20), end + 20);
-      const ahead = words(w.future).test(around);
+      const ahead = [...text.matchAll(words(w.future))].some(
+        (f) => f.index >= start - 20 && f.index <= end + 20,
+      );
       const back = (weekday(now) - index + 7) % 7 || 7;
-      const hit = { start, end, day: ahead ? null : addDays(now, -back), confidence: 0.6 };
+      const hit = { start, end, day: ahead ? null : addDays(now, -back), part, confidence: 0.6 };
       if (!overlaps(hit, taken)) hits.push(hit);
     }
   }
   return hits;
 }
 
-/** The part of day said right after, or right before, a date. */
-function partNear(text: string, w: LangWords, date: DateHit): (Span & { part: Part }) | null {
-  const windows: [number, number][] = [
-    [date.end, date.end + 25],
-    [Math.max(0, date.start - 20), date.start],
-  ];
+/** The part of day said right after, or right before, a date or a time. */
+function partNear(text: string, w: LangWords, near: Span[]): (Span & { part: Part }) | null {
+  const windows = near.flatMap((s): [number, number][] => [
+    [s.end, s.end + 25],
+    [Math.max(0, s.start - 20), s.start],
+  ]);
+  // Matched against the whole text: a cut-out slice would end words early
+  // ("Abendessen" would read as "Abend").
   for (const [from, to] of windows) {
-    const slice = text.slice(from, to);
     for (const p of w.parts) {
-      const m = words(p.re).exec(slice);
-      if (m) return { start: from + m.index, end: from + m.index + m[0].length, part: p.part };
+      for (const m of text.matchAll(words(p.re))) {
+        const end = m.index + m[0].length;
+        if (m.index >= from && end <= to) return { start: m.index, end, part: p.part };
+      }
     }
   }
   return null;
@@ -149,7 +160,16 @@ function to24(hour: number, part: Part | undefined): number {
 
 function times(text: string, w: LangWords, part: Part | undefined, taken: Span[]): TimeHit[] {
   const hits: TimeHit[] = [];
-  const patterns = [...w.times, "(?<h>\\d{1,2})[:h](?<min>\\d{2})"];
+  const patterns = [...w.times, ...w.atTimes, "(?<h>\\d{1,2})[:h](?<min>\\d{2})"];
+  // What may follow "um 3" for it still to be a time: nothing, punctuation, or a part of day.
+  const partWords = w.parts.map((p) => p.re).join("|");
+  const link = w.link ? `(?:(?:${w.link})\\s*)?` : "";
+  const timeFollows = new RegExp(
+    `^\\s*(?:$|[^\\p{L}\\p{N}\\s]|${link}(?:${partWords})(?![\\p{L}\\p{N}]))`,
+    "iu",
+  );
+  // "14 bis 16 Uhr" is a range: neither end is the time.
+  const rangeBefore = /\d\s*(?:uhr\s*|h\s*)?(?:bis|und|to|and|-|–|à|et|e|y|до|и)\s*$/iu;
   for (const pattern of patterns) {
     for (const m of text.matchAll(words(pattern))) {
       const g = m.groups!;
@@ -157,12 +177,15 @@ function times(text: string, w: LangWords, part: Part | undefined, taken: Span[]
       const minute = Number(g.min ?? g.min2 ?? 0);
       const span = { start: m.index!, end: m.index! + m[0].length };
       if (said > 23 || minute > 59 || overlaps(span, [...taken, ...hits])) continue;
+      const bare = w.atTimes.includes(pattern) && g.min === undefined;
+      if (bare && !timeFollows.test(text.slice(span.end))) continue;
       let hour: number | null = to24(said, part);
       if (g.ampm) {
         hour = (said % 12) + (g.ampm.toLowerCase().startsWith("p") ? 12 : 0);
       } else if (!w.clock24 && !part && said >= 1 && said <= 12 && !g.h!.startsWith("0")) {
         hour = null;
       }
+      if (rangeBefore.test(text.slice(0, span.start))) hour = null;
       hits.push({ ...span, hour, minute });
     }
   }
@@ -191,7 +214,10 @@ export function matchWhen(
   const dates = [...explicit, ...relative, ...named].sort((a, b) => a.start - b.start);
 
   const first = dates[0];
-  const part = first ? partNear(text, w, first) : null;
+  const unqualified = times(text, w, undefined, dates);
+  const part = first
+    ? partNear(text, w, [first, ...(unqualified.length === 1 ? unqualified : [])])
+    : null;
   const partName = first?.part ?? part?.part;
   const clock = times(text, w, partName, dates);
   const said = (from: number, to: number) => text.slice(from, to).trim();
