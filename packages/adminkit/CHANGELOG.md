@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 — 2026-12-17
+
+- **`@bitbaum/adminkit/metrics`**: the figures an owner, a lender and an investor ask for (MRR, margin, burn, runway, retention, unit economics, use; a catalog of 71 with lenses, a readout that refuses rather than guesses, sourced benchmarks, ties, covenants, plan against actual, usage economics by plan, the investor update, CSV and XLSX sheets) and `askMetric`, which finds the figure a question is about and never lets a model supply the number. Pure functions, no React, no database. Moved from Heidi's `lib/kits/metrics`, with its tests (`test/metrics`). See `METRICS.md`.
+- `planEconomics` returns `EconomicsFigure` (Heidi's `PlanFigure` there collided with the plan's own).
+
 ## 0.1.0 — 2026-11-30
 
 First version: the back office every product installs (fleet `AGENTS.md`, "The back office"), moved out of heidi's `/manage`, its first implementation.
