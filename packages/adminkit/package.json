@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/adminkit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The back office every product installs: a frame, five screens in one order (Overview, Inbox, People, Health, Money) and the contract for work that is prepared, not announced. The product passes data and functions; the package touches no database, mail or auth.",
   "license": "MIT",
   "author": "Mao Nakamoto",
@@ -18,7 +18,9 @@
     "admin",
     "react",
     "server-components",
-    "invitations"
+    "invitations",
+    "metrics",
+    "saas-metrics"
   ],
   "type": "module",
   "sideEffects": [
@@ -34,7 +36,8 @@
   },
   "files": [
     "dist",
-    "styles.css"
+    "styles.css",
+    "METRICS.md"
   ],
   "exports": {
     ".": {
@@ -45,13 +48,17 @@
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
+    "./metrics": {
+      "types": "./dist/metrics/index.d.ts",
+      "default": "./dist/metrics/index.js"
+    },
     "./styles.css": "./styles.css"
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/types/tsconfig.json",
-    "test": "node --test test/*.test.js",
+    "test": "node --test test/*.test.js test/metrics/*.test.js",
     "demo": "esbuild demo/demo.tsx --bundle --jsx=automatic --format=iife --define:process.env.NODE_ENV='\"production\"' --outfile=demo/dist/demo.js --log-level=warning",
     "test:browser": "pnpm run demo && node test/browser.mjs",
     "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build && pnpm test && pnpm run test:browser",
