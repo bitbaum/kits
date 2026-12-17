@@ -24,6 +24,7 @@ version, changelog and history — only the address of the source moved.
 | `@bitbaum/sitekit` | 0.7.0 | `packages/sitekit` |
 | `@bitbaum/speechkit` | 1.0.1 | `packages/speechkit` |
 | `@bitbaum/threadkit` | 0.1.2 | `packages/threadkit` |
+| `@bitbaum/voicekit` | new here, 0.1.0; private until a first npm publish | `packages/voicekit` |
 | `@bitbaum/whenkit` | 0.3.3 | `packages/whenkit` |
 | `@bitbaum/writingkit` | 0.4.0 | `packages/writingkit` |
 
