@@ -10,11 +10,12 @@
  * A tab given `onSelect` instead of a `path` is a button (orangecat's compose
  * action), which needs a client component around the bar, as any handler does.
  */
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import { href } from '../model.js';
-import { DefaultLink, type LinkLike } from './link.js';
+import { DefaultLink, dataAttributes, type LinkLike } from './link.js';
 import { TabBarKeyboard } from './TabBarKeyboard.js';
+import { TabBarScroll } from './TabBarScroll.js';
 
 interface SiteTabCommon {
   label: string;
@@ -34,6 +35,12 @@ interface SiteTabCommon {
    * current ('messages' and 'inbox' for one Chat tab).
    */
   covers?: string[];
+  /**
+   * 'prefix' (default): a page under the tab's path marks it current.
+   * 'exact' (0.13.1): only the path itself (Home at /dashboard stays unlit on
+   * /dashboard/cat). `covers` follow the same rule.
+   */
+  match?: 'exact' | 'prefix';
 }
 
 export type SiteTabItem = SiteTabCommon &
@@ -43,6 +50,8 @@ export type SiteTabItem = SiteTabCommon &
         /** A button, not a link: what the tab does. */
         onSelect: () => void;
         path?: never;
+        /** The button (0.13.1), so a sheet it opens can give focus back to it. */
+        ref?: Ref<HTMLButtonElement>;
       }
   );
 
@@ -53,17 +62,35 @@ interface Props {
   label?: string;
   /** End links with a slash ('/work/'), as on SiteMasthead. Default false. */
   trailingSlash?: boolean;
+  /**
+   * The spacer after the page that keeps its end clear of the bar (default
+   * true). false leaves it out, for a page that already clears the bar.
+   */
+  spacer?: boolean;
+  /**
+   * Scrolling down makes the bar compact (0.13.1, opt-in): shorter, to
+   * `--sk-tabbar-compact-height` (default 48px); scrolling up restores it.
+   */
+  compactOnScroll?: boolean;
+  /** More classes on the bar (0.13.1), for the host's own hooks. */
+  className?: string;
+  /** `data-*` attributes on the bar (0.13.1), passed through. */
+  data?: Record<`data-${string}`, string>;
 }
 
-const isUnder = (path: string, current: string) => {
+const isUnder = (path: string, current: string, exact: boolean) => {
   const a = href(path);
   const b = href(current);
-  return a === '/' ? b === '/' : b === a || b.startsWith(a + '/');
+  return a === '/' || exact ? b === a : b === a || b.startsWith(a + '/');
 };
 
-const isCurrent = (item: SiteTabItem, current: string) =>
-  (item.path !== undefined && isUnder(item.path, current)) ||
-  Boolean(item.covers?.some((path) => isUnder(path, current)));
+const isCurrent = (item: SiteTabItem, current: string) => {
+  const exact = item.match === 'exact';
+  return (
+    (item.path !== undefined && isUnder(item.path, current, exact)) ||
+    Boolean(item.covers?.some((path) => isUnder(path, current, exact)))
+  );
+};
 
 export function SiteTabBar({
   items,
@@ -71,18 +98,26 @@ export function SiteTabBar({
   Link = DefaultLink,
   label = 'Main',
   trailingSlash = false,
+  spacer = true,
+  compactOnScroll = false,
+  className,
+  data,
 }: Props) {
   if (items.length === 0) return null;
   let raisedTaken = false;
   return (
     <>
-      <div className="sk-tabbar-spacer" aria-hidden="true" />
-      <nav className="sk-tabbar" aria-label={label}>
+      {spacer && <div className="sk-tabbar-spacer" aria-hidden="true" />}
+      <nav
+        {...dataAttributes(data)}
+        className={className ? `sk-tabbar ${className}` : 'sk-tabbar'}
+        aria-label={label}
+      >
         {items.slice(0, 5).map((item) => {
           const current = isCurrent(item, currentPath);
           const raised = Boolean(item.raised) && !raisedTaken;
           if (raised) raisedTaken = true;
-          const className = raised ? 'sk-tab sk-tab--raised' : 'sk-tab';
+          const tabClass = raised ? 'sk-tab sk-tab--raised' : 'sk-tab';
           const badge =
             item.badge !== undefined && item.badge !== '' ? (
               <>
@@ -109,7 +144,8 @@ export function SiteTabBar({
               <button
                 key={`button ${item.label}`}
                 type="button"
-                className={className}
+                ref={item.ref}
+                className={tabClass}
                 onClick={item.onSelect}
               >
                 {body}
@@ -120,7 +156,7 @@ export function SiteTabBar({
               key={item.path}
               href={href(item.path, { trailingSlash })}
               aria-current={current ? 'page' : undefined}
-              className={className}
+              className={tabClass}
             >
               {body}
             </Link>
@@ -128,6 +164,7 @@ export function SiteTabBar({
         })}
       </nav>
       <TabBarKeyboard />
+      {compactOnScroll && <TabBarScroll />}
     </>
   );
 }

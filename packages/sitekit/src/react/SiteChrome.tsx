@@ -13,7 +13,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { isDangerousHref, isExternalHref } from '../links.js';
 import { href } from '../model.js';
-import type { SiteChrome as SiteChromeSpec, SiteNavLink } from '../schema.js';
+import type { SiteChrome as SiteChromeSpec } from '../schema.js';
 import {
   DefaultLink,
   dataAttributes,
@@ -26,14 +26,19 @@ import {
   SiteLocaleRow,
   SiteLocaleSwitch,
   SiteNav,
+  type SiteChevronStyle,
   type SiteLocale,
   type SiteNavLinkGroup,
+  type SiteNavOrderedLink,
 } from './SiteNav.js';
 
 interface Props {
   chrome: SiteChromeSpec;
-  /** In-site `path` items, or links elsewhere by `href` (see SiteNavLink). */
-  navItems: SiteNavLink[];
+  /**
+   * In-site `path` items, or links elsewhere by `href` (see SiteNavLink). With
+   * 'panels', an `order` places an item among the sections (0.13.1).
+   */
+  navItems: SiteNavOrderedLink[];
   /** Descriptive application navigation; product-owned group configuration. */
   navGroups?: SiteNavLinkGroup[];
   currentPath: string;
@@ -88,6 +93,23 @@ interface Props {
   menuLabel?: string;
   /** The open menu button's label in the 'links' and 'panels' modes. Default 'Close'. */
   closeLabel?: string;
+  /**
+   * The menu button's word (0.13.1). 'auto' (default): the word shows while
+   * the row has room; a short row drops it to the icon alone before the
+   * actions move into the menu. 'text': always the word (0.13.0). 'icon':
+   * always the icon alone. The button stays a 44px target and keeps the word
+   * as its accessible name in every mode.
+   */
+  menuLabelStyle?: 'auto' | 'text' | 'icon';
+  /** Where the menu button sits (0.13.1): 'end' (default) or 'start', before the brand. */
+  menuPlacement?: 'start' | 'end';
+  /**
+   * The brand's name gives up room when the row is short (default true): last,
+   * after everything else has folded. false: it never shrinks or clips.
+   */
+  brandShrink?: boolean;
+  /** The disclosures' chevron (0.13.1): 'line' (default) or 'solid' (▾). */
+  chevrons?: SiteChevronStyle;
   /** 'panels' only: open a section's panel when a mouse rests on its button. */
   hoverOpen?: boolean;
   /** The phone sheet's own Close button ('links', 'panels'). Default true. */
@@ -153,6 +175,10 @@ export function SiteMasthead({
   navLabel = 'Main navigation',
   menuLabel = 'Menu',
   closeLabel,
+  menuLabelStyle = 'auto',
+  menuPlacement = 'end',
+  brandShrink = true,
+  chevrons,
   hoverOpen,
   sheetClose,
   sheetActionsPlacement,
@@ -175,6 +201,9 @@ export function SiteMasthead({
           className={tabBar ? 'sk-masthead sk-masthead--tabbar' : 'sk-masthead'}
           data-sk-collapse-at={collapseAt !== 1100 ? String(collapseAt) : undefined}
           data-sk-bar-actions={barActionsNarrow === 'measure' ? 'measure' : undefined}
+          data-sk-menu-label={menuLabelStyle !== 'auto' ? menuLabelStyle : undefined}
+          data-sk-menu-placement={menuPlacement === 'start' ? 'start' : undefined}
+          data-sk-brand-fixed={brandShrink ? undefined : ''}
         >
           <div className="sk-shell-frame sk-masthead-row">
             {leading && <div className="sk-leading">{leading}</div>}
@@ -194,6 +223,7 @@ export function SiteMasthead({
               sheetClose={sheetClose}
               sheetActionsPlacement={sheetActionsPlacement}
               foldGroups={foldGroups}
+              chevrons={chevrons}
               locales={locales}
               localesLabel={localesLabel}
               menuActions={sheetActions ?? actions}
@@ -213,7 +243,11 @@ export function SiteMasthead({
               </search>
             )}
             <SiteLocaleRow locales={locales} label={localesLabel ?? 'Language'} />
-            <SiteLocaleSwitch locales={locales} label={localesLabel ?? 'Language'} />
+            <SiteLocaleSwitch
+              locales={locales}
+              label={localesLabel ?? 'Language'}
+              chevron={chevrons}
+            />
             {pinned && <div className="sk-pinned">{pinned}</div>}
             {actions && <div className="sk-account-actions">{actions}</div>}
           </div>
@@ -370,16 +404,18 @@ export function SiteFooter({
   /**
    * With `groups` (0.13): how many columns the group grid has (the brand's
    * included with `brandColumn`); groups past it wrap to the next row.
-   * Default: one per group.
+   * Default: one per group. A maximum (0.13.1): a column is dropped when it
+   * would be narrower than `--sk-footer-col-min` (default 10rem).
    */
   footerColumns?: number;
   /** Under the footer's brand and note: e.g. social links. */
   brandExtra?: ReactNode;
   /**
    * With `groups`: on a phone the last group (the legal links) is one row of
-   * inline links instead of a column. Default false.
+   * inline links instead of a column. Default false. 'heading' (0.13.1): the
+   * same, with the group's heading shown above the row (orangecat's Legal).
    */
-  inlineLastGroup?: boolean;
+  inlineLastGroup?: boolean | 'heading';
   links?: FooterLink[];
   /** Optional semantic link groups; flat links remain supported. */
   groups?: Array<{ label: string; links: FooterLink[] }>;
@@ -418,6 +454,7 @@ export function SiteFooter({
                 ? 'sk-footer-top sk-footer-top--brand-column'
                 : 'sk-footer-top'
             }
+            data-sk-columns-max={brandColumn && shownGroups && columns ? '' : undefined}
             style={
               brandColumn && shownGroups
                 ? ({ '--sk-footer-columns': columns ?? shownGroups.length + 1 } as CSSProperties)
@@ -435,13 +472,16 @@ export function SiteFooter({
               <nav
                 aria-label={label}
                 className="sk-footer-groups"
+                data-sk-columns-max={!brandColumn && columns ? '' : undefined}
                 style={{ '--sk-footer-columns': columns ?? shownGroups.length } as CSSProperties}
               >
                 {shownGroups.map((group, index) => (
                   <div
                     className={
                       inlineLastGroup && index === shownGroups.length - 1 && index > 0
-                        ? 'sk-footer-group sk-footer-group--inline'
+                        ? inlineLastGroup === 'heading'
+                          ? 'sk-footer-group sk-footer-group--inline sk-footer-group--inline-heading'
+                          : 'sk-footer-group sk-footer-group--inline'
                         : 'sk-footer-group'
                     }
                     key={group.label}

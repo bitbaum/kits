@@ -25,7 +25,7 @@ test('application shell composes brand/account slots, skip target and accessible
   assert.ok(html.includes('Example brand'));
   assert.ok(html.includes('href="/account"'));
   assert.ok(html.includes('<details'));
-  assert.ok(html.includes('<summary>Menu'));
+  assert.ok(html.includes('<summary><span class="sk-menu-word">Menu</span>'));
   assert.equal((html.match(/aria-current="page"/g) || []).length, 2);
   assert.ok(html.includes('aria-label="Main navigation"'));
 });
