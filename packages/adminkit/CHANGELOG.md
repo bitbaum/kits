@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 — 2026-12-18
+
+- **`@bitbaum/adminkit/metrics/react`**: the metrics screens over `@bitbaum/adminkit/metrics`, so a product gets the whole metrics area by installing the package. `MetricsBoard`, `KpiTile`, `KpiRow`, `MrrMovements`, `CohortGrid`, `PnlTable` (with `ENGLISH`, `GROUPS`, `Words`), `Board` (the lenses), `Pack` and `Definitions` (the lender and investor pack), `PlanTable`. Server-rendered, no client code; inline styles on `--mk-*` variables, each with a fallback, so they need no stylesheet and a product themes them by setting the variables. Moved from Heidi's `lib/kits/metrics`; `test/metrics/react.test.js` renders each from the engine's output.
+
 ## 0.3.0 — 2026-12-18
 
 - **`@bitbaum/adminkit/spend`**: can anything cost the owner money today? The product declares the ways it can run up a bill (`paid`, `paid-key`, `account`, `account-pattern`, `payments`, `never`) and passes the paid gate as `@bitbaum/ai-kit` reads it; `spendSafety` gives a verdict per way (`blocked`, `capped`, `account`, `fees`, `never`) from setting names, never values, and `safe` when nothing can be billed inside the caps. `fundedBudget` sums what paying customers fund for AI ("spend customers' money, never the owner's"), `spendAlarm` gives the open paths and the amount past that, and `spendActions` turns the alarm into prepared work for the Inbox. Moved from Heidi's `lib/domain/admin/spend-safety.ts`, made product-neutral.
