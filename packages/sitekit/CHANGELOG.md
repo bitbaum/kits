@@ -5,6 +5,19 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.13.4 — 2026-12-18
+
+A fold race from heidi's layout audit (#559, run 50360956096), two small tokens for heidi, and two items from orangecat's ledger (#1905). Each item is checked in Chromium in `test/chrome-0134-browser.test.js`, and each assertion was seen to fail once with its fix removed.
+
+- **1. Fix: the phone bar no longer overflows before the script has measured it.** heidi's audit measures 350ms after `domcontentloaded`. On 5 of 504 renders at 360 and 390px, hydration had not run yet, so the server's paint showed `barActionsNarrow: 'measure'` actions in the bar. The fold had not yet moved them, the row ran 13–48px past the screen, and the page grew wider. The failing pages varied between runs because they were the slow ones.
+  - With `'measure'`, the page now starts in the safe state below its collapse width (`collapseAt` 1024, the default 1100, or 1280): the actions are in the menu, as if they had not fitted. The fold puts them back once it measures that they fit. Without script they stay in the menu.
+  - **Default change** for `'measure'` products (solon, heidi): on a phone, the first paint shows the actions in the menu.
+  - Checked 20 times at 360 and 390px, with collapseAt 1024 and the default. Each page is server-rendered (`renderToString`) and hydrated 0–600ms late, with a wider web font arriving 30–700ms late and the account control changing after mount. The overflow is measured at the server paint, just before hydration, and four frames after each event. On 0.13.3 every run failed, before hydration only. After hydration the 0.13.3 fold converged every time, so no further JavaScript change was needed.
+- **2. `--sk-nav-item-min-width`** (default none): bar links and section buttons keep a minimum target with tight `--sk-nav-item-padding`.
+- **3. `--sk-locale-switch-chevron: none`** drops the language switch's chevron (heidi's live switch has none; it takes 10px or more). Default unchanged.
+- **4. Fix: `--sk-sheet-row-divider` reaches the sheet's main group.** The primary group drew its own hairline whatever the variable said. Unset, the hairline stays.
+- **5. `sheetTitle`** on `SiteMasthead`/`SiteNav` (default none): a heading row at the top of the phone sheet, with the Close button at its end. The sheet is named by it (`aria-labelledby`) instead of by `navLabel`.
+
 ## 0.13.3 — 2026-12-18
 
 From the real-page ledgers of heidi (#559) and solon (#705). Each item is checked in Chromium in `test/chrome-0133-browser.test.js` (pages from `test/fixtures/chrome-0133.jsx`, every control a fixed width), and each assertion was seen to fail once with its fix removed. Defaults render as in 0.13.2 except where an item says **Default change**.
