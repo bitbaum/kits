@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 — 2026-12-18
+
+- **`@bitbaum/adminkit/spend`**: can anything cost the owner money today? The product declares the ways it can run up a bill (`paid`, `paid-key`, `account`, `account-pattern`, `payments`, `never`) and passes the paid gate as `@bitbaum/ai-kit` reads it; `spendSafety` gives a verdict per way (`blocked`, `capped`, `account`, `fees`, `never`) from setting names, never values, and `safe` when nothing can be billed inside the caps. `fundedBudget` sums what paying customers fund for AI ("spend customers' money, never the owner's"), `spendAlarm` gives the open paths and the amount past that, and `spendActions` turns the alarm into prepared work for the Inbox. Moved from Heidi's `lib/domain/admin/spend-safety.ts`, made product-neutral.
+
 ## 0.2.2 — 2026-12-18
 
 - `@bitbaum/adminkit/metrics` no longer re-exports its own index. Node accepted that; Next's Turbopack build refused it ("circular re-export"), so 0.2.1's metrics could not be built into a Next app. A test now guards it.

@@ -20,6 +20,7 @@ pnpm add @bitbaum/adminkit
 | `@bitbaum/adminkit` | Types and pure functions: the contract for prepared work, the screen list, the words |
 | `@bitbaum/adminkit/react` | `BackOfficeFrame`, `Overview`, `Inbox`, `People`, `Health`, `Money`, `InvitationLanding` |
 | `@bitbaum/adminkit/metrics` | The figures an owner, lender and investor ask for, computed from the product's facts: pure functions, no React ([METRICS.md](METRICS.md)) |
+| `@bitbaum/adminkit/spend` | Can anything cost the owner money today? Each way the product can run up a bill gets a verdict from its settings (names, never values), the budget paying customers fund, and the alarm as prepared work for the Inbox. Pure functions, no React |
 | `@bitbaum/adminkit/styles.css` | The look: classes `adk-*`, variables `--adk-*` |
 
 ## Prepared work
