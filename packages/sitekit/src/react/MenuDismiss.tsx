@@ -27,7 +27,19 @@ const shown = (el: Element) => el.getClientRects().length > 0;
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
-export function MenuDismiss({ currentPath }: { currentPath: string }) {
+export function MenuDismiss({
+  currentPath,
+  backCloses = false,
+}: {
+  currentPath: string;
+  /**
+   * Back closes the open phone sheet (0.12, C). Off by default: it adds a
+   * history entry while the sheet is open and steps back before following a
+   * link from it, which a client router (Next.js) also listens to. Turn it on
+   * once checked on the product's real pages.
+   */
+  backCloses?: boolean;
+}) {
   useEffect(() => {
     const menus = Array.from(
       document.querySelectorAll<HTMLDetailsElement>('[data-sitekit-menu]'),
@@ -95,6 +107,7 @@ export function MenuDismiss({ currentPath }: { currentPath: string }) {
         }
         node = node.parentElement;
       }
+      if (!backCloses) return;
       const state: unknown = history.state;
       history.pushState(
         { ...(state && typeof state === 'object' ? state : {}), [SHEET_STATE]: true },
@@ -167,7 +180,15 @@ export function MenuDismiss({ currentPath }: { currentPath: string }) {
     on<KeyboardEvent>(document, 'keydown', (event) => {
       if (event.key !== 'Tab' || !modal) return;
       const summary = summaryOf(modal);
+      // The pinned control (skif's emergency link) stays in the cycle: it is
+      // never inert, so a keyboard must reach it too.
+      const pinned = Array.from(
+        modal
+          .closest('.sk-masthead-row')
+          ?.querySelectorAll<HTMLElement>(`.sk-pinned :is(${FOCUSABLE})`) ?? [],
+      );
       const items = [
+        ...pinned,
         ...(summary ? [summary] : []),
         ...Array.from(
           modal.querySelectorAll<HTMLElement>(`:scope > :not(summary) :is(${FOCUSABLE})`),
@@ -218,6 +239,15 @@ export function MenuDismiss({ currentPath }: { currentPath: string }) {
         const to = event.relatedTarget;
         if (!menu.open || !(to instanceof Node) || menu.contains(to)) return;
         if (menu === modal && to instanceof Element && to.closest('.sk-pinned')) return;
+        // A host's own layer opened from inside the menu (an account dropdown
+        // or dialog rendered in a portal) is still part of using the menu.
+        if (
+          to instanceof Element &&
+          to.closest(
+            '[role="menu"], [role="dialog"], [role="listbox"], [data-radix-popper-content-wrapper], [data-sk-menu-layer]',
+          )
+        )
+          return;
         menu.open = false;
       });
       on(menu, 'toggle', () => {
@@ -412,6 +442,6 @@ export function MenuDismiss({ currentPath }: { currentPath: string }) {
       for (const el of inerted) el.inert = false;
       for (const menu of menus) claimed.delete(menu);
     };
-  }, [currentPath]);
+  }, [currentPath, backCloses]);
   return null;
 }

@@ -226,6 +226,10 @@ test('B: focus leaving an open panel or menu closes it', async () => {
   assert.equal(await act.getAttribute('open'), '');
   await page.keyboard.press('Tab'); // into the panel: stays open
   assert.equal(await act.getAttribute('open'), '');
+  // Focus moving into a host's own layer (a portal dropdown) keeps it open.
+  await page.locator('#portal-item').focus();
+  assert.equal(await act.getAttribute('open'), '', 'a portal layer keeps the panel open');
+  await act.locator('summary').focus();
   await page.locator('#content-link').focus();
   assert.equal(await act.getAttribute('open'), null, 'focus left the panel, so it closed');
   await page.show('dropdown');
@@ -762,5 +766,25 @@ test('Y: actions that do not fit move into the menu; the language switch is one 
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     true,
   );
+  await page.done();
+});
+
+test("C off by default; the pinned control stays in the sheet's Tab cycle", async () => {
+  const page = await open({ width: 390, scenario: 'noBack' });
+  const entries = await page.evaluate(() => history.length);
+  await openSheet(page);
+  assert.equal(await page.evaluate(() => history.length), entries, 'no entry without backCloses');
+  await page
+    .locator('.sk-grouped-menu--narrow .sk-sheet-close, .sk-grouped-menu > summary')
+    .first()
+    .click();
+  await page.show('pinnedSheet');
+  await openSheet(page);
+  const reached = new Set();
+  for (let i = 0; i < 60; i++) {
+    await page.keyboard.press('Tab');
+    reached.add(await page.evaluate(() => document.activeElement?.id || ''));
+  }
+  assert.ok(reached.has('sos'), 'Tab reaches the pinned control while the sheet is open');
   await page.done();
 });

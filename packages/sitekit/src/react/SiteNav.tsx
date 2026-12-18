@@ -157,6 +157,8 @@ interface Props {
    * menu.
    */
   menuStyle?: 'sheet' | 'panels' | 'links';
+  /** Back closes the open phone sheet. Off by default; see MenuDismiss. */
+  backCloses?: boolean;
   /** Links to another origin open in a new tab. Default false. */
   externalInNewTab?: boolean;
   /**
@@ -256,6 +258,7 @@ export function SiteNav({
   localesLabel = 'Language',
   menuActions,
   menuStyle = 'sheet',
+  backCloses = false,
   externalInNewTab = false,
   sameTabHosts,
   trailingSlash = false,
@@ -454,7 +457,7 @@ export function SiteNav({
               <SiteLocales locales={locales} label={localesLabel} />
             </nav>
           </details>
-          <MenuDismiss currentPath={currentPath} />
+          <MenuDismiss currentPath={currentPath} backCloses={backCloses} />
         </>
       );
     }
@@ -481,7 +484,7 @@ export function SiteNav({
             <SiteLocales locales={locales} label={localesLabel} />
           </nav>
         </details>
-        <MenuDismiss currentPath={currentPath} />
+        <MenuDismiss currentPath={currentPath} backCloses={backCloses} />
       </>
     );
   }

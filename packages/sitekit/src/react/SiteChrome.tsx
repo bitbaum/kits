@@ -73,6 +73,8 @@ interface Props {
   /** The language links' group label. Default 'Language'. */
   localesLabel?: string;
   /** Links to another origin in the menu open in a new tab. Default false. */
+  /** Back closes the open phone sheet. Off by default; see MenuDismiss. */
+  backCloses?: boolean;
   externalInNewTab?: boolean;
   /**
    * With `externalInNewTab`: hosts whose links open in the same tab
@@ -124,6 +126,7 @@ export function SiteMasthead({
   collapseAt = 1100,
   locales,
   localesLabel,
+  backCloses = false,
   externalInNewTab = false,
   sameTabHosts,
   mainId,
@@ -167,6 +170,7 @@ export function SiteMasthead({
               localesLabel={localesLabel}
               menuActions={actions}
               menuStyle={menuStyle}
+              backCloses={backCloses}
               externalInNewTab={externalInNewTab}
               sameTabHosts={sameTabHosts}
               trailingSlash={trailingSlash}

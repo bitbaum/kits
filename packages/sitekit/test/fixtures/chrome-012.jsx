@@ -92,6 +92,7 @@ const masthead = (extra = {}) =>
     navGroups: groups,
     actions: h('a', { id: 'signin', href: '/signin' }, 'Sign in'),
     locales,
+    backCloses: true,
     ...extra,
   });
 
@@ -197,7 +198,28 @@ const scenarios = {
       longPage,
     ),
   dropdown: () => h(React.Fragment, null, masthead({ menuStyle: 'sheet' }), longPage),
-  panels: () => h(React.Fragment, null, panels(), longPage, footer()),
+  noBack: () => h(React.Fragment, null, masthead({ backCloses: false }), longPage),
+  pinnedSheet: () =>
+    h(
+      React.Fragment,
+      null,
+      masthead({ pinned: h('a', { id: 'sos', href: '/sos' }, 'SOS'), locales: undefined }),
+      longPage,
+    ),
+  panels: () =>
+    h(
+      React.Fragment,
+      null,
+      panels(),
+      longPage,
+      footer(),
+      // A host layer rendered outside the menu (an account dropdown in a portal).
+      h(
+        'div',
+        { role: 'menu', id: 'portal' },
+        h('button', { id: 'portal-item', role: 'menuitem' }, 'Profile'),
+      ),
+    ),
   germanLinks: () =>
     h(
       React.Fragment,
