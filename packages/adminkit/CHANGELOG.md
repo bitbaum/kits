@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-12-18
+
+- Publishes 0.2.0, which did not reach npm: GitLab was not yet trusted to
+  publish this package (0.1.0 was published by hand). No change to the
+  package itself.
+
 ## 0.2.0 — 2026-12-17
 
 - **`@bitbaum/adminkit/metrics`**: the figures an owner, a lender and an investor ask for (MRR, margin, burn, runway, retention, unit economics, use; a catalog of 71 with lenses, a readout that refuses rather than guesses, sourced benchmarks, ties, covenants, plan against actual, usage economics by plan, the investor update, CSV and XLSX sheets) and `askMetric`, which finds the figure a question is about and never lets a model supply the number. Pure functions, no React, no database. Moved from Heidi's `lib/kits/metrics`, with its tests (`test/metrics`). See `METRICS.md`.
