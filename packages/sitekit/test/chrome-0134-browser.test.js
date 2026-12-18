@@ -126,7 +126,15 @@ test('the phone bar never overflows: server paint, late font, late hydration, a 
 });
 
 /** The page before any script has measured: hydration after `hydrate` ms, or never. */
-async function firstPaint({ width, hydrate, collapse = '', fit = 0, menu = '', from = '' }) {
+async function firstPaint({
+  width,
+  hydrate,
+  collapse = '',
+  fit = 0,
+  menu = '',
+  from = '',
+  locales = 0,
+}) {
   const context = await browser.newContext({ viewport: { width, height: 800 } });
   await context.route(`${ORIGIN}/**`, (route) =>
     route.request().url().endsWith('/app.js')
@@ -137,7 +145,7 @@ async function firstPaint({ width, hydrate, collapse = '', fit = 0, menu = '', f
   );
   const page = await context.newPage();
   await page.goto(
-    `${ORIGIN}/fr/chat?hydrate=${hydrate}&change=0&collapse=${collapse}&fit=${fit}&menu=${menu}&from=${from}`,
+    `${ORIGIN}/fr/chat?hydrate=${hydrate}&change=0&collapse=${collapse}&fit=${fit}&menu=${menu}&from=${from}&locales=${locales}`,
   );
   await page.evaluate(() => document.fonts.ready);
   page.close = () => context.close();
@@ -609,4 +617,142 @@ test('--sk-sheet-group-divider: a hairline between sheet groups, not rows, apart
   assert.deepEqual(await rows(lined), ['0px']);
   assert.equal(await style(lined, `${sheet} .sk-nav-group--primary`, 'borderTopWidth'), '0px');
   await lined.done();
+});
+
+// 0.13.6: barLocales 'wide' hides the switch below collapseAt by a media
+// rule (heidi CI run 50387599768: before hydration the switch took 51px of
+// the phone row, the actions wrapped, the header grew to 128px).
+
+const switchBox = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('.sk-masthead-row > .sk-locale-switch');
+    if (!el || !el.getClientRects().length) return null;
+    const r = el.getBoundingClientRect();
+    return [r.left, r.top, r.width, r.height];
+  });
+
+test("barLocales 'wide': no switch in the phone row before any script, and the row stays one line", async () => {
+  for (const [width, collapse] of [
+    [320, ''],
+    [360, ''],
+    [390, ''],
+    [320, 1024],
+    [360, 1024],
+    [390, 1024],
+    // collapseAt 1280: collapsed at 1200 too.
+    [1200, 1280],
+  ]) {
+    const page = await firstPaint({ width, hydrate: 'never', collapse, locales: 1 });
+    const at = `at ${width}, collapseAt ${collapse || 'default'}`;
+    assert.equal(
+      await page.locator('.sk-masthead-row > .sk-locale-switch').count(),
+      1,
+      `${at}: the switch is in the markup`,
+    );
+    assert.equal(await switchBox(page), null, `${at}: the switch has a box in the row`);
+    const b = await boxes(page);
+    assert.equal(b.measured, false, `${at}: no script has measured`);
+    assert.ok(b.rowGrew <= 0.5, `${at}: the row grew ${b.rowGrew}px`);
+    const header = await page
+      .locator('.sk-masthead')
+      .evaluate((el) => el.getBoundingClientRect().height);
+    assert.ok(header <= (width > 1100 ? 81 : 73), `${at}: the header is ${header}px tall`);
+    assert.ok(b.over <= 0.5 && b.page <= width, `${at}: overflow`);
+    await page.close();
+  }
+});
+
+test("barLocales 'wide': at and above collapseAt the switch shows, in the same place before and after hydration", async () => {
+  for (const [width, collapse] of [
+    [1300, ''],
+    [1100, 1024],
+    [1024, 1024],
+    [1300, 1280],
+  ]) {
+    // fit: actions that do not change after mount, so only hydration could move it.
+    const page = await firstPaint({ width, hydrate: 600, collapse, locales: 1, fit: 1 });
+    const at = `at ${width}, collapseAt ${collapse || 'default'}`;
+    const before = await switchBox(page);
+    assert.ok(before, `${at}: no switch before hydration`);
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.sk-masthead[data-sk-fold]') && window.__events.includes('hydrate'),
+      null,
+      { timeout: 5000 },
+    );
+    await page.waitForTimeout(200);
+    const after = await switchBox(page);
+    assert.ok(after, `${at}: no switch after hydration`);
+    after.forEach((v, i) =>
+      assert.ok(Math.abs(v - before[i]) <= 0.5, `${at}: moved ${before} -> ${after}`),
+    );
+    await page.close();
+  }
+});
+
+test('--sk-sheet-title-divider-inset: 0 (or 0px) runs the title divider edge to edge; unset, it stops at the margins', async () => {
+  const head = `${sheet} > .sk-sheet-head`;
+  const measure = (page) =>
+    page.locator(head).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const t = el.querySelector('.sk-sheet-title').getBoundingClientRect();
+      const c = el.querySelector('.sk-sheet-close').getBoundingClientRect();
+      return {
+        left: r.left,
+        right: r.right,
+        title: t.left,
+        close: c.right,
+        line: getComputedStyle(el).borderBottomWidth,
+      };
+    });
+  const style = '--sk-sheet-title-divider: 1px solid red';
+  const plain = await open({
+    width: 390,
+    scenario: 'ocSheet',
+    arg: { sheetTitle: 'Menu' },
+    head: `<style>.sk-masthead { ${style} }</style>`,
+  });
+  await openSheet(plain);
+  const p = await measure(plain);
+  assert.ok(p.left >= 12 && 390 - p.right >= 12, `unset: ${JSON.stringify(p)}`);
+  await plain.done();
+  for (const inset of ['0', '0px']) {
+    const full = await open({
+      width: 390,
+      scenario: 'ocSheet',
+      arg: { sheetTitle: 'Menu' },
+      head: `<style>.sk-masthead { ${style}; --sk-sheet-title-divider-inset: ${inset} }</style>`,
+    });
+    await openSheet(full);
+    const f = await measure(full);
+    assert.equal(f.line, '1px');
+    assert.deepEqual([f.left, f.right], [0, 390], `${inset}, edge to edge: ${JSON.stringify(f)}`);
+    // The title and Close stay where they were.
+    assert.deepEqual([f.title, f.close], [p.title, p.close]);
+    await full.done();
+  }
+});
+
+test('dividerBefore: a hairline before the page inside its group, in the sheet only', async () => {
+  const link = (page) => page.locator('a[href$="/about/2"]').filter({ visible: true }).first();
+  const sheetPage = await open({ width: 390, scenario: 'ocSheet', arg: { divided: true } });
+  await openSheet(sheetPage);
+  const divided = await link(sheetPage).evaluate((el) => getComputedStyle(el).borderTopWidth);
+  assert.equal(divided, '1px', 'the sheet shows the divider');
+  const others = await sheetPage
+    .locator(`${sheet} .sk-nav-group a:not(.sk-nav-link--divided)`)
+    .evaluateAll((els) => [...new Set(els.map((el) => getComputedStyle(el).borderTopWidth))]);
+  assert.deepEqual(others, ['0px'], 'no other page has one');
+  await sheetPage.done();
+  const plain = await open({ width: 390, scenario: 'ocSheet' });
+  await openSheet(plain);
+  assert.equal(await link(plain).evaluate((el) => getComputedStyle(el).borderTopWidth), '0px');
+  await plain.done();
+  // The bar's panel: the same page, no divider.
+  const bar = await open({ width: 1440, scenario: 'ocSheet', arg: { divided: true } });
+  const inPanel = bar.locator('.sk-panels a[href$="/about/2"]').first();
+  await inPanel.evaluate((el) => (el.closest('details').open = true));
+  assert.equal(await inPanel.getAttribute('class'), 'sk-nav-link--divided');
+  assert.equal(await inPanel.evaluate((el) => getComputedStyle(el).borderTopWidth), '0px');
+  await bar.done();
 });

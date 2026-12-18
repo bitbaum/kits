@@ -40,6 +40,11 @@ export type SiteNavGroupItem = SiteNavLink & {
   description?: string;
   icon?: ReactNode;
   level?: 1 | 2;
+  /**
+   * A hairline before this page inside its group, in the phone sheet only
+   * (0.13.6; `--sk-sheet-item-divider`). The bar's panels show none.
+   */
+  dividerBefore?: boolean;
 };
 
 export interface SiteNavLinkGroup {
@@ -804,7 +809,11 @@ export function SiteNav({
         );
       };
       const linkClass = (item: SiteNavGroupItem) =>
-        [item.icon ? 'sk-nav-link--icon' : '', item.level === 2 ? 'sk-nav-link--sub' : '']
+        [
+          item.icon ? 'sk-nav-link--icon' : '',
+          item.level === 2 ? 'sk-nav-link--sub' : '',
+          item.dividerBefore ? 'sk-nav-link--divided' : '',
+        ]
           .filter(Boolean)
           .join(' ') || undefined;
       // One claim for the whole menu: a page listed in two groups is marked once.

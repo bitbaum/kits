@@ -990,9 +990,11 @@
   border-top: 1px solid var(--sk-line, #d6d6d6);
   border-radius: 0;
   box-shadow: none;
-  padding: 0.5rem max(var(--sk-gutter, clamp(1rem, 4vw, 2.5rem)), env(safe-area-inset-right))
-    calc(2rem + env(safe-area-inset-bottom))
-    max(var(--sk-gutter, clamp(1rem, 4vw, 2.5rem)), env(safe-area-inset-left));
+  /* Named, so a row can reach the sheet's edges (0.13.6). */
+  --sk-sheet-pad-start: max(var(--sk-gutter, clamp(1rem, 4vw, 2.5rem)), env(safe-area-inset-left));
+  --sk-sheet-pad-end: max(var(--sk-gutter, clamp(1rem, 4vw, 2.5rem)), env(safe-area-inset-right));
+  padding: 0.5rem var(--sk-sheet-pad-end) calc(2rem + env(safe-area-inset-bottom))
+    var(--sk-sheet-pad-start);
   overscroll-behavior: contain;
 }
 .sk-grouped-menu--narrow .sk-nav-group--primary {
@@ -1998,6 +2000,31 @@ button.sk-tab {
   > :is(.sk-locale-row, .sk-locale-switch) {
   display: none;
 }
+/* 0.13.6: and below the collapse width by a media rule, so the server's HTML
+   and every paint before the script are already right (heidi: the switch sat
+   in the phone row until hydration, the actions wrapped, the header grew to
+   128px). collapseAt is one of three widths, so the rules are all here. */
+@media (max-width: 1100px) {
+  .sk-masthead[data-sk-bar-locales='wide']:not([data-sk-collapse-at='1024'])
+    .sk-masthead-row
+    > :is(.sk-locale-row, .sk-locale-switch) {
+    display: none;
+  }
+}
+@media (max-width: 1023.98px) {
+  .sk-masthead[data-sk-bar-locales='wide'][data-sk-collapse-at='1024']
+    .sk-masthead-row
+    > :is(.sk-locale-row, .sk-locale-switch) {
+    display: none;
+  }
+}
+@media (max-width: 1279.98px) {
+  .sk-masthead[data-sk-bar-locales='wide'][data-sk-collapse-at='1280']
+    .sk-masthead-row
+    > :is(.sk-locale-row, .sk-locale-switch) {
+    display: none;
+  }
+}
 
 /* `footerNarrowFlow: 'column'`: on a phone the groups fill two columns top
    to bottom, each group whole. */
@@ -2296,4 +2323,34 @@ button.sk-tab {
    rows'). */
 .sk-grouped-menu--narrow .sk-nav-groups > .sk-nav-group {
   border-top: var(--sk-sheet-group-divider, none);
+}
+
+/* ── 0.13.6 ────────────────────────────────────────────────────────────── */
+
+/* --sk-sheet-title-divider-inset: how far the title row's divider stops from
+   the sheet's edges, at most the page margin; 0 runs it edge to edge. Unset,
+   it stops at the page margins as before. The title and Close stay where
+   they were. Registered as a length so a bare 0 works in calc(). */
+@property --sk-sheet-title-divider-inset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 10000px;
+}
+.sk-grouped-menu--narrow .sk-grouped-panel > .sk-sheet-head {
+  --sk-title-bleed-start: calc(
+    var(--sk-sheet-pad-start) - min(var(--sk-sheet-title-divider-inset), var(--sk-sheet-pad-start))
+  );
+  --sk-title-bleed-end: calc(
+    var(--sk-sheet-pad-end) - min(var(--sk-sheet-title-divider-inset), var(--sk-sheet-pad-end))
+  );
+  margin-inline: calc(-1 * var(--sk-title-bleed-start)) calc(-1 * var(--sk-title-bleed-end));
+  padding-inline: var(--sk-title-bleed-start) var(--sk-title-bleed-end);
+}
+
+/* `dividerBefore` on a group's page: a hairline before it, in the sheet only. */
+.sk-grouped-menu--narrow .sk-nav-group a.sk-nav-link--divided {
+  margin-top: 0.5rem;
+  border-top: var(--sk-sheet-item-divider, 1px solid var(--sk-line, #d6d6d6));
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }
