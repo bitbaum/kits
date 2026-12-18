@@ -20,13 +20,25 @@ export function MenuDismiss({ currentPath }: { currentPath: string }) {
     const follow = (event: MouseEvent) => {
       if ((event.target as Element).closest('a')) for (const menu of menus) menu.open = false;
     };
+    // One open at a time: a section panel opened closes the others.
+    const only = (event: Event) => {
+      const opened = event.currentTarget as HTMLDetailsElement;
+      if (!opened.open) return;
+      for (const menu of menus) if (menu !== opened) menu.open = false;
+    };
     document.addEventListener('keydown', key);
     document.addEventListener('pointerdown', outside);
-    for (const menu of menus) menu.addEventListener('click', follow);
+    for (const menu of menus) {
+      menu.addEventListener('click', follow);
+      menu.addEventListener('toggle', only);
+    }
     return () => {
       document.removeEventListener('keydown', key);
       document.removeEventListener('pointerdown', outside);
-      for (const menu of menus) menu.removeEventListener('click', follow);
+      for (const menu of menus) {
+        menu.removeEventListener('click', follow);
+        menu.removeEventListener('toggle', only);
+      }
     };
   }, [currentPath]);
   return null;

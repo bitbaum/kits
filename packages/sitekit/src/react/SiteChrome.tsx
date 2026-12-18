@@ -35,6 +35,11 @@ interface Props {
   navLabel?: string;
   menuLabel?: string;
   /**
+   * See SiteNav: 'panels' gives each nav group its own panel on a wide screen;
+   * 'links' shows `navItems` as links there and keeps `navGroups` in the menu.
+   */
+  menuStyle?: 'sheet' | 'panels' | 'links';
+  /**
    * The page also renders a `SiteTabBar` with these destinations. On phones
    * the tab bar is then the navigation, and the masthead's menu button is
    * dropped below the tab bar breakpoint instead of repeating it — one way to
@@ -62,6 +67,7 @@ export function SiteMasthead({
   skipLabel = 'Skip to content',
   navLabel = 'Main navigation',
   menuLabel = 'Menu',
+  menuStyle = 'sheet',
   tabBar = false,
   trailingSlash = false,
 }: Props) {
@@ -87,6 +93,7 @@ export function SiteMasthead({
               label={navLabel}
               menuLabel={menuLabel}
               menuActions={actions}
+              menuStyle={menuStyle}
               trailingSlash={trailingSlash}
             />
             {actions && <div className="sk-account-actions">{actions}</div>}

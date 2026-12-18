@@ -10,7 +10,13 @@
 export { SiteSections } from './SiteSections.js';
 export { SiteDocument, type SiteDocumentProps } from './SiteDocument.js';
 export { SiteMasthead, SiteFooter } from './SiteChrome.js';
-export { SiteNav, type SiteNavGroup, type SiteNavLinkGroup } from './SiteNav.js';
+export {
+  SiteNav,
+  isCurrentNavGroup,
+  type SiteNavGroup,
+  type SiteNavLinkGroup,
+  type SiteNavFeatured,
+} from './SiteNav.js';
 export { SiteTabBar, type SiteTabItem } from './SiteTabBar.js';
 export { SiteIcon, SITE_ICON_NAMES, type SiteIconName, type SiteIconProps } from './icons.js';
 export { NavAutoScroll } from './NavAutoScroll.js';
