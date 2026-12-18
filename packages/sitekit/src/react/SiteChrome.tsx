@@ -141,7 +141,9 @@ interface Props {
   /** The phone sheet's own Close button ('links', 'panels'). Default true. */
   sheetClose?: boolean;
   /** Where the phone sheet puts the actions: after the primary group (default) or first. */
-  sheetActionsPlacement?: 'afterPrimary' | 'top';
+  sheetActionsPlacement?: 'afterPrimary' | 'top' | 'bottom';
+  /** The sheet's primary group shows its heading (0.13.2). Default false. */
+  primaryHeading?: boolean;
   /** Fold described groups in the phone sheet into native disclosures. Default false. */
   foldGroups?: boolean;
   /**
@@ -218,6 +220,7 @@ export function SiteMasthead({
   onLocaleChoose,
   sheetClose,
   sheetActionsPlacement,
+  primaryHeading,
   foldGroups,
   sheetActions,
   barActionsNarrow = 'breakpoint',
@@ -266,6 +269,7 @@ export function SiteMasthead({
               onLocaleChoose={onLocaleChoose}
               sheetClose={sheetClose}
               sheetActionsPlacement={sheetActionsPlacement}
+              primaryHeading={primaryHeading}
               foldGroups={foldGroups}
               chevrons={chevrons}
               locales={locales}

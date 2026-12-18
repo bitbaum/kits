@@ -119,7 +119,7 @@
   margin-inline-start: auto;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--sk-actions-gap, 0.5rem);
   flex-shrink: 0;
 }
 /* The link is the host's (the `actions` slot), so its box model is too. No
@@ -149,8 +149,9 @@
   justify-content: center;
   gap: 0.5rem;
   padding: 0.65rem 0.85rem;
-  border: 1px solid var(--sk-line, #d6d6d6);
-  border-radius: var(--sk-radius, 0.5rem);
+  border: var(--sk-menu-button-border, 1px solid var(--sk-line, #d6d6d6));
+  border-radius: var(--sk-menu-button-radius, var(--sk-radius, 0.5rem));
+  background: var(--sk-menu-button-bg, transparent);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -410,21 +411,22 @@
     calc(4px + env(safe-area-inset-left));
   background: var(--sk-bg, Canvas);
   border-top: 1px solid var(--sk-line, #d6d6d6);
+  box-shadow: var(--sk-tabbar-shadow, none);
   font-family: var(--sk-font, system-ui, sans-serif);
 }
 .sk-tab {
   position: relative;
   min-width: 0;
-  min-height: 56px;
+  min-height: var(--sk-tabbar-height, 56px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 8px 4px 6px;
+  padding: var(--sk-tab-lip, 8px) 4px 6px;
   color: var(--sk-muted, #555);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--sk-tab-label-size, 11px);
+  font-weight: var(--sk-tab-label-weight, 600);
   letter-spacing: 0.01em;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
@@ -508,8 +510,9 @@
   padding: 0.65rem 0.85rem;
   list-style: none;
   cursor: pointer;
-  border: 1px solid var(--sk-line, #d6d6d6);
-  border-radius: var(--sk-radius, 0.5rem);
+  border: var(--sk-menu-button-border, 1px solid var(--sk-line, #d6d6d6));
+  border-radius: var(--sk-menu-button-radius, var(--sk-radius, 0.5rem));
+  background: var(--sk-menu-button-bg, transparent);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -588,7 +591,7 @@
   .sk-masthead-row:has(.sk-grouped-menu:not(.sk-grouped-menu--narrow)) > .sk-account-actions {
     display: none;
   }
-  .sk-grouped-actions {
+  .sk-grouped-actions:not(.sk-grouped-actions--sheet) {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -1030,7 +1033,7 @@
   margin-top: 1.5rem;
   font-family: var(--sk-sheet-heading-font, inherit);
   font-size: var(--sk-sheet-heading-size, 1.5rem);
-  font-weight: 650;
+  font-weight: var(--sk-sheet-heading-weight, 650);
   letter-spacing: var(--sk-sheet-heading-tracking, -0.02em);
   text-transform: var(--sk-sheet-heading-transform, none);
   color: var(--sk-sheet-heading-color, var(--sk-fg, CanvasText));
@@ -1042,6 +1045,7 @@
   margin-top: 1rem;
   font-family: var(--sk-sheet-heading-font, inherit);
   font-size: var(--sk-sheet-heading-size, 0.75rem);
+  font-weight: var(--sk-sheet-heading-weight, revert-layer);
   letter-spacing: var(--sk-sheet-heading-tracking, 0.08em);
   text-transform: var(--sk-sheet-heading-transform, uppercase);
   color: var(--sk-sheet-heading-color, var(--sk-muted, #555));
@@ -1444,13 +1448,13 @@ button.sk-tab {
   border: 0;
 }
 .sk-tab--raised .sk-tab-icon {
-  width: 52px;
-  height: 52px;
-  margin-top: -28px;
+  width: var(--sk-tab-raised-size, 52px);
+  height: var(--sk-tab-raised-size, 52px);
+  margin-top: calc(-1 * var(--sk-tab-raised-lift, 28px));
   border-radius: 999px;
   background: var(--sk-raised-tab-bg, var(--sk-fg, CanvasText));
   color: var(--sk-raised-tab-fg, var(--sk-bg, Canvas));
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
+  box-shadow: var(--sk-tab-raised-shadow, 0 6px 16px rgb(0 0 0 / 0.18));
 }
 .sk-tab--raised[aria-current='page']::before {
   display: none;
@@ -1489,7 +1493,8 @@ button.sk-tab {
 .sk-masthead[data-sk-actions-collapsed] .sk-masthead-row > .sk-account-actions {
   display: none;
 }
-.sk-masthead[data-sk-actions-collapsed] :is(.sk-menu-actions, .sk-grouped-actions) {
+.sk-masthead[data-sk-actions-collapsed]
+  :is(.sk-menu-actions, .sk-grouped-actions:not(.sk-grouped-actions--sheet)) {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -1724,11 +1729,11 @@ button.sk-tab {
 }
 .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group--fold > summary > h2 {
   margin: 0;
-  font-size: var(--sk-fold-label-size, 1rem);
-  font-weight: 600;
+  font-size: var(--sk-fold-heading-size, var(--sk-fold-label-size, 1rem));
+  font-weight: var(--sk-fold-heading-weight, 600);
   line-height: 1.3;
-  letter-spacing: normal;
-  text-transform: none;
+  letter-spacing: var(--sk-fold-heading-tracking, normal);
+  text-transform: var(--sk-fold-heading-transform, none);
   color: var(--sk-fg, CanvasText);
 }
 .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group--fold[open] {
@@ -1783,8 +1788,15 @@ button.sk-tab {
 }
 .sk-tabbar[data-sk-compact] .sk-tab {
   min-height: var(--sk-tabbar-compact-height, 48px);
-  padding-block: 4px;
+  padding-block: var(--sk-tab-lip-compact, 4px) 4px;
   gap: 1px;
+}
+.sk-tabbar[data-sk-compact] .sk-tab-label {
+  font-size: var(--sk-tab-label-size-compact, var(--sk-tab-label-size, 11px));
+}
+.sk-tabbar[data-sk-compact] .sk-tab--raised .sk-tab-icon {
+  width: var(--sk-tab-raised-size-compact, var(--sk-tab-raised-size, 52px));
+  height: var(--sk-tab-raised-size-compact, var(--sk-tab-raised-size, 52px));
 }
 @media (prefers-reduced-motion: reduce) {
   .sk-tabbar[data-sk-compactable] .sk-tab {
@@ -1982,4 +1994,75 @@ button.sk-tab {
   .sk-footer[data-sk-narrow-flow='column'] .sk-footer-group--inline {
     column-span: all;
   }
+}
+
+/* ── 0.13.2 ────────────────────────────────────────────────────────────── */
+
+/* The menu button's drawn icon (three lines; a cross while open). */
+.sk-menu-icon {
+  flex-shrink: 0;
+  width: var(--sk-menu-icon-size, 24px);
+  height: var(--sk-menu-icon-size, 24px);
+}
+.sk-sheet-close .sk-menu-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* The bar's actions on the narrowest phones. */
+@media (max-width: 380px) {
+  .sk-account-actions {
+    gap: var(--sk-actions-gap-narrow, var(--sk-actions-gap, 0.5rem));
+  }
+}
+
+/* `primaryHeading`: the primary group's heading, as the other groups'. */
+.sk-grouped-menu--narrow .sk-nav-group--primary > h2 {
+  margin: 0.75rem 0 0.25rem;
+  font-family: var(--sk-sheet-heading-font, inherit);
+  font-size: var(--sk-sheet-heading-size, 0.75rem);
+  font-weight: var(--sk-sheet-heading-weight, revert-layer);
+  letter-spacing: var(--sk-sheet-heading-tracking, 0.08em);
+  text-transform: var(--sk-sheet-heading-transform, uppercase);
+  color: var(--sk-sheet-heading-color, var(--sk-muted, #555));
+}
+
+/* `sheetActionsPlacement: 'bottom'`: the actions stay at the sheet's foot,
+   clear of the home indicator, while its content scrolls above them. */
+.sk-grouped-menu--narrow .sk-grouped-panel:has(> .sk-grouped-actions--bottom) {
+  padding-bottom: 0;
+}
+.sk-grouped-menu--narrow .sk-grouped-actions--bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 1.25rem
+    calc(-1 * max(var(--sk-gutter, clamp(1rem, 4vw, 2.5rem)), env(safe-area-inset-left))) 0;
+  padding: 0.75rem max(var(--sk-gutter, clamp(1rem, 4vw, 2.5rem)), env(safe-area-inset-right))
+    calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--sk-bg, Canvas);
+  border-top: 1px solid var(--sk-line, #d6d6d6);
+}
+
+/* SiteTabBar `currentStyle: 'ink'`: the current tab in full ink, its label
+   semibold, its icon larger and heavier; no rule. */
+.sk-tab[aria-current='page'] {
+  font-weight: var(--sk-tab-label-weight-current, var(--sk-tab-label-weight, 600));
+}
+.sk-tabbar[data-sk-current='ink'] .sk-tab[aria-current='page']::before {
+  display: none;
+}
+.sk-tabbar[data-sk-current='ink'] .sk-tab[aria-current='page'] {
+  color: var(--sk-fg, CanvasText);
+  font-weight: var(--sk-tab-label-weight-current, 600);
+}
+.sk-tabbar[data-sk-current='ink'] .sk-tab:not(.sk-tab--raised)[aria-current='page'] .sk-tab-icon {
+  transform: scale(var(--sk-tab-icon-scale-current, 1.1));
+}
+.sk-tabbar[data-sk-current='ink']
+  .sk-tab[aria-current='page']
+  .sk-tab-icon
+  svg
+  :is(path, circle, line, polyline, polygon, rect, ellipse) {
+  stroke-width: var(--sk-tab-icon-stroke-current, 2.25);
 }

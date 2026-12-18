@@ -91,12 +91,13 @@ const style = (page, selector, property, pseudo) =>
 test('A, C, D, K, W: the phone sheet is a modal that Back closes', async () => {
   const page = await open({ width: 390, scenario: 'links', banner: true });
 
-  // D: the button says Menu (☰) while closed, Close (✕) while open.
-  assert.match(await page.locator(summary).innerText(), /^Menu\s*☰$/);
+  // D: the button says Menu (☰) while closed, Close (✕) while open. Since
+  // 0.13.2 the icons are drawn (svg), so the visible text is the word alone.
+  assert.match(await page.locator(summary).innerText(), /^Menu$/);
   assert.equal(await page.locator(summary).getAttribute('aria-expanded'), 'false');
   const entries = await page.evaluate(() => history.length);
   await openSheet(page);
-  assert.match(await page.locator(summary).innerText(), /^Close\s*✕$/);
+  assert.match(await page.locator(summary).innerText(), /^Close$/);
   assert.equal(await page.locator(summary).getAttribute('aria-expanded'), 'true');
 
   // A: everything outside the menu is inert; the page cannot scroll.

@@ -5,6 +5,20 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.13.2 — 2026-12-18
+
+The last real-page gaps from solon (1–3), skif and orangecat (4–5) and orangecat (6–9). Each item is checked in Chromium in `test/chrome-0132-browser.test.js` (pages from `test/fixtures/chrome-0132.jsx`), and each assertion was seen to fail once with its fix removed. Defaults render as in 0.13.1 except where an item says **Default change**.
+
+- **1. Fix:** at 380px and below, and when the actions have folded into the menu, the sheet's own actions (`.sk-grouped-actions--sheet`) no longer get the dropdown's hairline, padding and margin (solon: an extra rule, Hire 10px lower at 360px).
+- **2. Folded section labels can be small caps:** `--sk-fold-heading-transform`, `--sk-fold-heading-size`, `--sk-fold-heading-tracking`, `--sk-fold-heading-weight` (solon: "LAW").
+- **3. `--sk-actions-gap`** (default 0.5rem) and **`--sk-actions-gap-narrow`** (380px and below; default: `--sk-actions-gap`): the bar's action spacing by token.
+- **4. A drawn menu icon.** The menu button draws three lines (18×14 in a 24px box, `currentColor`, 1.75px stroke, `--sk-menu-icon-size`), and a matching cross for Close and the sheet's Close button, instead of the ☰ and ✕ glyphs. **Default change.**
+- **5. `--sk-menu-button-border`, `--sk-menu-button-radius`, `--sk-menu-button-bg`:** the menu button can be a bare icon (orangecat: `--sk-menu-button-border: 0`).
+- **6. `primaryHeading`** on `SiteMasthead`/`SiteNav` (default false): the sheet's primary group shows its heading, styled as the other sheet headings (orangecat: PRODUCT).
+- **7. `--sk-sheet-heading-weight`** (orangecat: 650). Unset, a small sheet heading keeps the weight it had (the property falls back to `revert-layer`), and a described group's heading keeps 650.
+- **8. `sheetActionsPlacement: 'bottom'`:** the actions are pinned to the sheet's foot (sticky, clear of the home indicator) and the sheet scrolls above them.
+- **9. `SiteTabBar` style:** `currentStyle: 'ink'` (default 'rule'): full ink, a semibold label, the icon scaled (`--sk-tab-icon-scale-current`, 1.1) with a heavier stroke (`--sk-tab-icon-stroke-current`, 2.25). Variables: `--sk-tabbar-height` now also sets the tab's height (default 56px) with `--sk-tabbar-compact-height`; `--sk-tab-lip` and `--sk-tab-lip-compact` (8px/4px); `--sk-tab-label-size`, `--sk-tab-label-size-compact`, `--sk-tab-label-weight`, `--sk-tab-label-weight-current`; `--sk-tab-raised-size`, `--sk-tab-raised-size-compact`, `--sk-tab-raised-lift`, `--sk-tab-raised-shadow` (defaults 52px, 28px and the 0.12 shadow, as before); `--sk-tabbar-shadow` (default none). A tab's `badge` takes any node (give `badgeLabel` then).
+
 ## 0.13.1 — 2026-12-18
 
 From the real-page ledgers of skif and solon (1–6), orangecat (7–12) and heidi (13–24). Each item is checked in Chromium in `test/chrome-0131-browser.test.js` (pages from `test/fixtures/chrome-0131.jsx`: a bar shaped like solon's, one like orangecat's and one like heidi's, with fixed-width controls so a fit does not depend on the runner's fonts), and each assertion was seen to fail once with its fix removed. Defaults render as in 0.13.0 except where an item says **Default change**.

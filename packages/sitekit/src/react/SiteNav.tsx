@@ -184,6 +184,29 @@ const shortCode = (locale: SiteLocale) =>
  */
 export type SiteChevronStyle = 'line' | 'solid';
 
+/**
+ * The menu button's icon (0.13.2): three lines, or a cross while open, drawn
+ * in the text colour in a 24px box, in place of the ☰ and ✕ glyphs.
+ */
+function MenuIcon({ open = false }: { open?: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="sk-menu-icon"
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      focusable="false"
+    >
+      <path d={open ? 'M6 6l12 12M18 6 6 18' : 'M3 5h18M3 12h18M3 19h18'} />
+    </svg>
+  );
+}
+
 /** The chevron after a panel's, a folded section's or the language switch's label. */
 function Chevron({ style = 'line' }: { style?: SiteChevronStyle }) {
   return (
@@ -470,8 +493,14 @@ interface Props {
    * Default true; false leaves it out where the bar's Close sits right above.
    */
   sheetClose?: boolean;
-  /** Where the sheet puts the actions: after the primary group (default) or first. */
-  sheetActionsPlacement?: 'afterPrimary' | 'top';
+  /**
+   * Where the sheet puts the actions: after the primary group (default),
+   * first, or 'bottom' (0.13.2): pinned to the sheet's foot, clear of the
+   * home indicator, with the sheet scrolling above them.
+   */
+  sheetActionsPlacement?: 'afterPrimary' | 'top' | 'bottom';
+  /** The sheet's primary group shows its heading (0.13.2; orangecat: PRODUCT). Default false. */
+  primaryHeading?: boolean;
   /**
    * The phone sheet: a group whose pages carry a line each folds into a
    * native disclosure, the current section open, the rest closed. Default false.
@@ -563,6 +592,7 @@ export function SiteNav({
   onLocaleChoose,
   sheetClose = true,
   sheetActionsPlacement = 'afterPrimary',
+  primaryHeading = false,
   foldGroups = false,
   chevrons = 'line',
   locales,
@@ -799,7 +829,7 @@ export function SiteNav({
               <summary>
                 <span className="sk-menu-closed">
                   <span className="sk-menu-word">{menuLabel}</span>
-                  <span aria-hidden="true">☰</span>
+                  <MenuIcon />
                 </span>
                 <span className="sk-menu-open">
                   {openLabel ? (
@@ -812,13 +842,13 @@ export function SiteNav({
                   ) : (
                     <span className="sk-menu-word">{closeLabel}</span>
                   )}
-                  <span aria-hidden="true">✕</span>
+                  <MenuIcon open />
                 </span>
               </summary>
             ) : (
               <summary>
                 <span className="sk-menu-word">{menuLabel}</span>
-                <span aria-hidden="true">☰</span>
+                <MenuIcon />
               </summary>
             )}
             <nav className="sk-grouped-panel" aria-label={label}>
@@ -826,7 +856,7 @@ export function SiteNav({
                 // Shown only once the script that makes it work has run; the
                 // menu button closes the sheet without it.
                 <button type="button" className="sk-sheet-close" data-sitekit-close>
-                  <span aria-hidden="true">✕</span>
+                  <MenuIcon open />
                   {closeLabel}
                 </button>
               )}
@@ -847,10 +877,11 @@ export function SiteNav({
                     key={group.label}
                     aria-label={group.label}
                   >
+                    {primaryHeading && <h2>{group.label}</h2>}
                     {groupLinks(group, group.chevron)}
                   </section>
                 ))}
-              {narrowSheet && menuActions && sheetActionsPlacement !== 'top' && (
+              {narrowSheet && menuActions && sheetActionsPlacement === 'afterPrimary' && (
                 <div className="sk-grouped-actions sk-grouped-actions--sheet">{menuActions}</div>
               )}
               <div className="sk-nav-groups">
@@ -886,6 +917,12 @@ export function SiteNav({
                 <div className="sk-grouped-actions">{menuActions}</div>
               )}
               {sheetLocales}
+              {narrowSheet && menuActions && sheetActionsPlacement === 'bottom' && (
+                // Pinned to the sheet's foot while its content scrolls above.
+                <div className="sk-grouped-actions sk-grouped-actions--sheet sk-grouped-actions--bottom">
+                  {menuActions}
+                </div>
+              )}
             </nav>
           </details>
           <MenuDismiss currentPath={currentPath} backCloses={backCloses} />
@@ -907,7 +944,7 @@ export function SiteNav({
         <details className="sk-mobile-menu" data-sitekit-menu>
           <summary>
             <span className="sk-menu-word">{menuLabel}</span>
-            <span aria-hidden="true">☰</span>
+            <MenuIcon />
           </summary>
           <nav aria-label={label}>
             {links()}
