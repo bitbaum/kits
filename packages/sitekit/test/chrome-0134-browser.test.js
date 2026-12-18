@@ -126,7 +126,7 @@ test('the phone bar never overflows: server paint, late font, late hydration, a 
 });
 
 /** The page before any script has measured: hydration after `hydrate` ms, or never. */
-async function firstPaint({ width, hydrate, collapse = '', fit = 0, menu = '' }) {
+async function firstPaint({ width, hydrate, collapse = '', fit = 0, menu = '', from = '' }) {
   const context = await browser.newContext({ viewport: { width, height: 800 } });
   await context.route(`${ORIGIN}/**`, (route) =>
     route.request().url().endsWith('/app.js')
@@ -137,7 +137,7 @@ async function firstPaint({ width, hydrate, collapse = '', fit = 0, menu = '' })
   );
   const page = await context.newPage();
   await page.goto(
-    `${ORIGIN}/fr/chat?hydrate=${hydrate}&change=0&collapse=${collapse}&fit=${fit}&menu=${menu}`,
+    `${ORIGIN}/fr/chat?hydrate=${hydrate}&change=0&collapse=${collapse}&fit=${fit}&menu=${menu}&from=${from}`,
   );
   await page.evaluate(() => document.fonts.ready);
   page.close = () => context.close();
@@ -247,6 +247,9 @@ test('when the actions fit, the first paint is the final one: shown in the bar, 
       const after = await boxes(page);
       assert.equal(after.measured, true, `${at}: the fold ran`);
       // (c) no layout shift: every part where it was
+      // 0.13.5: before the fold the actions' own box is the row's height
+      // (it has no paint of its own); what is in it must not move.
+      delete before.parts.actions;
       for (const [part, box] of Object.entries(before.parts))
         for (const [k, v] of Object.entries(box))
           assert.ok(
@@ -300,6 +303,193 @@ const width = (page, selector) =>
     .locator(selector)
     .first()
     .evaluate((el) => el.getBoundingClientRect().width);
+
+// 0.13.5: before the fold, an action that does not fit drops out whole
+// (heidi's audit: «Für Teams» showed 80 of its 129px at 360, 11 of 504
+// renders), and `menuLabelFrom` makes the menu button's word a media rule.
+
+/** Each action: whole inside the bar's visible actions box, or entirely out of it. */
+const actionParts = (page) =>
+  page.evaluate(() => {
+    const actions = document.querySelector('.sk-masthead-row > .sk-account-actions');
+    const box = actions.getBoundingClientRect();
+    // What shows: the box and its clip margin, within the screen.
+    const margin = parseFloat(getComputedStyle(actions).overflowClipMargin) || 0;
+    const view = {
+      left: Math.max(0, box.left - margin),
+      right: Math.min(window.innerWidth, box.right + margin),
+      top: box.top - margin,
+      bottom: box.bottom + margin,
+    };
+    return Array.from(actions.children, (el) => {
+      const r = el.getBoundingClientRect();
+      const inside =
+        r.left >= view.left - 0.5 &&
+        r.right <= view.right + 0.5 &&
+        r.top >= view.top - 0.5 &&
+        r.bottom <= view.bottom + 0.5;
+      const out =
+        r.right <= view.left ||
+        r.left >= view.right ||
+        r.bottom <= view.top ||
+        r.top >= view.bottom;
+      return { id: el.id, state: inside ? 'shown' : out ? 'hidden' : 'partial' };
+    });
+  });
+
+test('before the fold, an action that does not fit drops out whole, never half-shown', async () => {
+  const seen = new Set();
+  for (const width of [320, 360, 390, 414, 480])
+    for (const [collapse, from] of [
+      ['', ''],
+      [1024, ''],
+      [1024, 380],
+    ]) {
+      const page = await firstPaint({ width, hydrate: 'never', collapse, from });
+      const at = `heidi's bar at ${width}, collapseAt ${collapse || 'default'}, menuLabelFrom ${from || 'unset'}`;
+      const b = await boxes(page);
+      assert.equal(b.measured, false, `${at}: no script has measured`);
+      assert.ok(b.over <= 0.5 && b.page <= width, `${at}: ${b.over.toFixed(1)}px past the row`);
+      assert.ok(b.menuOnScreen && b.menuSqueezed <= 0, `${at}: the Menu button is not whole`);
+      assert.ok(b.rowGrew <= 0.5, `${at}: the row grew ${b.rowGrew}px`);
+      const parts = await actionParts(page);
+      for (const { id, state } of parts) {
+        assert.notEqual(state, 'partial', `${at}: #${id} is half-shown`);
+        seen.add(state);
+      }
+      // What is shown keeps its order: never a later action without an earlier one.
+      const shown = parts.map((x) => x.state === 'shown');
+      assert.ok(!shown.some((v, i) => v && !shown[i - 1] && i > 0), `${at}: the order broke`);
+      await page.close();
+    }
+  // The sweep met both: an action shown whole somewhere, one dropped somewhere.
+  assert.deepEqual([...seen].sort(), ['hidden', 'shown']);
+});
+
+test('before the fold, actions that fit with less room than a gap to spare still show', async () => {
+  // What solon's bar needs, from the parts that show (the actions from the
+  // first's start to the last's end), then a width that leaves 4px over.
+  const wide = await firstPaint({ width: 360, hydrate: 'never', fit: 1 });
+  const need = await wide.evaluate(() => {
+    const row = document.querySelector('.sk-masthead-row');
+    const s = getComputedStyle(row);
+    const r = (q) => row.querySelector(q).getBoundingClientRect();
+    const menu = r(':scope > .sk-grouped-menu--narrow');
+    return (
+      r(':scope > .sk-brand').right +
+      parseFloat(s.columnGap) +
+      (r(':scope > .sk-account-actions > #theme').right -
+        r(':scope > .sk-account-actions > #signin').left) +
+      parseFloat(s.columnGap) +
+      menu.width +
+      (window.innerWidth - menu.right)
+    );
+  });
+  await wide.close();
+  const width = Math.round(need + 4);
+  const page = await firstPaint({ width, hydrate: 'never', fit: 1 });
+  const b = await boxes(page);
+  assert.deepEqual(
+    (await actionParts(page)).map((x) => x.state),
+    ['shown', 'shown'],
+    `at ${width}: an action that fits dropped`,
+  );
+  // Between the parts that show: 4px over, under a gap.
+  const spare = b.parts.signin.left - (b.parts.brand.left + b.parts.brand.width) - 8;
+  assert.ok(spare >= 2 && spare < 8, `at ${width}: ${spare}px to spare, not under a gap`);
+  await page.close();
+});
+
+test("before the fold, a shown action's focus ring is not cut", async () => {
+  // At 480 with the icon-only menu below 380 not in play, Pour les organisations shows.
+  const page = await firstPaint({ width: 480, hydrate: 'never', collapse: 1024 });
+  const parts = await actionParts(page);
+  assert.equal(parts[0].state, 'shown', 'the first action shows at 480');
+  await page.keyboard.press('Tab'); // skip link or brand first: tab until the action
+  for (let i = 0; i < 6; i++) {
+    if (await page.evaluate(() => document.activeElement?.id === 'orgs')) break;
+    await page.keyboard.press('Tab');
+  }
+  const ring = await page.evaluate(() => {
+    const el = document.activeElement;
+    const actions = el.closest('.sk-account-actions');
+    const s = getComputedStyle(el);
+    const reach = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset);
+    const r = el.getBoundingClientRect();
+    const box = actions.getBoundingClientRect();
+    const margin = parseFloat(getComputedStyle(actions).overflowClipMargin) || 0;
+    return {
+      id: el.id,
+      reach,
+      // The clip: the box plus its clip margin, on every side.
+      above: r.top - reach - (box.top - margin),
+      below: box.bottom + margin - (r.bottom + reach),
+      start: r.left - reach - (box.left - margin),
+      end: box.right + margin - (r.right + reach),
+    };
+  });
+  assert.equal(ring.id, 'orgs');
+  assert.ok(ring.reach > 0, 'a focus ring is drawn');
+  for (const side of ['above', 'below', 'start', 'end'])
+    assert.ok(ring[side] >= -0.5, `ring cut ${side}: ${JSON.stringify(ring)}`);
+  await page.close();
+});
+
+test('menuLabelFrom: the icon alone below it, the word from it, the same before and after hydration', async () => {
+  for (const width of [379, 380]) {
+    const page = await firstPaint({ width, hydrate: 600, fit: 1, from: 380 });
+    const at = `menuLabelFrom 380 at ${width}`;
+    const menu = () =>
+      page.evaluate(() => {
+        const summary = document.querySelector('.sk-grouped-menu--narrow > summary');
+        const word = summary.querySelector('.sk-menu-closed .sk-menu-word');
+        const r = summary.getBoundingClientRect();
+        return {
+          measured: document.querySelector('.sk-masthead').hasAttribute('data-sk-fold'),
+          box: [r.left, r.top, r.width, r.height].map((n) => Math.round(n * 2) / 2),
+          wordWidth: word.getBoundingClientRect().width,
+          text: word.textContent,
+        };
+      });
+    const before = await menu();
+    const b = await boxes(page);
+    assert.equal(before.measured, false, `${at}: measured before the script ran`);
+    assert.ok(b.over <= 0.5 && b.page <= width, `${at}: overflow at first paint`);
+    if (width < 380) {
+      assert.equal(before.box[2], 44, `${at}: the button is ${before.box[2]}px, not the 44px icon`);
+      assert.ok(before.wordWidth <= 1, `${at}: the word shows`);
+    } else {
+      assert.ok(
+        before.box[2] >= 64,
+        `${at}: the button is ${before.box[2]}px, no room for the word`,
+      );
+      assert.ok(before.wordWidth > 20, `${at}: the word is hidden`);
+    }
+    // The accessible name is the word, either way.
+    assert.match(
+      await page.locator('.sk-grouped-menu--narrow > summary').ariaSnapshot(),
+      /Menu/,
+      `${at}: no name`,
+    );
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.sk-masthead[data-sk-fold]') && window.__events.includes('hydrate'),
+      null,
+      { timeout: 5000 },
+    );
+    await page.waitForTimeout(200);
+    const after = await menu();
+    assert.deepEqual(after.box, before.box, `${at}: the button changed at hydration`);
+    assert.equal(
+      Math.abs(after.wordWidth - before.wordWidth) <= 0.5,
+      true,
+      `${at}: the word changed`,
+    );
+    const a = await boxes(page);
+    assert.ok(a.over <= 0.5 && a.page <= width, `${at}: overflow after hydration`);
+    await page.close();
+  }
+});
 
 test('--sk-nav-item-min-width keeps a target with tight padding; unset, nothing changes', async () => {
   const blog = '.sk-panels > a.sk-panel-link[href="/blog"]';
@@ -375,4 +565,48 @@ test('sheetTitle: a heading row that names the sheet; unset, none', async () => 
   await openSheet(plain);
   assert.equal(await plain.locator('.sk-sheet-title').count(), 0);
   await plain.done();
+});
+
+test('--sk-sheet-title-divider: a hairline under the sheetTitle row; unset, none', async () => {
+  const head = `${sheet} > .sk-sheet-head`;
+  const plain = await open({ width: 390, scenario: 'ocSheet', arg: { sheetTitle: 'Menu' } });
+  await openSheet(plain);
+  assert.equal(await style(plain, head, 'borderBottomWidth'), '0px');
+  await plain.done();
+  const lined = await open({
+    width: 390,
+    scenario: 'ocSheet',
+    arg: { sheetTitle: 'Menu' },
+    head: '<style>.sk-masthead { --sk-sheet-title-divider: 1px solid red }</style>',
+  });
+  await openSheet(lined);
+  assert.equal(await style(lined, head, 'borderBottomWidth'), '1px');
+  await lined.done();
+});
+
+test('--sk-sheet-group-divider: a hairline between sheet groups, not rows, apart from the row divider', async () => {
+  const groups = `${sheet} .sk-nav-groups > .sk-nav-group`;
+  const tops = (page) =>
+    page.locator(groups).evaluateAll((els) => els.map((el) => getComputedStyle(el).borderTopWidth));
+  const rows = (page) =>
+    page
+      .locator(`${sheet} .sk-nav-group a`)
+      .evaluateAll((els) => [...new Set(els.map((el) => getComputedStyle(el).borderTopWidth))]);
+  const plain = await open({ width: 390, scenario: 'ocSheet' });
+  await openSheet(plain);
+  const unset = await tops(plain);
+  assert.ok(unset.length >= 2, 'the sheet has groups after the main one');
+  assert.deepEqual([...new Set(unset)], ['0px']);
+  await plain.done();
+  // Set, with the rows' divider off: every group has its line, no row gains one.
+  const lined = await open({
+    width: 390,
+    scenario: 'ocSheet',
+    head: '<style>.sk-masthead { --sk-sheet-group-divider: 1px solid red; --sk-sheet-row-divider: 0 }</style>',
+  });
+  await openSheet(lined);
+  assert.deepEqual([...new Set(await tops(lined))], ['1px']);
+  assert.deepEqual(await rows(lined), ['0px']);
+  assert.equal(await style(lined, `${sheet} .sk-nav-group--primary`, 'borderTopWidth'), '0px');
+  await lined.done();
 });

@@ -2248,3 +2248,52 @@ button.sk-tab {
 .sk-sheet-head > .sk-sheet-close {
   margin: 0;
 }
+
+/* ── 0.13.5 ────────────────────────────────────────────────────────────── */
+
+/* Before the fold, an action that does not fit drops out whole: the actions
+   wrap, and every line after the first is out of the box (one row tall,
+   clipped). A zero-width first item as tall as the box keeps the first line
+   centred, and lets even the first action wrap away when it alone does not
+   fit; its negative margin cancels its gap, so where everything fits nothing
+   moves. */
+.sk-masthead:not([data-sk-fold]) .sk-masthead-row > .sk-account-actions {
+  --sk-actions-gap-now: var(--sk-actions-gap, 0.5rem);
+  flex-wrap: wrap;
+  column-gap: var(--sk-actions-gap-now);
+  row-gap: 1rem;
+  height: var(--sk-header-height, 80px);
+  /* The clip reaches past the default focus ring (3px + 3px), so the first
+     line's ring is whole; the next line starts beyond it. A length only:
+     Chromium drops calc() here. */
+  overflow: clip;
+  overflow-clip-margin: 0.5rem;
+}
+.sk-masthead:not([data-sk-fold]) .sk-masthead-row > .sk-account-actions::before {
+  content: '';
+  width: 0;
+  height: 100%;
+  margin-inline-end: calc(-1 * var(--sk-actions-gap-now));
+}
+@media (max-width: 1100px) {
+  .sk-masthead:not([data-sk-fold]) .sk-masthead-row > .sk-account-actions {
+    height: var(--sk-mobile-header-height, 72px);
+  }
+}
+@media (max-width: 380px) {
+  .sk-masthead:not([data-sk-fold]) .sk-masthead-row > .sk-account-actions {
+    --sk-actions-gap-now: var(--sk-actions-gap-narrow, var(--sk-actions-gap, 0.5rem));
+  }
+}
+
+/* --sk-sheet-title-divider: a hairline under the sheetTitle row (default none). */
+.sk-sheet-head {
+  border-bottom: var(--sk-sheet-title-divider, none);
+}
+
+/* --sk-sheet-group-divider: a hairline above each sheet group after the main
+   one, between blocks, not rows (default none; --sk-sheet-row-divider is the
+   rows'). */
+.sk-grouped-menu--narrow .sk-nav-groups > .sk-nav-group {
+  border-top: var(--sk-sheet-group-divider, none);
+}
