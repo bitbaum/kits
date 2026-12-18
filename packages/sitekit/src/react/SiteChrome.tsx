@@ -23,6 +23,7 @@ import {
 } from './link.js';
 import {
   SiteLocales,
+  SiteLocaleRow,
   SiteLocaleSwitch,
   SiteNav,
   type SiteLocale,
@@ -89,6 +90,24 @@ interface Props {
   closeLabel?: string;
   /** 'panels' only: open a section's panel when a mouse rests on its button. */
   hoverOpen?: boolean;
+  /** The phone sheet's own Close button ('links', 'panels'). Default true. */
+  sheetClose?: boolean;
+  /** Where the phone sheet puts the actions: after the primary group (default) or first. */
+  sheetActionsPlacement?: 'afterPrimary' | 'top';
+  /** Fold described groups in the phone sheet into native disclosures. Default false. */
+  foldGroups?: boolean;
+  /**
+   * What the menu shows for the actions (0.13). Default: `actions`. A product
+   * can keep a compact control in the bar and a list in the sheet.
+   */
+  sheetActions?: ReactNode;
+  /**
+   * On a phone, 'breakpoint' (default) moves the actions into the menu at
+   * fixed widths (380px; 600px beside a leading or pinned control).
+   * 'measure' keeps them in the bar for as long as they fit, measured, for a
+   * small once-per-device control such as a theme switch.
+   */
+  barActionsNarrow?: 'breakpoint' | 'measure';
   /**
    * See SiteNav: 'panels' gives each nav group its own panel on a wide screen;
    * 'links' shows `navItems` as links there and keeps `navGroups` in the menu.
@@ -135,6 +154,11 @@ export function SiteMasthead({
   menuLabel = 'Menu',
   closeLabel,
   hoverOpen,
+  sheetClose,
+  sheetActionsPlacement,
+  foldGroups,
+  sheetActions,
+  barActionsNarrow = 'breakpoint',
   menuStyle = 'sheet',
   tabBar = false,
   trailingSlash = false,
@@ -150,6 +174,7 @@ export function SiteMasthead({
         <header
           className={tabBar ? 'sk-masthead sk-masthead--tabbar' : 'sk-masthead'}
           data-sk-collapse-at={collapseAt !== 1100 ? String(collapseAt) : undefined}
+          data-sk-bar-actions={barActionsNarrow === 'measure' ? 'measure' : undefined}
         >
           <div className="sk-shell-frame sk-masthead-row">
             {leading && <div className="sk-leading">{leading}</div>}
@@ -166,9 +191,12 @@ export function SiteMasthead({
               menuLabel={menuLabel}
               closeLabel={closeLabel}
               hoverOpen={hoverOpen}
+              sheetClose={sheetClose}
+              sheetActionsPlacement={sheetActionsPlacement}
+              foldGroups={foldGroups}
               locales={locales}
               localesLabel={localesLabel}
-              menuActions={actions}
+              menuActions={sheetActions ?? actions}
               menuStyle={menuStyle}
               backCloses={backCloses}
               externalInNewTab={externalInNewTab}
@@ -184,6 +212,7 @@ export function SiteMasthead({
                 {search}
               </search>
             )}
+            <SiteLocaleRow locales={locales} label={localesLabel ?? 'Language'} />
             <SiteLocaleSwitch locales={locales} label={localesLabel ?? 'Language'} />
             {pinned && <div className="sk-pinned">{pinned}</div>}
             {actions && <div className="sk-account-actions">{actions}</div>}
@@ -301,6 +330,7 @@ export function SiteFooter({
   locales,
   localesLabel = 'Language',
   brandColumn = false,
+  footerColumns,
   brandExtra,
   inlineLastGroup = false,
 }: {
@@ -337,6 +367,12 @@ export function SiteFooter({
    * a column of its own (orangecat's six-column footer). Default false.
    */
   brandColumn?: boolean;
+  /**
+   * With `groups` (0.13): how many columns the group grid has (the brand's
+   * included with `brandColumn`); groups past it wrap to the next row.
+   * Default: one per group.
+   */
+  footerColumns?: number;
   /** Under the footer's brand and note: e.g. social links. */
   brandExtra?: ReactNode;
   /**
@@ -368,6 +404,10 @@ export function SiteFooter({
         group.links.length === 0 || group.links.some((item) => !isDangerousHref(item.href)),
     );
     const newTab: NewTabRule = externalInNewTab && { sameTabHosts };
+    const columns =
+      typeof footerColumns === 'number' && Number.isInteger(footerColumns) && footerColumns > 0
+        ? footerColumns
+        : undefined;
     const current = currentPath === undefined ? undefined : { path: currentPath, claimed: false };
     return (
       <footer className="sk-footer">
@@ -380,7 +420,7 @@ export function SiteFooter({
             }
             style={
               brandColumn && shownGroups
-                ? ({ '--sk-footer-columns': shownGroups.length + 1 } as CSSProperties)
+                ? ({ '--sk-footer-columns': columns ?? shownGroups.length + 1 } as CSSProperties)
                 : undefined
             }
           >
@@ -395,7 +435,7 @@ export function SiteFooter({
               <nav
                 aria-label={label}
                 className="sk-footer-groups"
-                style={{ '--sk-footer-columns': shownGroups.length } as CSSProperties}
+                style={{ '--sk-footer-columns': columns ?? shownGroups.length } as CSSProperties}
               >
                 {shownGroups.map((group, index) => (
                   <div

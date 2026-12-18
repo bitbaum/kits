@@ -59,6 +59,13 @@ export interface SiteNavLinkGroup {
    * its links in the phone sheet, saying each leads somewhere. Default off.
    */
   chevron?: boolean;
+  /**
+   * 'links' and 'panels' (0.13): `wide: false` leaves the group out of the
+   * wide panels (it is in the phone sheet only); `narrow: false` leaves it out
+   * of the phone sheet (it is a panel only). Both default true.
+   */
+  wide?: boolean;
+  narrow?: boolean;
 }
 
 /**
@@ -77,6 +84,32 @@ export interface SiteLocale {
 
 const shortCode = (locale: SiteLocale) =>
   locale.short ?? (locale.hreflang.split('-')[0] ?? locale.hreflang).toUpperCase();
+
+/**
+ * The masthead's languages as a row of short codes (EN DE FR), shown while
+ * the row has room for them (0.13, measured by MenuDismiss); the compact
+ * switch below takes their place when it does not, and without script.
+ */
+export function SiteLocaleRow({ locales, label }: { locales?: SiteLocale[]; label: string }) {
+  const shown = locales?.filter((locale) => !isDangerousHref(locale.href));
+  if (!shown || shown.length < 2) return null;
+  return (
+    <div className="sk-locale-row" role="group" aria-label={label}>
+      {shown.map((locale) => (
+        <a
+          key={`${locale.hreflang} ${locale.href}`}
+          href={locale.href}
+          hrefLang={locale.hreflang}
+          lang={locale.hreflang}
+          aria-current={locale.current ? 'true' : undefined}
+          title={locale.label}
+        >
+          {shortCode(locale)}
+        </a>
+      ))}
+    </div>
+  );
+}
 
 /**
  * The masthead's language switch: one compact native disclosure showing the
@@ -126,7 +159,8 @@ export function SiteLocales({ locales, label }: { locales?: SiteLocale[]; label:
 export interface SiteNavFeatured {
   href: string;
   label: string;
-  image?: { src: string; alt?: string };
+  /** `srcSet` and `sizes` (0.13) let a 1x screen load a smaller picture. */
+  image?: { src: string; alt?: string; srcSet?: string; sizes?: string };
 }
 
 /** Whether a section owns the current page: its `covers` holds the first segment. */
@@ -179,6 +213,18 @@ interface Props {
    * after 150ms). Touch and keyboard are unchanged. Default off.
    */
   hoverOpen?: boolean;
+  /**
+   * The phone sheet's own Close button, under the bar's ('links', 'panels').
+   * Default true; false leaves it out where the bar's Close sits right above.
+   */
+  sheetClose?: boolean;
+  /** Where the sheet puts the actions: after the primary group (default) or first. */
+  sheetActionsPlacement?: 'afterPrimary' | 'top';
+  /**
+   * The phone sheet: a group whose pages carry a line each folds into a
+   * native disclosure, the current section open, the rest closed. Default false.
+   */
+  foldGroups?: boolean;
   /** Languages of the page, at the foot of the menu (see SiteLocale). */
   locales?: SiteLocale[];
   /** The language links' group label. Default 'Language'. */
@@ -254,6 +300,9 @@ export function SiteNav({
   menuLabel = 'Menu',
   closeLabel = 'Close',
   hoverOpen = false,
+  sheetClose = true,
+  sheetActionsPlacement = 'afterPrimary',
+  foldGroups = false,
   locales,
   localesLabel = 'Language',
   menuActions,
@@ -277,8 +326,16 @@ export function SiteNav({
       // The new modes get the full-screen phone sheet; 'sheet' keeps its
       // dropdown exactly as before.
       const narrowSheet = menuStyle === 'panels' || menuStyle === 'links';
-      const primaryGroups = populatedGroups.filter((group) => group.primary);
-      const otherGroups = populatedGroups.filter((group) => !group.primary);
+      // A group may stay out of the wide panels or out of the phone sheet.
+      const sheetGroups = narrowSheet
+        ? populatedGroups.filter((group) => group.narrow !== false)
+        : populatedGroups;
+      const panelGroups = populatedGroups.filter((group) => group.wide !== false);
+      const primaryGroups = sheetGroups.filter((group) => group.primary);
+      const otherGroups = sheetGroups.filter((group) => !group.primary);
+      const holdsPage = (group: SiteNavLinkGroup) =>
+        isCurrentNavGroup(group, currentPath) ||
+        group.items.some((item) => isCurrentNavItem(item, currentPath, { trailingSlash }));
       // One claim for the whole menu: a page listed in two groups is marked once.
       const menuClaim: CurrentClaim = { claimed: false };
       const groupLinks = (group: SiteNavLinkGroup, chevron = false) =>
@@ -325,7 +382,7 @@ export function SiteNav({
               aria-label={label}
               data-sk-hover-open={hoverOpen ? '' : undefined}
             >
-              {populatedGroups.map((group) => (
+              {panelGroups.map((group) => (
                 <details
                   className="sk-panel"
                   data-sitekit-menu
@@ -368,6 +425,8 @@ export function SiteNav({
                         {group.featured.image && (
                           <img
                             src={group.featured.image.src}
+                            srcSet={group.featured.image.srcSet}
+                            sizes={group.featured.image.sizes}
                             alt={group.featured.image.alt ?? ''}
                             loading="lazy"
                             decoding="async"
@@ -416,7 +475,7 @@ export function SiteNav({
               </summary>
             )}
             <nav className="sk-grouped-panel" aria-label={label}>
-              {narrowSheet && (
+              {narrowSheet && sheetClose && (
                 // Shown only once the script that makes it work has run; the
                 // menu button closes the sheet without it.
                 <button type="button" className="sk-sheet-close" data-sitekit-close>
@@ -426,6 +485,9 @@ export function SiteNav({
               )}
               {/* The phone sheet (links/panels): the primary group first, large,
                   then the actions, then every other group in two columns. */}
+              {narrowSheet && menuActions && sheetActionsPlacement === 'top' && (
+                <div className="sk-grouped-actions sk-grouped-actions--sheet">{menuActions}</div>
+              )}
               {narrowSheet &&
                 primaryGroups.map((group) => (
                   <section
@@ -440,16 +502,33 @@ export function SiteNav({
                     {groupLinks(group, group.chevron)}
                   </section>
                 ))}
-              {narrowSheet && menuActions && (
+              {narrowSheet && menuActions && sheetActionsPlacement !== 'top' && (
                 <div className="sk-grouped-actions sk-grouped-actions--sheet">{menuActions}</div>
               )}
               <div className="sk-nav-groups">
-                {(narrowSheet ? otherGroups : populatedGroups).map((group) => (
-                  <section className="sk-nav-group" key={group.label} aria-label={group.label}>
-                    <h2>{group.label}</h2>
-                    {groupLinks(group)}
-                  </section>
-                ))}
+                {(narrowSheet ? otherGroups : populatedGroups).map((group) =>
+                  narrowSheet && foldGroups && group.items.some((item) => item.description) ? (
+                    // A native disclosure: folds without JavaScript.
+                    <details
+                      className="sk-nav-group sk-nav-group--fold"
+                      key={group.label}
+                      open={holdsPage(group) || undefined}
+                    >
+                      <summary>
+                        <h2>{group.label}</h2>
+                        <span aria-hidden="true" className="sk-panel-chevron">
+                          ▾
+                        </span>
+                      </summary>
+                      {groupLinks(group)}
+                    </details>
+                  ) : (
+                    <section className="sk-nav-group" key={group.label} aria-label={group.label}>
+                      <h2>{group.label}</h2>
+                      {groupLinks(group)}
+                    </section>
+                  ),
+                )}
               </div>
               {!narrowSheet && menuActions && (
                 <div className="sk-grouped-actions">{menuActions}</div>

@@ -15,6 +15,7 @@ export {
   isCurrentNavGroup,
   SiteLocales,
   SiteLocaleSwitch,
+  SiteLocaleRow,
   type SiteLocale,
   type SiteNavGroup,
   type SiteNavLinkGroup,
