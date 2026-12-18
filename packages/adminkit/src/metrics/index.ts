@@ -11,7 +11,6 @@ export * from './feed.js';
 export * from './format.js';
 export * from './identity-report.js';
 export * from './identity.js';
-export * from './index.js';
 export * from './lenses.js';
 export * from './pack-words.js';
 export * from './plan-economics.js';
