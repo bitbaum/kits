@@ -1001,7 +1001,8 @@
 .sk-grouped-menu--narrow .sk-nav-group--primary a {
   min-height: 56px;
   padding-inline: 0.25rem;
-  border-bottom: 1px solid var(--sk-line, #d6d6d6);
+  /* 0.13.4: the main group honours --sk-sheet-row-divider too; its hairline stays the default. */
+  border-bottom: var(--sk-sheet-row-divider, 1px solid var(--sk-line, #d6d6d6));
   border-radius: 0;
 }
 .sk-grouped-menu--narrow .sk-nav-group--primary .sk-nav-link-label {
@@ -2193,4 +2194,57 @@ button.sk-tab {
     --sk-row-gap: var(--sk-masthead-gap-narrow, 0.5rem);
     gap: var(--sk-row-gap);
   }
+}
+
+/* ── 0.13.4 ────────────────────────────────────────────────────────────── */
+
+/* The first paint is safe without changing it. Before the script has
+   measured (the server's HTML, a slow hydration, no script at all) the row is
+   whatever the server sent; where it fits, that is exactly what the fold
+   keeps, so nothing moves. Where it does not, the actions give way and clip:
+   the Menu button never shrinks and is never pushed off, and the row never
+   runs past the screen. Once the fold has run, these rules no longer apply. */
+.sk-masthead-row > .sk-grouped-menu--narrow {
+  flex-shrink: 0;
+}
+.sk-masthead:not([data-sk-fold]) .sk-masthead-row > .sk-account-actions {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: clip;
+  /* a focus ring on an action still shows */
+  overflow-clip-margin: 0.25rem;
+}
+.sk-masthead:not([data-sk-fold]) .sk-masthead-row > .sk-account-actions > * {
+  flex-shrink: 0;
+}
+
+/* --sk-nav-item-min-width: tight padding, 44px targets still. */
+.sk-desktop-nav a,
+.sk-panel > summary,
+.sk-panel-link {
+  min-width: var(--sk-nav-item-min-width, auto);
+  justify-content: center;
+}
+
+/* --sk-locale-switch-chevron: none drops the switch's chevron. */
+.sk-locale-switch > summary .sk-panel-chevron {
+  display: var(--sk-locale-switch-chevron, inline-flex);
+}
+
+/* sheetTitle: the sheet's heading row, its Close button at the end. */
+.sk-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  margin-bottom: 0.5rem;
+}
+.sk-sheet-title {
+  margin: 0;
+  font-size: var(--sk-sheet-title-size, 1rem);
+  font-weight: var(--sk-sheet-title-weight, 600);
+}
+.sk-sheet-head > .sk-sheet-close {
+  margin: 0;
 }

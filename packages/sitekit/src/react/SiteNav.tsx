@@ -619,6 +619,11 @@ interface Props {
    */
   sheetClose?: boolean;
   /**
+   * 0.13.4: a heading row at the top of the phone sheet ("Menu"), beside its
+   * Close button, which names the sheet for assistive technology. Default none.
+   */
+  sheetTitle?: ReactNode;
+  /**
    * Where the sheet puts the actions: after the primary group (default),
    * first, or 'bottom' (0.13.2): pinned to the sheet's foot, clear of the
    * home indicator, with the sheet scrolling above them.
@@ -720,6 +725,7 @@ export function SiteNav({
   localesExtra,
   sheetFooter,
   sheetClose = true,
+  sheetTitle,
   sheetActionsPlacement = 'afterPrimary',
   primaryHeading = false,
   foldGroups = false,
@@ -993,14 +999,33 @@ export function SiteNav({
                 <MenuIcon />
               </summary>
             )}
-            <nav className="sk-grouped-panel" aria-label={label}>
-              {narrowSheet && sheetClose && (
-                // Shown only once the script that makes it work has run; the
-                // menu button closes the sheet without it.
-                <button type="button" className="sk-sheet-close" data-sitekit-close>
-                  <MenuIcon open />
-                  {closeLabel}
-                </button>
+            <nav
+              className="sk-grouped-panel"
+              aria-label={narrowSheet && sheetTitle ? undefined : label}
+              aria-labelledby={narrowSheet && sheetTitle ? 'sk-sheet-title' : undefined}
+            >
+              {narrowSheet && sheetTitle ? (
+                <div className="sk-sheet-head">
+                  <h2 id="sk-sheet-title" className="sk-sheet-title">
+                    {sheetTitle}
+                  </h2>
+                  {sheetClose && (
+                    <button type="button" className="sk-sheet-close" data-sitekit-close>
+                      <MenuIcon open />
+                      {closeLabel}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                narrowSheet &&
+                sheetClose && (
+                  // Shown only once the script that makes it work has run; the
+                  // menu button closes the sheet without it.
+                  <button type="button" className="sk-sheet-close" data-sitekit-close>
+                    <MenuIcon open />
+                    {closeLabel}
+                  </button>
+                )
               )}
               {/* The phone sheet (links/panels): the primary group first, large,
                   then the actions, then every other group in two columns. */}

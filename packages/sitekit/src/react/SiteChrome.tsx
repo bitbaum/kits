@@ -156,6 +156,8 @@ interface Props {
   onLocaleChoose?: (locale: SiteLocale) => void;
   /** The phone sheet's own Close button ('links', 'panels'). Default true. */
   sheetClose?: boolean;
+  /** A heading row at the top of the phone sheet, naming it (0.13.4). Default none. */
+  sheetTitle?: ReactNode;
   /** Where the phone sheet puts the actions: after the primary group (default) or first. */
   sheetActionsPlacement?: 'afterPrimary' | 'top' | 'bottom';
   /** The sheet's primary group shows its heading (0.13.2). Default false. */
@@ -240,6 +242,7 @@ export function SiteMasthead({
   localeCurrent,
   sheetFooter,
   sheetClose,
+  sheetTitle,
   sheetActionsPlacement,
   primaryHeading,
   foldGroups,
@@ -293,6 +296,7 @@ export function SiteMasthead({
               localesExtra={localesExtra}
               sheetFooter={sheetFooter}
               sheetClose={sheetClose}
+              sheetTitle={sheetTitle}
               sheetActionsPlacement={sheetActionsPlacement}
               primaryHeading={primaryHeading}
               foldGroups={foldGroups}
