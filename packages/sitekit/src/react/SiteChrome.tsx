@@ -101,6 +101,13 @@ interface Props {
    * as its accessible name in every mode.
    */
   menuLabelStyle?: 'auto' | 'text' | 'icon';
+  /**
+   * With `menuLabelStyle` 'auto' (0.13.5): below this width in px the menu
+   * button is the icon alone, from it the word shows. A media rule, so the
+   * server's HTML is already right and nothing changes at hydration. The
+   * word stays the button's accessible name. Unset (default): as before.
+   */
+  menuLabelFrom?: number;
   /** Where the menu button sits (0.13.1): 'end' (default) or 'start', before the brand. */
   menuPlacement?: 'start' | 'end';
   /**
@@ -196,6 +203,23 @@ interface Props {
   trailingSlash?: boolean;
 }
 
+/**
+ * `menuLabelFrom`: the menu button as the icon alone below a width, by a media
+ * rule. The declarations are 0.13.1's icon-only button (styles.css, "The menu
+ * button without its word"); the word stays, visually hidden, as its name.
+ */
+function MenuLabelFromStyle({ from }: { from: number }) {
+  const at = `.sk-masthead[data-sk-menu-label-from="${from}"] :is(.sk-grouped-menu, .sk-mobile-menu) > summary`;
+  return (
+    <style>
+      {`@media (max-width: ${from - 0.02}px) {` +
+        ` ${at} { position: relative; box-sizing: border-box; min-width: 44px; min-height: 44px; padding-inline: 0; gap: 0; }` +
+        ` ${at} :is(.sk-menu-closed, .sk-menu-open) { gap: 0; }` +
+        ` ${at} .sk-menu-word { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }`}
+    </style>
+  );
+}
+
 export function SiteMasthead({
   chrome,
   navItems,
@@ -222,6 +246,7 @@ export function SiteMasthead({
   menuLabel = 'Menu',
   closeLabel,
   menuLabelStyle = 'auto',
+  menuLabelFrom,
   menuPlacement = 'end',
   brandShrink = true,
   chevrons,
@@ -252,9 +277,14 @@ export function SiteMasthead({
   tabBar = false,
   trailingSlash = false,
 }: Props) {
+  const labelFrom =
+    menuLabelStyle === 'auto' && Number.isFinite(menuLabelFrom) && Number(menuLabelFrom) > 0
+      ? Math.round(Number(menuLabelFrom))
+      : undefined;
   if (appearance === 'application')
     return (
       <>
+        {labelFrom !== undefined && <MenuLabelFromStyle from={labelFrom} />}
         {mainId && (
           <a className="sk-skip" href={'#' + mainId}>
             {skipLabel}
@@ -265,6 +295,7 @@ export function SiteMasthead({
           data-sk-collapse-at={collapseAt !== 1100 ? String(collapseAt) : undefined}
           data-sk-bar-actions={barActionsNarrow === 'measure' ? 'measure' : undefined}
           data-sk-menu-label={menuLabelStyle !== 'auto' ? menuLabelStyle : undefined}
+          data-sk-menu-label-from={labelFrom === undefined ? undefined : String(labelFrom)}
           data-sk-menu-placement={menuPlacement === 'start' ? 'start' : undefined}
           data-sk-brand-fixed={brandShrink ? undefined : ''}
           data-sk-bar-locales={barLocales === 'wide' ? 'wide' : undefined}

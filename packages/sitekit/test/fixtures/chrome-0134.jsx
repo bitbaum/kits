@@ -16,6 +16,8 @@ const collapseAt = params.get('collapse') ? Number(params.get('collapse')) : und
 const fit = params.get('fit') === '1';
 // menu=: the Menu button's label (two words can wrap where one cannot).
 const menuLabel = params.get('menu') || 'Menu';
+// from=: menuLabelFrom (0.13.5).
+const menuLabelFrom = params.get('from') ? Number(params.get('from')) : undefined;
 
 // What the page measured, and when (read by the test).
 window.__samples = [];
@@ -111,6 +113,7 @@ const App = () =>
       },
     ],
     menuLabel,
+    menuLabelFrom,
     // fit: solon's Sign in and Theme, fixed widths. Otherwise heidi's phone
     // bar: the door for organisations and the account.
     actions: fit

@@ -5,6 +5,18 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.13.5 — 2026-12-18
+
+A follow-up from heidi's layout audit, a server-safe word for the menu button, and two sheet dividers from orangecat's ledger. Each item is checked in Chromium in `test/chrome-0134-browser.test.js`, and each assertion was seen to fail once with its fix removed.
+
+- **1. Fix: before the fold, an action that does not fit drops out whole.** 0.13.4 clipped the actions box, so an action could show cut mid-word (heidi: «Für Teams» showed 80 of its 129px at 360, on 11 of 504 renders). Now, until the fold runs, the actions wrap inside a box one row tall (the row's min-height, 72px on a phone), and every line after the first is clipped. A zero-width first item as tall as the box keeps the first line centred. It also lets the first action itself wrap away when it alone does not fit. Its negative margin cancels its gap, so an action that fits with less than a gap to spare still shows.
+  - Where everything fits, every action and the Menu button sit exactly where the fold leaves them. Only the actions' own box, which paints nothing, is a row tall until the fold runs.
+  - The clip reaches 0.5rem past the box, past the default focus ring (3px + 3px), so a shown action's ring is whole. The next line starts 1rem further down.
+  - After the fold, nothing changes. Without script, an action that does not fit stays out of the bar, as in 0.13.4.
+- **2. `menuLabelFrom`** on `SiteMasthead` (px, with `menuLabelStyle` 'auto'; default unset). Below the width the menu button is the 44px icon alone; from it, the word shows. It is a media rule, like `showFrom`, so the server's HTML is already right and nothing changes at hydration. The word stays the accessible name. Unset, 'auto' is as before.
+- **3. `--sk-sheet-title-divider`** (default none): a hairline under the `sheetTitle` row.
+- **4. `--sk-sheet-group-divider`** (default none): a hairline above each sheet group after the main one. It sits between blocks, not rows, and is independent of `--sk-sheet-row-divider`.
+
 ## 0.13.4 — 2026-12-18
 
 A fold race from heidi's layout audit (#559, run 50360956096), two small tokens for heidi, and two items from orangecat's ledger (#1905). Each item is checked in Chromium in `test/chrome-0134-browser.test.js`, and each assertion was seen to fail once with its fix removed.
