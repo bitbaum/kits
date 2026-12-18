@@ -18,6 +18,21 @@ const fit = params.get('fit') === '1';
 const menuLabel = params.get('menu') || 'Menu';
 // from=: menuLabelFrom (0.13.5).
 const menuLabelFrom = params.get('from') ? Number(params.get('from')) : undefined;
+// locales=1 (0.13.6): heidi's language switch, in the bar only when wide.
+const withLocales = params.get('locales') === '1';
+const localeProps = withLocales
+  ? {
+      locales: [
+        { href: '/fr/chat', label: 'Français', hreflang: 'fr', current: true },
+        { href: '/de/chat', label: 'Deutsch', hreflang: 'de' },
+        { href: '/it/chat', label: 'Italiano', hreflang: 'it' },
+      ],
+      localesLabel: 'Langue',
+      localeCodes: true,
+      barLocales: 'wide',
+      barLocalesStyle: 'switch',
+    }
+  : {};
 
 // What the page measured, and when (read by the test).
 window.__samples = [];
@@ -114,6 +129,7 @@ const App = () =>
     ],
     menuLabel,
     menuLabelFrom,
+    ...localeProps,
     // fit: solon's Sign in and Theme, fixed widths. Otherwise heidi's phone
     // bar: the door for organisations and the account.
     actions: fit

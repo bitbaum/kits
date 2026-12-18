@@ -287,6 +287,8 @@ const ocSheet = (extra = {}) =>
         items: Array.from({ length: 4 }, (_, i) => ({
           path: `${label.toLowerCase()}/${i}`,
           label: `${label} ${i + 1}`,
+          // `divided` (0.13.6): a divider before About 3.
+          dividerBefore: Boolean(extra.divided && label === 'About' && i === 2) || undefined,
         })),
       })),
     ],

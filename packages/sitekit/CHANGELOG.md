@@ -5,6 +5,14 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.13.6 — 2026-12-18
+
+A server-safe fix from heidi's CI and two sheet options from orangecat's ledger. Each item is checked in Chromium in `test/chrome-0134-browser.test.js`, and each assertion was seen to fail once with its fix removed.
+
+- **1. Fix: `barLocales: 'wide'` hides the switch below `collapseAt` before any script.** Until now it hid only under `[data-sk-narrow]`, which MenuDismiss sets. So the server's HTML, and every paint before hydration, showed the language switch in the phone row (heidi CI run 50387599768: 51px at left 113). That squeezed the actions until they wrapped, and the header grew to 128px. Now a media rule hides it below each collapse width (1100 by default, 1024 and 1280). `collapseAt` takes only these three values, so the rules live in `styles.css`. The `data-sk-narrow` rule stays for a row that collapses because it does not fit. At and above the collapse width the switch shows from the first paint, in the same place before and after hydration.
+- **2. `--sk-sheet-title-divider-inset`**: how far the `sheetTitle` row's divider stops from the sheet's edges, at most the page margin. `0` runs it edge to edge. The title and Close stay where they were. Unset, it stops at the page margins as before. It is registered with `@property` as a length, so a bare `0` works. The sheet's side padding is now named `--sk-sheet-pad-start` and `--sk-sheet-pad-end`; the values are unchanged.
+- **3. `dividerBefore`** on a group's page (default off): a hairline before it inside its group, in the phone sheet only (`--sk-sheet-item-divider`, default the line colour). The bar's panels show none.
+
 ## 0.13.5 — 2026-12-18
 
 A follow-up from heidi's layout audit, a server-safe word for the menu button, and two sheet dividers from orangecat's ledger. Each item is checked in Chromium in `test/chrome-0134-browser.test.js`, and each assertion was seen to fail once with its fix removed.
