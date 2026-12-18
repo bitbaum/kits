@@ -152,3 +152,66 @@ window.navigate();`,
     await browser.close();
   }
 });
+
+// menuStyle: 'links': the header's few places as links on a wide screen, every
+// page grouped in the one menu on a narrow one (loki's public header).
+test("menuStyle 'links': flat links wide, grouped menu narrow", async () => {
+  const bundle = await build({
+    stdin: {
+      contents: `import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { SiteMasthead } from '@bitbaum/sitekit/react';
+createRoot(document.getElementById('root')).render(React.createElement(SiteMasthead, {
+  appearance: 'application', menuStyle: 'links',
+  chrome: { name: 'Example', tagline: '', footerNote: '' },
+  currentPath: 'pricing',
+  navItems: [{ path: 'how-it-works', label: 'How it works' }, { path: 'pricing', label: 'Pricing' }],
+  navGroups: [
+    { label: 'Product', items: [{ path: 'how-it-works', label: 'How it works' }, { path: 'pricing', label: 'Pricing' }, { path: 'docs', label: 'Docs' }] },
+    { label: 'Company', items: [{ path: 'about', label: 'About' }] },
+  ],
+}));`,
+      resolveDir: process.cwd(),
+      loader: 'jsx',
+    },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    define: { 'process.env.NODE_ENV': '"production"' },
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    args: ['--no-sandbox'],
+  });
+  try {
+    const page = await browser.newPage();
+    for (const [width, wide] of [
+      [1440, true],
+      [390, false],
+    ]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.setContent('<style>body { margin: 0 }</style><div id="root"></div>');
+      await page.addStyleTag({
+        content: readFileSync(new URL('../styles.css', import.meta.url), 'utf8'),
+      });
+      await page.addScriptTag({ content: bundle.outputFiles[0].text });
+      const links = page.locator('.sk-desktop-nav--links');
+      const menu = page.locator('.sk-grouped-menu summary');
+      assert.equal(await links.isVisible(), wide, `flat links at ${width}`);
+      assert.equal(await menu.isVisible(), !wide, `grouped menu at ${width}`);
+      if (wide) {
+        assert.equal(await links.locator('a').count(), 2);
+        assert.equal(await links.locator('[aria-current="page"]').textContent(), 'Pricing');
+      } else {
+        await menu.click();
+        assert.equal(await page.locator('.sk-grouped-panel .sk-nav-group').count(), 2);
+      }
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        true,
+      );
+    }
+  } finally {
+    await browser.close();
+  }
+});

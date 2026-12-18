@@ -74,9 +74,12 @@ interface Props {
    * How grouped navigation opens on a wide screen. 'sheet' (default): one Menu
    * button opens every group at once. 'panels': one button per group, each
    * opening a full-width panel with the section's link, blurb, pages and a
-   * featured page. Phones always get the one full-screen menu.
+   * featured page. 'links': the flat `items` as links on a wide screen, and the
+   * groups in the one menu below it, for a site whose header names a few places
+   * while its menu reaches every page. Phones always get the one full-screen
+   * menu.
    */
-  menuStyle?: 'sheet' | 'panels';
+  menuStyle?: 'sheet' | 'panels' | 'links';
   /** Framework link component (e.g. next/link). Defaults to a plain anchor. */
   Link?: LinkLike;
   appearance?: 'application';
@@ -146,8 +149,22 @@ export function SiteNav({
       .filter((group) => group.items.length > 0);
     if (populatedGroups?.length) {
       const panels = menuStyle === 'panels';
+      const wideLinks = menuStyle === 'links' && items.length > 0;
       return (
         <>
+          {wideLinks && (
+            <nav
+              className="sk-desktop-nav sk-desktop-nav--links"
+              aria-label={label}
+              data-sitekit-nav
+            >
+              {navLinks(items, currentPath, trailingSlash).map(({ item, key, props }) => (
+                <Link key={key} {...props}>
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          )}
           {panels && (
             <nav className="sk-panels" aria-label={label}>
               {populatedGroups.map((group) => (
@@ -207,7 +224,9 @@ export function SiteNav({
             </nav>
           )}
           <details
-            className={panels ? 'sk-grouped-menu sk-grouped-menu--panels' : 'sk-grouped-menu'}
+            className={
+              panels || wideLinks ? 'sk-grouped-menu sk-grouped-menu--narrow' : 'sk-grouped-menu'
+            }
             data-sitekit-menu
           >
             <summary>

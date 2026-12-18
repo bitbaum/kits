@@ -34,8 +34,11 @@ interface Props {
   skipLabel?: string;
   navLabel?: string;
   menuLabel?: string;
-  /** See SiteNav: 'panels' gives each nav group its own panel on a wide screen. */
-  menuStyle?: 'sheet' | 'panels';
+  /**
+   * See SiteNav: 'panels' gives each nav group its own panel on a wide screen;
+   * 'links' shows `navItems` as links there and keeps `navGroups` in the menu.
+   */
+  menuStyle?: 'sheet' | 'panels' | 'links';
   /**
    * The page also renders a `SiteTabBar` with these destinations. On phones
    * the tab bar is then the navigation, and the masthead's menu button is

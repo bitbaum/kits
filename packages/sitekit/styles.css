@@ -772,7 +772,7 @@
     gap: 0.25rem;
     margin-inline-end: auto;
   }
-  .sk-grouped-menu--panels {
+  .sk-grouped-menu--narrow {
     display: none;
   }
 }
