@@ -16,6 +16,8 @@ export interface LinkProps {
   'aria-current'?: 'page';
   /** 'noopener' on a link to another origin. */
   rel?: string;
+  /** '_blank' on a link to another origin, only where the host asks for it. */
+  target?: '_blank';
   children?: ReactNode;
 }
 
