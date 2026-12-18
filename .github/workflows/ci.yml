@@ -1,0 +1,48 @@
+# kits' check, on GitHub: kits is public, so GitHub checks it for free and the
+# laptop's forge runner no longer has to (owner, 18 Dec 2026: "be respectful of
+# GitHub and their compute, do it the right way"). From fleet
+# templates/ci/ci-pnpm.yml, with three kits differences:
+#   - verify:changed, not verify: only the packages a PR touches (and those
+#     that depend on them) are checked, as the forge did.
+#   - fetch-depth 0, so `...[origin/main]` can tell what changed.
+#   - Playwright's Chromium: sitekit, chatkit and six other packages drive a
+#     real browser in their tests. Every package resolves playwright 1.65.0,
+#     so one browser install serves all of them.
+# No Build step: each package's own `verify` builds it. No deploy: kits
+# publishes on merge through GitLab CI, which stays as it is.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || 'branch' }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # No `version:` input: package.json `packageManager` is the one source.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Browser for the browser tests
+        run: pnpm --filter ./packages/chatkit exec playwright install --with-deps chromium
+
+      - name: Verify the changed packages
+        run: pnpm run verify:changed
