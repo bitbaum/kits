@@ -5,6 +5,12 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.9.1 — 2026-12-18
+
+- Publishes 1.9.0 (the brand contract) and 1.8.0. Neither reached npm: the
+  GitLab publish job ran `build`, which this package does not have, and
+  stopped. No change to the package itself.
+
 ## 1.9.0 — 2026-12-18
 
 - **The brand contract** (`@bitbaum/design-tokens/brand`): `defineBrand`
