@@ -1,3 +1,4 @@
+/* global process, console */
 // Refuse a workspace whose installed vite 8 is older than 8.3.7.
 //
 // better-auth depends on vitest, so vite (and its dev server) sits in the
