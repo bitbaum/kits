@@ -327,26 +327,37 @@ const heidiFr = (extra = {}) =>
     ...extra,
   });
 
-// heidi's real French bar (0.13.3, item 3), every control the width heidi's
-// ledger measured (chrome-ledger, 2026-12-18) or, where the ledger had it
-// folded, an estimate: Apprendre 115, S'entraîner 114, Ensemble 104, the
-// hairline 17, «Pour les organisations» 174, «Offres» 68, «À propos d'Heidi»
-// 137, the globe and FR 69 (the globe alone 44), settings 44 and the account
-// 145 8px apart, the menu 76; the row 1088px from 1152px up, 32px a side.
+// heidi's real French bar (0.13.3, item 3). Widths measured on
+// https://fragheidi.ch/fr with Playwright on 2026-12-18 at 1024, 1280 and
+// 1440px (the same at all three but the account): the brand 96, Chat 44,
+// a hairline 1 with 8px a side, Apprendre 100, S'exercer 95, Ensemble 92,
+// «Pour les organisations» 158, «Offres» 53, «À propos d'Heidi» 125, 12px
+// between entries; the language button (globe and FR) 55; Réglages 44 and
+// «Se connecter» 123 (131 at 1024px), 8px apart and 8px after the language;
+// 16px from the brand to the first entry. Here each entry carries its 12px
+// as its own width (sitekit's bar has no gap between entries), the row gap
+// is heidi's 16px, and the menu button, which the live bar never shows wide,
+// is heidi's phone one, 76px. The row is 1088px from 1152px up, 32px a side
+// (20px on a phone).
 const HEIDI_BAR = `
-.sk-masthead { --sk-width: 72rem; --sk-gutter: 2rem; --sk-nav-item-gap: 0px;
-  --sk-nav-separator-margin: 0.5rem; --sk-tools-gap: 8px }
+.sk-masthead { --sk-width: 72rem; --sk-gutter: 2rem; --sk-nav-item-gap: 0px; --sk-masthead-gap: 16px;
+  --sk-nav-separator-margin: 8px; --sk-tools-gap: 8px }
 @media (max-width: 639.98px) { .sk-masthead { --sk-gutter: 1.25rem } }
+@media (min-width: 640px) and (max-width: 1024px) {
+  .sk-masthead-row > .sk-account-actions #account { width: 131px !important }
+}
 .sk-panels > * { flex-shrink: 0 }
 .sk-panel > summary, .sk-panel-link { padding: 0 !important; justify-content: center; overflow: hidden }
 [data-w] > summary, a[data-w] { width: var(--w) }
 .sk-grouped-menu--narrow > summary { width: 76px; padding: 0; overflow: hidden }
 .sk-locale-switch > summary { padding: 0 8px; gap: 0 }
 .sk-locale-icon { display: inline-flex; width: 18px }
-.sk-locale-current { display: inline-block; width: 19px; overflow: hidden }
-.sk-locale-switch .sk-panel-chevron { display: inline-flex; width: 16px }
+.sk-locale-current { display: inline-block; width: 21px; overflow: hidden }
+.sk-locale-switch .sk-panel-chevron { display: none }
 `;
-const w = (n) => ({ 'data-w': '', style: undefined, 'data-width': String(n) });
+// A live width plus the 12px between live entries.
+const LIVE = { chat: 44, learn: 100, practice: 95, together: 92, orgs: 158, plans: 53, about: 125 };
+const w = (key) => ({ 'data-w': '', 'data-width': key });
 const heidiBar = (extra = {}) =>
   h(
     React.Fragment,
@@ -355,13 +366,15 @@ const heidiBar = (extra = {}) =>
       'style',
       null,
       HEIDI_BAR +
-        [115, 114, 104, 174, 68, 137].map((n) => `[data-width="${n}"] { --w: ${n}px }`).join('\n'),
+        Object.entries(LIVE)
+          .map(([key, n]) => `[data-width="${key}"] { --w: ${n + 12}px }`)
+          .join('\n'),
     ),
     h(SiteMasthead, {
       appearance: 'application',
       menuStyle: 'panels',
       chrome: { name: 'Heidi', tagline: '', footerNote: '' },
-      brand: brand(48, 'Heidi'),
+      brand: brand(46, 'Heidi'),
       Link: NoPrefetch,
       basePath: 'fr',
       currentPath: 'fr/chat',
@@ -370,31 +383,38 @@ const heidiBar = (extra = {}) =>
       hoverOpen: 'switch',
       sheetCurrent: 'dot',
       navItems: [
+        { path: 'chat', label: 'Chat', order: 0, data: w('chat') },
         {
           path: 'orgs',
           label: 'Pour les organisations',
           order: 4,
           foldPriority: 1,
-          separatorBefore: true,
-          data: { ...w(174), 'data-nav-orgs': '' },
+          data: { ...w('orgs'), 'data-nav-orgs': '' },
         },
-        { path: 'plans', label: 'Offres', order: 5, foldPriority: 2, data: w(68) },
-        { path: 'about', label: "À propos d'Heidi", order: 6, foldPriority: 3, data: w(137) },
+        { path: 'plans', label: 'Offres', order: 5, foldPriority: 2, data: w('plans') },
+        { path: 'about', label: "À propos d'Heidi", order: 6, foldPriority: 3, data: w('about') },
       ],
       navGroups: [
-        { label: 'Apprendre', covers: ['learn'], order: 1, data: w(115), items: learnItems },
         {
-          label: "S'entraîner",
+          label: 'Apprendre',
+          covers: ['learn'],
+          order: 1,
+          separatorBefore: true,
+          data: w('learn'),
+          items: learnItems,
+        },
+        {
+          label: "S'exercer",
           covers: ['practice'],
           order: 2,
-          data: w(114),
+          data: w('practice'),
           items: [{ path: 'practice/speak', label: 'Parler', description: 'Le dire.' }],
         },
         {
           label: 'Ensemble',
           covers: ['together'],
           order: 3,
-          data: w(104),
+          data: w('together'),
           items: [{ path: 'together/table', label: 'Stammtisch', description: 'La table.' }],
         },
       ],
@@ -412,13 +432,14 @@ const heidiBar = (extra = {}) =>
       localesLabel: 'Langue',
       barLocales: 'wide',
       barLocalesStyle: 'switch',
-      localesFoldPriority: 2.5,
+      // The code goes only after the three entries that can fold.
+      localesFoldPriority: 3.5,
       menuLabel: 'Menu',
       actions: h(
         'div',
         { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
         box(44, { id: 'settings', 'aria-label': 'Réglages' }, '⚙'),
-        box(145, { id: 'account', href: '/fr/login' }, 'Se connecter'),
+        box(123, { id: 'account', href: '/fr/login' }, 'Se connecter'),
       ),
       sheetActionsPlacement: 'top',
       ...extra,

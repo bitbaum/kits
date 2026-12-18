@@ -155,8 +155,7 @@ test('4, 5: the menu button draws its icon; its box is a token', async () => {
       width: s.strokeWidth,
     };
   });
-  // 0.13.3: a 14px box, the viewBox cropped to the lines (as wide as the ☰ it replaced).
-  assert.deepEqual(drawn, { box: [14, 14], lines: [18, 14], stroke: true, width: '1.75px' });
+  assert.deepEqual(drawn, { box: [24, 24], lines: [18, 14], stroke: true, width: '1.75px' });
   assert.equal(await icon('open').count(), 1, 'Close draws a cross');
   await openSheet(page);
   assert.equal(await page.locator(`${sheet} .sk-sheet-close svg.sk-menu-icon`).count(), 1);

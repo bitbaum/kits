@@ -2022,12 +2022,12 @@ button.sk-tab {
 /* The menu button's drawn icon (three lines; a cross while open). */
 .sk-menu-icon {
   flex-shrink: 0;
-  width: var(--sk-menu-icon-size, 14px);
-  height: var(--sk-menu-icon-size, 14px);
+  width: var(--sk-menu-icon-size, 24px);
+  height: var(--sk-menu-icon-size, 24px);
 }
 .sk-sheet-close .sk-menu-icon {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
 }
 
 /* The bar's actions on the narrowest phones. */

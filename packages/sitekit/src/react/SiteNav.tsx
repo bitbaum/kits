@@ -271,10 +271,9 @@ function MenuIcon({ open = false }: { open?: boolean }) {
     <svg
       aria-hidden="true"
       className="sk-menu-icon"
-      viewBox="3 3 18 18"
-      width="14"
-      height="14"
-      overflow="visible"
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.75"

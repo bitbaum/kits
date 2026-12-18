@@ -161,16 +161,16 @@ test('1: the fold runs again when a control in the row changes width after load'
   await page.done();
 });
 
-test('2: the menu button is as wide as before the drawn icon; its padding, weight and gap', async () => {
-  const page = await open({ width: 390, scenario: 'heidi', path: '/de/chat' });
-  const parts = await page.evaluate(() => {
+/** The menu button's icon box, and what icon and gap add beside the word. */
+const menuParts = (page) =>
+  page.evaluate(() => {
     const s = document.querySelector('.sk-grouped-menu--narrow > summary');
     const c = getComputedStyle(s);
     const icon = s.querySelector('.sk-menu-closed .sk-menu-icon').getBoundingClientRect();
     const word = s.querySelector('.sk-menu-closed .sk-menu-word').getBoundingClientRect();
     return {
       icon: [icon.width, icon.height],
-      chrome:
+      beside:
         s.getBoundingClientRect().width -
         word.width -
         parseFloat(c.paddingLeft) -
@@ -179,35 +179,65 @@ test('2: the menu button is as wide as before the drawn icon; its padding, weigh
         parseFloat(c.borderRightWidth),
     };
   });
-  // The icon is the ☰ it replaced, 14px; with the 8px gap that is 22px beside the word.
-  assert.deepEqual(parts.icon, [14, 14]);
-  assert.ok(Math.abs(parts.chrome - 22) < 0.5, `icon and gap: ${parts.chrome}`);
+
+test("2: the menu button's padding, weight, icon size and gap are tokens; the default stays 0.13.2's", async () => {
+  // Default: 0.13.2's 24px icon (skif and orangecat ship on it), 8px from the word.
+  const page = await open({ width: 390, scenario: 'heidi', path: '/de/chat' });
+  const plain = await menuParts(page);
+  assert.deepEqual(plain.icon, [24, 24]);
+  assert.ok(Math.abs(plain.beside - 32) < 0.5, `icon and gap: ${plain.beside}`);
   await page.done();
+  // heidi's own tokens bring its button back to its live 76px or so.
   const heidi = await open({
     width: 390,
     scenario: 'heidi',
     path: '/de/chat',
     head:
       '<style>.sk-masthead { --sk-menu-button-padding: 0 0.5rem; --sk-menu-button-weight: 500;' +
-      ' --sk-menu-icon-gap: 6px }</style>',
+      ' --sk-menu-icon-size: 18px; --sk-menu-icon-gap: 4px }</style>',
   });
+  const parts = await menuParts(heidi);
+  assert.deepEqual(parts.icon, [18, 18]);
+  assert.ok(Math.abs(parts.beside - 22) < 0.5, `icon and gap: ${parts.beside}`);
   assert.equal(await style(heidi, summary, 'paddingLeft'), '8px');
   assert.equal(await style(heidi, summary, 'fontWeight'), '500');
-  assert.equal(await style(heidi, `${summary} .sk-menu-closed`, 'columnGap'), '6px');
   await heidi.done();
 });
 
-test("3: heidi's French bar: one entry folds at 1280 and 1440, two and the globe at 1024; the tools gap", async () => {
-  for (const [width, entries, iconic] of [
-    [1440, ['Pour les organisations'], false],
-    [1280, ['Pour les organisations'], false],
-    [1024, ['Pour les organisations', 'Offres'], true],
+/** The row's room left over: its width less every shown control, gap and tools gap. */
+const spare = (page) =>
+  page.evaluate(() => {
+    const row = document.querySelector('.sk-masthead-row');
+    const cs = getComputedStyle(row);
+    const kids = Array.from(row.children).filter((el) => el.getClientRects().length);
+    const tools = row.querySelector(':scope > .sk-account-actions');
+    return (
+      row.clientWidth -
+      parseFloat(cs.paddingLeft) -
+      parseFloat(cs.paddingRight) -
+      kids.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0) -
+      (kids.length - 1) * parseFloat(cs.columnGap) -
+      parseFloat(getComputedStyle(tools).marginInlineStart)
+    );
+  });
+
+test("3: heidi's French bar, live widths: one entry folds at 1280 and 1440, three at 1024; the globe; the tools gap", async () => {
+  const all = ['Pour les organisations', 'Offres', "À propos d'Heidi"];
+  for (const [width, entries, arg, iconic] of [
+    [1440, all.slice(0, 1), {}, false],
+    [1280, all.slice(0, 1), {}, false],
+    // Two folded leave the row 39px short with the live widths: «À propos d'Heidi» goes too.
+    [1024, all, {}, false],
+    // Ranked first, the globe goes before any entry (the room it frees is not enough).
+    [1024, all, { localesFoldPriority: 0 }, true],
   ]) {
-    const page = await open({ width, scenario: 'heidiBar', path: '/fr/chat' });
+    const page = await open({ width, scenario: 'heidiBar', arg, path: '/fr/chat' });
     const header = page.locator('.sk-masthead');
     assert.deepEqual(await folded(page), entries, `${width}`);
     assert.equal(await header.getAttribute('data-sk-collapsed'), null, `${width}: the bar stays`);
     assert.equal(await shown(page, '.sk-panels'), true);
+    const room = await spare(page);
+    assert.ok(room >= 20, `${width}: ${room}px to spare`);
     assert.equal(
       (await header.getAttribute('data-sk-locales-iconic')) !== null,
       iconic,
@@ -218,8 +248,6 @@ test("3: heidi's French bar: one entry folds at 1280 and 1440, two and the globe
       .evaluate((el) => el.getBoundingClientRect());
     assert.equal(code.width <= 1, iconic, `${width}: the code ${iconic ? 'leaves' : 'stays'}`);
     assert.match(await page.locator('.sk-locale-switch > summary').textContent(), /Langue: FR/);
-    const end = await box(page, '.sk-masthead-row > .sk-account-actions #account');
-    assert.ok(end.x + end.width <= width - 32 + 0.5, `${width}: nothing past the row`);
     // --sk-tools-gap: 8px between the languages and the controls.
     const sw = await box(page, '.sk-locale-switch');
     const tools = await box(page, '.sk-masthead-row > .sk-account-actions');
