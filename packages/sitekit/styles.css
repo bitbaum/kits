@@ -1046,12 +1046,21 @@
   align-items: center;
   gap: 0.5rem;
 }
+/* Both labels share one cell, so the button is as wide open as closed and
+   nothing beside it moves; the one not true is hidden. */
+.sk-grouped-menu--narrow > summary {
+  display: grid;
+  justify-items: center;
+}
+.sk-grouped-menu--narrow > summary > :is(.sk-menu-closed, .sk-menu-open) {
+  grid-area: 1 / 1;
+}
 .sk-grouped-menu--narrow > summary .sk-menu-open,
 .sk-grouped-menu--narrow[open] > summary .sk-menu-closed {
-  display: none;
+  visibility: hidden;
 }
 .sk-grouped-menu--narrow[open] > summary .sk-menu-open {
-  display: inline-flex;
+  visibility: visible;
 }
 
 /* The sheet: a close button inside it once the script that works it is here,

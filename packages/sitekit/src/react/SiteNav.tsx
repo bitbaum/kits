@@ -11,7 +11,13 @@ import type { ReactNode } from 'react';
 import { isDangerousHref, isExternalHref } from '../links.js';
 import { isCurrentNavItem, navItemHref } from '../model.js';
 import type { SiteNavItem, SiteNavLink } from '../schema.js';
-import { DefaultLink, dataAttributes, type LinkLike } from './link.js';
+import {
+  DefaultLink,
+  dataAttributes,
+  externalProps,
+  type LinkLike,
+  type NewTabRule,
+} from './link.js';
 import { MenuDismiss } from './MenuDismiss.js';
 import { NavAutoScroll } from './NavAutoScroll.js';
 
@@ -125,6 +131,11 @@ interface Props {
   menuStyle?: 'sheet' | 'panels' | 'links';
   /** Links to another origin open in a new tab. Default false. */
   externalInNewTab?: boolean;
+  /**
+   * With `externalInNewTab`: hosts whose links open in the same tab
+   * ('orangecat.ch', '*.orangecat.ch'), a product's own sibling apps.
+   */
+  sameTabHosts?: string[];
   /** Framework link component (e.g. next/link). Defaults to a plain anchor. */
   Link?: LinkLike;
   appearance?: 'application';
@@ -174,7 +185,7 @@ function navLinks<T extends SiteNavLink>(
   items: T[],
   currentPath: string,
   trailingSlash: boolean,
-  newTab = false,
+  newTab: NewTabRule = false,
   claim: CurrentClaim = { claimed: false },
 ) {
   return items.flatMap((item) => {
@@ -190,8 +201,7 @@ function navLinks<T extends SiteNavLink>(
         props: {
           ...dataAttributes(item.data),
           href: target,
-          rel: isExternalHref(target) ? (newTab ? 'noopener noreferrer' : 'noopener') : undefined,
-          target: isExternalHref(target) && newTab ? ('_blank' as const) : undefined,
+          ...externalProps(target, isExternalHref(target), newTab),
           'aria-current': current ? ('page' as const) : undefined,
         },
       },
@@ -219,11 +229,13 @@ export function SiteNav({
   menuActions,
   menuStyle = 'sheet',
   externalInNewTab = false,
+  sameTabHosts,
   trailingSlash = false,
 }: Props) {
   // A refused href is dropped before anything is counted, so a nav or group
   // whose every item is refused renders as one that was given none.
   const items = renderable(givenItems);
+  const newTab: NewTabRule = externalInNewTab && { sameTabHosts };
   if (appearance === 'application') {
     const populatedGroups = groups
       ?.map((group) => ({ ...group, items: renderable(group.items) }))
@@ -239,7 +251,7 @@ export function SiteNav({
       // One claim for the whole menu: a page listed in two groups is marked once.
       const menuClaim: CurrentClaim = { claimed: false };
       const groupLinks = (group: SiteNavLinkGroup, chevron = false) =>
-        navLinks(group.items, currentPath, trailingSlash, externalInNewTab, menuClaim).map(
+        navLinks(group.items, currentPath, trailingSlash, newTab, menuClaim).map(
           ({ item, key, props }) =>
             chevron ? (
               <Link key={key} {...props}>
@@ -269,13 +281,11 @@ export function SiteNav({
               aria-label={label}
               data-sitekit-nav
             >
-              {navLinks(items, currentPath, trailingSlash, externalInNewTab).map(
-                ({ item, key, props }) => (
-                  <Link key={key} {...props}>
-                    {item.label}
-                  </Link>
-                ),
-              )}
+              {navLinks(items, currentPath, trailingSlash, newTab).map(({ item, key, props }) => (
+                <Link key={key} {...props}>
+                  {item.label}
+                </Link>
+              ))}
             </nav>
           )}
           {panels && (
@@ -311,20 +321,16 @@ export function SiteNav({
                       {group.blurb && <p className="sk-panel-blurb">{group.blurb}</p>}
                     </div>
                     <div className="sk-panel-links">
-                      {navLinks(
-                        group.items,
-                        currentPath,
-                        trailingSlash,
-                        externalInNewTab,
-                        panelClaim,
-                      ).map(({ item, key, props }) => (
-                        <Link key={key} {...props}>
-                          <span className="sk-nav-link-label">{item.label}</span>
-                          {item.description && (
-                            <span className="sk-nav-description">{item.description}</span>
-                          )}
-                        </Link>
-                      ))}
+                      {navLinks(group.items, currentPath, trailingSlash, newTab, panelClaim).map(
+                        ({ item, key, props }) => (
+                          <Link key={key} {...props}>
+                            <span className="sk-nav-link-label">{item.label}</span>
+                            {item.description && (
+                              <span className="sk-nav-description">{item.description}</span>
+                            )}
+                          </Link>
+                        ),
+                      )}
                     </div>
                     {group.featured && !isDangerousHref(group.featured.href) && (
                       <Link href={group.featured.href} className="sk-panel-featured">
@@ -346,7 +352,7 @@ export function SiteNav({
               ))}
               {/* The flat items as plain links beside the sections (orangecat:
                   Pricing and Blog next to its dropdowns). */}
-              {navLinks(items, currentPath, trailingSlash, externalInNewTab, panelClaim).map(
+              {navLinks(items, currentPath, trailingSlash, newTab, panelClaim).map(
                 ({ item, key, props }) => (
                   <Link key={key} {...props} className="sk-panel-link">
                     {item.label}
@@ -426,7 +432,7 @@ export function SiteNav({
     }
     if (items.length === 0) return null;
     const links = () =>
-      navLinks(items, currentPath, trailingSlash, externalInNewTab).map(({ item, key, props }) => (
+      navLinks(items, currentPath, trailingSlash, newTab).map(({ item, key, props }) => (
         <Link key={key} {...props}>
           {item.label}
         </Link>
@@ -457,7 +463,7 @@ export function SiteNav({
       aria-label={label}
       className="scrollbar-hide -mx-1 flex max-w-full flex-nowrap items-center gap-x-1 overflow-x-auto"
     >
-      {navLinks(items, currentPath, trailingSlash, externalInNewTab).map(({ item, key, props }) => {
+      {navLinks(items, currentPath, trailingSlash, newTab).map(({ item, key, props }) => {
         const isCurrent = props['aria-current'] === 'page';
         return (
           <Link

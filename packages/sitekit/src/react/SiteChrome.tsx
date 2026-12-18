@@ -14,7 +14,13 @@ import type { CSSProperties, ReactNode } from 'react';
 import { isDangerousHref, isExternalHref } from '../links.js';
 import { href } from '../model.js';
 import type { SiteChrome as SiteChromeSpec, SiteNavLink } from '../schema.js';
-import { DefaultLink, dataAttributes, type LinkLike } from './link.js';
+import {
+  DefaultLink,
+  dataAttributes,
+  externalProps,
+  type LinkLike,
+  type NewTabRule,
+} from './link.js';
 import { SiteLocales, SiteNav, type SiteLocale, type SiteNavLinkGroup } from './SiteNav.js';
 
 interface Props {
@@ -62,6 +68,11 @@ interface Props {
   localesLabel?: string;
   /** Links to another origin in the menu open in a new tab. Default false. */
   externalInNewTab?: boolean;
+  /**
+   * With `externalInNewTab`: hosts whose links open in the same tab
+   * ('orangecat.ch', '*.orangecat.ch'), a product's own sibling apps.
+   */
+  sameTabHosts?: string[];
   mainId?: string;
   skipLabel?: string;
   navLabel?: string;
@@ -108,6 +119,7 @@ export function SiteMasthead({
   locales,
   localesLabel,
   externalInNewTab = false,
+  sameTabHosts,
   mainId,
   skipLabel = 'Skip to content',
   navLabel = 'Main navigation',
@@ -150,6 +162,7 @@ export function SiteMasthead({
               menuActions={actions}
               menuStyle={menuStyle}
               externalInNewTab={externalInNewTab}
+              sameTabHosts={sameTabHosts}
               trailingSlash={trailingSlash}
             />
             {search && (
@@ -219,7 +232,7 @@ const trimSlashes = (value: string) => value.replace(/^\/+|\/+$/g, '');
 function footerLinks(
   Link: LinkLike,
   links: FooterLink[],
-  newTab = false,
+  newTab: NewTabRule = false,
   current?: { path: string; claimed: boolean },
 ) {
   return links
@@ -239,8 +252,7 @@ function footerLinks(
           key={`${item.href} ${item.label}`}
           {...dataAttributes(item.data)}
           href={item.href}
-          rel={external ? (newTab ? 'noopener noreferrer' : 'noopener') : undefined}
-          target={external && newTab ? '_blank' : undefined}
+          {...externalProps(item.href, external, newTab)}
           aria-current={here ? 'page' : undefined}
         >
           {item.label}
@@ -273,6 +285,7 @@ export function SiteFooter({
   brandHref = '/',
   copyright,
   externalInNewTab = false,
+  sameTabHosts,
   currentPath,
   locales,
   localesLabel = 'Language',
@@ -293,6 +306,11 @@ export function SiteFooter({
   copyright?: ReactNode | null;
   /** Links to another origin open in a new tab. Default false. */
   externalInNewTab?: boolean;
+  /**
+   * With `externalInNewTab`: hosts whose links open in the same tab
+   * ('orangecat.ch', '*.orangecat.ch'), a product's own sibling apps.
+   */
+  sameTabHosts?: string[];
   /**
    * The page being shown (0.12): the first footer link to it is marked
    * `aria-current="page"`. Compared as an in-site path, slashes at either end
@@ -338,6 +356,7 @@ export function SiteFooter({
       (group) =>
         group.links.length === 0 || group.links.some((item) => !isDangerousHref(item.href)),
     );
+    const newTab: NewTabRule = externalInNewTab && { sameTabHosts };
     const current = currentPath === undefined ? undefined : { path: currentPath, claimed: false };
     return (
       <footer className="sk-footer">
@@ -377,12 +396,12 @@ export function SiteFooter({
                     key={group.label}
                   >
                     <h2>{group.label}</h2>
-                    {footerLinks(Link, group.links, externalInNewTab, current)}
+                    {footerLinks(Link, group.links, newTab, current)}
                   </div>
                 ))}
               </nav>
             ) : (
-              <nav aria-label={label}>{footerLinks(Link, links, externalInNewTab, current)}</nav>
+              <nav aria-label={label}>{footerLinks(Link, links, newTab, current)}</nav>
             )}
           </div>
           <div className="sk-footer-bottom">

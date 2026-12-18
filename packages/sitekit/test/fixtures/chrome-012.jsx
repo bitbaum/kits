@@ -232,6 +232,24 @@ const scenarios = {
         brandExtra: h('a', { id: 'social', href: 'https://example.org/' }, 'Social'),
       }),
     ),
+  siblings: () => {
+    const family = {
+      externalInNewTab: true,
+      sameTabHosts: ['orangecat.ch', '*.orangecat.ch'],
+    };
+    const outside = [
+      { href: 'https://studio.orangecat.ch/', label: 'Studio' },
+      { href: 'https://orangecat.ch/blog', label: 'Blog' },
+      { href: 'https://example.org/', label: 'Elsewhere' },
+      { href: 'https://notorangecat.ch/', label: 'Lookalike' },
+    ];
+    return h(
+      React.Fragment,
+      null,
+      masthead({ ...family, navGroups: [...groups, { label: 'Family', items: outside }] }),
+      footer({ ...family, groups: [{ label: 'Family', links: outside }] }),
+    );
+  },
   tabbar: (current = 'inbox/1') =>
     h(
       React.Fragment,

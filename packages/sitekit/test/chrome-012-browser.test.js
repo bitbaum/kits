@@ -48,9 +48,10 @@ async function open({
   arg,
   path = '/pricing',
   context: contextOptions = {},
+  via = browser,
   ...page
 }) {
-  const context = await browser.newContext({ viewport: { width, height }, ...contextOptions });
+  const context = await via.newContext({ viewport: { width, height }, ...contextOptions });
   await context.route(`${ORIGIN}/**`, (route) =>
     route.fulfill({ contentType: 'text/html', body: html(page) }),
   );
@@ -189,17 +190,32 @@ test('A, C, D, K, W: the phone sheet is a modal that Back closes', async () => {
   assert.equal(await style(still, sheet, 'animationName'), 'none');
   await still.done();
 
-  // A: with a classic scrollbar, locking the page moves nothing.
-  const bar = await open({
-    width: 1000,
-    scenario: 'links',
-    head: '<style>::-webkit-scrollbar { width: 15px; background: #eee }</style>',
+  // A: with a classic scrollbar (Playwright hides them unless told not to),
+  // locking the page moves nothing.
+  const scrolling = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    args: ['--no-sandbox'],
+    ignoreDefaultArgs: ['--hide-scrollbars'],
   });
-  const before = await box(bar, '#content-link');
-  await bar.locator(summary).click();
-  const lockedAt = await box(bar, '#content-link');
-  assert.equal(Math.round(lockedAt.x), Math.round(before.x), 'nothing shifts when the page locks');
-  await bar.done();
+  try {
+    const bar = await open({ width: 1000, scenario: 'links', via: scrolling });
+    const gap = await bar.evaluate(() => window.innerWidth - document.documentElement.clientWidth);
+    const before = await box(bar, '.sk-account-actions');
+    const frame = await box(bar, '.sk-masthead');
+    await openSheet(bar);
+    const after = await box(bar, '.sk-masthead');
+    assert.equal(
+      Math.round(after.width),
+      Math.round(frame.width),
+      `width kept (scrollbar ${gap}px)`,
+    );
+    // D: Close is no wider than Menu, so nothing beside the button moves.
+    const lockedAt = await box(bar, '.sk-account-actions');
+    assert.equal(Math.round(lockedAt.x), Math.round(before.x), 'nothing shifts');
+    await bar.done();
+  } finally {
+    await scrolling.close();
+  }
 });
 
 test('B: focus leaving an open panel or menu closes it', async () => {
@@ -661,5 +677,21 @@ test('V: the footer brand as a column, a slot under it, the last group as a row'
     ['a[href="/terms"]', 'a[href="/privacy"]'].map((s) => box(page, `.sk-footer ${s}`)),
   );
   assert.equal(Math.round(terms.y), Math.round(privacy.y), 'legal links on one row');
+  await page.done();
+});
+
+test('X: sibling hosts open in the same tab, every other outside link in a new one', async () => {
+  const page = await open({ width: 390, scenario: 'siblings' });
+  for (const where of [sheet, '.sk-footer']) {
+    const link = (href) => page.locator(`${where} a[href="${href}"]`);
+    for (const href of ['https://studio.orangecat.ch/', 'https://orangecat.ch/blog']) {
+      assert.equal(await link(href).getAttribute('target'), null, `${href} same tab`);
+      assert.equal(await link(href).getAttribute('rel'), 'noopener', href);
+    }
+    for (const href of ['https://example.org/', 'https://notorangecat.ch/']) {
+      assert.equal(await link(href).getAttribute('target'), '_blank', `${href} new tab`);
+      assert.equal(await link(href).getAttribute('rel'), 'noopener noreferrer', href);
+    }
+  }
   await page.done();
 });
