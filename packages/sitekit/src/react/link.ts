@@ -19,6 +19,17 @@ export interface LinkProps {
   /** '_blank' on a link to another origin, only where the host asks for it. */
   target?: '_blank';
   children?: ReactNode;
+  /** A product's own hooks on a link (0.12): passed through to the anchor. */
+  [data: `data-${string}`]: string | undefined;
+}
+
+/** The `data-*` attributes of a link item, and nothing else: an untyped caller's other keys are dropped. */
+export function dataAttributes(data: Record<string, string> | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!data) return out;
+  for (const [key, value] of Object.entries(data))
+    if (/^data-[a-z0-9_.:-]+$/i.test(key) && typeof value === 'string') out[key] = value;
+  return out;
 }
 
 export type LinkLike = ComponentType<LinkProps>;

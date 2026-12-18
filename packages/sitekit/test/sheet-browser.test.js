@@ -96,6 +96,8 @@ createRoot(document.getElementById('root')).render(h(React.Fragment, null,
       );
 
       await page.locator('.sk-grouped-menu > summary').click();
+      // 0.12: the sheet slides in (180ms); measure where it comes to rest.
+      await page.waitForTimeout(250);
       const sheet = page.locator('.sk-grouped-menu--narrow .sk-grouped-panel');
       assert.equal(await sheet.isVisible(), true);
       const box = await sheet.boundingBox();

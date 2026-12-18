@@ -14,8 +14,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import { isDangerousHref, isExternalHref } from '../links.js';
 import { href } from '../model.js';
 import type { SiteChrome as SiteChromeSpec, SiteNavLink } from '../schema.js';
-import { DefaultLink, type LinkLike } from './link.js';
-import { SiteNav, type SiteNavLinkGroup } from './SiteNav.js';
+import { DefaultLink, dataAttributes, type LinkLike } from './link.js';
+import { SiteLocales, SiteNav, type SiteLocale, type SiteNavLinkGroup } from './SiteNav.js';
 
 interface Props {
   chrome: SiteChromeSpec;
@@ -40,12 +40,36 @@ interface Props {
    * a page must never hide, such as an emergency link.
    */
   pinned?: ReactNode;
+  /**
+   * A search control (0.12), in the bar at every width before the actions,
+   * inside a `<search>` element: the host's form or button.
+   */
+  search?: ReactNode;
+  /**
+   * 'end' (default): the search sits before the actions. 'center': it sits
+   * between the nav and the actions and grows wide (orangecat's search field).
+   */
+  searchPlacement?: 'center' | 'end';
+  /**
+   * The 'links' and 'panels' modes: the widest screen that still gets the
+   * phone menu instead of the row. Default 1100. The row also collapses to
+   * the menu, at any width, when it does not fit.
+   */
+  collapseAt?: 1024 | 1100 | 1280;
+  /** Languages of the page, as no-JS hreflang links at the foot of the menu. */
+  locales?: SiteLocale[];
+  /** The language links' group label. Default 'Language'. */
+  localesLabel?: string;
   /** Links to another origin in the menu open in a new tab. Default false. */
   externalInNewTab?: boolean;
   mainId?: string;
   skipLabel?: string;
   navLabel?: string;
   menuLabel?: string;
+  /** The open menu button's label in the 'links' and 'panels' modes. Default 'Close'. */
+  closeLabel?: string;
+  /** 'panels' only: open a section's panel when a mouse rests on its button. */
+  hoverOpen?: boolean;
   /**
    * See SiteNav: 'panels' gives each nav group its own panel on a wide screen;
    * 'links' shows `navItems` as links there and keeps `navGroups` in the menu.
@@ -78,11 +102,18 @@ export function SiteMasthead({
   leading,
   actions,
   pinned,
+  search,
+  searchPlacement = 'end',
+  collapseAt = 1100,
+  locales,
+  localesLabel,
   externalInNewTab = false,
   mainId,
   skipLabel = 'Skip to content',
   navLabel = 'Main navigation',
   menuLabel = 'Menu',
+  closeLabel,
+  hoverOpen,
   menuStyle = 'sheet',
   tabBar = false,
   trailingSlash = false,
@@ -95,7 +126,10 @@ export function SiteMasthead({
             {skipLabel}
           </a>
         )}
-        <header className={tabBar ? 'sk-masthead sk-masthead--tabbar' : 'sk-masthead'}>
+        <header
+          className={tabBar ? 'sk-masthead sk-masthead--tabbar' : 'sk-masthead'}
+          data-sk-collapse-at={collapseAt !== 1100 ? String(collapseAt) : undefined}
+        >
           <div className="sk-shell-frame sk-masthead-row">
             {leading && <div className="sk-leading">{leading}</div>}
             <Link href={brandHref} className="sk-brand">
@@ -109,11 +143,24 @@ export function SiteMasthead({
               appearance="application"
               label={navLabel}
               menuLabel={menuLabel}
+              closeLabel={closeLabel}
+              hoverOpen={hoverOpen}
+              locales={locales}
+              localesLabel={localesLabel}
               menuActions={actions}
               menuStyle={menuStyle}
               externalInNewTab={externalInNewTab}
               trailingSlash={trailingSlash}
             />
+            {search && (
+              <search
+                className={
+                  searchPlacement === 'center' ? 'sk-search sk-search--center' : 'sk-search'
+                }
+              >
+                {search}
+              </search>
+            )}
             {pinned && <div className="sk-pinned">{pinned}</div>}
             {actions && <div className="sk-account-actions">{actions}</div>}
           </div>
@@ -155,24 +202,46 @@ export function SiteMasthead({
   );
 }
 
-type FooterLink = { href: string; label: string };
+type FooterLink = {
+  href: string;
+  label: string;
+  /** Passed through to the anchor (0.12): a product's hook on a link. */
+  data?: Record<`data-${string}`, string>;
+};
+
+const trimSlashes = (value: string) => value.replace(/^\/+|\/+$/g, '');
 
 /**
  * Footer links as rendered: a javascript:, vbscript: or data: link is dropped,
- * another origin gets rel; every other link renders as given.
+ * another origin gets rel; every other link renders as given. With a
+ * `currentPath`, the first link to it is `aria-current`.
  */
-function footerLinks(Link: LinkLike, links: FooterLink[], newTab = false) {
+function footerLinks(
+  Link: LinkLike,
+  links: FooterLink[],
+  newTab = false,
+  current?: { path: string; claimed: boolean },
+) {
   return links
     .filter((item) => !isDangerousHref(item.href))
     .map((item) => {
       const external = isExternalHref(item.href);
+      const here =
+        current !== undefined &&
+        !current.claimed &&
+        !external &&
+        item.href.startsWith('/') &&
+        trimSlashes(item.href) === trimSlashes(current.path);
+      if (here && current) current.claimed = true;
       return (
         // Keyed by both: two links may share an address (Support, Report a problem).
         <Link
           key={`${item.href} ${item.label}`}
+          {...dataAttributes(item.data)}
           href={item.href}
           rel={external ? (newTab ? 'noopener noreferrer' : 'noopener') : undefined}
           target={external && newTab ? '_blank' : undefined}
+          aria-current={here ? 'page' : undefined}
         >
           {item.label}
         </Link>
@@ -204,6 +273,12 @@ export function SiteFooter({
   brandHref = '/',
   copyright,
   externalInNewTab = false,
+  currentPath,
+  locales,
+  localesLabel = 'Language',
+  brandColumn = false,
+  brandExtra,
+  inlineLastGroup = false,
 }: {
   chrome: SiteChromeSpec;
   appearance?: 'application';
@@ -218,6 +293,28 @@ export function SiteFooter({
   copyright?: ReactNode | null;
   /** Links to another origin open in a new tab. Default false. */
   externalInNewTab?: boolean;
+  /**
+   * The page being shown (0.12): the first footer link to it is marked
+   * `aria-current="page"`. Compared as an in-site path, slashes at either end
+   * ignored. Omitted, no link is marked, as before.
+   */
+  currentPath?: string;
+  /** Languages of the page, as no-JS hreflang links in the footer's foot. */
+  locales?: SiteLocale[];
+  /** The language links' group label. Default 'Language'. */
+  localesLabel?: string;
+  /**
+   * With `groups`: the brand is the first column of the group grid instead of
+   * a column of its own (orangecat's six-column footer). Default false.
+   */
+  brandColumn?: boolean;
+  /** Under the footer's brand and note: e.g. social links. */
+  brandExtra?: ReactNode;
+  /**
+   * With `groups`: on a phone the last group (the legal links) is one row of
+   * inline links instead of a column. Default false.
+   */
+  inlineLastGroup?: boolean;
   links?: FooterLink[];
   /** Optional semantic link groups; flat links remain supported. */
   groups?: Array<{ label: string; links: FooterLink[] }>;
@@ -241,15 +338,28 @@ export function SiteFooter({
       (group) =>
         group.links.length === 0 || group.links.some((item) => !isDangerousHref(item.href)),
     );
+    const current = currentPath === undefined ? undefined : { path: currentPath, claimed: false };
     return (
       <footer className="sk-footer">
         <div className="sk-shell-frame">
-          <div className="sk-footer-top">
-            <div>
+          <div
+            className={
+              brandColumn && shownGroups
+                ? 'sk-footer-top sk-footer-top--brand-column'
+                : 'sk-footer-top'
+            }
+            style={
+              brandColumn && shownGroups
+                ? ({ '--sk-footer-columns': shownGroups.length + 1 } as CSSProperties)
+                : undefined
+            }
+          >
+            <div className="sk-footer-about">
               <Link href={brandHref} className="sk-footer-brand">
                 {brand ?? chrome.name}
               </Link>
               <p>{chrome.footerNote}</p>
+              {brandExtra && <div className="sk-footer-brand-extra">{brandExtra}</div>}
             </div>
             {shownGroups ? (
               <nav
@@ -257,15 +367,22 @@ export function SiteFooter({
                 className="sk-footer-groups"
                 style={{ '--sk-footer-columns': shownGroups.length } as CSSProperties}
               >
-                {shownGroups.map((group) => (
-                  <div className="sk-footer-group" key={group.label}>
+                {shownGroups.map((group, index) => (
+                  <div
+                    className={
+                      inlineLastGroup && index === shownGroups.length - 1 && index > 0
+                        ? 'sk-footer-group sk-footer-group--inline'
+                        : 'sk-footer-group'
+                    }
+                    key={group.label}
+                  >
                     <h2>{group.label}</h2>
-                    {footerLinks(Link, group.links, externalInNewTab)}
+                    {footerLinks(Link, group.links, externalInNewTab, current)}
                   </div>
                 ))}
               </nav>
             ) : (
-              <nav aria-label={label}>{footerLinks(Link, links, externalInNewTab)}</nav>
+              <nav aria-label={label}>{footerLinks(Link, links, externalInNewTab, current)}</nav>
             )}
           </div>
           <div className="sk-footer-bottom">
@@ -282,6 +399,7 @@ export function SiteFooter({
                 )}
               </span>
             )}
+            <SiteLocales locales={locales} label={localesLabel} />
             {extra}
           </div>
         </div>
