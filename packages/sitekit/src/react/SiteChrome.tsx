@@ -29,7 +29,19 @@ interface Props {
   /** Opt-in application shell, styled by @bitbaum/sitekit/styles.css. */
   appearance?: 'application';
   brand?: ReactNode;
+  /** Where the brand links. Default '/'; a signed-in app may send it to its home. */
+  brandHref?: string;
+  /** Before the brand, at every width: e.g. a sidebar toggle. */
+  leading?: ReactNode;
   actions?: ReactNode;
+  /**
+   * In the bar at every width, never moved into the menu (unlike `actions`,
+   * which a narrow phone shows at the foot of the menu): for the one control
+   * a page must never hide, such as an emergency link.
+   */
+  pinned?: ReactNode;
+  /** Links to another origin in the menu open in a new tab. Default false. */
+  externalInNewTab?: boolean;
   mainId?: string;
   skipLabel?: string;
   navLabel?: string;
@@ -62,7 +74,11 @@ export function SiteMasthead({
   Link = DefaultLink,
   appearance,
   brand,
+  brandHref = '/',
+  leading,
   actions,
+  pinned,
+  externalInNewTab = false,
   mainId,
   skipLabel = 'Skip to content',
   navLabel = 'Main navigation',
@@ -81,7 +97,8 @@ export function SiteMasthead({
         )}
         <header className={tabBar ? 'sk-masthead sk-masthead--tabbar' : 'sk-masthead'}>
           <div className="sk-shell-frame sk-masthead-row">
-            <Link href="/" className="sk-brand">
+            {leading && <div className="sk-leading">{leading}</div>}
+            <Link href={brandHref} className="sk-brand">
               {brand ?? chrome.name}
             </Link>
             <SiteNav
@@ -94,8 +111,10 @@ export function SiteMasthead({
               menuLabel={menuLabel}
               menuActions={actions}
               menuStyle={menuStyle}
+              externalInNewTab={externalInNewTab}
               trailingSlash={trailingSlash}
             />
+            {pinned && <div className="sk-pinned">{pinned}</div>}
             {actions && <div className="sk-account-actions">{actions}</div>}
           </div>
         </header>
@@ -142,18 +161,23 @@ type FooterLink = { href: string; label: string };
  * Footer links as rendered: a javascript:, vbscript: or data: link is dropped,
  * another origin gets rel; every other link renders as given.
  */
-function footerLinks(Link: LinkLike, links: FooterLink[]) {
+function footerLinks(Link: LinkLike, links: FooterLink[], newTab = false) {
   return links
     .filter((item) => !isDangerousHref(item.href))
-    .map((item) => (
-      <Link
-        key={item.href}
-        href={item.href}
-        rel={isExternalHref(item.href) ? 'noopener' : undefined}
-      >
-        {item.label}
-      </Link>
-    ));
+    .map((item) => {
+      const external = isExternalHref(item.href);
+      return (
+        // Keyed by both: two links may share an address (Support, Report a problem).
+        <Link
+          key={`${item.href} ${item.label}`}
+          href={item.href}
+          rel={external ? (newTab ? 'noopener noreferrer' : 'noopener') : undefined}
+          target={external && newTab ? '_blank' : undefined}
+        >
+          {item.label}
+        </Link>
+      );
+    });
 }
 
 /**
@@ -176,9 +200,24 @@ export function SiteFooter({
   label = 'Footer navigation',
   extra,
   year,
+  brand,
+  brandHref = '/',
+  copyright,
+  externalInNewTab = false,
 }: {
   chrome: SiteChromeSpec;
   appearance?: 'application';
+  /** In place of the name at the top of the footer: e.g. the mark and the name. */
+  brand?: ReactNode;
+  /** Where the footer's brand links. Default '/'. */
+  brandHref?: string;
+  /**
+   * In place of the copyright line ('© <year> <name>'). `null` prints none.
+   * Omitted, the line is printed as before.
+   */
+  copyright?: ReactNode | null;
+  /** Links to another origin open in a new tab. Default false. */
+  externalInNewTab?: boolean;
   links?: FooterLink[];
   /** Optional semantic link groups; flat links remain supported. */
   groups?: Array<{ label: string; links: FooterLink[] }>;
@@ -207,8 +246,8 @@ export function SiteFooter({
         <div className="sk-shell-frame">
           <div className="sk-footer-top">
             <div>
-              <Link href="/" className="sk-footer-brand">
-                {chrome.name}
+              <Link href={brandHref} className="sk-footer-brand">
+                {brand ?? chrome.name}
               </Link>
               <p>{chrome.footerNote}</p>
             </div>
@@ -221,24 +260,28 @@ export function SiteFooter({
                 {shownGroups.map((group) => (
                   <div className="sk-footer-group" key={group.label}>
                     <h2>{group.label}</h2>
-                    {footerLinks(Link, group.links)}
+                    {footerLinks(Link, group.links, externalInNewTab)}
                   </div>
                 ))}
               </nav>
             ) : (
-              <nav aria-label={label}>{footerLinks(Link, links)}</nav>
+              <nav aria-label={label}>{footerLinks(Link, links, externalInNewTab)}</nav>
             )}
           </div>
           <div className="sk-footer-bottom">
-            <span>
-              {shownYear === null ? (
-                <>© {chrome.name}</>
-              ) : (
-                <>
-                  © {shownYear} {chrome.name}
-                </>
-              )}
-            </span>
+            {copyright !== undefined ? (
+              copyright !== null && <span>{copyright}</span>
+            ) : (
+              <span>
+                {shownYear === null ? (
+                  <>© {chrome.name}</>
+                ) : (
+                  <>
+                    © {shownYear} {chrome.name}
+                  </>
+                )}
+              </span>
+            )}
             {extra}
           </div>
         </div>

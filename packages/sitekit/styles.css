@@ -66,8 +66,8 @@
 }
 .sk-brand img,
 .sk-brand svg {
-  width: 38px;
-  height: 38px;
+  width: var(--sk-brand-size, 38px);
+  height: var(--sk-brand-size, 38px);
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -898,5 +898,71 @@
   .sk-panel-chevron,
   .sk-panel-featured img {
     transition: none;
+  }
+}
+
+/* 0.11.0 — the leading and pinned slots: in the bar at every width. */
+.sk-leading,
+.sk-pinned {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+/* The phone sheet for menuStyle 'links' and 'panels': full screen under the
+   bar (the page never shows through), the primary group large, the actions as
+   full-width buttons, every other group in two compact columns. Modelled on
+   loki's public phone menu. 'sheet' keeps its dropdown. */
+@media (max-width: 1100px) {
+  .sk-grouped-menu--narrow .sk-grouped-panel {
+    position: fixed;
+    inset: var(--sk-mobile-header-height, 72px) 0 0 0;
+    width: auto;
+    max-height: none;
+    border: 0;
+    border-top: 1px solid var(--sk-line, #d6d6d6);
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0.5rem var(--sk-gutter, clamp(1rem, 4vw, 2.5rem)) 2rem;
+    overscroll-behavior: contain;
+  }
+  .sk-grouped-menu--narrow .sk-nav-group--primary {
+    display: grid;
+  }
+  .sk-grouped-menu--narrow .sk-nav-group--primary a {
+    min-height: 56px;
+    padding-inline: 0.25rem;
+    border-bottom: 1px solid var(--sk-line, #d6d6d6);
+    border-radius: 0;
+  }
+  .sk-grouped-menu--narrow .sk-nav-group--primary .sk-nav-link-label {
+    font-size: 1.5rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+  .sk-grouped-menu--narrow .sk-grouped-actions--sheet {
+    display: grid;
+    gap: 0.5rem;
+    margin-block: 1.25rem;
+  }
+  .sk-grouped-menu--narrow .sk-grouped-actions--sheet > * {
+    width: 100%;
+    justify-content: center;
+  }
+  .sk-grouped-menu--narrow .sk-nav-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem 1rem;
+  }
+  .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group h2 {
+    margin-top: 1rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group a {
+    padding: 0.5rem 0.25rem;
+    font-weight: 400;
+  }
+  .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group .sk-nav-link-label {
+    font-weight: 400;
   }
 }
