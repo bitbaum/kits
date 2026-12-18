@@ -67,11 +67,16 @@ Playwright's Chromium: `pnpm --dir packages/chartkit exec playwright install chr
   publish a version that a merge did not change (one whose publish failed).
 - **Every package is trusted** (2026-11-21): all 17 published from GitLab
   once, which is what keeps a trust for good. Releasing never needs npm.
-- **The one case that does: a brand-new package.** npm only trusts a package
-  that already exists, and a new trust expires unless it publishes within 2
-  days. So, once: publish the first version, then
-  `scripts/trust-gitlab.sh <folder>` (one npm sign-in with the security key;
-  tick "skip for 5 minutes" and several folders go through on one tap), then
-  release with `scripts/release.sh` within 2 days. npm keeps one trust per
-  package: the script replaces an older (GitHub) entry instead of failing.
-  `scripts/release.sh --pending` lists versions not on npm yet.
+- **The one case that needs the owner: a brand-new package**, because npm
+  trusts only a package that already exists. Avoid it: a new kit starts as a
+  subpath export of the nearest existing package (`@bitbaum/adminkit/metrics`
+  did), which releases with no sign-in, and becomes its own package only once
+  it has settled. When one is needed, it is one command and one approval:
+  `npx -y npm@12 login --auth-type=web` (once per computer), then
+  `scripts/trust-gitlab.sh <folder>`, which publishes the first version from
+  that computer if npm has never seen the package and then trusts GitLab.
+  Approve in the browser and tick "skip for 5 minutes"; a run of several
+  folders goes through on that one approval. npm keeps one trust per package:
+  the script replaces an older (GitHub) entry, and reports an existing GitLab
+  trust (npm's 409) as already done. `scripts/release.sh --pending` lists
+  versions not on npm yet.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Once per package, ever: tell npm that .gitlab-ci.yml in gitlab.com/bitbaum/kits
-# may publish it. One npm sign-in with the security key covers the whole run
+# may publish it. A package not on npm yet is published from here first (npm
+# trusts only packages that exist), so a new package is one sign-in. One npm sign-in with the security key covers the whole run
 # (tick "do not challenge for 5 minutes" when npm asks). Run it right before
 # the package's first release this way: npm drops a trust that has not
 # published within 2 days.
@@ -26,6 +27,23 @@ folders=("$@")
 ok=0; failed=()
 for f in "${folders[@]}"; do
   name=$(node -p "require('./packages/$f/package.json').name")
+  # A package npm has never seen cannot be trusted: publish its first version
+  # from here first, on the same sign-in, so a new package is ONE approval
+  # instead of publish, trust and a release within 2 days.
+  if ! "${NPM[@]}" view "$name" version >/dev/null 2>&1; then
+    if [ "$(node -p "require('./packages/$f/package.json').private === true")" = true ]; then
+      echo "skipped  $name (private: set \"private\": false to publish it)"; continue
+    fi
+    ver=$(node -p "require('./packages/$f/package.json').version")
+    echo "=== first publish of $name@$ver from this computer"
+    pnpm install --frozen-lockfile --filter "$name..." >/dev/null
+    pnpm --filter "$name" run --if-present build >/dev/null
+    tmp=$(mktemp -d); (cd "packages/$f" && pnpm pack --pack-destination "$tmp" >/dev/null)
+    if ! "${NPM[@]}" publish "$tmp"/*.tgz --access public; then
+      echo "FAILED   $name (first publish)"; failed+=("$name"); rm -rf "$tmp"; continue
+    fi
+    rm -rf "$tmp"; sleep 5
+  fi
   # A failed `--json` call still prints JSON ({"error": ...}) and exits 1, so
   # never append a fallback to it: `|| echo '[]'` made two documents and the
   # parse below crashed instead of saying npm wanted a sign-in (EOTP).
@@ -55,10 +73,15 @@ for f in "${folders[@]}"; do
     "${NPM[@]}" trust revoke --id "$id" "$name" && echo "revoked  $name (old trust $id)"
     sleep 2
   done <<<"$plan"
-  if "${NPM[@]}" trust gitlab "$name" --file .gitlab-ci.yml --project "$PROJECT" --allow-publish --yes; then
+  out=$("${NPM[@]}" trust gitlab "$name" --file .gitlab-ci.yml --project "$PROJECT" --allow-publish --yes 2>&1) && rc=0 || rc=$?
+  if [ "$rc" = 0 ]; then
     echo "trusted  $name"; ok=$((ok + 1))
+  elif grep -q 'E409' <<<"$out"; then
+    # npm: "a trusted publisher configuration that a token could also match
+    # already exists". The list above did not show it, but it is there.
+    echo "already  $name (npm: trust exists)"; ok=$((ok + 1))
   else
-    echo "FAILED   $name"; failed+=("$name")
+    printf '%s\n' "$out" >&2; echo "FAILED   $name"; failed+=("$name")
   fi
   sleep 2
 done
