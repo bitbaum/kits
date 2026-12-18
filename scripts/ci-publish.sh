@@ -53,7 +53,10 @@ for t in "${targets[@]}"; do
   (
     set -e
     pnpm install --frozen-lockfile --filter "$NAME..."
-    pnpm --filter "$NAME" run build
+    # A package with no build step (design-tokens ships its sources) skips it;
+    # without --if-present pnpm exits 1 and every such release failed, unseen,
+    # from 2026-11-21 (design-tokens 1.8.0, 1.9.0).
+    pnpm --filter "$NAME" run --if-present build
     # pnpm pack writes the real versions in for `workspace:^`; npm publishes the
     # tarball, because npm is what speaks trusted publishing.
     rm -rf /tmp/pkg && mkdir -p /tmp/pkg && (cd "$DIR" && pnpm pack --pack-destination /tmp/pkg)
