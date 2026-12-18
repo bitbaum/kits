@@ -374,7 +374,9 @@
 .sk-footer-group h2 {
   margin: 0 0 0.75rem;
   font: var(--sk-footer-heading-weight, 600) var(--sk-footer-heading-size, 0.75rem) / 1.5
-    var(--sk-font, system-ui, sans-serif);
+    var(--sk-footer-heading-font, var(--sk-font, system-ui, sans-serif));
+  letter-spacing: var(--sk-footer-heading-tracking, normal);
+  text-transform: var(--sk-footer-heading-transform, none);
   color: var(--sk-fg, CanvasText);
 }
 .sk-footer-group a {
@@ -845,6 +847,8 @@
 .sk-panel-title {
   display: inline-flex;
   align-items: center;
+  /* The space before the arrow: a flex box drops whitespace between items. */
+  gap: 0.3em;
   min-height: 44px;
   font-size: 1.5rem;
   font-weight: 650;
@@ -1534,4 +1538,99 @@ button.sk-tab {
    22px at 390px rather than let the row overflow). */
 .sk-masthead-row > .sk-brand:has(> :is(img, svg)) {
   min-width: var(--sk-brand-size, 38px);
+}
+
+/* ── 0.13 ──────────────────────────────────────────────────────────────── */
+
+/* Folding a short row, in order, measured by MenuDismiss (data-sk-fold: the
+   script is here): the language row becomes the compact switch, the links
+   collapse to the menu, the actions move into it, and only then does the
+   brand's name shrink. Without script, the 0.12 rules stand. */
+.sk-locale-row {
+  display: none;
+  align-items: center;
+  flex-shrink: 0;
+}
+.sk-masthead[data-sk-fold]:not([data-sk-locales-compact]) .sk-masthead-row > .sk-locale-row {
+  display: flex;
+}
+.sk-masthead[data-sk-fold]:not([data-sk-locales-compact])
+  .sk-masthead-row
+  > .sk-locale-row
+  + .sk-locale-switch {
+  display: none;
+}
+.sk-locale-row a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border-radius: var(--sk-radius, 0.5rem);
+  color: var(--sk-muted, #555);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.sk-locale-row a:hover {
+  color: var(--sk-fg, CanvasText);
+}
+.sk-locale-row a[aria-current='true'] {
+  color: var(--sk-fg, CanvasText);
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
+.sk-masthead[data-sk-fold]:not([data-sk-brand-shrink]) .sk-masthead-row > .sk-brand {
+  flex-shrink: 0;
+}
+/* barActionsNarrow 'measure': the actions stay in the phone bar for as long
+   as they fit, whatever the width; the menu's copy shows only once they move. */
+.sk-masthead[data-sk-bar-actions='measure'][data-sk-fold]:not([data-sk-actions-collapsed])
+  .sk-masthead-row
+  > .sk-account-actions {
+  display: flex;
+}
+.sk-masthead[data-sk-bar-actions='measure'][data-sk-fold]:not([data-sk-actions-collapsed])
+  :is(.sk-menu-actions, .sk-grouped-actions:not(.sk-grouped-actions--sheet)) {
+  display: none;
+}
+
+/* The search at 'end' sits beside the actions: the free space goes before it,
+   not between it and them. */
+.sk-masthead-row > .sk-search:not(.sk-search--center) {
+  margin-inline-start: auto;
+}
+.sk-masthead-row > .sk-search:not(.sk-search--center) ~ .sk-account-actions,
+.sk-masthead-row > .sk-grouped-menu:not(.sk-grouped-menu--narrow) ~ .sk-search {
+  margin-inline-start: 0;
+}
+@media (max-width: 1100px) {
+  .sk-masthead-row > .sk-search:not(.sk-search--center) {
+    margin-inline-start: 0;
+  }
+}
+.sk-masthead[data-sk-collapsed] .sk-masthead-row > .sk-search:not(.sk-search--center) {
+  margin-inline-start: 0;
+}
+
+/* foldGroups: a described group in the phone sheet as a native disclosure. */
+.sk-nav-group--fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+.sk-nav-group--fold > summary::-webkit-details-marker {
+  display: none;
+}
+.sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group--fold > summary > h2 {
+  margin: 0;
+}
+.sk-nav-group--fold[open] > summary .sk-panel-chevron {
+  transform: rotate(180deg);
 }

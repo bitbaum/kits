@@ -4,6 +4,19 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.35.1 — 2026-12-18
+
+### 2026-12-18: a floor under vite (`vite@8: ^8.3.7`)
+
+- better-auth depends on vitest, so vite, with its dev server, is in the
+  production dependency tree of every product that installs accountkit. vite
+  before 8.3.7 has a critical dev-server advisory (remote code execution).
+  Products should carry the pnpm override `vite@8: ^8.3.7` (README,
+  "Installing"); the kits workspace now does.
+- accountkit's `verify` starts with `check:vite` (`scripts/check-vite.mjs`),
+  which fails when an installed vite 8 is older than 8.3.7. The version rule
+  is tested in `test/vite-floor.test.js`.
+
 ## 0.35.0 — 2026-12-01
 
 ### 2026-12-01: a page for after deleting an account (`AccountPanel`)

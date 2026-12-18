@@ -5,6 +5,22 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.13.0 — 2026-12-18
+
+From the real-page ledgers of loki, skif and solon. Each item is checked in Chromium in `test/chrome-013-browser.test.js` (pages from `test/fixtures/chrome-013.jsx`), and each assertion was seen to fail once with its fix removed (locally against source; GitHub's `verify` runs the same file).
+
+- **1. A short row folds in order.** `MenuDismiss` folds the masthead one step at a time, from the whole row on every resize, for as long as anything runs past the row's end: (a) the language row becomes the compact switch, (b) the desktop links or panel buttons collapse to the menu ('links', 'panels'; 0.12's M), (c) the actions move into the menu (0.12's Y), (d) only then does the brand's name shrink. A product's name no longer clips while anything else can still fold: biaslens showed "BiasLe" and skif's "Beta" showed "B". Checked from 1400px down to 320px in steps of 20 in the 'links', 'sheet' and flat styles (BiasLens, EN DE FR RU, Sign in): the folds come in that order, nothing scrolls sideways, and the name is whole at 360px. Without script the 0.12 rules stand (the name shrinks; the languages are the compact switch).
+- **2. Adaptive languages.** `locales` in the bar render as a row of short codes (EN DE FR RU, 44px targets, `hreflang`, the current one underlined) while they fit, and as the compact "EN ▾" switch when they do not (measured, step 1a) or without script. New export `SiteLocaleRow`. This changes what a 0.12 masthead with `locales` shows on a wide screen: a row of codes where it showed the switch.
+- **3. `sheetClose`** (default true) on `SiteMasthead` and `SiteNav`: false leaves out the sheet's own Close button where the bar's Close sits right above it (loki, skif).
+- **4. `featured.image` takes `srcSet` and `sizes`**, so a 1x screen loads the smaller picture (skif). Checked: a 400px `sizes` picks the 400w file.
+- **5. Footer heading variables**: `--sk-footer-heading-font`, `--sk-footer-heading-tracking` and `--sk-footer-heading-transform` (skif's mono capitals); the defaults render as before.
+- **6. Sheet order and folding** (solon): `sheetActionsPlacement: 'afterPrimary' | 'top'` (default 'afterPrimary'), so Hire can come first; `foldGroups` renders each described group in the sheet as a native `<details>`, the section holding the page open and the rest closed, without script.
+- **7. Bar and sheet may differ.** `sheetActions` (default: `actions`) is what the menu shows for the actions, so a product can keep a compact control in the bar and a list in the sheet. `barActionsNarrow: 'breakpoint' | 'measure'` (default 'breakpoint', as before): 'measure' keeps the actions in the phone bar for as long as they fit, measured, instead of moving them at 380px (or 600px beside a leading or pinned control), for a once-per-device control such as solon's theme switch.
+- **8. A group per width**: `wide: false` keeps a group out of the panels (sheet only), `narrow: false` out of the phone sheet (panels only), in 'links' and 'panels'. Replaces solon's "hide after the fourth".
+- **9. The search at 'end' sits beside the actions**: the free space goes before it, not between it and them.
+- **10. `footerColumns`** on `SiteFooter`: the number of columns in the group grid (the brand's included with `brandColumn`); groups past it wrap. Solon: five columns for nine groups.
+- **11. A space before the "→"** in a panel's title (a flex box had dropped it).
+
 ## 0.12.0 — 2026-12-18
 
 The header, menus, footer and tab bar, so loki, orangecat, skif and solon can each move onto sitekit and lose nothing. Each item is checked in Chromium in `test/chrome-012-browser.test.js` (pages from `test/fixtures/chrome-012.jsx`, served from a real origin so history and anchors behave as on a site), and each assertion was seen to fail once with its fix removed (Chromium on Linux, locally against source; GitHub's `verify` runs the same file). Defaults render as in 0.11.1 except where an item below says otherwise.

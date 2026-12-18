@@ -340,34 +340,25 @@ export function MenuDismiss({
       });
     }
 
-    // ── A row that does not fit collapses to the menu (M) ───────────────────
+    // ── A row that is short of room folds, in order (M, Y, 0.13) ────────────
+    // Each pass starts from the whole row and folds one thing at a time while
+    // anything still runs past the row's end: (a) the language row becomes the
+    // compact switch, (b) the desktop links or panel buttons collapse to the
+    // menu ('links', 'panels'), (c) the actions move into the menu, which
+    // repeats them, (d) only then does the brand's name shrink. A product's
+    // name never clips while anything else can still fold. All in one task,
+    // so nothing paints in between.
     const row = header?.querySelector<HTMLElement>('.sk-masthead-row');
     const bar = row?.querySelector<HTMLElement>(':scope > :is(.sk-desktop-nav--links, .sk-panels)');
     const canCollapse = Boolean(bar && menus.some(isSheet));
-    let collapsedRow = 0;
-    let collapsedNeed = 0;
-    const fit = () => {
-      if (!header || !row || !bar || !canCollapse) return;
-      if (header.hasAttribute('data-sk-collapsed')) {
-        if (row.clientWidth < collapsedRow + collapsedNeed) return;
-        header.removeAttribute('data-sk-collapsed');
-      }
-      if (getComputedStyle(bar).display === 'none') return;
-      const over = bar.scrollWidth - bar.clientWidth;
-      if (over > 1) {
-        collapsedRow = row.clientWidth;
-        collapsedNeed = over;
-        header.setAttribute('data-sk-collapsed', '');
-      }
-    };
-
-    // ── Actions that do not fit move into the menu (Y) ──────────────────────
-    // Measured, in every menu style: the brand's name gives up its room first
-    // (styles.css); when the row still overflows, the actions leave the bar
-    // for the menu, which repeats them, and come back once there is room.
     const actions = row?.querySelector<HTMLElement>(':scope > .sk-account-actions');
-    let actionsRow = 0;
-    let actionsNeed = 0;
+    const localeRow = row?.querySelector<HTMLElement>(':scope > .sk-locale-row');
+    const FOLDS = [
+      'data-sk-locales-compact',
+      'data-sk-collapsed',
+      'data-sk-actions-collapsed',
+      'data-sk-brand-shrink',
+    ] as const;
     const overflow = () => {
       if (!row) return 0;
       const frame = row.getBoundingClientRect();
@@ -384,29 +375,28 @@ export function MenuDismiss({
             : r.right - (frame.right - parseFloat(style.paddingRight)),
         );
       }
+      // Links or panel buttons squeezed inside their own box count too.
+      if (bar && shown(bar)) over = Math.max(over, bar.scrollWidth - bar.clientWidth - 1);
       return over;
     };
-    const fitActions = () => {
-      if (!header || !row || !actions) return;
-      const holder = menus.some(
-        (menu) => !menu.classList.contains('sk-locale-switch') && shown(menu),
-      );
-      if (header.hasAttribute('data-sk-actions-collapsed')) {
-        if (holder && row.clientWidth < actionsRow + actionsNeed) return;
-        header.removeAttribute('data-sk-actions-collapsed');
-      }
-      if (!holder) return;
-      const over = overflow();
-      if (over > 0.5) {
-        actionsRow = row.clientWidth;
-        actionsNeed = over;
-        header.setAttribute('data-sk-actions-collapsed', '');
+    const fold = () => {
+      if (!header || !row) return;
+      header.setAttribute('data-sk-fold', '');
+      for (const name of FOLDS) header.removeAttribute(name);
+      // A menu that can hold the actions must be on screen to take them.
+      const holder = () =>
+        menus.some((menu) => !menu.classList.contains('sk-locale-switch') && shown(menu));
+      for (const name of FOLDS) {
+        if (overflow() <= 0.5) return;
+        if (name === 'data-sk-locales-compact' && !localeRow) continue;
+        if (name === 'data-sk-collapsed' && !(canCollapse && bar && shown(bar))) continue;
+        if (name === 'data-sk-actions-collapsed' && !(actions && holder())) continue;
+        header.setAttribute(name, '');
       }
     };
 
     const onResize = () => {
-      fit();
-      fitActions();
+      fold();
       measureMasthead();
       measureGap();
       // A sheet left open by a resize to a wide screen is closed, not left
@@ -431,7 +421,7 @@ export function MenuDismiss({
       if (header) observer.observe(header);
       observer.observe(document.body);
     }
-    void document.fonts?.ready.then(() => fit());
+    void document.fonts?.ready.then(() => fold());
     onResize();
 
     return () => {
