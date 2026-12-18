@@ -29,6 +29,11 @@ export interface SiteNavLinkGroup {
   label: string;
   items: Array<SiteNavLink & { description?: string }>;
   /**
+   * The phone sheet (menuStyle 'links' or 'panels') shows this group first, in
+   * large type and without its heading: the few places a visitor most wants.
+   */
+  primary?: boolean;
+  /**
    * Section panels only (`menuStyle: 'panels'`). The section's own page, shown
    * as the panel's heading link.
    */
@@ -80,6 +85,8 @@ interface Props {
    * menu.
    */
   menuStyle?: 'sheet' | 'panels' | 'links';
+  /** Links to another origin open in a new tab. Default false. */
+  externalInNewTab?: boolean;
   /** Framework link component (e.g. next/link). Defaults to a plain anchor. */
   Link?: LinkLike;
   appearance?: 'application';
@@ -104,7 +111,12 @@ interface Props {
  * whether it is here, rel. An item whose `href` is refused (see
  * `isAllowedHref`) is left out, never rendered.
  */
-function navLinks<T extends SiteNavLink>(items: T[], currentPath: string, trailingSlash: boolean) {
+function navLinks<T extends SiteNavLink>(
+  items: T[],
+  currentPath: string,
+  trailingSlash: boolean,
+  newTab = false,
+) {
   return items.flatMap((item) => {
     const target = navItemHref(item, { trailingSlash });
     if (target === null) return [];
@@ -115,7 +127,8 @@ function navLinks<T extends SiteNavLink>(items: T[], currentPath: string, traili
         key: item.href ?? item.path,
         props: {
           href: target,
-          rel: isExternalHref(target) ? 'noopener' : undefined,
+          rel: isExternalHref(target) ? (newTab ? 'noopener noreferrer' : 'noopener') : undefined,
+          target: isExternalHref(target) && newTab ? ('_blank' as const) : undefined,
           'aria-current': current ? ('page' as const) : undefined,
         },
       },
@@ -138,6 +151,7 @@ export function SiteNav({
   menuLabel = 'Menu',
   menuActions,
   menuStyle = 'sheet',
+  externalInNewTab = false,
   trailingSlash = false,
 }: Props) {
   // A refused href is dropped before anything is counted, so a nav or group
@@ -150,6 +164,20 @@ export function SiteNav({
     if (populatedGroups?.length) {
       const panels = menuStyle === 'panels';
       const wideLinks = menuStyle === 'links' && items.length > 0;
+      // The new modes get the full-screen phone sheet; 'sheet' keeps its
+      // dropdown exactly as before.
+      const narrowSheet = menuStyle === 'panels' || menuStyle === 'links';
+      const primaryGroups = populatedGroups.filter((group) => group.primary);
+      const otherGroups = populatedGroups.filter((group) => !group.primary);
+      const groupLinks = (group: SiteNavLinkGroup) =>
+        navLinks(group.items, currentPath, trailingSlash, externalInNewTab).map(
+          ({ item, key, props }) => (
+            <Link key={key} {...props}>
+              <span className="sk-nav-link-label">{item.label}</span>
+              {item.description && <span className="sk-nav-description">{item.description}</span>}
+            </Link>
+          ),
+        );
       return (
         <>
           {wideLinks && (
@@ -158,11 +186,13 @@ export function SiteNav({
               aria-label={label}
               data-sitekit-nav
             >
-              {navLinks(items, currentPath, trailingSlash).map(({ item, key, props }) => (
-                <Link key={key} {...props}>
-                  {item.label}
-                </Link>
-              ))}
+              {navLinks(items, currentPath, trailingSlash, externalInNewTab).map(
+                ({ item, key, props }) => (
+                  <Link key={key} {...props}>
+                    {item.label}
+                  </Link>
+                ),
+              )}
             </nav>
           )}
           {panels && (
@@ -194,7 +224,7 @@ export function SiteNav({
                       {group.blurb && <p className="sk-panel-blurb">{group.blurb}</p>}
                     </div>
                     <div className="sk-panel-links">
-                      {navLinks(group.items, currentPath, trailingSlash).map(
+                      {navLinks(group.items, currentPath, trailingSlash, externalInNewTab).map(
                         ({ item, key, props }) => (
                           <Link key={key} {...props}>
                             <span className="sk-nav-link-label">{item.label}</span>
@@ -224,9 +254,7 @@ export function SiteNav({
             </nav>
           )}
           <details
-            className={
-              panels || wideLinks ? 'sk-grouped-menu sk-grouped-menu--narrow' : 'sk-grouped-menu'
-            }
+            className={narrowSheet ? 'sk-grouped-menu sk-grouped-menu--narrow' : 'sk-grouped-menu'}
             data-sitekit-menu
           >
             <summary>
@@ -234,24 +262,32 @@ export function SiteNav({
               <span aria-hidden="true">☰</span>
             </summary>
             <nav className="sk-grouped-panel" aria-label={label}>
+              {/* The phone sheet (links/panels): the primary group first, large,
+                  then the actions, then every other group in two columns. */}
+              {narrowSheet &&
+                primaryGroups.map((group) => (
+                  <section
+                    className="sk-nav-group sk-nav-group--primary"
+                    key={group.label}
+                    aria-label={group.label}
+                  >
+                    {groupLinks(group)}
+                  </section>
+                ))}
+              {narrowSheet && menuActions && (
+                <div className="sk-grouped-actions sk-grouped-actions--sheet">{menuActions}</div>
+              )}
               <div className="sk-nav-groups">
-                {populatedGroups.map((group) => (
+                {(narrowSheet ? otherGroups : populatedGroups).map((group) => (
                   <section className="sk-nav-group" key={group.label} aria-label={group.label}>
                     <h2>{group.label}</h2>
-                    {navLinks(group.items, currentPath, trailingSlash).map(
-                      ({ item, key, props }) => (
-                        <Link key={key} {...props}>
-                          <span className="sk-nav-link-label">{item.label}</span>
-                          {item.description && (
-                            <span className="sk-nav-description">{item.description}</span>
-                          )}
-                        </Link>
-                      ),
-                    )}
+                    {groupLinks(group)}
                   </section>
                 ))}
               </div>
-              {menuActions && <div className="sk-grouped-actions">{menuActions}</div>}
+              {!narrowSheet && menuActions && (
+                <div className="sk-grouped-actions">{menuActions}</div>
+              )}
             </nav>
           </details>
           <MenuDismiss currentPath={currentPath} />
@@ -260,7 +296,7 @@ export function SiteNav({
     }
     if (items.length === 0) return null;
     const links = () =>
-      navLinks(items, currentPath, trailingSlash).map(({ item, key, props }) => (
+      navLinks(items, currentPath, trailingSlash, externalInNewTab).map(({ item, key, props }) => (
         <Link key={key} {...props}>
           {item.label}
         </Link>
@@ -290,7 +326,7 @@ export function SiteNav({
       aria-label={label}
       className="scrollbar-hide -mx-1 flex max-w-full flex-nowrap items-center gap-x-1 overflow-x-auto"
     >
-      {navLinks(items, currentPath, trailingSlash).map(({ item, key, props }) => {
+      {navLinks(items, currentPath, trailingSlash, externalInNewTab).map(({ item, key, props }) => {
         const isCurrent = props['aria-current'] === 'page';
         return (
           <Link
