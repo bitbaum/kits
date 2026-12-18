@@ -18,7 +18,7 @@ pnpm add @bitbaum/adminkit
 | Entry | What is in it |
 |---|---|
 | `@bitbaum/adminkit` | Types and pure functions: the contract for prepared work, the screen list, the words |
-| `@bitbaum/adminkit/react` | `BackOfficeFrame`, `Overview`, `Inbox`, `People`, `Health`, `Money`, `InvitationLanding` |
+| `@bitbaum/adminkit/react` | `BackOfficeFrame`, `Overview`, `Inbox`, `People`, `Health`, `Money`, `SpendSafety`, `InvitationLanding` |
 | `@bitbaum/adminkit/metrics` | The figures an owner, lender and investor ask for, computed from the product's facts: pure functions, no React ([METRICS.md](METRICS.md)) |
 | `@bitbaum/adminkit/spend` | Can anything cost the owner money today? Each way the product can run up a bill gets a verdict from its settings (names, never values), the budget paying customers fund, and the alarm as prepared work for the Inbox. Pure functions, no React |
 | `@bitbaum/adminkit/metrics/react` | The metrics screens over that engine, server-rendered: the board with its lenses, the KPI tiles, MRR movements, cohorts, the P&L, the lender and investor pack, definitions and plan against actual. Inline styles on `--mk-*` variables, each with a fallback, so a product themes them by setting the variables |
@@ -134,6 +134,7 @@ take `formatDate` (default: `formatDay`, in `Europe/Zurich`).
 | `People` | `managers`, `pending`, `events`, `actor`, `fresh?` | `invite` (`role`), `revoke` (`id`), `remove` (`user`), `mayRemove?` |
 | `Health` | `checks: HealthCheck[] \| null`, `notes?`, `support?` | |
 | `Money` | `figures: MoneyFigure[] \| null`, `ways?`, `links?` | |
+| `SpendSafety` | `safety` (from `spendSafety`), `paths` (names by id), `caps?`, `capsNote?`, `funded?` (`null`: unreadable), `free?` | |
 | `InvitationLanding` | `state: 'dead' \| 'signed-out' \| 'signed-in'` with `homeHref` / `role`, `signInHref` / `role`, `account` | `accept` |
 
 - **Overview** shows five actions and «See all»; the first one has the

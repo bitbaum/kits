@@ -9,6 +9,7 @@ export { Inbox, type InboxProps, type ReplyFieldProps } from './Inbox.js';
 export { People, type PeopleProps } from './People.js';
 export { Health, type HealthProps } from './Health.js';
 export { Money, type MoneyProps } from './Money.js';
+export { SpendSafety, type SpendSafetyProps } from './SpendSafety.js';
 export { InvitationLanding, type InvitationLandingProps } from './InvitationLanding.js';
 export { CopyLink } from './CopyLink.js';
 export {

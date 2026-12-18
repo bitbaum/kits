@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 — 2026-12-18
+
+- **`SpendSafety`** (`@bitbaum/adminkit/react`): the screen for `@bitbaum/adminkit/spend`. The answer first in one sentence (danger when a path can cost money), then every path with its verdict and its switches (names, never values), and, when given, the daily caps, what paying customers fund, and what costs nothing. Words in German and English (`spend` in the catalogue); amounts come written by the product. Money tiles there are one a row on a phone (`adk-tiles-money`), three from 40rem. In the demo and the browser checks at 320 and 390px.
+
 ## 0.4.0 — 2026-12-18
 
 - **`@bitbaum/adminkit/metrics/react`**: the metrics screens over `@bitbaum/adminkit/metrics`, so a product gets the whole metrics area by installing the package. `MetricsBoard`, `KpiTile`, `KpiRow`, `MrrMovements`, `CohortGrid`, `PnlTable` (with `ENGLISH`, `GROUPS`, `Words`), `Board` (the lenses), `Pack` and `Definitions` (the lender and investor pack), `PlanTable`. Server-rendered, no client code; inline styles on `--mk-*` variables, each with a fallback, so they need no stylesheet and a product themes them by setting the variables. Moved from Heidi's `lib/kits/metrics`; `test/metrics/react.test.js` renders each from the engine's output.
