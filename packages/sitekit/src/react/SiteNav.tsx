@@ -90,6 +90,10 @@ export interface SiteNavLinkGroup {
   match?: 'exact' | 'prefix';
   /** A hairline divider before the section's button in the bar (0.13.1). */
   separatorBefore?: boolean;
+  /** See SiteNavOrderedLink.foldPriority (0.13.2). */
+  foldPriority?: number;
+  /** See SiteNavOrderedLink.showFrom (0.13.2). */
+  showFrom?: number;
   /** Section panels (0.13.1): a row under the panel's links (heidi: the dialects). */
   extra?: ReactNode;
   /** `data-*` on the group's section, panel and sheet alike (0.13.1). */
@@ -105,7 +109,56 @@ export type SiteNavOrderedLink = SiteNavLink & {
   order?: number;
   match?: 'exact' | 'prefix';
   separatorBefore?: boolean;
+  /**
+   * 0.13.2: when the bar is short of room, entries with a `foldPriority` leave
+   * it one at a time, lowest first (the menu button appears beside the bar),
+   * before the whole bar collapses to the menu, which is the last resort.
+   * An entry without one never folds on its own.
+   */
+  foldPriority?: number;
+  /** 0.13.2: in the bar only from this viewport width (px) up. */
+  showFrom?: number;
 };
+
+/** A number a prop may give as a width or a priority: finite, else nothing. */
+const finite = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+
+/** The bar attributes of an entry with `foldPriority` or `showFrom`. */
+function barAttributes(entry: { foldPriority?: number; showFrom?: number }) {
+  const priority = finite(entry.foldPriority);
+  const from = finite(entry.showFrom);
+  return {
+    'data-sk-fold-priority': priority === undefined ? undefined : String(priority),
+    'data-sk-show-from': from === undefined || from <= 0 ? undefined : String(Math.round(from)),
+  };
+}
+
+/**
+ * The rule that keeps `showFrom` entries out of a narrower bar: one media
+ * query per width, so it holds without script.
+ */
+function ShowFromStyle({ entries }: { entries: Array<{ showFrom?: number }> }) {
+  const widths = [
+    ...new Set(
+      entries
+        .map((entry) => finite(entry.showFrom))
+        .filter((n): n is number => n !== undefined && n > 0)
+        .map(Math.round),
+    ),
+  ];
+  if (widths.length === 0) return null;
+  return (
+    <style>
+      {widths
+        .map(
+          (n) =>
+            `@media (max-width: ${n - 0.02}px) { .sk-masthead-row [data-sk-show-from="${n}"] { display: none; } }`,
+        )
+        .join('\n')}
+    </style>
+  );
+}
 
 /**
  * Where the page is, for matching (0.13.1): `currentPath` and every item's
@@ -282,6 +335,8 @@ export function SiteLocaleSwitch({
   extra,
   groupLabels,
   onChoose,
+  codes,
+  currentStyle,
 }: {
   locales?: SiteLocale[];
   label: string;
@@ -293,6 +348,9 @@ export function SiteLocaleSwitch({
   extra?: ReactNode;
   groupLabels?: Record<string, string>;
   onChoose?: (locale: SiteLocale) => void;
+  /** See SiteLocales (0.13.2). */
+  codes?: boolean;
+  currentStyle?: 'underline' | 'filled';
 }) {
   const shown = locales?.filter((locale) => !isDangerousHref(locale.href));
   if (!shown || shown.length < 2) return null;
@@ -310,7 +368,14 @@ export function SiteLocaleSwitch({
         <Chevron style={chevron} />
       </summary>
       <div className="sk-locale-list">
-        <SiteLocales locales={shown} label={label} groupLabels={groupLabels} onChoose={onChoose} />
+        <SiteLocales
+          locales={shown}
+          label={label}
+          groupLabels={groupLabels}
+          onChoose={onChoose}
+          codes={codes}
+          currentStyle={currentStyle}
+        />
         {extra && <div className="sk-locale-extra">{extra}</div>}
       </div>
     </details>
@@ -330,6 +395,8 @@ export function SiteLocales({
   onChoose,
   fold = false,
   chevron,
+  codes = false,
+  currentStyle = 'underline',
 }: {
   locales?: SiteLocale[];
   label: string;
@@ -338,6 +405,10 @@ export function SiteLocales({
   onChoose?: (locale: SiteLocale) => void;
   fold?: boolean;
   chevron?: SiteChevronStyle;
+  /** Each language's short code at the row's end (0.13.2; heidi: DE, FR). */
+  codes?: boolean;
+  /** The current language underlined (default) or 'filled' (0.13.2). */
+  currentStyle?: 'underline' | 'filled';
 }) {
   const shown = locales?.filter((locale) => !isDangerousHref(locale.href));
   if (!shown?.length) return null;
@@ -351,9 +422,15 @@ export function SiteLocales({
       aria-current={locale.current ? 'true' : undefined}
       onClick={onChoose && (() => onChoose(locale))}
     >
-      {locale.label}
+      {codes ? <span className="sk-locale-name">{locale.label}</span> : locale.label}
+      {codes && (
+        <span aria-hidden="true" className="sk-locale-code">
+          {shortCode(locale)}
+        </span>
+      )}
     </a>
   );
+  const filled = currentStyle === 'filled' ? 'filled' : undefined;
   // Grouped in the order the groups first appear; ungrouped ones last.
   const keys = groupLabels
     ? [...new Set(shown.map((locale) => locale.group ?? ''))].sort(
@@ -362,7 +439,12 @@ export function SiteLocales({
     : [];
   const list =
     keys.length > 0 && groupLabels ? (
-      <div className="sk-locales sk-locales--grouped" role="group" aria-label={label}>
+      <div
+        className="sk-locales sk-locales--grouped"
+        role="group"
+        aria-label={label}
+        data-sk-current={filled}
+      >
         {keys.map((key) => {
           const heading = key ? groupLabels[key] : undefined;
           return (
@@ -383,7 +465,7 @@ export function SiteLocales({
         })}
       </div>
     ) : (
-      <div className="sk-locales" role="group" aria-label={label}>
+      <div className="sk-locales" role="group" aria-label={label} data-sk-current={filled}>
         {shown.map(link)}
       </div>
     );
@@ -488,6 +570,13 @@ interface Props {
   localesFold?: boolean;
   /** Called as a language link is chosen (0.13.1): the app may remember it. */
   onLocaleChoose?: (locale: SiteLocale) => void;
+  /** See SiteLocales (0.13.2): codes in the language lists, the current one filled. */
+  localeCodes?: boolean;
+  localeCurrent?: 'underline' | 'filled';
+  /** Under the sheet's languages (0.13.2): the switch's `localesExtra`, e.g. appearance. */
+  localesExtra?: ReactNode;
+  /** At the foot of the sheet (0.13.2): anything the product adds there. */
+  sheetFooter?: ReactNode;
   /**
    * The phone sheet's own Close button, under the bar's ('links', 'panels').
    * Default true; false leaves it out where the bar's Close sits right above.
@@ -590,6 +679,10 @@ export function SiteNav({
   localeGroupLabels,
   localesFold = false,
   onLocaleChoose,
+  localeCodes = false,
+  localeCurrent = 'underline',
+  localesExtra,
+  sheetFooter,
   sheetClose = true,
   sheetActionsPlacement = 'afterPrimary',
   primaryHeading = false,
@@ -610,8 +703,14 @@ export function SiteNav({
   const newTab: NewTabRule = externalInNewTab && { sameTabHosts };
   const match = navMatcher({ currentPath, basePath, locales, trailingSlash });
   const isHere = match.item;
-  const separator = (on?: boolean) =>
-    on ? <span aria-hidden="true" className="sk-nav-separator" /> : null;
+  const separator = (on?: boolean, entry: { showFrom?: number } = {}) =>
+    on ? (
+      <span
+        aria-hidden="true"
+        className="sk-nav-separator"
+        data-sk-show-from={barAttributes(entry)['data-sk-show-from']}
+      />
+    ) : null;
   const sheetLocales = (
     <SiteLocales
       locales={locales}
@@ -620,6 +719,8 @@ export function SiteNav({
       onChoose={onLocaleChoose}
       fold={localesFold}
       chevron={chevrons}
+      codes={localeCodes}
+      currentStyle={localeCurrent}
     />
   );
   if (appearance === 'application') {
@@ -709,10 +810,13 @@ export function SiteNav({
             >
               {navLinks(items, isHere, trailingSlash, newTab).map(({ item, key, props }) => (
                 <Fragment key={key}>
-                  {separator(item.separatorBefore)}
-                  <Link {...props}>{item.label}</Link>
+                  {separator(item.separatorBefore, item)}
+                  <Link {...props} {...barAttributes(item)}>
+                    {item.label}
+                  </Link>
                 </Fragment>
               ))}
+              <ShowFromStyle entries={items} />
             </nav>
           )}
           {panels && (
@@ -728,8 +832,8 @@ export function SiteNav({
                   navLinks([item], isHere, trailingSlash, newTab, panelClaim).map(
                     ({ key, props }) => (
                       <Fragment key={key}>
-                        {separator(item.separatorBefore)}
-                        <Link {...props} className="sk-panel-link">
+                        {separator(item.separatorBefore, item)}
+                        <Link {...props} {...barAttributes(item)} className="sk-panel-link">
                           {item.label}
                         </Link>
                       </Fragment>
@@ -737,9 +841,10 @@ export function SiteNav({
                   )
                 ) : group ? (
                   <Fragment key={group.label}>
-                    {separator(group.separatorBefore)}
+                    {separator(group.separatorBefore, group)}
                     <details
                       {...dataAttributes(group.data)}
+                      {...barAttributes(group)}
                       className="sk-panel"
                       data-sitekit-menu
                       data-sitekit-panel
@@ -816,6 +921,7 @@ export function SiteNav({
               {/* Under an open panel, dimming the page where --sk-panel-backdrop
                   is set; a click on it closes the panel. */}
               <span aria-hidden="true" className="sk-panel-scrim" />
+              <ShowFromStyle entries={[...panelGroups, ...items]} />
             </nav>
           )}
           <details
@@ -917,6 +1023,8 @@ export function SiteNav({
                 <div className="sk-grouped-actions">{menuActions}</div>
               )}
               {sheetLocales}
+              {localesExtra && <div className="sk-sheet-extra">{localesExtra}</div>}
+              {sheetFooter && <div className="sk-sheet-footer">{sheetFooter}</div>}
               {narrowSheet && menuActions && sheetActionsPlacement === 'bottom' && (
                 // Pinned to the sheet's foot while its content scrolls above.
                 <div className="sk-grouped-actions sk-grouped-actions--sheet sk-grouped-actions--bottom">

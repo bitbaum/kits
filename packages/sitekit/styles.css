@@ -63,7 +63,7 @@
   min-height: var(--sk-header-height, 80px);
   display: flex;
   align-items: center;
-  gap: clamp(1rem, 2vw, 2rem);
+  gap: var(--sk-masthead-gap, clamp(1rem, 2vw, 2rem));
 }
 .sk-brand,
 .sk-footer-brand {
@@ -105,7 +105,7 @@
 }
 .sk-desktop-nav a {
   font-weight: var(--sk-nav-label-weight, inherit);
-  padding: 0.75rem 0.7rem;
+  padding: 0.75rem var(--sk-nav-item-padding, 0.7rem);
   border-radius: var(--sk-radius, 0.5rem);
   white-space: nowrap;
 }
@@ -236,8 +236,8 @@
 }
 :where(.sk-masthead, .sk-footer) :is(a, summary, button):focus-visible,
 .sk-skip:focus-visible {
-  outline: 3px solid var(--sk-focus, Highlight);
-  outline-offset: 3px;
+  outline: var(--sk-focus-width, 3px) solid var(--sk-focus, Highlight);
+  outline-offset: var(--sk-focus-offset, 3px);
 }
 @media (max-width: 1100px) {
   .sk-desktop-nav {
@@ -799,7 +799,7 @@
   .sk-panels {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: var(--sk-nav-item-gap, 0.25rem);
     margin-inline-end: auto;
     min-width: 0;
   }
@@ -812,7 +812,7 @@
   align-items: center;
   gap: 0.35rem;
   min-height: 44px;
-  padding: 0 1rem;
+  padding: 0 var(--sk-nav-item-padding, 1rem);
   list-style: none;
   cursor: pointer;
   border-radius: 999px;
@@ -1051,8 +1051,18 @@
   color: var(--sk-sheet-heading-color, var(--sk-muted, #555));
 }
 .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group a {
-  padding: 0.5rem 0.25rem;
+  padding: var(--sk-sheet-row-padding, 0.5rem) 0.25rem;
+  border-radius: var(--sk-sheet-row-radius, var(--sk-radius, 0.5rem));
+  border-bottom: var(--sk-sheet-row-divider, 0);
   font-weight: 400;
+}
+.sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group a:last-child {
+  border-bottom: 0;
+}
+.sk-grouped-menu--narrow .sk-nav-group .sk-nav-description {
+  font-size: var(--sk-sheet-row-blurb-size, 0.875rem);
+  line-height: var(--sk-sheet-row-blurb-leading, 1.5);
+  color: var(--sk-sheet-row-blurb-color, var(--sk-muted, #555));
 }
 .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group .sk-nav-link-label {
   font-weight: 400;
@@ -1144,13 +1154,13 @@
     padding-inline-end: var(--sk-scrollbar-gap, 0px);
   }
 }
-@media (max-width: 1024px) {
+@media (max-width: 1023.98px) {
   html:has(.sk-masthead[data-sk-collapse-at='1024'] .sk-grouped-menu--narrow[open]) {
     overflow: hidden;
     padding-inline-end: var(--sk-scrollbar-gap, 0px);
   }
 }
-@media (max-width: 1280px) {
+@media (max-width: 1279.98px) {
   html:has(.sk-masthead[data-sk-collapse-at='1280'] .sk-grouped-menu--narrow[open]) {
     overflow: hidden;
     padding-inline-end: var(--sk-scrollbar-gap, 0px);
@@ -1173,7 +1183,8 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
 }
 
 /* A collapsed row ('links' and 'panels'): the row did not fit (data-sk-collapsed,
-   set by MenuDismiss), or the screen is narrower than `collapseAt` 1280. */
+   set by MenuDismiss), or the screen is narrower than `collapseAt` 1280
+   (below 1280px: at exactly 1280 the bar stands, 0.13.2). */
 .sk-masthead[data-sk-collapsed] :is(.sk-desktop-nav, .sk-panels) {
   display: none;
 }
@@ -1189,7 +1200,7 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
   order: 1;
   margin-inline-start: 0;
 }
-@media (min-width: 1100.02px) and (max-width: 1280px) {
+@media (min-width: 1100.02px) and (max-width: 1279.98px) {
   .sk-masthead[data-sk-collapse-at='1280'] :is(.sk-desktop-nav, .sk-panels) {
     display: none;
   }
@@ -1209,15 +1220,16 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
     margin-inline-start: 0;
   }
 }
-/* `collapseAt` 1024: the row stays up to 1024px (orangecat's inline nav). */
-@media (min-width: 1024.02px) and (max-width: 1100px) {
+/* `collapseAt` 1024: the row stays down to 1024px inclusive (Tailwind `lg`;
+   0.13.2: collapse is BELOW N, so the bar holds at exactly N). */
+@media (min-width: 1024px) and (max-width: 1100px) {
   .sk-masthead[data-sk-collapse-at='1024']:not([data-sk-collapsed]) .sk-desktop-nav {
     display: flex;
   }
   .sk-masthead[data-sk-collapse-at='1024']:not([data-sk-collapsed]) .sk-panels {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: var(--sk-nav-item-gap, 0.25rem);
     margin-inline-end: auto;
     min-width: 0;
   }
@@ -1228,7 +1240,7 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
     display: none;
   }
   .sk-masthead[data-sk-collapse-at='1024'] .sk-masthead-row {
-    gap: clamp(1rem, 2vw, 2rem);
+    gap: var(--sk-masthead-gap, clamp(1rem, 2vw, 2rem));
     min-height: var(--sk-header-height, 80px);
   }
   .sk-masthead[data-sk-collapse-at='1024']:not([data-sk-collapsed]) .sk-masthead-row > .sk-brand {
@@ -1273,7 +1285,7 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 1rem;
+  padding: 0 var(--sk-nav-item-padding, 1rem);
   border-radius: 999px;
   color: var(--sk-muted, #555);
   font-size: 0.875rem;
@@ -1283,7 +1295,7 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
 }
 .sk-panel-link:hover {
   color: var(--sk-fg, CanvasText);
-  background: var(--sk-raised, #f0f0f0);
+  background: var(--sk-panel-link-hover-bg, var(--sk-raised, #f0f0f0));
 }
 
 /* A footer on a desktop is a dense index: links keep a 24px target (WCAG 2.2
@@ -1811,8 +1823,8 @@ button.sk-tab {
   align-self: center;
   flex-shrink: 0;
   width: 1px;
-  height: 1.25rem;
-  margin-inline: 0.25rem;
+  height: var(--sk-nav-separator-height, 1.25rem);
+  margin-inline: var(--sk-nav-separator-margin, 0.25rem);
   background: var(--sk-line, #d6d6d6);
 }
 
@@ -1852,8 +1864,12 @@ button.sk-tab {
 }
 .sk-panel-cards > a[aria-current='page'] {
   background: none;
-  border-color: var(--sk-current-line-color, var(--sk-fg, CanvasText));
-  box-shadow: inset 0 0 0 1px var(--sk-current-line-color, var(--sk-fg, CanvasText));
+  border-color: var(
+    --sk-current-card-color,
+    var(--sk-current-line-color, var(--sk-fg, CanvasText))
+  );
+  box-shadow: inset 0 0 0 1px
+    var(--sk-current-card-color, var(--sk-current-line-color, var(--sk-fg, CanvasText)));
 }
 .sk-panel-extra {
   grid-column: 1 / -1;
@@ -1909,7 +1925,7 @@ button.sk-tab {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--sk-current-line-color, currentColor);
+  background: var(--sk-sheet-current-color, var(--sk-current-line-color, currentColor));
   transform: translateY(-50%);
 }
 
@@ -2065,4 +2081,68 @@ button.sk-tab {
   svg
   :is(path, circle, line, polyline, polygon, rect, ellipse) {
   stroke-width: var(--sk-tab-icon-stroke-current, 2.25);
+}
+
+/* ── 0.13.2, from heidi's header ───────────────────────────────────────── */
+
+/* A shut disclosure's content is gone from layout, not only unpainted: the
+   browser hides it with content-visibility, which still answers geometry, so a
+   layout check read every closed menu as thousands of pixels of header. The
+   sheet's open animation (sk-sheet-in) still runs, as it starts on [open]. */
+:where(.sk-masthead, .sk-footer, .sk-mobile-menu) details:not([open]) > :not(summary) {
+  display: none;
+}
+
+/* The sheet's current page: its own underline/dot colour and row fill. */
+.sk-grouped-menu--narrow .sk-nav-group a[aria-current='page'] {
+  background: var(--sk-sheet-current-bg, var(--sk-raised, #f0f0f0));
+}
+.sk-grouped-menu--narrow .sk-nav-group a[aria-current='page'] .sk-nav-link-label {
+  text-decoration-color: var(--sk-sheet-current-color, var(--sk-current-line-color, currentColor));
+}
+
+/* foldPriority: entries leave the bar one at a time, the menu beside the rest. */
+.sk-masthead-row [data-sk-folded],
+.sk-masthead-row .sk-nav-separator:has(+ [data-sk-folded]) {
+  display: none;
+}
+/* Beats the collapseAt 1024 rule that hides the menu while the bar is up. */
+.sk-masthead[data-sk-partial][data-sk-fold] .sk-masthead-row > .sk-grouped-menu--narrow {
+  display: block;
+}
+.sk-masthead[data-sk-partial] .sk-grouped-menu--narrow .sk-grouped-panel {
+  inset-block-start: var(--sk-masthead-bottom, var(--sk-header-height, 80px));
+}
+
+/* The sheet's extra (localesExtra) and footer slot. */
+.sk-sheet-extra,
+.sk-sheet-footer {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--sk-line, #d6d6d6);
+}
+
+/* The language switch's list: its width and link size. */
+.sk-locale-switch > .sk-locale-list {
+  min-width: var(--sk-locale-list-width, 10rem);
+}
+.sk-locale-list .sk-locales a {
+  font-size: var(--sk-locale-link-size, inherit);
+}
+
+/* localeCodes: the code at the row's end; localeCurrent 'filled'. */
+.sk-locales a:has(> .sk-locale-code) {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sk-locale-code {
+  color: var(--sk-muted, #555);
+  font-family: var(--sk-locale-code-font, inherit);
+  font-size: 0.75em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sk-locales[data-sk-current='filled'] a[aria-current='true'] {
+  text-decoration-line: none;
+  background: var(--sk-locale-current-bg, var(--sk-raised, #f0f0f0));
 }

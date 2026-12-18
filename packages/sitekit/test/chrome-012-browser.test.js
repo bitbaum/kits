@@ -405,7 +405,10 @@ test('I, Q (RTL): the primary chevron, mirrored; arrows and the skip link right 
   await rtl.keyboard.press('Escape');
   await rtl.setViewportSize({ width: 1280, height: 800 });
   await rtl.show('panels');
+  // 0.13.2: a shut panel's content is display:none, so it is opened to be measured.
+  await rtl.locator('.sk-panel:has(.sk-panel-title) > summary').first().click();
   assert.match(await style(rtl, '.sk-panel-title .sk-arrow', 'transform'), /^matrix\(-1/);
+  await rtl.keyboard.press('Escape');
   await rtl.evaluate(() => document.activeElement?.blur());
   await rtl.keyboard.press('Tab');
   const skip = await box(rtl, '.sk-skip');

@@ -299,7 +299,36 @@ const ocSheet = (extra = {}) =>
     ...extra,
   });
 
+// heidi in French (0.13.2, items 10–16): the bar holds at 1024 (collapseAt),
+// «Pour les organisations» folds first, «Tarifs» next, «Accueil» only from
+// showFrom; one globe in the bar; the appearance and a footer in the sheet.
+const heidiFr = (extra = {}) =>
+  heidi({
+    collapseAt: 1024,
+    basePath: 'de',
+    navItems: [
+      { path: '', label: 'Accueil', order: 0, showFrom: 1500, data: { 'data-nav-home': '' } },
+      { path: 'chat', label: 'Chat', order: 1 },
+      {
+        path: 'orgs',
+        label: 'Pour les organisations',
+        order: 5,
+        foldPriority: 1,
+        separatorBefore: true,
+        data: { 'data-nav-orgs': '' },
+      },
+      { path: 'plans', label: 'Tarifs', order: 6, foldPriority: 2 },
+      { path: 'about', label: 'À propos', order: 7 },
+    ],
+    barLocalesStyle: 'switch',
+    localeCodes: true,
+    localeCurrent: 'filled',
+    sheetFooter: h('p', { id: 'sheet-foot' }, 'Heidi · 2026'),
+    ...extra,
+  });
+
 const scenarios = {
+  heidiFr: (extra) => h(React.Fragment, null, heidiFr(extra), page),
   ocSheet: (extra) => h(React.Fragment, null, ocSheet(extra), page),
   heidi: (extra) =>
     h(

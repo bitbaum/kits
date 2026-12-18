@@ -1,4 +1,4 @@
-/* global window, getComputedStyle */
+/* global window, document, getComputedStyle */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -276,4 +276,232 @@ test('9: tab bar: ink current, heights and lip, label weights, raised disc, badg
     52,
   );
   await plain.done();
+});
+
+// heidi in French, every bar entry a fixed width so the fit is the same with
+// any font: «Pour les organisations» 200px, the rest 120px, the menu 60px.
+const FIXED =
+  '<style>.sk-panel > summary, .sk-panel-link { width: 120px; justify-content: center;' +
+  ' overflow: hidden; padding: 0 !important } .sk-panels > * { flex-shrink: 0 }' +
+  ' [data-nav-orgs] { width: 200px !important }' +
+  ' .sk-grouped-menu--narrow > summary { width: 60px; overflow: hidden }' +
+  ' .sk-locale-switch > summary { width: 80px; overflow: hidden }</style>';
+const folded = (page) =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll('[data-sk-folded]'), (el) => el.textContent),
+  );
+const shown = (page, selector) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0);
+
+test('10: foldPriority folds the bar one entry at a time before it collapses; showFrom', async () => {
+  // 1280–1440: the bar stays with «Pour les organisations» folded (>60px spare).
+  for (const width of [1280, 1440]) {
+    const page = await open({ width, scenario: 'heidiFr', head: FIXED, path: '/de/chat' });
+    assert.deepEqual(await folded(page), ['Pour les organisations'], `${width}`);
+    const header = page.locator('.sk-masthead');
+    assert.equal(await header.getAttribute('data-sk-collapsed'), null, `${width}: bar kept`);
+    assert.equal(await shown(page, '.sk-panels'), true);
+    assert.equal(await shown(page, '[data-nav-orgs]'), false);
+    assert.equal(await shown(page, summary), true, `${width}: the menu beside the bar`);
+    assert.equal(await shown(page, '.sk-locale-switch'), true, `${width}: not the phone row`);
+    assert.equal(
+      await page
+        .locator('.sk-nav-separator:has(+ [data-nav-orgs])')
+        .evaluate((el) => getComputedStyle(el).display),
+      'none',
+      'its separator goes with it',
+    );
+    await page.done();
+  }
+  // Less room: «Tarifs» (priority 2) folds next, still no collapse.
+  const tight = await open({ width: 1060, scenario: 'heidiFr', head: FIXED, path: '/de/chat' });
+  assert.deepEqual(await folded(tight), ['Pour les organisations', 'Tarifs']);
+  assert.equal(await tight.locator('.sk-masthead').getAttribute('data-sk-collapsed'), null);
+  assert.equal(await shown(tight, '.sk-panels'), true);
+  await tight.done();
+  // Room for all: nothing folds, no menu.
+  const roomy = await open({
+    width: 1440,
+    scenario: 'heidiFr',
+    head: FIXED.replace('200px', '120px'),
+    path: '/de/chat',
+  });
+  assert.deepEqual(await folded(roomy), []);
+  assert.equal(await roomy.locator('.sk-masthead').getAttribute('data-sk-partial'), null);
+  assert.equal(await shown(roomy, summary), false);
+  await roomy.done();
+  // showFrom 1500: «Accueil» from 1500px up, without script too.
+  for (const [width, on] of [
+    [1499, false],
+    [1500, true],
+  ]) {
+    const page = await open({
+      width,
+      scenario: 'heidiFr',
+      arg: {
+        navItems: [
+          { path: '', label: 'Accueil', showFrom: 1500, data: { 'data-nav-home': '' } },
+          { path: 'chat', label: 'Chat' },
+        ],
+      },
+      path: '/de/chat',
+    });
+    assert.equal(await shown(page, '[data-nav-home]'), on, `${width}`);
+    await page.done();
+  }
+});
+
+test('11: collapseAt N keeps the bar at exactly N, collapses below', async () => {
+  const navItems = [{ path: 'chat', label: 'Chat' }];
+  for (const [collapseAt, width, bar] of [
+    [1024, 1024, true],
+    [1024, 1023, false],
+    [1280, 1280, true],
+    [1280, 1279, false],
+  ]) {
+    const page = await open({
+      width,
+      scenario: 'heidiFr',
+      arg: { collapseAt, navItems },
+      path: '/de/chat',
+    });
+    assert.equal(await shown(page, '.sk-panels'), bar, `collapseAt ${collapseAt} at ${width}`);
+    await page.done();
+  }
+});
+
+test('12: the sheet holds localesExtra and a sheetFooter', async () => {
+  const page = await open({ width: 390, scenario: 'heidiFr', path: '/de/chat' });
+  await openSheet(page);
+  assert.equal(await shown(page, `${sheet} .sk-sheet-extra #appearance`), true);
+  assert.equal(await shown(page, `${sheet} .sk-sheet-footer #sheet-foot`), true);
+  await page.done();
+});
+
+const TOKENS =
+  '<style>.sk-masthead { --sk-current-line-color: rgb(1, 1, 1); --sk-current-card-color: rgb(200, 0, 0);' +
+  ' --sk-sheet-current-color: rgb(0, 150, 0); --sk-sheet-current-bg: rgb(0, 0, 200) }</style>';
+test('13: the card outline and the sheet current have their own colours', async () => {
+  const wide = await open({
+    width: 1440,
+    scenario: 'heidiFr',
+    head: TOKENS,
+    path: '/de/learn/dialects',
+  });
+  await wide.locator('.sk-panel[data-menu-learn] > summary').click();
+  await wide.waitForTimeout(100);
+  const card = '.sk-panel-cards > a[aria-current="page"]';
+  assert.equal(await style(wide, card, 'borderTopColor'), 'rgb(200, 0, 0)');
+  assert.equal(
+    await style(wide, '.sk-panel > summary[aria-current="page"]', 'textDecorationColor'),
+    'rgb(1, 1, 1)',
+    'the bar keeps the line colour',
+  );
+  await wide.done();
+  const phone = await open({
+    width: 390,
+    scenario: 'heidiFr',
+    head: TOKENS,
+    path: '/de/learn/dialects',
+  });
+  await openSheet(phone);
+  const row = `${sheet} .sk-nav-group a[aria-current="page"]`;
+  assert.equal(await style(phone, row, 'backgroundColor'), 'rgb(0, 0, 200)');
+  assert.equal(await style(phone, row, 'backgroundColor', '::after'), 'rgb(0, 150, 0)');
+  await phone.done();
+});
+
+test("14: barLocalesStyle 'switch', the list's width and size, codes, a filled current", async () => {
+  const head =
+    '<style>.sk-masthead { --sk-locale-list-width: 16rem; --sk-locale-link-size: 14px }</style>';
+  const page = await open({ width: 1440, scenario: 'heidiFr', head, path: '/de/chat' });
+  assert.equal(await page.locator('.sk-locale-row').count(), 0, 'no row of codes');
+  assert.equal(await shown(page, '.sk-locale-switch'), true);
+  await page.locator('.sk-locale-switch > summary').click();
+  assert.equal(Math.round((await box(page, '.sk-locale-list')).width), 256);
+  const fr = '.sk-locale-list a[hreflang="fr"]';
+  assert.equal(await style(page, fr, 'fontSize'), '14px');
+  assert.equal(await page.locator(`${fr} .sk-locale-code`).textContent(), 'FR');
+  const current = '.sk-locale-list a[aria-current="true"]';
+  assert.equal(await style(page, current, 'textDecorationLine'), 'none');
+  assert.notEqual(await style(page, current, 'backgroundColor'), 'rgba(0, 0, 0, 0)');
+  await page.done();
+  // The default keeps the row of codes.
+  const row = await open({
+    width: 1440,
+    scenario: 'heidiFr',
+    arg: { barLocalesStyle: 'row' },
+    path: '/de/chat',
+  });
+  assert.equal(await row.locator('.sk-locale-row').count(), 1);
+  await row.done();
+});
+
+const VARS =
+  '<style>.sk-masthead { --sk-nav-item-padding: 12px; --sk-nav-item-gap: 0px;' +
+  ' --sk-nav-separator-height: 16px; --sk-nav-separator-margin: 8px;' +
+  ' --sk-panel-link-hover-bg: rgb(9, 9, 9); --sk-masthead-gap: 8px; --sk-focus-width: 2px;' +
+  ' --sk-focus-offset: 2px; --sk-sheet-row-padding: 10px; --sk-sheet-row-radius: 0px;' +
+  ' --sk-sheet-row-divider: 1px solid rgb(5, 5, 5); --sk-sheet-row-blurb-size: 13px;' +
+  ' --sk-sheet-row-blurb-leading: 20px; --sk-sheet-row-blurb-color: rgb(6, 6, 6) }</style>';
+test('15: bar padding and gaps, link hover, row gap, focus ring, sheet rows', async () => {
+  const page = await open({
+    width: 1440,
+    scenario: 'heidiFr',
+    arg: {
+      navItems: [
+        { path: 'chat', label: 'Chat' },
+        { path: 'plans', label: 'Tarifs', separatorBefore: true },
+      ],
+    },
+    head: VARS,
+    path: '/de/chat',
+  });
+  assert.equal(await style(page, '.sk-panel-link', 'paddingLeft'), '12px');
+  assert.equal(await style(page, '.sk-panel > summary', 'paddingRight'), '12px');
+  assert.equal(await style(page, '.sk-panels', 'columnGap'), '0px');
+  assert.equal(await style(page, '.sk-nav-separator', 'height'), '16px');
+  assert.equal(await style(page, '.sk-nav-separator', 'marginLeft'), '8px');
+  assert.equal(await style(page, '.sk-masthead-row', 'columnGap'), '8px');
+  await page.locator('.sk-panel-link').first().hover();
+  assert.equal(await style(page, '.sk-panel-link', 'backgroundColor'), 'rgb(9, 9, 9)');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  const ring = await page.evaluate(() => {
+    const el = document.activeElement;
+    const s = getComputedStyle(el);
+    return [el.matches(':focus-visible'), s.outlineWidth, s.outlineOffset];
+  });
+  assert.deepEqual(ring, [true, '2px', '2px']);
+  await page.done();
+  const phone = await open({ width: 390, scenario: 'heidiFr', head: VARS, path: '/de/chat' });
+  await openSheet(phone);
+  const rowLink = `${sheet} .sk-nav-group:has(.sk-nav-description) a`;
+  assert.equal(await style(phone, rowLink, 'paddingTop'), '10px');
+  assert.equal(await style(phone, rowLink, 'borderTopLeftRadius'), '0px');
+  assert.equal(await style(phone, rowLink, 'borderBottom'), '1px solid rgb(5, 5, 5)');
+  const blurb = `${sheet} .sk-nav-description`;
+  assert.equal(await style(phone, blurb, 'fontSize'), '13px');
+  assert.equal(await style(phone, blurb, 'lineHeight'), '20px');
+  assert.equal(await style(phone, blurb, 'color'), 'rgb(6, 6, 6)');
+  await phone.done();
+});
+
+test('16: a shut menu is display:none; the sheet still slides in', async () => {
+  const wide = await open({ width: 1440, scenario: 'heidiFr', path: '/de/chat' });
+  assert.equal(await style(wide, '.sk-panel:not([open]) > .sk-panel-sheet', 'display'), 'none');
+  assert.equal(
+    await style(wide, '.sk-locale-switch:not([open]) > .sk-locale-list', 'display'),
+    'none',
+  );
+  await wide.done();
+  const phone = await open({ width: 390, scenario: 'heidiFr', path: '/de/chat' });
+  assert.equal(await style(phone, sheet, 'display'), 'none');
+  await phone.locator(summary).click();
+  assert.equal(await style(phone, sheet, 'animationName'), 'sk-sheet-in');
+  assert.notEqual(await style(phone, sheet, 'display'), 'none');
+  await phone.done();
 });
