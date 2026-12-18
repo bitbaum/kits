@@ -67,7 +67,7 @@ try {
       );
 
       const cases = await page.locator('[data-demo]').count();
-      check(cases === 13, `every screen is on the page, filled and empty (${cases}): ${where}`);
+      check(cases === 14, `every screen is on the page, filled and empty (${cases}): ${where}`);
       const langs = await page.evaluate(() => [
         ...new Set([...document.querySelectorAll('.adk, .adk-screen')].map((el) => el.lang)),
       ]);
@@ -160,7 +160,7 @@ try {
           };
         }),
       );
-      check(navs.length === 10, `ten frames, ten navigations (${navs.length}): ${where}`);
+      check(navs.length === 11, `eleven frames, eleven navigations (${navs.length}): ${where}`);
       check(
         navs.every((n) => n.links === 6),
         `six screens in each navigation: ${where}`,

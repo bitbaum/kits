@@ -24,7 +24,9 @@ import {
   Money,
   Overview,
   People,
+  SpendSafety,
 } from '../src/react/index.js';
+import { spendSafety } from '../src/spend/index.js';
 
 const lang: Lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'de';
 const de = lang === 'de';
@@ -289,6 +291,68 @@ createRoot(document.getElementById('root')!).render(
               : 'Issue codes that give an organisation’s people a pass.',
             href: '/demo/index.html',
           },
+        ]}
+      />
+    </Case>
+    <Case name="spend" current="money">
+      <SpendSafety
+        {...shared}
+        safety={spendSafety(
+          {
+            BEISPIEL_PAID_MODELS: 'm',
+            OPENROUTER_API_KEY: 'k',
+            GROQ_API_KEY: 'g',
+            BEISPIEL_PASS_OPENROUTER_API_KEY: 'p',
+            STRIPE_SECRET_KEY: 'sk_test_1',
+          },
+          {
+            gate: {
+              killSwitch: false,
+              optedIn: true,
+              killSwitchName: 'AI_PAID_DISABLED=0',
+              optInName: 'BEISPIEL_AI_PAID_OK=1',
+            },
+            caps: null,
+            paths: [
+              {
+                id: 'models',
+                kind: 'paid',
+                models: ['BEISPIEL_PAID_MODELS'],
+                key: 'OPENROUTER_API_KEY',
+              },
+              {
+                id: 'route',
+                kind: 'account-pattern',
+                pattern: /^BEISPIEL_PASS_[A-Z]+_API_KEY$/,
+                placeholder: 'BEISPIEL_PASS_GROQ_API_KEY',
+              },
+              { id: 'chat', kind: 'account', keys: ['GROQ_API_KEY'] },
+              { id: 'own-key', kind: 'never' },
+              { id: 'stripe', kind: 'payments', key: 'STRIPE_SECRET_KEY' },
+            ],
+          },
+        )}
+        paths={{
+          models: {
+            name: de ? 'Stärkere Modelle für zahlende Leute' : 'Stronger models for paying people',
+            what: de ? 'Bezahlte Modelle, die ein Abo kauft.' : 'Paid models a subscription buys.',
+          },
+          route: { name: de ? 'Eigene Schlüssel der Bezahlroute' : 'The paid route’s own keys' },
+          chat: { name: de ? 'Der Gratis-Chat' : 'The free chat' },
+          'own-key': { name: de ? 'Der eigene Schlüssel einer Person' : 'A person’s own key' },
+          stripe: { name: 'Stripe' },
+        }}
+        caps={[
+          {
+            label: product,
+            line: de ? '40 Aufrufe · 200’000 Tokens hinein' : '40 calls · 200,000 tokens in',
+          },
+        ]}
+        funded={{ revenue: 'CHF 1’240.00', budget: 'CHF 148.80', spent: 'CHF 12.40', payers: 9 }}
+        free={[
+          de
+            ? 'Gäste und Gratiskonten: nur Gratismodelle, nie ein bezahltes.'
+            : 'Guests and free accounts: free models only, never a paid one.',
         ]}
       />
     </Case>
