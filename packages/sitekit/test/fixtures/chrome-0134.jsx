@@ -12,6 +12,10 @@ const hydrateAfter = Number(params.get('hydrate') ?? 0);
 const changeAfter = Number(params.get('change') ?? 0);
 // collapseAt from the query: 1024 (heidi), 1280, or the default.
 const collapseAt = params.get('collapse') ? Number(params.get('collapse')) : undefined;
+// fit=1: solon's bar instead, two fixed-width actions that fit a phone row.
+const fit = params.get('fit') === '1';
+// menu=: the Menu button's label (two words can wrap where one cannot).
+const menuLabel = params.get('menu') || 'Menu';
 
 // What the page measured, and when (read by the test).
 window.__samples = [];
@@ -72,12 +76,15 @@ const App = () =>
     appearance: 'application',
     menuStyle: 'panels',
     chrome: { name: 'Heidi', tagline: '', footerNote: '' },
-    brand: h(
-      React.Fragment,
-      null,
-      mark,
-      h('span', { style: { display: 'inline-block', width: '54px' } }, 'Heidi'),
-    ),
+    // solon's bar shows the mark alone on a phone.
+    brand: fit
+      ? mark
+      : h(
+          React.Fragment,
+          null,
+          mark,
+          h('span', { style: { display: 'inline-block', width: '54px' } }, 'Heidi'),
+        ),
     brandShrink: false,
     currentPath: 'fr/chat',
     basePath: 'fr',
@@ -103,14 +110,26 @@ const App = () =>
         items: [{ path: 'practice/speak', label: 'Parler', description: 'Le dire.' }],
       },
     ],
-    menuLabel: 'Menu',
-    // heidi's phone bar: the door for organisations and the account.
-    actions: h(
-      React.Fragment,
-      null,
-      h('a', { id: 'orgs', href: '/fr/organisations' }, 'Pour les organisations'),
-      h(Account),
-    ),
+    menuLabel,
+    // fit: solon's Sign in and Theme, fixed widths. Otherwise heidi's phone
+    // bar: the door for organisations and the account.
+    actions: fit
+      ? h(
+          React.Fragment,
+          null,
+          h('a', { id: 'signin', href: '/signin', style: { width: '64px', padding: 0 } }, 'In'),
+          h(
+            'button',
+            { id: 'theme', type: 'button', style: { width: '44px', height: '44px' } },
+            'T',
+          ),
+        )
+      : h(
+          React.Fragment,
+          null,
+          h('a', { id: 'orgs', href: '/fr/organisations' }, 'Pour les organisations'),
+          h(Account),
+        ),
   });
 
 const root = document.getElementById('root');

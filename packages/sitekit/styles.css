@@ -2198,48 +2198,24 @@ button.sk-tab {
 
 /* ── 0.13.4 ────────────────────────────────────────────────────────────── */
 
-/* Before the script has measured (the server's first paint, a slow
-   hydration), barActionsNarrow 'measure' starts from the safe state on a
-   phone: the actions in the menu, as if they had not fitted. The fold then
-   puts them back while they fit. Without script, they stay in the menu. */
-@media (max-width: 1100px) {
-  .sk-masthead[data-sk-bar-actions='measure']:not([data-sk-fold]):not([data-sk-collapse-at='1024'])
-    .sk-masthead-row
-    > .sk-account-actions {
-    display: none;
-  }
-  .sk-masthead[data-sk-bar-actions='measure']:not([data-sk-fold]):not([data-sk-collapse-at='1024'])
-    :is(.sk-menu-actions, .sk-grouped-actions:not(.sk-grouped-actions--sheet)) {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
+/* The first paint is safe without changing it. Before the script has
+   measured (the server's HTML, a slow hydration, no script at all) the row is
+   whatever the server sent; where it fits, that is exactly what the fold
+   keeps, so nothing moves. Where it does not, the actions give way and clip:
+   the Menu button never shrinks and is never pushed off, and the row never
+   runs past the screen. Once the fold has run, these rules no longer apply. */
+.sk-masthead-row > .sk-grouped-menu--narrow {
+  flex-shrink: 0;
 }
-@media (max-width: 1023.98px) {
-  .sk-masthead[data-sk-bar-actions='measure'][data-sk-collapse-at='1024']:not([data-sk-fold])
-    .sk-masthead-row
-    > .sk-account-actions {
-    display: none;
-  }
-  .sk-masthead[data-sk-bar-actions='measure'][data-sk-collapse-at='1024']:not([data-sk-fold])
-    :is(.sk-menu-actions, .sk-grouped-actions:not(.sk-grouped-actions--sheet)) {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
+.sk-masthead:not([data-sk-fold]) .sk-masthead-row > .sk-account-actions {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: clip;
+  /* a focus ring on an action still shows */
+  overflow-clip-margin: 0.25rem;
 }
-@media (min-width: 1100.02px) and (max-width: 1279.98px) {
-  .sk-masthead[data-sk-bar-actions='measure'][data-sk-collapse-at='1280']:not([data-sk-fold])
-    .sk-masthead-row
-    > .sk-account-actions {
-    display: none;
-  }
-  .sk-masthead[data-sk-bar-actions='measure'][data-sk-collapse-at='1280']:not([data-sk-fold])
-    :is(.sk-menu-actions, .sk-grouped-actions:not(.sk-grouped-actions--sheet)) {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
+.sk-masthead:not([data-sk-fold]) .sk-masthead-row > .sk-account-actions > * {
+  flex-shrink: 0;
 }
 
 /* --sk-nav-item-min-width: tight padding, 44px targets still. */

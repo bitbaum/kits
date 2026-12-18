@@ -125,30 +125,136 @@ test('the phone bar never overflows: server paint, late font, late hydration, a 
   assert.deepEqual(failures, []);
 });
 
-test("before the script has measured, 'measure' actions start in the menu below each collapseAt", async () => {
-  for (const [collapse, width, inBar] of [
-    ['', 1000, false],
-    [1024, 1000, false],
-    [1280, 1200, false],
-    [1024, 1060, true],
-    ['', 1300, true],
-  ]) {
-    const context = await browser.newContext({ viewport: { width, height: 800 } });
-    await context.route(`${ORIGIN}/**`, (route) =>
-      route.request().url().endsWith('/app.js')
-        ? route.fulfill({ contentType: 'text/javascript', body: code })
-        : route.request().url().endsWith('/late.woff2')
-          ? route.fulfill({ contentType: 'font/woff2', body: font })
-          : route.fulfill({ contentType: 'text/html', body: html }),
+/** The page before any script has measured: hydration after `hydrate` ms, or never. */
+async function firstPaint({ width, hydrate, collapse = '', fit = 0, menu = '' }) {
+  const context = await browser.newContext({ viewport: { width, height: 800 } });
+  await context.route(`${ORIGIN}/**`, (route) =>
+    route.request().url().endsWith('/app.js')
+      ? route.fulfill({ contentType: 'text/javascript', body: code })
+      : route.request().url().endsWith('/late.woff2')
+        ? route.fulfill({ contentType: 'font/woff2', body: font })
+        : route.fulfill({ contentType: 'text/html', body: html }),
+  );
+  const page = await context.newPage();
+  await page.goto(
+    `${ORIGIN}/fr/chat?hydrate=${hydrate}&change=0&collapse=${collapse}&fit=${fit}&menu=${menu}`,
+  );
+  await page.evaluate(() => document.fonts.ready);
+  page.close = () => context.close();
+  return page;
+}
+
+/** Where the bar's parts are, and whether the script has measured yet. */
+const boxes = (page) =>
+  page.evaluate(() => {
+    const row = document.querySelector('.sk-masthead-row');
+    const menu = row.querySelector(':scope > .sk-grouped-menu--narrow');
+    const actions = row.querySelector(':scope > .sk-account-actions');
+    const edge = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);
+    const rect = (el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    };
+    const parts = {
+      brand: rect(row.querySelector(':scope > .sk-brand')),
+      actions: rect(actions),
+      menu: rect(menu),
+    };
+    for (const el of actions.children) parts[el.id] = rect(el);
+    // Lines of text in an element (rows of its text boxes).
+    const lines = (el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return new Set(Array.from(range.getClientRects(), (r) => Math.round(r.top))).size;
+    };
+    const inner = [menu, ...menu.querySelectorAll('summary, summary *')].filter(
+      (el) => el.getClientRects().length,
     );
-    const page = await context.newPage();
-    await page.goto(`${ORIGIN}/fr/chat?hydrate=never&change=0&collapse=${collapse}`);
-    const shown = await page
-      .locator('.sk-masthead-row > .sk-account-actions')
-      .evaluate((el) => getComputedStyle(el).display !== 'none');
-    assert.equal(shown, inBar, `collapseAt ${collapse || 'default'} at ${width}`);
-    await context.close();
-  }
+    return {
+      measured: document.querySelector('.sk-masthead').hasAttribute('data-sk-fold'),
+      over: Math.max(...Array.from(row.children, (el) => el.getBoundingClientRect().right)) - edge,
+      page: document.documentElement.scrollWidth,
+      // Taller than its min-height only if something wrapped.
+      rowGrew: row.getBoundingClientRect().height - parseFloat(getComputedStyle(row).minHeight),
+      // The Menu button and everything in it, inside the screen, not squeezed.
+      menuOnScreen: inner.every(
+        (el) =>
+          el.getBoundingClientRect().left >= 0 &&
+          el.getBoundingClientRect().right <= window.innerWidth,
+      ),
+      menuSqueezed: menu.scrollWidth - menu.clientWidth,
+      menuLines: lines(menu.querySelector('.sk-menu-closed .sk-menu-word')),
+      // The actions: every one inside its own box, nothing clipped.
+      actionsClipped: Array.from(actions.children).some(
+        (el) => el.getBoundingClientRect().right > actions.getBoundingClientRect().right + 0.5,
+      ),
+      actionsShown: getComputedStyle(actions).display !== 'none',
+      // Lines of text in each action: a clipped action stays on one line.
+      actionLines: Array.from(actions.children, lines),
+      // Free room in the row: what the actions' auto margin takes up.
+      room:
+        actions.getBoundingClientRect().left -
+        row.querySelector(':scope > .sk-brand').getBoundingClientRect().right -
+        parseFloat(getComputedStyle(row).columnGap),
+      parts,
+    };
+  });
+
+test('the first paint is safe: nothing overflows and the Menu button stays on screen, before any script and without one', async () => {
+  for (const width of [360, 390])
+    for (const [collapse, menu] of [
+      ['', ''],
+      [1024, ''],
+      ['', 'Menu principal'],
+    ]) {
+      const page = await firstPaint({ width, hydrate: 'never', collapse, menu });
+      const b = await boxes(page);
+      const at = `heidi's bar at ${width}, collapseAt ${collapse || 'default'}, ${menu || 'Menu'}`;
+      assert.equal(b.measured, false, `${at}: no script has measured`);
+      // (a) zero overflow
+      assert.ok(b.over <= 0.5, `${at}: ${b.over.toFixed(1)}px past the row`);
+      assert.ok(b.page <= width, `${at}: page ${b.page}px wide`);
+      // (b) the Menu button whole and on screen
+      assert.ok(b.menuOnScreen, `${at}: the Menu button runs off the screen`);
+      assert.ok(b.menuSqueezed <= 0, `${at}: the Menu button squeezed by ${b.menuSqueezed}px`);
+      assert.equal(b.menuLines, 1, `${at}: the Menu button's label wrapped`);
+      // The actions give way on one line: the row keeps its height.
+      assert.ok(b.rowGrew <= 0.5, `${at}: the row grew ${b.rowGrew}px`);
+      assert.deepEqual(b.actionLines, [1, 1], `${at}: an action wrapped`);
+      await page.close();
+    }
+});
+
+test('when the actions fit, the first paint is the final one: shown in the bar, and nothing moves at hydration', async () => {
+  for (const width of [360, 390])
+    for (const collapse of ['', 1024]) {
+      const page = await firstPaint({ width, hydrate: 700, collapse, fit: 1 });
+      const at = `solon's bar at ${width}, collapseAt ${collapse || 'default'}`;
+      const before = await boxes(page);
+      assert.equal(before.measured, false, `${at}: measured before the script ran`);
+      // (c) visible at first paint, whole, with real room to spare
+      assert.ok(before.actionsShown && !before.actionsClipped, `${at}: actions hidden or clipped`);
+      assert.ok(before.room >= 16, `${at}: only ${before.room.toFixed(1)}px to spare`);
+      assert.ok(before.over <= 0.5 && before.menuOnScreen, `${at}: the row does not fit`);
+      await page.waitForFunction(
+        () =>
+          document.querySelector('.sk-masthead[data-sk-fold]') &&
+          window.__events.includes('hydrate'),
+        null,
+        { timeout: 5000 },
+      );
+      await page.waitForTimeout(200);
+      const after = await boxes(page);
+      assert.equal(after.measured, true, `${at}: the fold ran`);
+      // (c) no layout shift: every part where it was
+      for (const [part, box] of Object.entries(before.parts))
+        for (const [k, v] of Object.entries(box))
+          assert.ok(
+            Math.abs(after.parts[part][k] - v) <= 0.5,
+            `${at}: ${part}.${k} moved ${v} -> ${after.parts[part][k]}`,
+          );
+      await page.close();
+    }
 });
 
 /** A page showing one of 0.13.3's fixture scenarios, with extra CSS in `head`. */
