@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.11.1 — 2026-12-18
+
+- The phone sheet keeps described groups whole. A group whose pages carry a `description` (skif, solon) takes the full width under a large heading, as those products' own phone menus did; only short link lists (loki) go two to a row. Two narrow columns of described pages were a step down from skif's menu. Checked in `test/sheet-browser.test.js`.
+
 ## 0.11.0 — 2026-12-18
 
 - **A full-screen phone sheet for `menuStyle: 'links'` and `'panels'`.** Moving loki's public header onto 0.10.0 showed the grouped menu was a step down on a phone: a floating dropdown with one long column of small links, the page showing through, and the visitor's actions only at 380px and below. In these two modes the menu at 1100px and below is now a sheet under the bar, from edge to edge and down to the bottom. A group marked with the new `primary: true` comes first, without its heading, in large type (the few places a visitor most wants), then the `actions` as full-width buttons at every narrow width, then every other group in two compact columns. Modelled on loki's own phone menu. `menuStyle: 'sheet'` (the default) renders exactly as in 0.10.0.

@@ -29,6 +29,7 @@ createRoot(document.getElementById('root')).render(h(React.Fragment, null,
       { label: 'Main', primary: true, items: [{ path: 'why', label: 'Why' }, { path: 'pricing', label: 'Pricing' }] },
       { label: 'Product', items: [{ path: 'how', label: 'How it works' }, { path: 'compare', label: 'Compare' }] },
       { label: 'Elsewhere', items: [{ href: 'https://example.org/', label: 'Sibling' }] },
+      { label: 'Library', items: [{ path: 'fields', label: 'The ten fields', description: 'What can go wrong, and every step that helps.' }] },
     ],
   }),
   h(SiteFooter, {
@@ -122,10 +123,17 @@ createRoot(document.getElementById('root')).render(h(React.Fragment, null,
       assert.ok((await actions.boundingBox()).y > primaryBottom, 'actions after the primary group');
       // Then the other groups, two to a row.
       const groups = sheet.locator('.sk-nav-groups > .sk-nav-group');
-      assert.equal(await groups.count(), 2);
+      assert.equal(await groups.count(), 3);
       const [a, b] = [await groups.nth(0).boundingBox(), await groups.nth(1).boundingBox()];
       assert.equal(Math.round(a.y), Math.round(b.y), `two columns at ${width}`);
       assert.ok(b.x > a.x + a.width - 1, 'side by side');
+      // A group whose pages carry a line each takes the whole width, below.
+      const described = await groups.nth(2).boundingBox();
+      assert.ok(described.y > a.y, 'described group on its own row');
+      assert.ok(
+        described.width >= b.x + b.width - a.x - 1,
+        `described group full width at ${width}`,
+      );
       // An outside link opens in a new tab when asked.
       const sibling = sheet.locator('a[href="https://example.org/"]');
       assert.equal(await sibling.getAttribute('target'), '_blank');
