@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 — 2026-12-18
+
+- `@bitbaum/adminkit/metrics` no longer re-exports its own index. Node accepted that; Next's Turbopack build refused it ("circular re-export"), so 0.2.1's metrics could not be built into a Next app. A test now guards it.
+
 ## 0.2.1 — 2026-12-18
 
 - Publishes 0.2.0, which did not reach npm: GitLab was not yet trusted to
