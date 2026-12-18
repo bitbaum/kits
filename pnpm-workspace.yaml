@@ -15,5 +15,7 @@ minimumReleaseAgeExclude:
   - ai-forms
 
 overrides:
-  # Security floor carried over from mail-kit (2026-10-30 sweep).
-  "vite@8": "^8.2.4"
+  # Security floor: vite before 8.3.7 has a critical dev-server advisory (RCE),
+  # and better-auth (via vitest) puts vite in accountkit's production tree.
+  # accountkit's verify refuses an older copy (scripts/check-vite.mjs).
+  "vite@8": "^8.3.7"

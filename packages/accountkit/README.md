@@ -17,6 +17,16 @@ registration designs shipped in different versions.
 
 `dist/` is committed, so the `github:` install needs no build step and no `allowBuilds` entry.
 
+Pin vite. better-auth depends on vitest, so vite and its dev server are in your
+production dependency tree, and vite before 8.3.7 has a critical dev-server
+advisory (remote code execution). Add the override to the product's
+`pnpm-workspace.yaml` (or `package.json` `pnpm.overrides`) and reinstall:
+
+```yaml
+overrides:
+  "vite@8": "^8.3.7"
+```
+
 ## Password recovery
 
 `SignInForm` includes password recovery when `signInMethods(env, mail.configured)`
@@ -248,8 +258,10 @@ Left to the product: sending the link, and limits. Rate-limit invite creation an
 ## Verify
 
 ```sh
-pnpm run verify   # format, lint, types, build, unit + render tests, real-browser checks
+pnpm run verify   # vite floor, format, lint, types, build, unit + render tests, real-browser checks
 ```
+
+`check:vite` fails when an installed vite 8 is older than 8.3.7 (see Install).
 
 The browser checks run the demo at 390px in light and dark: 44px targets, no sideways scroll with the menu open, Escape after a mouse open, arrow keys, outside click, a broken photo, an anonymous account, and a failing sign-out.
 
