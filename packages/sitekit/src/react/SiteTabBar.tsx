@@ -25,8 +25,11 @@ interface SiteTabCommon {
    * A count or short mark over the icon (3, '9+', '•'). It is drawn over the
    * icon's corner, so it never moves the tab's contents.
    */
-  badge?: number | string;
-  /** What the badge means, read instead of it: '3 unread'. Default: the badge. */
+  badge?: ReactNode;
+  /**
+   * What the badge means, read instead of it: '3 unread'. Default: the badge
+   * when it is a number or text; give one for any other badge (0.13.2).
+   */
   badgeLabel?: string;
   /** The centre action, raised above the bar. One tab at most. */
   raised?: boolean;
@@ -76,6 +79,12 @@ interface Props {
   className?: string;
   /** `data-*` attributes on the bar (0.13.1), passed through. */
   data?: Record<`data-${string}`, string>;
+  /**
+   * How the current tab is marked (0.13.2): 'rule' (default), a short rule
+   * above its icon; 'ink', full ink, a semibold label and a larger, heavier
+   * icon (orangecat). The sizes are the --sk-tab-* variables in styles.css.
+   */
+  currentStyle?: 'rule' | 'ink';
 }
 
 const isUnder = (path: string, current: string, exact: boolean) => {
@@ -102,6 +111,7 @@ export function SiteTabBar({
   compactOnScroll = false,
   className,
   data,
+  currentStyle = 'rule',
 }: Props) {
   if (items.length === 0) return null;
   let raisedTaken = false;
@@ -112,6 +122,7 @@ export function SiteTabBar({
         {...dataAttributes(data)}
         className={className ? `sk-tabbar ${className}` : 'sk-tabbar'}
         aria-label={label}
+        data-sk-current={currentStyle === 'ink' ? 'ink' : undefined}
       >
         {items.slice(0, 5).map((item) => {
           const current = isCurrent(item, currentPath);
@@ -119,14 +130,20 @@ export function SiteTabBar({
           if (raised) raisedTaken = true;
           const tabClass = raised ? 'sk-tab sk-tab--raised' : 'sk-tab';
           const badge =
-            item.badge !== undefined && item.badge !== '' ? (
+            item.badge !== undefined &&
+            item.badge !== null &&
+            item.badge !== false &&
+            item.badge !== '' ? (
               <>
                 <span className="sk-tab-badge" aria-hidden="true">
                   {item.badge}
                 </span>
                 <span className="sk-visually-hidden">
                   {', '}
-                  {item.badgeLabel ?? String(item.badge)}
+                  {item.badgeLabel ??
+                    (typeof item.badge === 'number' || typeof item.badge === 'string'
+                      ? String(item.badge)
+                      : '')}
                 </span>
               </>
             ) : null;

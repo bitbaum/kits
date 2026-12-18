@@ -63,7 +63,7 @@
   min-height: var(--sk-header-height, 80px);
   display: flex;
   align-items: center;
-  gap: clamp(1rem, 2vw, 2rem);
+  gap: var(--sk-masthead-gap, clamp(1rem, 2vw, 2rem));
 }
 .sk-brand,
 .sk-footer-brand {
@@ -105,7 +105,7 @@
 }
 .sk-desktop-nav a {
   font-weight: var(--sk-nav-label-weight, inherit);
-  padding: 0.75rem 0.7rem;
+  padding: 0.75rem var(--sk-nav-item-padding, 0.7rem);
   border-radius: var(--sk-radius, 0.5rem);
   white-space: nowrap;
 }
@@ -119,7 +119,7 @@
   margin-inline-start: auto;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--sk-actions-gap, 0.5rem);
   flex-shrink: 0;
 }
 /* The link is the host's (the `actions` slot), so its box model is too. No
@@ -149,8 +149,9 @@
   justify-content: center;
   gap: 0.5rem;
   padding: 0.65rem 0.85rem;
-  border: 1px solid var(--sk-line, #d6d6d6);
-  border-radius: var(--sk-radius, 0.5rem);
+  border: var(--sk-menu-button-border, 1px solid var(--sk-line, #d6d6d6));
+  border-radius: var(--sk-menu-button-radius, var(--sk-radius, 0.5rem));
+  background: var(--sk-menu-button-bg, transparent);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -235,8 +236,8 @@
 }
 :where(.sk-masthead, .sk-footer) :is(a, summary, button):focus-visible,
 .sk-skip:focus-visible {
-  outline: 3px solid var(--sk-focus, Highlight);
-  outline-offset: 3px;
+  outline: var(--sk-focus-width, 3px) solid var(--sk-focus, Highlight);
+  outline-offset: var(--sk-focus-offset, 3px);
 }
 @media (max-width: 1100px) {
   .sk-desktop-nav {
@@ -410,21 +411,22 @@
     calc(4px + env(safe-area-inset-left));
   background: var(--sk-bg, Canvas);
   border-top: 1px solid var(--sk-line, #d6d6d6);
+  box-shadow: var(--sk-tabbar-shadow, none);
   font-family: var(--sk-font, system-ui, sans-serif);
 }
 .sk-tab {
   position: relative;
   min-width: 0;
-  min-height: 56px;
+  min-height: var(--sk-tabbar-height, 56px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 8px 4px 6px;
+  padding: var(--sk-tab-lip, 8px) 4px 6px;
   color: var(--sk-muted, #555);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--sk-tab-label-size, 11px);
+  font-weight: var(--sk-tab-label-weight, 600);
   letter-spacing: 0.01em;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
@@ -508,8 +510,9 @@
   padding: 0.65rem 0.85rem;
   list-style: none;
   cursor: pointer;
-  border: 1px solid var(--sk-line, #d6d6d6);
-  border-radius: var(--sk-radius, 0.5rem);
+  border: var(--sk-menu-button-border, 1px solid var(--sk-line, #d6d6d6));
+  border-radius: var(--sk-menu-button-radius, var(--sk-radius, 0.5rem));
+  background: var(--sk-menu-button-bg, transparent);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -588,7 +591,7 @@
   .sk-masthead-row:has(.sk-grouped-menu:not(.sk-grouped-menu--narrow)) > .sk-account-actions {
     display: none;
   }
-  .sk-grouped-actions {
+  .sk-grouped-actions:not(.sk-grouped-actions--sheet) {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -796,7 +799,7 @@
   .sk-panels {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: var(--sk-nav-item-gap, 0.25rem);
     margin-inline-end: auto;
     min-width: 0;
   }
@@ -809,7 +812,7 @@
   align-items: center;
   gap: 0.35rem;
   min-height: 44px;
-  padding: 0 1rem;
+  padding: 0 var(--sk-nav-item-padding, 1rem);
   list-style: none;
   cursor: pointer;
   border-radius: 999px;
@@ -1030,7 +1033,7 @@
   margin-top: 1.5rem;
   font-family: var(--sk-sheet-heading-font, inherit);
   font-size: var(--sk-sheet-heading-size, 1.5rem);
-  font-weight: 650;
+  font-weight: var(--sk-sheet-heading-weight, 650);
   letter-spacing: var(--sk-sheet-heading-tracking, -0.02em);
   text-transform: var(--sk-sheet-heading-transform, none);
   color: var(--sk-sheet-heading-color, var(--sk-fg, CanvasText));
@@ -1042,13 +1045,24 @@
   margin-top: 1rem;
   font-family: var(--sk-sheet-heading-font, inherit);
   font-size: var(--sk-sheet-heading-size, 0.75rem);
+  font-weight: var(--sk-sheet-heading-weight, revert-layer);
   letter-spacing: var(--sk-sheet-heading-tracking, 0.08em);
   text-transform: var(--sk-sheet-heading-transform, uppercase);
   color: var(--sk-sheet-heading-color, var(--sk-muted, #555));
 }
 .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group a {
-  padding: 0.5rem 0.25rem;
+  padding: var(--sk-sheet-row-padding, 0.5rem) 0.25rem;
+  border-radius: var(--sk-sheet-row-radius, var(--sk-radius, 0.5rem));
+  border-bottom: var(--sk-sheet-row-divider, 0);
   font-weight: 400;
+}
+.sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group a:last-child {
+  border-bottom: 0;
+}
+.sk-grouped-menu--narrow .sk-nav-group .sk-nav-description {
+  font-size: var(--sk-sheet-row-blurb-size, 0.875rem);
+  line-height: var(--sk-sheet-row-blurb-leading, 1.5);
+  color: var(--sk-sheet-row-blurb-color, var(--sk-muted, #555));
 }
 .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group .sk-nav-link-label {
   font-weight: 400;
@@ -1140,13 +1154,13 @@
     padding-inline-end: var(--sk-scrollbar-gap, 0px);
   }
 }
-@media (max-width: 1024px) {
+@media (max-width: 1023.98px) {
   html:has(.sk-masthead[data-sk-collapse-at='1024'] .sk-grouped-menu--narrow[open]) {
     overflow: hidden;
     padding-inline-end: var(--sk-scrollbar-gap, 0px);
   }
 }
-@media (max-width: 1280px) {
+@media (max-width: 1279.98px) {
   html:has(.sk-masthead[data-sk-collapse-at='1280'] .sk-grouped-menu--narrow[open]) {
     overflow: hidden;
     padding-inline-end: var(--sk-scrollbar-gap, 0px);
@@ -1169,7 +1183,8 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
 }
 
 /* A collapsed row ('links' and 'panels'): the row did not fit (data-sk-collapsed,
-   set by MenuDismiss), or the screen is narrower than `collapseAt` 1280. */
+   set by MenuDismiss), or the screen is narrower than `collapseAt` 1280
+   (below 1280px: at exactly 1280 the bar stands, 0.13.2). */
 .sk-masthead[data-sk-collapsed] :is(.sk-desktop-nav, .sk-panels) {
   display: none;
 }
@@ -1185,7 +1200,7 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
   order: 1;
   margin-inline-start: 0;
 }
-@media (min-width: 1100.02px) and (max-width: 1280px) {
+@media (min-width: 1100.02px) and (max-width: 1279.98px) {
   .sk-masthead[data-sk-collapse-at='1280'] :is(.sk-desktop-nav, .sk-panels) {
     display: none;
   }
@@ -1205,15 +1220,16 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
     margin-inline-start: 0;
   }
 }
-/* `collapseAt` 1024: the row stays up to 1024px (orangecat's inline nav). */
-@media (min-width: 1024.02px) and (max-width: 1100px) {
+/* `collapseAt` 1024: the row stays down to 1024px inclusive (Tailwind `lg`;
+   0.13.2: collapse is BELOW N, so the bar holds at exactly N). */
+@media (min-width: 1024px) and (max-width: 1100px) {
   .sk-masthead[data-sk-collapse-at='1024']:not([data-sk-collapsed]) .sk-desktop-nav {
     display: flex;
   }
   .sk-masthead[data-sk-collapse-at='1024']:not([data-sk-collapsed]) .sk-panels {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: var(--sk-nav-item-gap, 0.25rem);
     margin-inline-end: auto;
     min-width: 0;
   }
@@ -1224,7 +1240,7 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
     display: none;
   }
   .sk-masthead[data-sk-collapse-at='1024'] .sk-masthead-row {
-    gap: clamp(1rem, 2vw, 2rem);
+    gap: var(--sk-masthead-gap, clamp(1rem, 2vw, 2rem));
     min-height: var(--sk-header-height, 80px);
   }
   .sk-masthead[data-sk-collapse-at='1024']:not([data-sk-collapsed]) .sk-masthead-row > .sk-brand {
@@ -1269,7 +1285,7 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 1rem;
+  padding: 0 var(--sk-nav-item-padding, 1rem);
   border-radius: 999px;
   color: var(--sk-muted, #555);
   font-size: 0.875rem;
@@ -1279,7 +1295,7 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
 }
 .sk-panel-link:hover {
   color: var(--sk-fg, CanvasText);
-  background: var(--sk-raised, #f0f0f0);
+  background: var(--sk-panel-link-hover-bg, var(--sk-raised, #f0f0f0));
 }
 
 /* A footer on a desktop is a dense index: links keep a 24px target (WCAG 2.2
@@ -1444,13 +1460,13 @@ button.sk-tab {
   border: 0;
 }
 .sk-tab--raised .sk-tab-icon {
-  width: 52px;
-  height: 52px;
-  margin-top: -28px;
+  width: var(--sk-tab-raised-size, 52px);
+  height: var(--sk-tab-raised-size, 52px);
+  margin-top: calc(-1 * var(--sk-tab-raised-lift, 28px));
   border-radius: 999px;
   background: var(--sk-raised-tab-bg, var(--sk-fg, CanvasText));
   color: var(--sk-raised-tab-fg, var(--sk-bg, Canvas));
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
+  box-shadow: var(--sk-tab-raised-shadow, 0 6px 16px rgb(0 0 0 / 0.18));
 }
 .sk-tab--raised[aria-current='page']::before {
   display: none;
@@ -1489,7 +1505,8 @@ button.sk-tab {
 .sk-masthead[data-sk-actions-collapsed] .sk-masthead-row > .sk-account-actions {
   display: none;
 }
-.sk-masthead[data-sk-actions-collapsed] :is(.sk-menu-actions, .sk-grouped-actions) {
+.sk-masthead[data-sk-actions-collapsed]
+  :is(.sk-menu-actions, .sk-grouped-actions:not(.sk-grouped-actions--sheet)) {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -1724,11 +1741,11 @@ button.sk-tab {
 }
 .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group--fold > summary > h2 {
   margin: 0;
-  font-size: var(--sk-fold-label-size, 1rem);
-  font-weight: 600;
+  font-size: var(--sk-fold-heading-size, var(--sk-fold-label-size, 1rem));
+  font-weight: var(--sk-fold-heading-weight, 600);
   line-height: 1.3;
-  letter-spacing: normal;
-  text-transform: none;
+  letter-spacing: var(--sk-fold-heading-tracking, normal);
+  text-transform: var(--sk-fold-heading-transform, none);
   color: var(--sk-fg, CanvasText);
 }
 .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group--fold[open] {
@@ -1783,8 +1800,15 @@ button.sk-tab {
 }
 .sk-tabbar[data-sk-compact] .sk-tab {
   min-height: var(--sk-tabbar-compact-height, 48px);
-  padding-block: 4px;
+  padding-block: var(--sk-tab-lip-compact, 4px) 4px;
   gap: 1px;
+}
+.sk-tabbar[data-sk-compact] .sk-tab-label {
+  font-size: var(--sk-tab-label-size-compact, var(--sk-tab-label-size, 11px));
+}
+.sk-tabbar[data-sk-compact] .sk-tab--raised .sk-tab-icon {
+  width: var(--sk-tab-raised-size-compact, var(--sk-tab-raised-size, 52px));
+  height: var(--sk-tab-raised-size-compact, var(--sk-tab-raised-size, 52px));
 }
 @media (prefers-reduced-motion: reduce) {
   .sk-tabbar[data-sk-compactable] .sk-tab {
@@ -1799,8 +1823,8 @@ button.sk-tab {
   align-self: center;
   flex-shrink: 0;
   width: 1px;
-  height: 1.25rem;
-  margin-inline: 0.25rem;
+  height: var(--sk-nav-separator-height, 1.25rem);
+  margin-inline: var(--sk-nav-separator-margin, 0.25rem);
   background: var(--sk-line, #d6d6d6);
 }
 
@@ -1840,8 +1864,12 @@ button.sk-tab {
 }
 .sk-panel-cards > a[aria-current='page'] {
   background: none;
-  border-color: var(--sk-current-line-color, var(--sk-fg, CanvasText));
-  box-shadow: inset 0 0 0 1px var(--sk-current-line-color, var(--sk-fg, CanvasText));
+  border-color: var(
+    --sk-current-card-color,
+    var(--sk-current-line-color, var(--sk-fg, CanvasText))
+  );
+  box-shadow: inset 0 0 0 1px
+    var(--sk-current-card-color, var(--sk-current-line-color, var(--sk-fg, CanvasText)));
 }
 .sk-panel-extra {
   grid-column: 1 / -1;
@@ -1897,7 +1925,7 @@ button.sk-tab {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--sk-current-line-color, currentColor);
+  background: var(--sk-sheet-current-color, var(--sk-current-line-color, currentColor));
   transform: translateY(-50%);
 }
 
@@ -1982,4 +2010,139 @@ button.sk-tab {
   .sk-footer[data-sk-narrow-flow='column'] .sk-footer-group--inline {
     column-span: all;
   }
+}
+
+/* ── 0.13.2 ────────────────────────────────────────────────────────────── */
+
+/* The menu button's drawn icon (three lines; a cross while open). */
+.sk-menu-icon {
+  flex-shrink: 0;
+  width: var(--sk-menu-icon-size, 24px);
+  height: var(--sk-menu-icon-size, 24px);
+}
+.sk-sheet-close .sk-menu-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* The bar's actions on the narrowest phones. */
+@media (max-width: 380px) {
+  .sk-account-actions {
+    gap: var(--sk-actions-gap-narrow, var(--sk-actions-gap, 0.5rem));
+  }
+}
+
+/* `primaryHeading`: the primary group's heading, as the other groups'. */
+.sk-grouped-menu--narrow .sk-nav-group--primary > h2 {
+  margin: 0.75rem 0 0.25rem;
+  font-family: var(--sk-sheet-heading-font, inherit);
+  font-size: var(--sk-sheet-heading-size, 0.75rem);
+  font-weight: var(--sk-sheet-heading-weight, revert-layer);
+  letter-spacing: var(--sk-sheet-heading-tracking, 0.08em);
+  text-transform: var(--sk-sheet-heading-transform, uppercase);
+  color: var(--sk-sheet-heading-color, var(--sk-muted, #555));
+}
+
+/* `sheetActionsPlacement: 'bottom'`: the actions stay at the sheet's foot,
+   clear of the home indicator, while its content scrolls above them. */
+.sk-grouped-menu--narrow .sk-grouped-panel:has(> .sk-grouped-actions--bottom) {
+  padding-bottom: 0;
+}
+.sk-grouped-menu--narrow .sk-grouped-actions--bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 1.25rem
+    calc(-1 * max(var(--sk-gutter, clamp(1rem, 4vw, 2.5rem)), env(safe-area-inset-left))) 0;
+  padding: 0.75rem max(var(--sk-gutter, clamp(1rem, 4vw, 2.5rem)), env(safe-area-inset-right))
+    calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--sk-bg, Canvas);
+  border-top: 1px solid var(--sk-line, #d6d6d6);
+}
+
+/* SiteTabBar `currentStyle: 'ink'`: the current tab in full ink, its label
+   semibold, its icon larger and heavier; no rule. */
+.sk-tab[aria-current='page'] {
+  font-weight: var(--sk-tab-label-weight-current, var(--sk-tab-label-weight, 600));
+}
+.sk-tabbar[data-sk-current='ink'] .sk-tab[aria-current='page']::before {
+  display: none;
+}
+.sk-tabbar[data-sk-current='ink'] .sk-tab[aria-current='page'] {
+  color: var(--sk-fg, CanvasText);
+  font-weight: var(--sk-tab-label-weight-current, 600);
+}
+.sk-tabbar[data-sk-current='ink'] .sk-tab:not(.sk-tab--raised)[aria-current='page'] .sk-tab-icon {
+  transform: scale(var(--sk-tab-icon-scale-current, 1.1));
+}
+.sk-tabbar[data-sk-current='ink']
+  .sk-tab[aria-current='page']
+  .sk-tab-icon
+  svg
+  :is(path, circle, line, polyline, polygon, rect, ellipse) {
+  stroke-width: var(--sk-tab-icon-stroke-current, 2.25);
+}
+
+/* ── 0.13.2, from heidi's header ───────────────────────────────────────── */
+
+/* A shut disclosure's content is gone from layout, not only unpainted: the
+   browser hides it with content-visibility, which still answers geometry, so a
+   layout check read every closed menu as thousands of pixels of header. The
+   sheet's open animation (sk-sheet-in) still runs, as it starts on [open]. */
+:where(.sk-masthead, .sk-footer, .sk-mobile-menu) details:not([open]) > :not(summary) {
+  display: none;
+}
+
+/* The sheet's current page: its own underline/dot colour and row fill. */
+.sk-grouped-menu--narrow .sk-nav-group a[aria-current='page'] {
+  background: var(--sk-sheet-current-bg, var(--sk-raised, #f0f0f0));
+}
+.sk-grouped-menu--narrow .sk-nav-group a[aria-current='page'] .sk-nav-link-label {
+  text-decoration-color: var(--sk-sheet-current-color, var(--sk-current-line-color, currentColor));
+}
+
+/* foldPriority: entries leave the bar one at a time, the menu beside the rest. */
+.sk-masthead-row [data-sk-folded],
+.sk-masthead-row .sk-nav-separator:has(+ [data-sk-folded]) {
+  display: none;
+}
+/* Beats the collapseAt 1024 rule that hides the menu while the bar is up. */
+.sk-masthead[data-sk-partial][data-sk-fold] .sk-masthead-row > .sk-grouped-menu--narrow {
+  display: block;
+}
+.sk-masthead[data-sk-partial] .sk-grouped-menu--narrow .sk-grouped-panel {
+  inset-block-start: var(--sk-masthead-bottom, var(--sk-header-height, 80px));
+}
+
+/* The sheet's extra (localesExtra) and footer slot. */
+.sk-sheet-extra,
+.sk-sheet-footer {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--sk-line, #d6d6d6);
+}
+
+/* The language switch's list: its width and link size. */
+.sk-locale-switch > .sk-locale-list {
+  min-width: var(--sk-locale-list-width, 10rem);
+}
+.sk-locale-list .sk-locales a {
+  font-size: var(--sk-locale-link-size, inherit);
+}
+
+/* localeCodes: the code at the row's end; localeCurrent 'filled'. */
+.sk-locales a:has(> .sk-locale-code) {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sk-locale-code {
+  color: var(--sk-muted, #555);
+  font-family: var(--sk-locale-code-font, inherit);
+  font-size: 0.75em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sk-locales[data-sk-current='filled'] a[aria-current='true'] {
+  text-decoration-line: none;
+  background: var(--sk-locale-current-bg, var(--sk-raised, #f0f0f0));
 }

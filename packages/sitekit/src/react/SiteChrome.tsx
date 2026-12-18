@@ -136,12 +136,25 @@ interface Props {
   barLocales?: 'always' | 'wide';
   /** The phone sheet's languages as a disclosure (0.13.1). */
   localesFold?: boolean;
+  /**
+   * How the bar shows the languages (0.13.2): 'row' (default), a row of
+   * codes while it fits and the switch when not; 'switch', always the switch.
+   */
+  barLocalesStyle?: 'row' | 'switch';
+  /** Each language's code at the end of its row in the lists (0.13.2). */
+  localeCodes?: boolean;
+  /** The current language in the lists: 'underline' (default) or 'filled' (0.13.2). */
+  localeCurrent?: 'underline' | 'filled';
+  /** At the foot of the phone sheet (0.13.2). */
+  sheetFooter?: ReactNode;
   /** Called as a language is chosen (0.13.1), so the app can remember it. */
   onLocaleChoose?: (locale: SiteLocale) => void;
   /** The phone sheet's own Close button ('links', 'panels'). Default true. */
   sheetClose?: boolean;
   /** Where the phone sheet puts the actions: after the primary group (default) or first. */
-  sheetActionsPlacement?: 'afterPrimary' | 'top';
+  sheetActionsPlacement?: 'afterPrimary' | 'top' | 'bottom';
+  /** The sheet's primary group shows its heading (0.13.2). Default false. */
+  primaryHeading?: boolean;
   /** Fold described groups in the phone sheet into native disclosures. Default false. */
   foldGroups?: boolean;
   /**
@@ -216,8 +229,13 @@ export function SiteMasthead({
   barLocales = 'always',
   localesFold,
   onLocaleChoose,
+  barLocalesStyle = 'row',
+  localeCodes,
+  localeCurrent,
+  sheetFooter,
   sheetClose,
   sheetActionsPlacement,
+  primaryHeading,
   foldGroups,
   sheetActions,
   barActionsNarrow = 'breakpoint',
@@ -264,8 +282,13 @@ export function SiteMasthead({
               localeGroupLabels={localeGroupLabels}
               localesFold={localesFold}
               onLocaleChoose={onLocaleChoose}
+              localeCodes={localeCodes}
+              localeCurrent={localeCurrent}
+              localesExtra={localesExtra}
+              sheetFooter={sheetFooter}
               sheetClose={sheetClose}
               sheetActionsPlacement={sheetActionsPlacement}
+              primaryHeading={primaryHeading}
               foldGroups={foldGroups}
               chevrons={chevrons}
               locales={locales}
@@ -286,11 +309,13 @@ export function SiteMasthead({
                 {search}
               </search>
             )}
-            <SiteLocaleRow
-              locales={locales}
-              label={localesLabel ?? 'Language'}
-              onChoose={onLocaleChoose}
-            />
+            {barLocalesStyle !== 'switch' && (
+              <SiteLocaleRow
+                locales={locales}
+                label={localesLabel ?? 'Language'}
+                onChoose={onLocaleChoose}
+              />
+            )}
             <SiteLocaleSwitch
               locales={locales}
               label={localesLabel ?? 'Language'}
@@ -299,6 +324,8 @@ export function SiteMasthead({
               extra={localesExtra}
               groupLabels={localeGroupLabels}
               onChoose={onLocaleChoose}
+              codes={localeCodes}
+              currentStyle={localeCurrent}
             />
             {pinned && <div className="sk-pinned">{pinned}</div>}
             {actions && <div className="sk-account-actions">{actions}</div>}

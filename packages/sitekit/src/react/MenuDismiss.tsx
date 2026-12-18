@@ -399,13 +399,19 @@ export function MenuDismiss({
     const narrow = () => {
       if (!header) return;
       const sheet = menus.find(isSheet);
-      if (sheet && shown(sheet)) header.setAttribute('data-sk-narrow', '');
+      // The menu beside a bar that is still up (a fold by priority) is not it.
+      if (sheet && shown(sheet) && !(bar && shown(bar))) header.setAttribute('data-sk-narrow', '');
       else header.removeAttribute('data-sk-narrow');
     };
     const fold = () => {
       if (!header || !row) return;
       header.setAttribute('data-sk-fold', '');
       for (const name of FOLDS) header.removeAttribute(name);
+      header.removeAttribute('data-sk-partial');
+      const foldable = bar
+        ? Array.from(bar.querySelectorAll<HTMLElement>(':scope > [data-sk-fold-priority]'))
+        : [];
+      for (const el of foldable) el.removeAttribute('data-sk-folded');
       narrow();
       // A menu that can hold the actions must be on screen to take them.
       const holder = () =>
@@ -419,6 +425,22 @@ export function MenuDismiss({
         });
       for (const name of FOLDS) {
         if (overflow() <= 0.5) return;
+        // Before the whole bar collapses (0.13.2): its entries with a
+        // foldPriority leave it one at a time, lowest first; the menu button
+        // shows beside what is left.
+        if (name === 'data-sk-collapsed' && canCollapse && bar && shown(bar)) {
+          const order = foldable
+            .map((el, at) => ({ el, at, rank: Number(el.getAttribute('data-sk-fold-priority')) }))
+            .sort((a, b) => a.rank - b.rank || b.at - a.at);
+          for (const { el } of order) {
+            if (overflow() <= 0.5) return;
+            if (!shown(el)) continue;
+            el.setAttribute('data-sk-folded', '');
+            header.setAttribute('data-sk-partial', '');
+            narrow();
+          }
+          if (overflow() <= 0.5) return;
+        }
         if (name === 'data-sk-locales-compact' && !localeRow) continue;
         if (name === 'data-sk-collapsed' && !(canCollapse && bar && shown(bar))) continue;
         if (name === 'data-sk-menu-iconic' && !iconic()) continue;
