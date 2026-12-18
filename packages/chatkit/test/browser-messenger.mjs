@@ -195,6 +195,10 @@ try {
       chrome <= 132,
       `${name}: top bar and box together leave the screen to the conversation (${chrome}px of ${f.height})`,
     );
+    // The thread re-pins to its end from a ResizeObserver, a frame after the
+    // last message lays out; GitHub's slower runner sampled in between
+    // (kits#44, 2026-12-18). Read the place once it has come to rest.
+    await scrollRest(page);
     check(await atEnd(page), `${name}: the conversation opens at its newest message`);
 
     m = await layout(page);
