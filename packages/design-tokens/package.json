@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/design-tokens",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "packageManager": "pnpm@11.25.0",
   "engines": {
     "node": ">=20"
@@ -22,7 +22,8 @@
     "next-fonts.mjs",
     "fonts",
     "og",
-    "marks"
+    "marks",
+    "brand"
   ],
   "exports": {
     "./tokens.css": "./tokens.css",
@@ -38,10 +39,15 @@
       "types": "./marks/index.d.mts",
       "default": "./marks/index.mjs"
     },
+    "./brand": {
+      "types": "./brand/index.d.mts",
+      "default": "./brand/index.mjs"
+    },
     "./package.json": "./package.json"
   },
   "bin": {
-    "design-tokens-next-fonts": "./next-fonts.mjs"
+    "design-tokens-next-fonts": "./next-fonts.mjs",
+    "design-tokens-brand-check": "./brand/check.mjs"
   },
   "sideEffects": [
     "*.css"
