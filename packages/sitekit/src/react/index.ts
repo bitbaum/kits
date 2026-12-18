@@ -17,6 +17,7 @@ export {
   SiteLocales,
   SiteLocaleSwitch,
   SiteLocaleRow,
+  SiteAction,
   type SiteLocale,
   type SiteNavGroup,
   type SiteNavLinkGroup,

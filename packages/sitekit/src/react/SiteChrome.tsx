@@ -141,6 +141,11 @@ interface Props {
    * codes while it fits and the switch when not; 'switch', always the switch.
    */
   barLocalesStyle?: 'row' | 'switch';
+  /**
+   * 0.13.3: the switch drops its code to the globe alone as a fold step, first
+   * by default; a number ranks it among the bar entries' `foldPriority`.
+   */
+  localesFoldPriority?: number;
   /** Each language's code at the end of its row in the lists (0.13.2). */
   localeCodes?: boolean;
   /** The current language in the lists: 'underline' (default) or 'filled' (0.13.2). */
@@ -230,6 +235,7 @@ export function SiteMasthead({
   localesFold,
   onLocaleChoose,
   barLocalesStyle = 'row',
+  localesFoldPriority,
   localeCodes,
   localeCurrent,
   sheetFooter,
@@ -326,6 +332,7 @@ export function SiteMasthead({
               onChoose={onLocaleChoose}
               codes={localeCodes}
               currentStyle={localeCurrent}
+              iconicPriority={localesFoldPriority}
             />
             {pinned && <div className="sk-pinned">{pinned}</div>}
             {actions && <div className="sk-account-actions">{actions}</div>}
