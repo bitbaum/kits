@@ -969,6 +969,26 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.25rem 1rem;
   }
+  /* A group whose pages carry a line each (skif, solon) takes the full width
+     under a larger heading, as their own phone menus did; two narrow columns
+     are for short link lists (loki). */
+  .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group:has(.sk-nav-description) {
+    grid-column: 1 / -1;
+  }
+  .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group:has(.sk-nav-description) h2 {
+    margin-top: 1.5rem;
+    font-size: 1.5rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    text-transform: none;
+    color: var(--sk-fg, CanvasText);
+  }
+  .sk-grouped-menu--narrow
+    .sk-nav-groups
+    .sk-nav-group:has(.sk-nav-description)
+    .sk-nav-link-label {
+    font-weight: 500;
+  }
   .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group h2 {
     margin-top: 1rem;
     font-size: 0.75rem;
