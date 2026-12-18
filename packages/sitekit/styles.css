@@ -753,3 +753,150 @@
   width: auto;
   flex: 1 1 10rem;
 }
+
+/* Section panels (`menuStyle: 'panels'`): one native disclosure per section on
+   a wide screen, each a full-width sheet under the masthead with the section's
+   link and blurb, its pages, and a featured page. Phones keep the one
+   full-screen grouped menu. Extracted from skif's and solon's headers, which
+   had each built this separately. */
+.sk-panels {
+  display: none;
+}
+@media (min-width: 1100.02px) {
+  .sk-masthead-row:has(.sk-panels) {
+    position: static;
+  }
+  .sk-panels {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline-end: auto;
+  }
+  .sk-grouped-menu--panels {
+    display: none;
+  }
+}
+.sk-panel > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: var(--sk-muted, #555);
+}
+.sk-panel > summary::-webkit-details-marker {
+  display: none;
+}
+.sk-panel > summary:hover,
+.sk-panel[open] > summary,
+.sk-panel > summary[aria-current='page'] {
+  color: var(--sk-fg, CanvasText);
+  background: var(--sk-raised, #f0f0f0);
+}
+.sk-panel-chevron {
+  font-size: 0.75em;
+  transition: transform 150ms ease;
+}
+.sk-panel[open] .sk-panel-chevron {
+  transform: rotate(180deg);
+}
+.sk-panel-sheet {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  display: grid;
+  grid-template-columns: 3fr 5fr 4fr;
+  gap: 2rem;
+  box-sizing: border-box;
+  max-height: 80dvh;
+  overflow-y: auto;
+  padding-block: 2rem;
+  /* Align the sheet's content with the masthead row (.sk-shell-frame). */
+  padding-inline: calc(
+    max(0px, (100% - var(--sk-width, 76rem)) / 2) + var(--sk-gutter, clamp(1rem, 4vw, 2.5rem))
+  );
+  background: var(--sk-bg, Canvas);
+  border-bottom: 1px solid var(--sk-line, #d6d6d6);
+  box-shadow: 0 18px 40px #00000014;
+}
+.sk-panel-title {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--sk-fg, CanvasText);
+  text-decoration: none;
+}
+.sk-panel-blurb {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--sk-muted, #555);
+}
+.sk-panel-links {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+}
+.sk-panel-links a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--sk-radius, 0.5rem);
+  color: var(--sk-fg, CanvasText);
+  text-decoration: none;
+}
+.sk-panel-links a:hover,
+.sk-panel-links a[aria-current='page'] {
+  background: var(--sk-raised, #f0f0f0);
+}
+.sk-panel-featured {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 12rem;
+  overflow: hidden;
+  padding: 1.25rem;
+  border-radius: var(--sk-radius, 0.5rem);
+  background: #000;
+  color: #fff;
+  font-weight: 650;
+  text-decoration: none;
+}
+.sk-panel-featured img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.7;
+  transition: transform 500ms ease;
+}
+.sk-panel-featured:hover img {
+  transform: scale(1.05);
+}
+.sk-panel-featured::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, #000000e6, #0000001a);
+}
+.sk-panel-featured span {
+  position: relative;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-panel-chevron,
+  .sk-panel-featured img {
+    transition: none;
+  }
+}

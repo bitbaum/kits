@@ -8,7 +8,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { isExternalHref } from '../links.js';
+import { isDangerousHref, isExternalHref } from '../links.js';
 import { isCurrentNavItem, navItemHref } from '../model.js';
 import type { SiteNavItem, SiteNavLink } from '../schema.js';
 import { DefaultLink, type LinkLike } from './link.js';
@@ -28,6 +28,37 @@ export interface SiteNavGroup {
 export interface SiteNavLinkGroup {
   label: string;
   items: Array<SiteNavLink & { description?: string }>;
+  /**
+   * Section panels only (`menuStyle: 'panels'`). The section's own page, shown
+   * as the panel's heading link.
+   */
+  href?: string;
+  /** Section panels only: one or two lines on what the section is for. */
+  blurb?: string;
+  /**
+   * Section panels only: the first path segments this section owns, so a page
+   * deeper in it ('safety/fire' with covers ['safety']) marks the section as
+   * current. Compared with the first segment of `currentPath`.
+   */
+  covers?: string[];
+  /** Section panels only: one page the panel features, with a picture. */
+  featured?: SiteNavFeatured;
+}
+
+/** The featured page of a section panel. `image.src` is used as given. */
+export interface SiteNavFeatured {
+  href: string;
+  label: string;
+  image?: { src: string; alt?: string };
+}
+
+/** Whether a section owns the current page: its `covers` holds the first segment. */
+export function isCurrentNavGroup(
+  group: Pick<SiteNavLinkGroup, 'covers'>,
+  currentPath: string,
+): boolean {
+  const first = currentPath.replace(/^\/+/, '').split('/')[0] ?? '';
+  return Boolean(group.covers?.includes(first));
 }
 
 interface Props {
@@ -39,6 +70,13 @@ interface Props {
   currentPath: string;
   /** Opt-in grouped application menu. Flat items remain unchanged when omitted. */
   groups?: SiteNavLinkGroup[];
+  /**
+   * How grouped navigation opens on a wide screen. 'sheet' (default): one Menu
+   * button opens every group at once. 'panels': one button per group, each
+   * opening a full-width panel with the section's link, blurb, pages and a
+   * featured page. Phones always get the one full-screen menu.
+   */
+  menuStyle?: 'sheet' | 'panels';
   /** Framework link component (e.g. next/link). Defaults to a plain anchor. */
   Link?: LinkLike;
   appearance?: 'application';
@@ -96,6 +134,7 @@ export function SiteNav({
   label = 'Sections',
   menuLabel = 'Menu',
   menuActions,
+  menuStyle = 'sheet',
   trailingSlash = false,
 }: Props) {
   // A refused href is dropped before anything is counted, so a nav or group
@@ -106,9 +145,71 @@ export function SiteNav({
       ?.map((group) => ({ ...group, items: renderable(group.items) }))
       .filter((group) => group.items.length > 0);
     if (populatedGroups?.length) {
+      const panels = menuStyle === 'panels';
       return (
         <>
-          <details className="sk-grouped-menu" data-sitekit-menu>
+          {panels && (
+            <nav className="sk-panels" aria-label={label}>
+              {populatedGroups.map((group) => (
+                <details
+                  className="sk-panel"
+                  data-sitekit-menu
+                  data-sitekit-panel
+                  key={group.label}
+                >
+                  <summary
+                    aria-current={isCurrentNavGroup(group, currentPath) ? 'page' : undefined}
+                  >
+                    {group.label}
+                    <span aria-hidden="true" className="sk-panel-chevron">
+                      ▾
+                    </span>
+                  </summary>
+                  <div className="sk-panel-sheet">
+                    <div className="sk-panel-intro">
+                      {group.href && !isDangerousHref(group.href) ? (
+                        <Link href={group.href} className="sk-panel-title">
+                          {group.label} →
+                        </Link>
+                      ) : (
+                        <span className="sk-panel-title">{group.label}</span>
+                      )}
+                      {group.blurb && <p className="sk-panel-blurb">{group.blurb}</p>}
+                    </div>
+                    <div className="sk-panel-links">
+                      {navLinks(group.items, currentPath, trailingSlash).map(
+                        ({ item, key, props }) => (
+                          <Link key={key} {...props}>
+                            <span className="sk-nav-link-label">{item.label}</span>
+                            {item.description && (
+                              <span className="sk-nav-description">{item.description}</span>
+                            )}
+                          </Link>
+                        ),
+                      )}
+                    </div>
+                    {group.featured && !isDangerousHref(group.featured.href) && (
+                      <Link href={group.featured.href} className="sk-panel-featured">
+                        {group.featured.image && (
+                          <img
+                            src={group.featured.image.src}
+                            alt={group.featured.image.alt ?? ''}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        )}
+                        <span>{group.featured.label} →</span>
+                      </Link>
+                    )}
+                  </div>
+                </details>
+              ))}
+            </nav>
+          )}
+          <details
+            className={panels ? 'sk-grouped-menu sk-grouped-menu--panels' : 'sk-grouped-menu'}
+            data-sitekit-menu
+          >
             <summary>
               {menuLabel}
               <span aria-hidden="true">☰</span>
