@@ -925,6 +925,17 @@
     padding: 0.5rem var(--sk-gutter, clamp(1rem, 4vw, 2.5rem)) 2rem;
     overscroll-behavior: contain;
   }
+  /* When a phone row is short of room, the brand's name gives it up (the
+     controls never do): it shrinks and clips, its image keeps its size. The
+     row measured 359 of 360px with one font and overflowed with another. */
+  .sk-masthead-row > .sk-brand {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .sk-masthead-row > .sk-brand > :is(img, svg) {
+    flex-shrink: 0;
+  }
   /* The Menu button sits at the right edge, after any pinned control and
      action; the brand's auto margin pushes them all right. */
   .sk-masthead-row > .sk-grouped-menu--narrow {
