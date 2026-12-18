@@ -3,7 +3,8 @@
 The numbers an owner, a finance lead, a lender and an investor ask a software
 product for, computed from what actually happened. Pure functions: no
 database, no network, no React. The product writes one adapter from its own
-tables to `Facts` and passes the result to its screens.
+tables to `Facts` and passes the result to its screens, its own or the
+server-rendered ones in `@bitbaum/adminkit/metrics/react`.
 
 First used by Heidi (its adapter is `lib/domain/owner/metrics-source.ts` in
 bitbaum/heidi, tested against the real migrations); moved here so every
@@ -121,7 +122,7 @@ the order of the domains. The choices are the kit's reading of what each
 reader decides on. The kit prints no "good" or "bad" of its own; what
 others call good comes from `benchmarks.ts`, always with its source.
 
-## The board (`board-words.ts`; the React board is still in Heidi)
+## The board (`board-words.ts`; the React board is `Board` in `@bitbaum/adminkit/metrics/react`)
 
 `Board` shows a readout through a lens, in layers: the lens bar, six headline
 figures, the lens's domains (tier 1 shown, the rest under "N more"; every row
@@ -168,7 +169,7 @@ Not found in any source we could open: incidents per month, support
 requests per active person, AI cost per active person, a Swiss figure for
 cost per person served or typical foundation grant size.
 
-## The pack, ties, covenants and definitions (`ties.ts`, `covenants.ts`; the React pack is still in Heidi)
+## The pack, ties, covenants and definitions (`ties.ts`, `covenants.ts`; the React pack is `Pack` and `Definitions` in `@bitbaum/adminkit/metrics/react`)
 
 Built from what lenders and investors said they hate
 (`docs/product/executive-portal-research-2026-12-14.md`):
