@@ -11,7 +11,13 @@ import type { ReactNode } from 'react';
 import { isDangerousHref, isExternalHref } from '../links.js';
 import { isCurrentNavItem, navItemHref } from '../model.js';
 import type { SiteNavItem, SiteNavLink } from '../schema.js';
-import { DefaultLink, type LinkLike } from './link.js';
+import {
+  DefaultLink,
+  dataAttributes,
+  externalProps,
+  type LinkLike,
+  type NewTabRule,
+} from './link.js';
 import { MenuDismiss } from './MenuDismiss.js';
 import { NavAutoScroll } from './NavAutoScroll.js';
 
@@ -48,6 +54,72 @@ export interface SiteNavLinkGroup {
   covers?: string[];
   /** Section panels only: one page the panel features, with a picture. */
   featured?: SiteNavFeatured;
+  /**
+   * A primary group only: a chevron (›, mirrored right to left) after each of
+   * its links in the phone sheet, saying each leads somewhere. Default off.
+   */
+  chevron?: boolean;
+}
+
+/**
+ * One language of the page (0.12): rendered as a plain link with `hreflang`,
+ * so switching works without JavaScript, at the foot of the phone sheet and in
+ * the footer. `current` marks the language the page is in.
+ */
+export interface SiteLocale {
+  href: string;
+  label: string;
+  hreflang: string;
+  current?: boolean;
+  /** The short code the masthead's switch shows ('EN'). Default: hreflang's language, upper case. */
+  short?: string;
+}
+
+const shortCode = (locale: SiteLocale) =>
+  locale.short ?? (locale.hreflang.split('-')[0] ?? locale.hreflang).toUpperCase();
+
+/**
+ * The masthead's language switch: one compact native disclosure showing the
+ * current language ('EN ▾') and listing every language as an hreflang link.
+ * It opens and closes without JavaScript; MenuDismiss adds Escape and the rest.
+ */
+export function SiteLocaleSwitch({ locales, label }: { locales?: SiteLocale[]; label: string }) {
+  const shown = locales?.filter((locale) => !isDangerousHref(locale.href));
+  if (!shown || shown.length < 2) return null;
+  const current = shown.find((locale) => locale.current) ?? shown[0]!;
+  return (
+    <details className="sk-locale-switch" data-sitekit-menu>
+      <summary>
+        <span className="sk-visually-hidden">{label}: </span>
+        <span lang={current.hreflang}>{shortCode(current)}</span>
+        <span aria-hidden="true" className="sk-panel-chevron">
+          ▾
+        </span>
+      </summary>
+      <SiteLocales locales={shown} label={label} />
+    </details>
+  );
+}
+
+/** The language links: plain anchors with hreflang; a refused href is left out. */
+export function SiteLocales({ locales, label }: { locales?: SiteLocale[]; label: string }) {
+  const shown = locales?.filter((locale) => !isDangerousHref(locale.href));
+  if (!shown?.length) return null;
+  return (
+    <div className="sk-locales" role="group" aria-label={label}>
+      {shown.map((locale) => (
+        <a
+          key={`${locale.hreflang} ${locale.href}`}
+          href={locale.href}
+          hrefLang={locale.hreflang}
+          lang={locale.hreflang}
+          aria-current={locale.current ? 'true' : undefined}
+        >
+          {locale.label}
+        </a>
+      ))}
+    </div>
+  );
 }
 
 /** The featured page of a section panel. `image.src` is used as given. */
@@ -85,13 +157,32 @@ interface Props {
    * menu.
    */
   menuStyle?: 'sheet' | 'panels' | 'links';
+  /** Back closes the open phone sheet. Off by default; see MenuDismiss. */
+  backCloses?: boolean;
   /** Links to another origin open in a new tab. Default false. */
   externalInNewTab?: boolean;
+  /**
+   * With `externalInNewTab`: hosts whose links open in the same tab
+   * ('orangecat.ch', '*.orangecat.ch'), a product's own sibling apps.
+   */
+  sameTabHosts?: string[];
   /** Framework link component (e.g. next/link). Defaults to a plain anchor. */
   Link?: LinkLike;
   appearance?: 'application';
   label?: string;
   menuLabel?: string;
+  /** The open menu button's label in the 'links' and 'panels' modes. Default 'Close'. */
+  closeLabel?: string;
+  /**
+   * 'panels' only: a mouse resting on a section's button opens its panel
+   * (after 200ms; moving to the next section switches at once; leaving closes
+   * after 150ms). Touch and keyboard are unchanged. Default off.
+   */
+  hoverOpen?: boolean;
+  /** Languages of the page, at the foot of the menu (see SiteLocale). */
+  locales?: SiteLocale[];
+  /** The language links' group label. Default 'Language'. */
+  localesLabel?: string;
   /**
    * The masthead's account actions, repeated at the foot of the mobile menu.
    * On the narrowest phones the row has no room for them beside the brand and
@@ -107,28 +198,40 @@ interface Props {
 }
 
 /**
+ * Which surface (the bar's links, the panels, the sheet) has already marked
+ * the current page: two items to one page are not both `aria-current`, the
+ * first wins.
+ */
+interface CurrentClaim {
+  claimed: boolean;
+}
+
+/**
  * The links to render, with the props every nav link shares: where it goes,
- * whether it is here, rel. An item whose `href` is refused (see
- * `isAllowedHref`) is left out, never rendered.
+ * whether it is here, rel, the item's own data attributes. An item whose
+ * `href` is refused (see `isAllowedHref`) is left out, never rendered.
  */
 function navLinks<T extends SiteNavLink>(
   items: T[],
   currentPath: string,
   trailingSlash: boolean,
-  newTab = false,
+  newTab: NewTabRule = false,
+  claim: CurrentClaim = { claimed: false },
 ) {
   return items.flatMap((item) => {
     const target = navItemHref(item, { trailingSlash });
     if (target === null) return [];
-    const current = isCurrentNavItem(item, currentPath, { trailingSlash });
+    const current = !claim.claimed && isCurrentNavItem(item, currentPath, { trailingSlash });
+    if (current) claim.claimed = true;
     return [
       {
         item,
-        key: item.href ?? item.path,
+        // Keyed by both, as the footer is: two items may share an address.
+        key: `${item.href ?? item.path} ${item.label}`,
         props: {
+          ...dataAttributes(item.data),
           href: target,
-          rel: isExternalHref(target) ? (newTab ? 'noopener noreferrer' : 'noopener') : undefined,
-          target: isExternalHref(target) && newTab ? ('_blank' as const) : undefined,
+          ...externalProps(target, isExternalHref(target), newTab),
           'aria-current': current ? ('page' as const) : undefined,
         },
       },
@@ -149,14 +252,21 @@ export function SiteNav({
   appearance,
   label = 'Sections',
   menuLabel = 'Menu',
+  closeLabel = 'Close',
+  hoverOpen = false,
+  locales,
+  localesLabel = 'Language',
   menuActions,
   menuStyle = 'sheet',
+  backCloses = false,
   externalInNewTab = false,
+  sameTabHosts,
   trailingSlash = false,
 }: Props) {
   // A refused href is dropped before anything is counted, so a nav or group
   // whose every item is refused renders as one that was given none.
   const items = renderable(givenItems);
+  const newTab: NewTabRule = externalInNewTab && { sameTabHosts };
   if (appearance === 'application') {
     const populatedGroups = groups
       ?.map((group) => ({ ...group, items: renderable(group.items) }))
@@ -169,15 +279,31 @@ export function SiteNav({
       const narrowSheet = menuStyle === 'panels' || menuStyle === 'links';
       const primaryGroups = populatedGroups.filter((group) => group.primary);
       const otherGroups = populatedGroups.filter((group) => !group.primary);
-      const groupLinks = (group: SiteNavLinkGroup) =>
-        navLinks(group.items, currentPath, trailingSlash, externalInNewTab).map(
-          ({ item, key, props }) => (
-            <Link key={key} {...props}>
-              <span className="sk-nav-link-label">{item.label}</span>
-              {item.description && <span className="sk-nav-description">{item.description}</span>}
-            </Link>
-          ),
+      // One claim for the whole menu: a page listed in two groups is marked once.
+      const menuClaim: CurrentClaim = { claimed: false };
+      const groupLinks = (group: SiteNavLinkGroup, chevron = false) =>
+        navLinks(group.items, currentPath, trailingSlash, newTab, menuClaim).map(
+          ({ item, key, props }) =>
+            chevron ? (
+              <Link key={key} {...props}>
+                <span className="sk-nav-link-text">
+                  <span className="sk-nav-link-label">{item.label}</span>
+                  {item.description && (
+                    <span className="sk-nav-description">{item.description}</span>
+                  )}
+                </span>
+                <span aria-hidden="true" className="sk-nav-chevron">
+                  ›
+                </span>
+              </Link>
+            ) : (
+              <Link key={key} {...props}>
+                <span className="sk-nav-link-label">{item.label}</span>
+                {item.description && <span className="sk-nav-description">{item.description}</span>}
+              </Link>
+            ),
         );
+      const panelClaim: CurrentClaim = { claimed: false };
       return (
         <>
           {wideLinks && (
@@ -186,17 +312,19 @@ export function SiteNav({
               aria-label={label}
               data-sitekit-nav
             >
-              {navLinks(items, currentPath, trailingSlash, externalInNewTab).map(
-                ({ item, key, props }) => (
-                  <Link key={key} {...props}>
-                    {item.label}
-                  </Link>
-                ),
-              )}
+              {navLinks(items, currentPath, trailingSlash, newTab).map(({ item, key, props }) => (
+                <Link key={key} {...props}>
+                  {item.label}
+                </Link>
+              ))}
             </nav>
           )}
           {panels && (
-            <nav className="sk-panels" aria-label={label}>
+            <nav
+              className="sk-panels"
+              aria-label={label}
+              data-sk-hover-open={hoverOpen ? '' : undefined}
+            >
               {populatedGroups.map((group) => (
                 <details
                   className="sk-panel"
@@ -216,7 +344,7 @@ export function SiteNav({
                     <div className="sk-panel-intro">
                       {group.href && !isDangerousHref(group.href) ? (
                         <Link href={group.href} className="sk-panel-title">
-                          {group.label} →
+                          {group.label} <span className="sk-arrow">→</span>
                         </Link>
                       ) : (
                         <span className="sk-panel-title">{group.label}</span>
@@ -224,7 +352,7 @@ export function SiteNav({
                       {group.blurb && <p className="sk-panel-blurb">{group.blurb}</p>}
                     </div>
                     <div className="sk-panel-links">
-                      {navLinks(group.items, currentPath, trailingSlash, externalInNewTab).map(
+                      {navLinks(group.items, currentPath, trailingSlash, newTab, panelClaim).map(
                         ({ item, key, props }) => (
                           <Link key={key} {...props}>
                             <span className="sk-nav-link-label">{item.label}</span>
@@ -245,33 +373,71 @@ export function SiteNav({
                             decoding="async"
                           />
                         )}
-                        <span>{group.featured.label} →</span>
+                        <span>
+                          {group.featured.label} <span className="sk-arrow">→</span>
+                        </span>
                       </Link>
                     )}
                   </div>
                 </details>
               ))}
+              {/* The flat items as plain links beside the sections (orangecat:
+                  Pricing and Blog next to its dropdowns). */}
+              {navLinks(items, currentPath, trailingSlash, newTab, panelClaim).map(
+                ({ item, key, props }) => (
+                  <Link key={key} {...props} className="sk-panel-link">
+                    {item.label}
+                  </Link>
+                ),
+              )}
             </nav>
           )}
           <details
             className={narrowSheet ? 'sk-grouped-menu sk-grouped-menu--narrow' : 'sk-grouped-menu'}
             data-sitekit-menu
           >
-            <summary>
-              {menuLabel}
-              <span aria-hidden="true">☰</span>
-            </summary>
+            {narrowSheet ? (
+              // Both states are in the markup and CSS shows the one that is
+              // true, so the button says Close while open even without JS.
+              <summary>
+                <span className="sk-menu-closed">
+                  {menuLabel}
+                  <span aria-hidden="true">☰</span>
+                </span>
+                <span className="sk-menu-open">
+                  {closeLabel}
+                  <span aria-hidden="true">✕</span>
+                </span>
+              </summary>
+            ) : (
+              <summary>
+                {menuLabel}
+                <span aria-hidden="true">☰</span>
+              </summary>
+            )}
             <nav className="sk-grouped-panel" aria-label={label}>
+              {narrowSheet && (
+                // Shown only once the script that makes it work has run; the
+                // menu button closes the sheet without it.
+                <button type="button" className="sk-sheet-close" data-sitekit-close>
+                  <span aria-hidden="true">✕</span>
+                  {closeLabel}
+                </button>
+              )}
               {/* The phone sheet (links/panels): the primary group first, large,
                   then the actions, then every other group in two columns. */}
               {narrowSheet &&
                 primaryGroups.map((group) => (
                   <section
-                    className="sk-nav-group sk-nav-group--primary"
+                    className={
+                      group.chevron
+                        ? 'sk-nav-group sk-nav-group--primary sk-nav-group--chevron'
+                        : 'sk-nav-group sk-nav-group--primary'
+                    }
                     key={group.label}
                     aria-label={group.label}
                   >
-                    {groupLinks(group)}
+                    {groupLinks(group, group.chevron)}
                   </section>
                 ))}
               {narrowSheet && menuActions && (
@@ -288,15 +454,16 @@ export function SiteNav({
               {!narrowSheet && menuActions && (
                 <div className="sk-grouped-actions">{menuActions}</div>
               )}
+              <SiteLocales locales={locales} label={localesLabel} />
             </nav>
           </details>
-          <MenuDismiss currentPath={currentPath} />
+          <MenuDismiss currentPath={currentPath} backCloses={backCloses} />
         </>
       );
     }
     if (items.length === 0) return null;
     const links = () =>
-      navLinks(items, currentPath, trailingSlash, externalInNewTab).map(({ item, key, props }) => (
+      navLinks(items, currentPath, trailingSlash, newTab).map(({ item, key, props }) => (
         <Link key={key} {...props}>
           {item.label}
         </Link>
@@ -314,9 +481,10 @@ export function SiteNav({
           <nav aria-label={label}>
             {links()}
             {menuActions && <div className="sk-menu-actions">{menuActions}</div>}
+            <SiteLocales locales={locales} label={localesLabel} />
           </nav>
         </details>
-        <MenuDismiss currentPath={currentPath} />
+        <MenuDismiss currentPath={currentPath} backCloses={backCloses} />
       </>
     );
   }
@@ -326,7 +494,7 @@ export function SiteNav({
       aria-label={label}
       className="scrollbar-hide -mx-1 flex max-w-full flex-nowrap items-center gap-x-1 overflow-x-auto"
     >
-      {navLinks(items, currentPath, trailingSlash, externalInNewTab).map(({ item, key, props }) => {
+      {navLinks(items, currentPath, trailingSlash, newTab).map(({ item, key, props }) => {
         const isCurrent = props['aria-current'] === 'page';
         return (
           <Link

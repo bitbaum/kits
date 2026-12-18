@@ -511,5 +511,12 @@ export const siteNavLinkSchema = z
       ? { href: item.href, label: item.label }
       : { path: item.path ?? '', label: item.label },
   );
-export type SiteNavLink =
-  (SiteNavItem & { href?: never }) | { href: string; label: string; path?: never };
+export type SiteNavLink = (
+  (SiteNavItem & { href?: never }) | { href: string; label: string; path?: never }
+) & {
+  /**
+   * Passed through to the rendered anchor (0.12), so a product can enhance a
+   * link that still works as an href without JavaScript.
+   */
+  data?: Record<`data-${string}`, string>;
+};

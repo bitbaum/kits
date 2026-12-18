@@ -13,6 +13,9 @@ export { SiteMasthead, SiteFooter } from './SiteChrome.js';
 export {
   SiteNav,
   isCurrentNavGroup,
+  SiteLocales,
+  SiteLocaleSwitch,
+  type SiteLocale,
   type SiteNavGroup,
   type SiteNavLinkGroup,
   type SiteNavFeatured,
@@ -20,6 +23,7 @@ export {
 export { SiteTabBar, type SiteTabItem } from './SiteTabBar.js';
 export { SiteIcon, SITE_ICON_NAMES, type SiteIconName, type SiteIconProps } from './icons.js';
 export { NavAutoScroll } from './NavAutoScroll.js';
+export { TabBarKeyboard } from './TabBarKeyboard.js';
 export { DefaultLink, type LinkLike, type LinkProps } from './link.js';
 export { SectionHeading, Blurb, SectionBody } from './sections/Primitives.js';
 export { HeroSection } from './sections/HeroSection.js';
