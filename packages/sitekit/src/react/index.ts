@@ -13,6 +13,7 @@ export { SiteMasthead, SiteFooter } from './SiteChrome.js';
 export {
   SiteNav,
   isCurrentNavGroup,
+  navMatcher,
   SiteLocales,
   SiteLocaleSwitch,
   SiteLocaleRow,
@@ -21,6 +22,7 @@ export {
   type SiteNavLinkGroup,
   type SiteNavFeatured,
   type SiteNavOrderedLink,
+  type SiteNavGroupItem,
   type SiteChevronStyle,
 } from './SiteNav.js';
 export { SiteTabBar, type SiteTabItem } from './SiteTabBar.js';

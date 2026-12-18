@@ -294,7 +294,16 @@ export function MenuDismiss({
         buttons[(next + buttons.length) % buttons.length]!.focus();
       });
     }
-    if (hoverNav) {
+    // 'switch' (0.13.1): a mouse never opens a panel from cold; while one is
+    // open (by a click), resting on another section switches to it.
+    if (hoverNav?.getAttribute('data-sk-hover-open') === 'switch') {
+      const panels = menus.filter((menu) => menu.parentElement === hoverNav);
+      for (const panel of panels)
+        on<PointerEvent>(panel, 'pointerenter', (event) => {
+          if (event.pointerType !== 'mouse' || panel.open) return;
+          if (panels.some((other) => other.open)) panel.open = true;
+        });
+    } else if (hoverNav) {
       const panels = menus.filter((menu) => menu.parentElement === hoverNav);
       let openTimer: ReturnType<typeof setTimeout> | undefined;
       let closeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -382,10 +391,22 @@ export function MenuDismiss({
       if (bar && shown(bar)) over = Math.max(over, bar.scrollWidth - bar.clientWidth - 1);
       return over;
     };
+    // The panel scrim takes clicks only where the host gave it a colour.
+    if (header && getComputedStyle(header).getPropertyValue('--sk-panel-backdrop').trim())
+      header.setAttribute('data-sk-backdrop', '');
+    // Whether the row is showing its phone menu: languages kept for the wide
+    // bar (barLocales 'wide') step out of it then.
+    const narrow = () => {
+      if (!header) return;
+      const sheet = menus.find(isSheet);
+      if (sheet && shown(sheet)) header.setAttribute('data-sk-narrow', '');
+      else header.removeAttribute('data-sk-narrow');
+    };
     const fold = () => {
       if (!header || !row) return;
       header.setAttribute('data-sk-fold', '');
       for (const name of FOLDS) header.removeAttribute(name);
+      narrow();
       // A menu that can hold the actions must be on screen to take them.
       const holder = () =>
         menus.some((menu) => !menu.classList.contains('sk-locale-switch') && shown(menu));
@@ -404,6 +425,7 @@ export function MenuDismiss({
         if (name === 'data-sk-actions-collapsed' && !(actions && holder())) continue;
         if (name === 'data-sk-brand-shrink' && header.hasAttribute('data-sk-brand-fixed')) continue;
         header.setAttribute(name, '');
+        if (name === 'data-sk-collapsed') narrow();
       }
     };
 

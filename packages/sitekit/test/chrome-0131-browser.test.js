@@ -435,3 +435,211 @@ test('12: tab bar: exact match, data and class, no spacer, a ref on a button, co
   assert.equal(await cat.locator('.sk-tabbar-spacer').count(), 0);
   await cat.done();
 });
+
+// ── heidi (13–24) ─────────────────────────────────────────────────────────
+const panel = (page, name) => page.locator('.sk-panel', { hasText: name }).first();
+
+test('13: the current page is matched without the locale prefix, by match', async () => {
+  const page = await open({ width: 1280, scenario: 'heidi', path: '/de/learn/dialects' });
+  const current = () =>
+    page.locator('.sk-panels :is(summary, a.sk-panel-link)[aria-current="page"]').allInnerTexts();
+  assert.deepEqual(await current(), ['Lernen'], 'Lernen owns /de/learn/…');
+  await panel(page, 'Lernen').locator('summary').click();
+  assert.equal(
+    await panel(page, 'Lernen').locator('a[aria-current="page"] .sk-nav-link-label').innerText(),
+    'Dialects',
+  );
+  // An exact section is not current on a page it only covers.
+  await page.show('heidi', { currentPath: 'de/practice/more' });
+  assert.deepEqual(await current(), []);
+  // A prefix item is current under its path.
+  await page.show('heidi', { currentPath: 'de/plans/compare' });
+  assert.deepEqual(await current(), ['Pläne']);
+  // basePath given: taken off whatever it is.
+  await page.show('heidi', { currentPath: 'app/learn/x', basePath: 'app' });
+  assert.deepEqual(await current(), ['Lernen']);
+  await page.done();
+});
+
+test('14, 16: masthead layer, current line, trigger fill; a hairline before a section', async () => {
+  const page = await open({
+    width: 1280,
+    scenario: 'heidi',
+    head:
+      '<style>.sk-masthead { --sk-masthead-z: 45; --sk-current-line-color: rgb(216, 35, 42);' +
+      ' --sk-current-offset: 8px; --sk-current-weight: 600; --sk-panel-trigger-bg: transparent }</style>',
+  });
+  assert.equal(await style(page, '.sk-masthead', 'zIndex'), '45');
+  const learn = '.sk-panel > summary[aria-current="page"]';
+  assert.equal(await style(page, learn, 'textDecorationColor'), 'rgb(216, 35, 42)');
+  assert.equal(await style(page, learn, 'textUnderlineOffset'), '8px');
+  assert.equal(await style(page, learn, 'fontWeight'), '600');
+  assert.equal(await style(page, learn, 'backgroundColor'), 'rgba(0, 0, 0, 0)');
+  // 16: a 1px rule between Chat and Lernen.
+  const chat = await box(page, '.sk-panel-link');
+  const rule = await box(page, '.sk-panels > .sk-nav-separator');
+  const lernen = await box(page, '.sk-panel > summary');
+  assert.ok(rule && Math.round(rule.width) === 1 && rule.height >= 12, 'a hairline');
+  assert.ok(chat.x + chat.width <= rule.x && rule.x + rule.width <= lernen.x, 'between them');
+  await page.done();
+  const plain = await open({ width: 1280, scenario: 'heidi' });
+  assert.equal(await style(plain, '.sk-masthead', 'zIndex'), '40');
+  await plain.done();
+});
+
+test('15: openLabel: the word stays, the open button is named for what it does', async () => {
+  const page = await open({ width: 390, scenario: 'heidi', arg: { menuLabelStyle: 'text' } });
+  await openSheet(page);
+  assert.equal(await page.locator(`${summary} .sk-menu-open .sk-menu-word`).innerText(), 'Menü');
+  const name = await page.locator(summary).ariaSnapshot();
+  assert.match(name, /Menü schliessen/);
+  assert.doesNotMatch(name, /Schliessen/);
+  await page.done();
+});
+
+test('17, 18: hover only switches between open panels; a scrim that closes', async () => {
+  const page = await open({
+    width: 1280,
+    scenario: 'heidi',
+    head: '<style>.sk-masthead { --sk-panel-backdrop: rgb(0 0 0 / 0.3) }</style>',
+  });
+  const lernen = panel(page, 'Lernen');
+  const uben = panel(page, 'Üben');
+  await lernen.locator('summary').hover();
+  await page.waitForTimeout(400);
+  assert.equal(await lernen.getAttribute('open'), null, 'no panel opens from cold');
+  await lernen.locator('summary').click();
+  await uben.locator('summary').hover();
+  await page.waitForTimeout(100);
+  assert.equal(await uben.getAttribute('open'), '', 'switched');
+  assert.equal(await lernen.getAttribute('open'), null);
+  // 18: the scrim covers the page under the open panel, and a click closes it.
+  const scrim = await box(page, '.sk-panel-scrim');
+  assert.ok(scrim && scrim.height > 600, 'the page is covered');
+  assert.equal(await style(page, '.sk-panel-scrim', 'backgroundColor'), 'rgba(0, 0, 0, 0.3)');
+  await page.mouse.click(640, 760);
+  assert.equal(await uben.getAttribute('open'), null, 'closed by the scrim');
+  assert.equal(new URL(page.url()).pathname, '/pricing');
+  await page.done();
+  // Without the variable there is no scrim.
+  const plain = await open({ width: 1280, scenario: 'heidi' });
+  await panel(plain, 'Lernen').locator('summary').click();
+  assert.equal(await plain.locator('.sk-panel-scrim').isVisible(), false);
+  await plain.done();
+});
+
+test('19, 20: card panels with icons and an extra row; icons, sub-rows, dot and data in the sheet', async () => {
+  const page = await open({ width: 1280, scenario: 'heidi', path: '/de/learn/dialects' });
+  const lernen = panel(page, 'Lernen');
+  await lernen.locator('summary').click();
+  assert.equal(await lernen.locator('.sk-panel-intro').count(), 0, 'no intro column');
+  const cards = await Promise.all(
+    (await lernen.locator('.sk-panel-cards > a').all()).map((a) => a.boundingBox()),
+  );
+  assert.equal(cards.length, 8);
+  const firstRow = cards.filter((c) => Math.abs(c.y - cards[0].y) < 1).length;
+  assert.equal(firstRow, 5, 'five a row for eight pages');
+  const currentCard = lernen.locator('.sk-panel-cards > a[aria-current="page"]');
+  assert.notEqual(await currentCard.evaluate((el) => getComputedStyle(el).boxShadow), 'none');
+  const iconBox = await currentCard.locator('.sk-nav-icon').boundingBox();
+  const labelBox = await currentCard.locator('.sk-nav-link-label').boundingBox();
+  assert.ok(iconBox.x + iconBox.width <= labelBox.x, 'the icon before the name');
+  const extra = await lernen.locator('#dialect-row').boundingBox();
+  assert.ok(extra.y >= Math.max(...cards.map((c) => c.y + c.height)), 'the extra row under them');
+  // Three a row for a short section.
+  const zusammen = panel(page, 'Zusammen');
+  await zusammen.locator('summary').click();
+  assert.equal(
+    await zusammen
+      .locator('.sk-panel-cards')
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length),
+    3,
+  );
+  assert.equal(await page.locator('details.sk-panel[data-menu-learn]').count(), 1);
+  await page.done();
+
+  const phone = await open({
+    width: 390,
+    scenario: 'heidi',
+    path: '/de/learn/dialects',
+    head: '<style>:root { --sk-sheet-heading-size: 13px; --sk-sheet-heading-transform: none }</style>',
+  });
+  await openSheet(phone);
+  const learn = phone.locator(`${sheet} section[data-menu-learn]`);
+  assert.equal(await learn.count(), 1, 'group.data on the sheet section');
+  assert.equal(await style(phone, `${sheet} section[data-menu-learn] h2`, 'fontSize'), '13px');
+  assert.equal(await style(phone, `${sheet} section[data-menu-learn] h2`, 'textTransform'), 'none');
+  const withIcon = await learn
+    .locator('a.sk-nav-link--icon .sk-nav-link-label')
+    .first()
+    .boundingBox();
+  const sub = await learn.locator('a.sk-nav-link--sub .sk-nav-link-label').boundingBox();
+  assert.ok(Math.abs(sub.x - withIcon.x) <= 4, `the sub-row in line (${sub.x} vs ${withIcon.x})`);
+  const dot = await learn
+    .locator('a[aria-current="page"]')
+    .evaluate((el) => [
+      getComputedStyle(el, '::after').width,
+      getComputedStyle(el.querySelector('.sk-nav-link-label')).textDecorationLine,
+    ]);
+  assert.deepEqual(dot, ['6px', 'none']);
+  await phone.done();
+});
+
+test('21: languages grouped, with a globe, a footer, data, a fold in the sheet, a hook', async () => {
+  const page = await open({ width: 1280, scenario: 'heidi', path: '/de/learn/dialects' });
+  const sw = page.locator('.sk-masthead-row > .sk-locale-switch');
+  assert.equal(await sw.locator('summary #globe').count(), 1);
+  await sw.locator('summary').click();
+  assert.deepEqual(
+    await sw
+      .locator('.sk-locale-group[role="group"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label'))),
+    ['Dialekt', 'Landessprachen', 'Weitere'],
+  );
+  assert.equal(await sw.locator('a[hreflang]').count(), 7);
+  assert.equal(await sw.locator('a[data-locale="fr"]').getAttribute('href'), '/fr/learn/dialects');
+  assert.equal(await sw.locator('.sk-locale-list #appearance').isVisible(), true);
+  await sw.locator('a[hreflang="fr"]').click();
+  await page.waitForURL('**/fr/learn/dialects');
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('chosen')), 'fr');
+  await page.done();
+  // barLocales 'wide': not in a phone's bar; the sheet folds them.
+  const phone = await open({ width: 390, scenario: 'heidi' });
+  assert.equal(await phone.locator('.sk-masthead-row > .sk-locale-switch').isVisible(), false);
+  assert.equal(await phone.locator('.sk-masthead-row > .sk-locale-row').isVisible(), false);
+  await openSheet(phone);
+  const fold = phone.locator(`${sheet} details.sk-locales-fold`);
+  assert.match(await fold.locator('summary').innerText(), /Sprache[\s\S]*Deutsch/i);
+  assert.equal(await fold.locator('a[hreflang="ru"]').isVisible(), false);
+  await fold.locator('summary').click();
+  assert.equal(await fold.locator('a[hreflang="ru"]').isVisible(), true);
+  await phone.done();
+  // 'always' (default) keeps the switch in a phone bar.
+  const always = await open({ width: 390, scenario: 'heidi', arg: { barLocales: 'always' } });
+  assert.equal(await always.locator('.sk-masthead-row > .sk-locale-switch').isVisible(), true);
+  await always.done();
+});
+
+test('22, 23: phone footer fills columns top to bottom; every chrome link is the Link given', async () => {
+  const page = await open({ width: 390, scenario: 'heidi' });
+  const groups = await Promise.all(
+    (await page.locator('.sk-footer-group').all()).map((g) => g.boundingBox()),
+  );
+  assert.ok(Math.abs(groups[1].x - groups[0].x) < 1, 'group 2 under group 1');
+  assert.ok(groups[1].y > groups[0].y + groups[0].height - 1);
+  assert.ok(groups[3].x > groups[0].x + 100, 'the long group in the second column');
+  // 23: every masthead and footer link but the languages went through Link.
+  const stray = await page.evaluate(() =>
+    [...document.querySelectorAll('.sk-masthead a, .sk-footer a')]
+      .filter((a) => !a.hasAttribute('hreflang') && a.getAttribute('data-prefetch') !== 'false')
+      .map((a) => a.textContent),
+  );
+  assert.deepEqual(stray, []);
+  await page.done();
+  const rows = await open({ width: 390, scenario: 'heidi', arg: { footerNarrowFlow: 'row' } });
+  const [a, b] = await Promise.all(
+    (await rows.locator('.sk-footer-group').all()).slice(0, 2).map((g) => g.boundingBox()),
+  );
+  assert.ok(b.x > a.x + 100, 'side by side by default');
+  await rows.done();
+});

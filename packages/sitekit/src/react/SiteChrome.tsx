@@ -110,8 +110,34 @@ interface Props {
   brandShrink?: boolean;
   /** The disclosures' chevron (0.13.1): 'line' (default) or 'solid' (▾). */
   chevrons?: SiteChevronStyle;
-  /** 'panels' only: open a section's panel when a mouse rests on its button. */
-  hoverOpen?: boolean;
+  /**
+   * 'panels' only: open a section's panel when a mouse rests on its button.
+   * 'switch' (0.13.1): a mouse only moves between panels while one is open.
+   */
+  hoverOpen?: boolean | 'switch';
+  /** See SiteNav: the open menu button's accessible name, its word unchanged. */
+  openLabel?: string;
+  /** See SiteNav: a path prefix (a locale) taken off before matching the page. */
+  basePath?: string;
+  /** See SiteNav: 'columns' (default) or 'cards' panels. */
+  panelLayout?: 'columns' | 'cards';
+  /** See SiteNav: the sheet's current page as an 'underline' (default) or a 'dot'. */
+  sheetCurrent?: 'underline' | 'dot';
+  /** Headings for the languages' `group` keys, in the switch and the sheet (0.13.1). */
+  localeGroupLabels?: Record<string, string>;
+  /** At the foot of the language switch (0.13.1): e.g. appearance buttons. */
+  localesExtra?: ReactNode;
+  /** Before the language code in the bar (0.13.1): a globe. Decorative. */
+  localesIcon?: ReactNode;
+  /**
+   * Where the bar shows the languages (0.13.1): 'always' (default), or 'wide'
+   * only while the row has its links (the phone sheet lists them).
+   */
+  barLocales?: 'always' | 'wide';
+  /** The phone sheet's languages as a disclosure (0.13.1). */
+  localesFold?: boolean;
+  /** Called as a language is chosen (0.13.1), so the app can remember it. */
+  onLocaleChoose?: (locale: SiteLocale) => void;
   /** The phone sheet's own Close button ('links', 'panels'). Default true. */
   sheetClose?: boolean;
   /** Where the phone sheet puts the actions: after the primary group (default) or first. */
@@ -180,6 +206,16 @@ export function SiteMasthead({
   brandShrink = true,
   chevrons,
   hoverOpen,
+  openLabel,
+  basePath,
+  panelLayout,
+  sheetCurrent,
+  localeGroupLabels,
+  localesExtra,
+  localesIcon,
+  barLocales = 'always',
+  localesFold,
+  onLocaleChoose,
   sheetClose,
   sheetActionsPlacement,
   foldGroups,
@@ -204,6 +240,7 @@ export function SiteMasthead({
           data-sk-menu-label={menuLabelStyle !== 'auto' ? menuLabelStyle : undefined}
           data-sk-menu-placement={menuPlacement === 'start' ? 'start' : undefined}
           data-sk-brand-fixed={brandShrink ? undefined : ''}
+          data-sk-bar-locales={barLocales === 'wide' ? 'wide' : undefined}
         >
           <div className="sk-shell-frame sk-masthead-row">
             {leading && <div className="sk-leading">{leading}</div>}
@@ -220,6 +257,13 @@ export function SiteMasthead({
               menuLabel={menuLabel}
               closeLabel={closeLabel}
               hoverOpen={hoverOpen}
+              openLabel={openLabel}
+              basePath={basePath}
+              panelLayout={panelLayout}
+              sheetCurrent={sheetCurrent}
+              localeGroupLabels={localeGroupLabels}
+              localesFold={localesFold}
+              onLocaleChoose={onLocaleChoose}
               sheetClose={sheetClose}
               sheetActionsPlacement={sheetActionsPlacement}
               foldGroups={foldGroups}
@@ -242,11 +286,19 @@ export function SiteMasthead({
                 {search}
               </search>
             )}
-            <SiteLocaleRow locales={locales} label={localesLabel ?? 'Language'} />
+            <SiteLocaleRow
+              locales={locales}
+              label={localesLabel ?? 'Language'}
+              onChoose={onLocaleChoose}
+            />
             <SiteLocaleSwitch
               locales={locales}
               label={localesLabel ?? 'Language'}
               chevron={chevrons}
+              icon={localesIcon}
+              extra={localesExtra}
+              groupLabels={localeGroupLabels}
+              onChoose={onLocaleChoose}
             />
             {pinned && <div className="sk-pinned">{pinned}</div>}
             {actions && <div className="sk-account-actions">{actions}</div>}
@@ -367,6 +419,7 @@ export function SiteFooter({
   footerColumns,
   brandExtra,
   inlineLastGroup = false,
+  footerNarrowFlow = 'row',
 }: {
   chrome: SiteChromeSpec;
   appearance?: 'application';
@@ -416,6 +469,11 @@ export function SiteFooter({
    * same, with the group's heading shown above the row (orangecat's Legal).
    */
   inlineLastGroup?: boolean | 'heading';
+  /**
+   * With `groups`, on a phone (0.13.1): 'row' (default) places the groups
+   * left to right; 'column' fills two columns top to bottom, each group whole.
+   */
+  footerNarrowFlow?: 'row' | 'column';
   links?: FooterLink[];
   /** Optional semantic link groups; flat links remain supported. */
   groups?: Array<{ label: string; links: FooterLink[] }>;
@@ -446,7 +504,10 @@ export function SiteFooter({
         : undefined;
     const current = currentPath === undefined ? undefined : { path: currentPath, claimed: false };
     return (
-      <footer className="sk-footer">
+      <footer
+        className="sk-footer"
+        data-sk-narrow-flow={footerNarrowFlow === 'column' ? 'column' : undefined}
+      >
         <div className="sk-shell-frame">
           <div
             className={

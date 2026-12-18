@@ -5,6 +5,35 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.13.1 — 2026-12-18
+
+From the real-page ledgers of skif and solon (1–6), orangecat (7–12) and heidi (13–24). Each item is checked in Chromium in `test/chrome-0131-browser.test.js` (pages from `test/fixtures/chrome-0131.jsx`: a bar shaped like solon's, one like orangecat's and one like heidi's, with fixed-width controls so a fit does not depend on the runner's fonts), and each assertion was seen to fail once with its fix removed. Defaults render as in 0.13.0 except where an item says **Default change**.
+
+- **1. Line chevrons.** Panel buttons, folded sections, the language switch and the sheet's language fold draw a thin chevron (inline SVG, `currentColor`, 12px, 1.5px stroke, `--sk-chevron-size`), turned over when open. **Default change** (skif's live site; ▾ read cheaper). `chevrons: 'solid'` on `SiteMasthead`/`SiteNav` keeps the ▾.
+- **2. `--sk-footer-heading-leading`** (default 1.5; skif: 16px).
+- **3. The menu button's word is a fold step.** When the row is short, "Menu" (and "Close") drop to the icon alone, a 44px target that keeps the word as its accessible name, before the actions move into the menu. Order: languages, desktop links, the menu word, the actions, the brand's name. Checked at 390px with solon's bar (mark, Find, Sign in, Theme and ☰ all in the bar, at least 8px to spare) and at 360px (the word goes first, then Theme moves). **Default change** (`menuLabelStyle: 'auto'`). The word now sits in a `.sk-menu-word` span in the button.
+- **4. Fix:** `.sk-grouped-menu > summary`: the menu button's border and padding no longer reach a folded section's heading or a host's own disclosure in the sheet.
+- **5. Fix:** a folded section (`foldGroups`) is one compact row (48px, a 1rem label, a chevron, a hairline under it); the large described-group heading no longer applies to it. Four folded take under 230px. It keeps the `sk-nav-group--fold` class, which solon reads (`details[open]:not(.sk-nav-group--fold)`); checked.
+- **6. `footerColumns` is a maximum:** a column narrower than `--sk-footer-col-min` (default 10rem) is dropped. Solon's five: three at 640px, four at 768px, five at 1280px.
+- **7. Order among panels:** `order` on `navItems` and on groups places a flat link among the section buttons (orangecat: Product, Pricing, Blog, About, Ecosystem). Without it, as before.
+- **8. `menuPlacement: 'start' | 'end'`** (start: before the brand) and **`menuLabelStyle: 'auto' | 'text' | 'icon'`**. Named so because `menuLabel` is already the button's word.
+- **9. `--sk-sheet-primary-size` and `--sk-sheet-primary-weight`** (orangecat: 1rem, 400).
+- **10. Footer variables:** `--sk-footer-link-gap`, `--sk-footer-link-size`, `--sk-footer-link-min-height`, `--sk-footer-heading-color`, `--sk-footer-tagline-size`. `inlineLastGroup: 'heading'` keeps the inline group's heading on a phone (orangecat's Legal).
+- **11. `--sk-nav-label-weight`** and **`brandShrink: false`**: the brand never shrinks; the other items fold instead (checked at 320px and 200px).
+- **12. `SiteTabBar`:** per-tab `match: 'exact' | 'prefix'`; `compactOnScroll` (opt-in, `--sk-tabbar-compact-height`, default 48px; new export `TabBarScroll`); `className` and `data` on the bar; `spacer` (default true); `ref` on a button tab.
+- **13. Locale-aware matching.** `basePath` is taken off the page's path and the items' paths before matching; without it, a first segment that is one of `locales` is taken off. A section's `covers` therefore match on /de/…, where they never did. `match: 'exact' | 'prefix'` on navItems (default exact, as before) and on groups (default prefix, as before). New export `navMatcher`; `isCurrentNavGroup` takes the same options.
+- **14. Variables:** `--sk-masthead-z`, `--sk-current-line-color`, `--sk-current-offset`, `--sk-current-weight`, `--sk-panel-trigger-bg`.
+- **15. `openLabel`:** the open menu button keeps its visible word and is read as `openLabel` (heidi: "Menü", read "Menü schliessen").
+- **16. `separatorBefore`** on a nav item or group: a hairline before it in the bar.
+- **17. `hoverOpen: 'switch'`:** a mouse never opens a panel from cold; while one is open it switches to the section under it.
+- **18. `--sk-panel-backdrop`:** a scrim under an open panel; a click on it closes the panel and follows nothing. Without the variable, no scrim.
+- **19. `panelLayout: 'cards'`:** the pages as cards (icon, name, line; the current one outlined), three to five a row by count; `group.extra` is a row under them (in 'columns' too).
+- **20. Sheet and panel links:** `icon` on a group's pages; `level: 2` indents an icon-less sub-row in line with the text above; `sheetCurrent: 'dot'` (a prop: a CSS variable cannot switch the drawing in every browser); `--sk-sheet-heading-font`, `-size`, `-tracking`, `-transform`, `-color`; `group.data` on the group's panel and sheet section.
+- **21. Languages:** `SiteLocale.group` with `localeGroupLabels` (headings, each a labelled group), `localesExtra` (a footer in the switch), `localesIcon`, `barLocales: 'always' | 'wide'` (default 'always'; 'wide' leaves them out of a bar showing the phone menu), `SiteLocale.data`, `localesFold` (the sheet's list as a disclosure), and `onLocaleChoose`. Hrefs are used as given, so a switch can keep the current page. The switch's list is now wrapped in `.sk-locale-list`: a host style on `.sk-locale-switch > .sk-locales` should move to it.
+- **22. `footerNarrowFlow: 'column'`:** on a phone the groups fill two columns top to bottom, each whole.
+- **23. Links through `Link`:** every masthead and footer link but the language links goes through the `Link` given (checked); the README shows a wrapper without prefetching.
+- **24. Footer targets** stay 30px on a fine pointer: 0.12's test H holds that pitch, so 44px everywhere is `--sk-footer-link-min-height: 44px` (item 10), not a new default.
+
 ## 0.13.0 — 2026-12-18
 
 From the real-page ledgers of loki, skif and solon. Each item is checked in Chromium in `test/chrome-013-browser.test.js` (pages from `test/fixtures/chrome-013.jsx`), and each assertion was seen to fail once with its fix removed (locally against source; GitHub's `verify` runs the same file).

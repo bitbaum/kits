@@ -58,6 +58,17 @@ import { SiteMasthead, SiteFooter, SiteSections } from '@bitbaum/sitekit/react';
 correct everywhere; a Next.js app passes `next/link` to get client-side
 navigation back.
 
+Every link the masthead and footer draw goes through it, except the language
+links (plain `hreflang` anchors, so switching works without script). To change
+how they load, wrap it once, e.g. without prefetching (heidi saved 13 requests
+a page this way):
+
+```tsx
+const ChromeLink = (props: LinkProps) => <Link prefetch={false} {...props} />;
+<SiteMasthead … Link={ChromeLink} />
+<SiteFooter … Link={ChromeLink} />
+```
+
 ## Application shell
 
 Product apps use the same masthead, navigation and footer with the application

@@ -147,7 +147,126 @@ const tabs = () => [
   { path: 'messages', label: 'Chat', icon: '✉' },
 ];
 
+// Shaped like heidi's header (heidi-before/result.json): locale-prefixed
+// paths, Chat | Lernen Üben Zusammen as card panels | Für Organisationen,
+// Pläne, Über Heidi; a grouped language switch with a globe and appearance.
+const icon = (d) => h('svg', { viewBox: '0 0 20 20', 'aria-hidden': true }, h('path', { d }));
+const NoPrefetch = (props) => h('a', { ...props, 'data-prefetch': 'false' });
+const heidiLocales = [
+  ['gsw', 'Schwiizerdütsch', 'dialect'],
+  ['de', 'Deutsch', 'national'],
+  ['fr', 'Français', 'national'],
+  ['it', 'Italiano', 'national'],
+  ['rm', 'Rumantsch', 'national'],
+  ['en', 'English', 'more'],
+  ['ru', 'Русский', 'more'],
+].map(([code, label, group]) => ({
+  href: `/${code}/learn/dialects`,
+  label,
+  hreflang: code,
+  group,
+  current: code === 'de',
+  data: { 'data-locale': code },
+}));
+const learnItems = [
+  'situations',
+  'customs',
+  'reading',
+  'grammar',
+  'dialects',
+  'words',
+  'languages',
+].map((path, i) => ({
+  path: `learn/${path}`,
+  label: path[0].toUpperCase() + path.slice(1),
+  description: `What ${path} is for.`,
+  icon: icon(`M${2 + i} 2h10v16H${2 + i}z`),
+}));
+const heidi = (extra = {}) =>
+  h(SiteMasthead, {
+    appearance: 'application',
+    menuStyle: 'panels',
+    chrome: { name: 'Heidi', tagline: '', footerNote: '' },
+    brand: brand(50, 'Heidi'),
+    Link: NoPrefetch,
+    currentPath: 'de/learn/dialects',
+    navItems: [
+      { path: 'chat', label: 'Chat', order: 1 },
+      { path: 'orgs', label: 'Für Organisationen', order: 5, data: { 'data-nav-orgs': '' } },
+      { path: 'plans', label: 'Pläne', order: 6, match: 'prefix' },
+      { path: 'about', label: 'Über Heidi', order: 7 },
+    ],
+    navGroups: [
+      {
+        label: 'Lernen',
+        covers: ['learn'],
+        order: 2,
+        separatorBefore: true,
+        data: { 'data-menu-learn': '' },
+        items: [...learnItems, { path: 'learn/dialects/bern', label: 'Bärndütsch', level: 2 }],
+        extra: h('p', { id: 'dialect-row' }, 'Züridütsch · Bärndütsch · Baseldytsch'),
+      },
+      {
+        label: 'Üben',
+        covers: ['practice'],
+        match: 'exact',
+        order: 3,
+        items: [
+          { path: 'practice/speak', label: 'Sprechen', description: 'Selber sagen.' },
+          { path: 'practice/drills', label: 'Übungen', description: 'Kurze Übungen.' },
+        ],
+      },
+      {
+        label: 'Zusammen',
+        covers: ['together'],
+        order: 4,
+        items: [{ path: 'together/table', label: 'Stammtisch', description: 'Der Tisch.' }],
+      },
+    ],
+    locales: heidiLocales,
+    localeGroupLabels: { dialect: 'Dialekt', national: 'Landessprachen', more: 'Weitere' },
+    localesExtra: h(
+      'div',
+      { id: 'appearance' },
+      h('button', { type: 'button' }, 'Hell'),
+      h('button', { type: 'button' }, 'Dunkel'),
+    ),
+    localesIcon: h(
+      'svg',
+      { id: 'globe', viewBox: '0 0 10 10' },
+      h('circle', { cx: 5, cy: 5, r: 4 }),
+    ),
+    localesLabel: 'Sprache',
+    barLocales: 'wide',
+    localesFold: true,
+    onLocaleChoose: (locale) => sessionStorage.setItem('chosen', locale.hreflang),
+    panelLayout: 'cards',
+    hoverOpen: 'switch',
+    sheetCurrent: 'dot',
+    menuLabel: 'Menü',
+    closeLabel: 'Schliessen',
+    openLabel: 'Menü schliessen',
+    ...extra,
+  });
+
 const scenarios = {
+  heidi: (extra) =>
+    h(
+      React.Fragment,
+      null,
+      heidi(extra),
+      page,
+      h(SiteFooter, {
+        appearance: 'application',
+        chrome: { name: 'Heidi', tagline: '', footerNote: 'Schweizerdeutsch verstehen.' },
+        Link: NoPrefetch,
+        groups: [7, 4, 2, 9].map((n, g) => ({
+          label: `Group ${g + 1}`,
+          links: Array.from({ length: n }, (_, i) => ({ href: `/f${g}/${i}`, label: `Link ${i}` })),
+        })),
+        footerNarrowFlow: extra?.footerNarrowFlow ?? 'column',
+      }),
+    ),
   solon: (extra) => h(React.Fragment, null, solon(extra), page),
   // solon's bar with the masthead's own language switch as well.
   solonLocales: (extra) => h(React.Fragment, null, solon({ locales, ...extra }), page),
