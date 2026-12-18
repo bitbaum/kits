@@ -5,6 +5,35 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.13.3 — 2026-12-18
+
+From the real-page ledgers of heidi (#559) and solon (#705). Each item is checked in Chromium in `test/chrome-0133-browser.test.js` (pages from `test/fixtures/chrome-0133.jsx`, every control a fixed width), and each assertion was seen to fail once with its fix removed. Defaults render as in 0.13.2 except where an item says **Default change**.
+
+- **1. Fix: the fold runs again when something in the row changes width after load.** It used to watch only the row, whose own box does not change when an account control resolves late, a badge appears or a font loads; heidi's audit had the menu button 4–54px past the screen edge on 4 of 504 phone renders (320–360px). Every direct child of `.sk-masthead-row`, and every child of the actions, pinned and search holders, is now watched by the ResizeObserver; a MutationObserver catches children added or removed; the re-fold is coalesced into one animation frame. Checked at 320 and 360px with the overflow clipped (no scrollbar, so no window resize to re-run it by luck), growing the account control and adding a control to the row. **Default change** (bugfix).
+- **2. Menu button tokens:** `--sk-menu-button-padding` (default `0.65rem 0.85rem`), `--sk-menu-button-weight` (600), `--sk-menu-icon-gap` (0.5rem), beside 0.13.2's `--sk-menu-icon-size` (24px). The drawn icon stays 0.13.2's 24px box, which skif and orangecat ship on. A product sizes its own button: heidi's `--sk-menu-button-padding: 0 0.5rem; --sk-menu-button-weight: 500; --sk-menu-icon-size: 18px; --sk-menu-icon-gap: 4px` puts the icon and gap at 22px beside the word, about the 76px button heidi has live.
+- **3. More fold steps before the whole bar collapses.**
+  - **(a)** The language switch drops its code to the globe alone; the code stays in its accessible name. It is the first step by default, or ranked among the bar's `foldPriority` with `localesFoldPriority`. Only a switch with `localesIcon` drops its code.
+  - **(b)** `--sk-tools-gap` sets the space between the languages and the controls after them, separately from `--sk-masthead-gap`. The free space of the row now goes before the languages, so they sit with the controls instead of floating between the bar and the controls. **Default change** where a bar shows its languages beside its actions.
+  - Checked with heidi's French bar, its widths measured on https://fragheidi.ch/fr with Playwright at 1024, 1280 and 1440px:
+    - brand 96, Chat 44, hairline 1 with 8px a side;
+    - Apprendre 100, S'exercer 95, Ensemble 92, «Pour les organisations» 158, «Offres» 53, «À propos d'Heidi» 125, with 12px between entries;
+    - the globe and FR 55;
+    - Réglages 44 and «Se connecter» 123 (131 at 1024px), 8px apart and 8px after the language;
+    - 16px from the brand.
+  - In the fixture: heidi's 16px row gap, its phone menu button (76px), and the 1088px row.
+  - At 1280 and 1440px only «Pour les organisations» folds, with 32px to spare. At 1024px two folds leave the row 39px short, so «À propos d'Heidi» folds as well (98px to spare), and the code stays with `localesFoldPriority: 3.5`.
+- **4. Actions fold like nav items.**
+  - A new export, `SiteAction`, wraps one control in `actions`, `pinned` or `search` and gives it `showFrom` (a min-width; a media query, so it works without script) and `foldPriority` (ranked with the bar's entries).
+  - A holder left with only a hidden control goes away, gap and all.
+  - If the bar collapses anyway, folded controls come back, since a control in the actions has no other place.
+  - Checked with solon, whose Sign in is `showFrom: 1280`: at 1024 and 1279px the five sections stay; at 1280px Sign in is in the bar.
+  - A folded control is not moved into the menu; give the sheet its own copy (`sheetActions`).
+- **5. Variables:**
+  - `--sk-fold-heading-color` (solon's grey "LAW").
+  - `--sk-masthead-gap-narrow`, the bar's gap at 380px and below (default 0.5rem).
+  - `--sk-locale-switch-font` (a `font` shorthand; default `600 0.875rem / normal inherit`), with `--sk-locale-switch-tracking` and `--sk-locale-switch-transform`.
+  - `--sk-locale-group-label-font`.
+
 ## 0.13.2 — 2026-12-18
 
 The last real-page gaps from solon (1–3), skif and orangecat (4–5), orangecat (6–9) and heidi (10–16; each lets a rule in heidi's `sitekit-gaps.css` go). Each item is checked in Chromium in `test/chrome-0132-browser.test.js` (pages from `test/fixtures/chrome-0132.jsx`), and each assertion was seen to fail once with its fix removed. Defaults render as in 0.13.1 except where an item says **Default change**.

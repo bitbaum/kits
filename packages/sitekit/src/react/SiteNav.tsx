@@ -153,10 +153,35 @@ function ShowFromStyle({ entries }: { entries: Array<{ showFrom?: number }> }) {
       {widths
         .map(
           (n) =>
-            `@media (max-width: ${n - 0.02}px) { .sk-masthead-row [data-sk-show-from="${n}"] { display: none; } }`,
+            `@media (max-width: ${n - 0.02}px) { .sk-masthead-row [data-sk-show-from="${n}"],` +
+            ` .sk-masthead-row > :has(> [data-sk-show-from="${n}"]:only-child) { display: none; } }`,
         )
         .join('\n')}
     </style>
+  );
+}
+
+/**
+ * One control in the masthead's `actions`, `pinned` or `search` (0.13.3), with
+ * the bar entries' `foldPriority` and `showFrom`: it leaves the bar one at a
+ * time with them, lowest first, or below a width. A folded control is not
+ * moved anywhere, so give the menu its copy (`sheetActions`) if it must stay
+ * reachable on a wide screen.
+ */
+export function SiteAction({
+  foldPriority,
+  showFrom,
+  children,
+}: {
+  foldPriority?: number;
+  showFrom?: number;
+  children: ReactNode;
+}) {
+  return (
+    <span className="sk-action" {...barAttributes({ foldPriority, showFrom })}>
+      <ShowFromStyle entries={[{ showFrom }]} />
+      {children}
+    </span>
   );
 }
 
@@ -337,6 +362,7 @@ export function SiteLocaleSwitch({
   onChoose,
   codes,
   currentStyle,
+  iconicPriority,
 }: {
   locales?: SiteLocale[];
   label: string;
@@ -351,12 +377,20 @@ export function SiteLocaleSwitch({
   /** See SiteLocales (0.13.2). */
   codes?: boolean;
   currentStyle?: 'underline' | 'filled';
+  /** Where dropping the code to the globe ranks among the bar's `foldPriority` (0.13.3). */
+  iconicPriority?: number;
 }) {
   const shown = locales?.filter((locale) => !isDangerousHref(locale.href));
   if (!shown || shown.length < 2) return null;
   const current = shown.find((locale) => locale.current) ?? shown[0]!;
   return (
-    <details className="sk-locale-switch" data-sitekit-menu>
+    <details
+      className="sk-locale-switch"
+      data-sitekit-menu
+      data-sk-iconic-priority={
+        finite(iconicPriority) === undefined ? undefined : String(iconicPriority)
+      }
+    >
       <summary>
         {icon && (
           <span aria-hidden="true" className="sk-locale-icon">
@@ -364,7 +398,9 @@ export function SiteLocaleSwitch({
           </span>
         )}
         <span className="sk-visually-hidden">{label}: </span>
-        <span lang={current.hreflang}>{shortCode(current)}</span>
+        <span className="sk-locale-current" lang={current.hreflang}>
+          {shortCode(current)}
+        </span>
         <Chevron style={chevron} />
       </summary>
       <div className="sk-locale-list">

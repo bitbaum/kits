@@ -362,10 +362,13 @@ export function MenuDismiss({
     const row = header?.querySelector<HTMLElement>('.sk-masthead-row');
     const bar = row?.querySelector<HTMLElement>(':scope > :is(.sk-desktop-nav--links, .sk-panels)');
     const canCollapse = Boolean(bar && menus.some(isSheet));
-    const actions = row?.querySelector<HTMLElement>(':scope > .sk-account-actions');
-    const localeRow = row?.querySelector<HTMLElement>(':scope > .sk-locale-row');
+    // Re-read on every fold (0.13.3): a host may add or swap its actions late.
+    let actions = row?.querySelector<HTMLElement>(':scope > .sk-account-actions');
+    let localeRow = row?.querySelector<HTMLElement>(':scope > .sk-locale-row');
+    let localeSwitch = row?.querySelector<HTMLElement>(':scope > .sk-locale-switch');
     const FOLDS = [
       'data-sk-locales-compact',
+      'data-sk-locales-iconic',
       'data-sk-collapsed',
       'data-sk-menu-iconic',
       'data-sk-actions-collapsed',
@@ -405,14 +408,36 @@ export function MenuDismiss({
     };
     const fold = () => {
       if (!header || !row) return;
+      actions = row.querySelector<HTMLElement>(':scope > .sk-account-actions');
+      localeRow = row.querySelector<HTMLElement>(':scope > .sk-locale-row');
+      localeSwitch = row.querySelector<HTMLElement>(':scope > .sk-locale-switch');
       header.setAttribute('data-sk-fold', '');
       for (const name of FOLDS) header.removeAttribute(name);
       header.removeAttribute('data-sk-partial');
-      const foldable = bar
-        ? Array.from(bar.querySelectorAll<HTMLElement>(':scope > [data-sk-fold-priority]'))
-        : [];
+      // The bar's entries and (0.13.3) the actions, the pinned control and the
+      // search wrapped in SiteAction, all in one ranking.
+      const foldable = [
+        ...(bar
+          ? Array.from(bar.querySelectorAll<HTMLElement>(':scope > [data-sk-fold-priority]'))
+          : []),
+        ...Array.from(
+          row.querySelectorAll<HTMLElement>(
+            ':scope > :is(.sk-account-actions, .sk-pinned, .sk-search) [data-sk-fold-priority]',
+          ),
+        ),
+      ];
       for (const el of foldable) el.removeAttribute('data-sk-folded');
       narrow();
+      // The switch can drop its code when it shows a globe; with a priority it
+      // is ranked with the bar's entries while the bar is up.
+      const switchIconic = () =>
+        Boolean(
+          localeSwitch && shown(localeSwitch) && localeSwitch.querySelector('.sk-locale-icon'),
+        );
+      const rankedLocales = () =>
+        Boolean(
+          canCollapse && bar && shown(bar) && localeSwitch?.hasAttribute('data-sk-iconic-priority'),
+        );
       // A menu that can hold the actions must be on screen to take them.
       const holder = () =>
         menus.some((menu) => !menu.classList.contains('sk-locale-switch') && shown(menu));
@@ -429,19 +454,44 @@ export function MenuDismiss({
         // foldPriority leave it one at a time, lowest first; the menu button
         // shows beside what is left.
         if (name === 'data-sk-collapsed' && canCollapse && bar && shown(bar)) {
-          const order = foldable
-            .map((el, at) => ({ el, at, rank: Number(el.getAttribute('data-sk-fold-priority')) }))
-            .sort((a, b) => a.rank - b.rank || b.at - a.at);
-          for (const { el } of order) {
+          const order: Array<{ rank: number; at: number; step: () => boolean }> = foldable.map(
+            (el, at) => ({
+              at,
+              rank: Number(el.getAttribute('data-sk-fold-priority')),
+              step: () => {
+                if (!shown(el)) return false;
+                el.setAttribute('data-sk-folded', '');
+                header.setAttribute('data-sk-partial', '');
+                narrow();
+                return true;
+              },
+            }),
+          );
+          // The switch's code (0.13.3, `localesFoldPriority`) takes its place among them.
+          if (rankedLocales())
+            order.push({
+              at: -1,
+              rank: Number(localeSwitch?.getAttribute('data-sk-iconic-priority')),
+              step: () => {
+                if (!switchIconic()) return false;
+                header.setAttribute('data-sk-locales-iconic', '');
+                return true;
+              },
+            });
+          order.sort((a, b) => a.rank - b.rank || b.at - a.at);
+          for (const { step } of order) {
             if (overflow() <= 0.5) return;
-            if (!shown(el)) continue;
-            el.setAttribute('data-sk-folded', '');
-            header.setAttribute('data-sk-partial', '');
-            narrow();
+            step();
           }
           if (overflow() <= 0.5) return;
+          // The bar collapses after all: what folded comes back (a control in
+          // the actions has no other place), and the folds go on from there.
+          for (const el of foldable) el.removeAttribute('data-sk-folded');
+          header.removeAttribute('data-sk-partial');
         }
         if (name === 'data-sk-locales-compact' && !localeRow) continue;
+        // 0.13.3: the language switch keeps its globe and drops its code.
+        if (name === 'data-sk-locales-iconic' && (!switchIconic() || rankedLocales())) continue;
         if (name === 'data-sk-collapsed' && !(canCollapse && bar && shown(bar))) continue;
         if (name === 'data-sk-menu-iconic' && !iconic()) continue;
         if (name === 'data-sk-actions-collapsed' && !(actions && holder())) continue;
@@ -469,21 +519,56 @@ export function MenuDismiss({
     };
     on(window, 'resize', onResize);
     on(window, 'scroll', onScroll, { passive: true });
+    // 0.13.3: the row's own box rarely changes when something in it does (an
+    // account control resolving late, a badge, a font), so every direct child
+    // of the row and of the actions is watched too, and children coming and
+    // going are, through a MutationObserver. All of it in one frame.
+    let refold = 0;
+    const schedule = () => {
+      if (refold) return;
+      refold = requestAnimationFrame(() => {
+        refold = 0;
+        onResize();
+      });
+    };
     let observer: ResizeObserver | undefined;
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(onResize);
+    let mutations: MutationObserver | undefined;
+    const watch = () => {
+      if (row && mutations)
+        for (const holder of Array.from(
+          row.querySelectorAll(':scope > :is(.sk-account-actions, .sk-pinned, .sk-search)'),
+        ))
+          mutations.observe(holder, { childList: true });
+      if (!observer) return;
+      observer.disconnect();
       if (row) observer.observe(row);
       if (bar) observer.observe(bar);
       if (header) observer.observe(header);
       observer.observe(document.body);
-    }
+      if (!row) return;
+      for (const child of Array.from(row.children)) observer.observe(child);
+      for (const child of Array.from(
+        row.querySelectorAll(':scope > :is(.sk-account-actions, .sk-pinned, .sk-search) > *'),
+      ))
+        observer.observe(child);
+    };
+    if (typeof ResizeObserver !== 'undefined') observer = new ResizeObserver(schedule);
+    if (typeof MutationObserver !== 'undefined')
+      mutations = new MutationObserver(() => {
+        watch();
+        schedule();
+      });
+    if (row && mutations) mutations.observe(row, { childList: true });
+    watch();
     void document.fonts?.ready.then(() => fold());
     onResize();
 
     return () => {
       for (const cleanup of cleanups) cleanup();
       observer?.disconnect();
+      mutations?.disconnect();
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(refold);
       clearTimeout(pendingTimer);
       for (const el of inerted) el.inert = false;
       for (const menu of menus) claimed.delete(menu);
