@@ -250,6 +250,56 @@ Part of **[bitbaum](https://bitbaum.orangecat.ch)** — AI-native products on op
 infrastructure, built in Zürich. Every package here lists the apps that use it:
 **[which apps use design-tokens](https://bitbaum.orangecat.ch/packages/#design-tokens)**.
 
+## The brand contract: a product's name, written once
+
+Renaming or rebranding a product is an edit to one file. Its name, domain and
+promise are one `defineBrand` object; everything that shows them is derived:
+
+```ts
+// src/config/brand.ts: the only place the name is typed
+import { defineBrand } from '@bitbaum/design-tokens/brand';
+
+export const brand = defineBrand({
+  name: 'OrangeCat',
+  slug: 'orangecat', // data-brand, MARKS key, repo name
+  domain: 'orangecat.ch',
+  promise: 'Turn who you are into income.',
+  promiseHow: 'Make something, share one link, and get paid in Bitcoin.',
+  url: process.env.NEXT_PUBLIC_SITE_URL, // optional; defaults to https://<domain>
+  contactEmail: 'cato@orangecat.ch',
+});
+```
+
+| Where it shows | Read it from |
+| --- | --- |
+| Header and footer (`@bitbaum/sitekit` `SiteMasthead`, `SiteFooter`) | `chrome={brandChrome(brand)}` |
+| Root layout title template, description, share card | `export const metadata = brandMetadata(brand)` |
+| A page title | `brand.title('Pricing')` → `Pricing · OrangeCat` |
+| Colour | `<html {...brandHtmlAttributes(brand)}>` → `data-brand`, see "Brand themes" |
+| Logo | `brand.mark` (MARKS[slug], or null), see "Marks" |
+| Mail sender | `brand.emailFrom()` → `OrangeCat <notifications@orangecat.ch>` |
+| Translated text | the message says `{brand}`; pass `brandMessageValues(brand)` |
+
+`defineBrand` validates once and names every problem at once (`BrandError`).
+
+### The check that keeps it true
+
+`design-tokens-brand-check` counts the name typed anywhere else (code and
+messages in `src`, `app`, `components`, `lib`, `messages`, `i18n`, `emails`;
+not comments, tests or the brand file) against a baseline in package.json:
+
+```json
+"bitbaum": { "brand": { "file": "src/config/brand.ts", "baseline": 0 } },
+"scripts": { "verify": "… && design-tokens-brand-check" }
+```
+
+A rise fails. A fall also fails until it is recorded (`--update`), so the
+ratchet only tightens. `--list` prints every occurrence as `file:line`. A new
+product starts at 0. An existing one records its current count when it
+adopts the contract, then lowers it whenever it touches those files.
+`ignore` takes path prefixes for text that must name the product literally,
+such as signed legal terms.
+
 ## Brand themes
 
 `:root` is OrangeCat's and Loki's orange (`--public-accent: #ff5c00`, label

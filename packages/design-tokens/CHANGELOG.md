@@ -5,6 +5,20 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.9.0 — 2026-12-18
+
+- **The brand contract** (`@bitbaum/design-tokens/brand`): `defineBrand`
+  holds a product's name, slug, domain and promise once, and validates them;
+  `brandChrome` (sitekit's header and footer), `brandMetadata` (Next.js
+  title template and share card), `brandHtmlAttributes` (`data-brand`),
+  `brandMessageValues` (`{brand}` in messages), `brand.title()`,
+  `brand.emailFrom()` and `brand.mark` derive the rest. Renaming a product is
+  an edit to its brand file. README, "The brand contract".
+- **`design-tokens-brand-check`**: counts the product's name typed outside
+  the brand file against a baseline in package.json; a rise fails, a fall
+  must be recorded, so the count only goes down. `--list`, `--update`.
+- 1.8.0 was merged but never published; this release carries it as well.
+
 ## 1.8.0 — 2026-11-21
 
 - Secondary and tertiary text also clear WCAG AA on `--surface-overlay`
