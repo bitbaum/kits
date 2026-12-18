@@ -86,6 +86,14 @@ createRoot(document.getElementById('root')).render(h(React.Fragment, null,
       // account actions move into the menu (360).
       assert.equal(await page.locator('.sk-pinned #sos').isVisible(), true, `pinned at ${width}`);
 
+      // The Menu button is the rightmost thing in the bar.
+      const menuRight = (await page.locator('.sk-grouped-menu > summary').boundingBox()).x;
+      const pinnedBox = await page.locator('.sk-pinned').boundingBox();
+      assert.ok(
+        menuRight >= pinnedBox.x + pinnedBox.width - 1,
+        `Menu at the right edge at ${width}`,
+      );
+
       await page.locator('.sk-grouped-menu > summary').click();
       const sheet = page.locator('.sk-grouped-menu--narrow .sk-grouped-panel');
       assert.equal(await sheet.isVisible(), true);

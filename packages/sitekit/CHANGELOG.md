@@ -11,6 +11,7 @@ Application adoption and deployment evidence are tracked separately.
 - **`SiteMasthead`: `leading`, `pinned` and `brandHref`.** `leading` sits before the brand at every width (orangecat's sidebar toggle). `pinned` sits in the bar at every width and never moves into the menu, unlike `actions`, which a phone of 380px and narrower shows only at the foot of the menu; it is for the one control a page must never hide, such as skif's emergency link. `brandHref` (default `/`) is where the brand links: a signed-in app sends it to its home.
 - **`externalInNewTab`** on `SiteMasthead`, `SiteNav` and `SiteFooter`: a link to another origin opens in a new tab, with `rel="noopener noreferrer"`. Default off, so markup is unchanged. `LinkProps` gains an optional `target: '_blank'`.
 - **`SiteFooter`: `brand`, `brandHref` and `copyright`.** `brand` replaces the name at the top (a mark and the name); `copyright` replaces the line `© <year> <name>`, and `null` prints none. Footer links are now keyed by href and label, so two links to one address (Support, Report a problem) no longer share a React key.
+- On a phone the Menu button is the last thing in the bar (it floated mid-row after a pinned control), and in the sheet modes, up to 600px, a bar that also has a `leading` or `pinned` control moves its `actions` into the sheet: leading, brand, pinned, one action and Menu needed 424px at 390.
 - The brand image's size is `--sk-brand-size` (default 38px), not fixed.
 - Checked in a browser at 360, 390, 834 and 1440px (`test/sheet-browser.test.js`).
 
