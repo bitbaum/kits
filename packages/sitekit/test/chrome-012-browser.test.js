@@ -753,7 +753,9 @@ test('Y: actions that do not fit move into the menu; the language switch is one 
   // The locales slot in the bar: one compact control, no script needed.
   const page = await open({ width: 390, scenario: 'studioLocales' });
   const control = page.locator('.sk-masthead-row > .sk-locale-switch');
-  assert.match(await control.locator('summary').innerText(), /EN\s*▾$/);
+  // 0.13.1: the chevron is drawn (svg), no longer a ▾ character.
+  assert.match(await control.locator('summary').innerText(), /EN$/);
+  assert.equal(await control.locator('summary svg.sk-chevron').count(), 1);
   assert.ok((await control.boundingBox()).width <= 80, 'compact');
   await control.locator('summary').click();
   assert.deepEqual(

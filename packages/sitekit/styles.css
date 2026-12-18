@@ -43,7 +43,7 @@
 .sk-masthead {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: var(--sk-masthead-z, 40);
   background: var(--sk-masthead-bg, var(--sk-bg, Canvas));
   border-bottom: 1px solid var(--sk-line, #d6d6d6);
 }
@@ -104,6 +104,7 @@
   line-height: 1.4;
 }
 .sk-desktop-nav a {
+  font-weight: var(--sk-nav-label-weight, inherit);
   padding: 0.75rem 0.7rem;
   border-radius: var(--sk-radius, 0.5rem);
   white-space: nowrap;
@@ -112,7 +113,7 @@
 .sk-mobile-menu a[aria-current='page'] {
   background: var(--sk-raised, #f0f0f0);
   color: var(--sk-fg, CanvasText);
-  font-weight: 600;
+  font-weight: var(--sk-current-weight, 600);
 }
 .sk-account-actions {
   margin-inline-start: auto;
@@ -188,15 +189,18 @@
   color: var(--sk-muted, #555);
   max-width: 36ch;
   line-height: 1.7;
-  font-size: 0.875rem;
+  font-size: var(--sk-footer-tagline-size, 0.875rem);
 }
 .sk-footer nav {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 1.5rem;
+  row-gap: var(--sk-footer-link-gap, 0px);
 }
 .sk-footer nav a {
+  min-height: var(--sk-footer-link-min-height, 44px);
   padding-block: 0.5rem;
+  font-size: var(--sk-footer-link-size, 0.875rem);
 }
 .sk-footer-bottom {
   display: flex;
@@ -373,14 +377,18 @@
 }
 .sk-footer-group h2 {
   margin: 0 0 0.75rem;
-  font: var(--sk-footer-heading-weight, 600) var(--sk-footer-heading-size, 0.75rem) / 1.5
+  font: var(--sk-footer-heading-weight, 600) var(--sk-footer-heading-size, 0.75rem) /
+    var(--sk-footer-heading-leading, 1.5)
     var(--sk-footer-heading-font, var(--sk-font, system-ui, sans-serif));
   letter-spacing: var(--sk-footer-heading-tracking, normal);
   text-transform: var(--sk-footer-heading-transform, none);
-  color: var(--sk-fg, CanvasText);
+  color: var(--sk-footer-heading-color, var(--sk-fg, CanvasText));
 }
 .sk-footer-group a {
-  font-size: 0.8125rem;
+  font-size: var(--sk-footer-link-size, 0.8125rem);
+}
+.sk-footer-group a + a {
+  margin-top: var(--sk-footer-link-gap, 0px);
 }
 @media (max-width: 600px) {
   .sk-footer nav.sk-footer-groups {
@@ -491,7 +499,7 @@
 .sk-grouped-menu {
   margin-inline-start: auto;
 }
-.sk-grouped-menu summary {
+.sk-grouped-menu > summary {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -505,7 +513,7 @@
   font-size: 0.875rem;
   font-weight: 600;
 }
-.sk-grouped-menu summary::-webkit-details-marker {
+.sk-grouped-menu > summary::-webkit-details-marker {
   display: none;
 }
 .sk-grouped-panel {
@@ -806,7 +814,7 @@
   cursor: pointer;
   border-radius: 999px;
   font-size: 0.875rem;
-  font-weight: 550;
+  font-weight: var(--sk-nav-label-weight, 550);
   color: var(--sk-muted, #555);
 }
 .sk-panel > summary::-webkit-details-marker {
@@ -816,11 +824,21 @@
 .sk-panel[open] > summary,
 .sk-panel > summary[aria-current='page'] {
   color: var(--sk-fg, CanvasText);
-  background: var(--sk-raised, #f0f0f0);
+  background: var(--sk-panel-trigger-bg, var(--sk-raised, #f0f0f0));
+}
+.sk-panel > summary[aria-current='page'],
+.sk-panel-link[aria-current='page'] {
+  font-weight: var(--sk-current-weight, var(--sk-nav-label-weight, 550));
 }
 .sk-panel-chevron {
+  display: inline-flex;
   font-size: 0.75em;
   transition: transform 150ms ease;
+}
+.sk-chevron {
+  width: var(--sk-chevron-size, 12px);
+  height: var(--sk-chevron-size, 12px);
+  flex-shrink: 0;
 }
 .sk-panel[open] .sk-panel-chevron {
   transform: rotate(180deg);
@@ -982,8 +1000,8 @@
   border-radius: 0;
 }
 .sk-grouped-menu--narrow .sk-nav-group--primary .sk-nav-link-label {
-  font-size: 1.5rem;
-  font-weight: 650;
+  font-size: var(--sk-sheet-primary-size, 1.5rem);
+  font-weight: var(--sk-sheet-primary-weight, 650);
   letter-spacing: -0.02em;
 }
 .sk-grouped-menu--narrow .sk-grouped-actions--sheet {
@@ -1005,22 +1023,28 @@
 .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group:has(.sk-nav-description) {
   grid-column: 1 / -1;
 }
-.sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group:has(.sk-nav-description) h2 {
+.sk-grouped-menu--narrow
+  .sk-nav-groups
+  .sk-nav-group:not(.sk-nav-group--fold):has(.sk-nav-description)
+  h2 {
   margin-top: 1.5rem;
-  font-size: 1.5rem;
+  font-family: var(--sk-sheet-heading-font, inherit);
+  font-size: var(--sk-sheet-heading-size, 1.5rem);
   font-weight: 650;
-  letter-spacing: -0.02em;
-  text-transform: none;
-  color: var(--sk-fg, CanvasText);
+  letter-spacing: var(--sk-sheet-heading-tracking, -0.02em);
+  text-transform: var(--sk-sheet-heading-transform, none);
+  color: var(--sk-sheet-heading-color, var(--sk-fg, CanvasText));
 }
 .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group:has(.sk-nav-description) .sk-nav-link-label {
   font-weight: 500;
 }
 .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group h2 {
   margin-top: 1rem;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--sk-sheet-heading-font, inherit);
+  font-size: var(--sk-sheet-heading-size, 0.75rem);
+  letter-spacing: var(--sk-sheet-heading-tracking, 0.08em);
+  text-transform: var(--sk-sheet-heading-transform, uppercase);
+  color: var(--sk-sheet-heading-color, var(--sk-muted, #555));
 }
 .sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group a {
   padding: 0.5rem 0.25rem;
@@ -1218,7 +1242,8 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
 :is(.sk-nav-group, .sk-panel-links) a[aria-current='page'] .sk-nav-link-label {
   text-decoration-line: underline;
   text-decoration-thickness: 2px;
-  text-underline-offset: 0.35em;
+  text-decoration-color: var(--sk-current-line-color, currentColor);
+  text-underline-offset: var(--sk-current-offset, 0.35em);
 }
 .sk-footer nav a[aria-current='page'] {
   color: var(--sk-fg, CanvasText);
@@ -1248,7 +1273,7 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
   border-radius: 999px;
   color: var(--sk-muted, #555);
   font-size: 0.875rem;
-  font-weight: 550;
+  font-weight: var(--sk-nav-label-weight, 550);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -1261,7 +1286,7 @@ html:has(.sk-masthead[data-sk-collapsed] .sk-grouped-menu--narrow[open]) {
    AA) at a 30px pitch on a fine pointer; a finger still gets 44px. */
 @media (pointer: fine) {
   .sk-footer nav a {
-    min-height: 30px;
+    min-height: var(--sk-footer-link-min-height, 30px);
     padding-block: 0.25rem;
   }
 }
@@ -1511,13 +1536,11 @@ button.sk-tab {
 .sk-locale-switch[open] .sk-panel-chevron {
   transform: rotate(180deg);
 }
-.sk-locale-switch > .sk-locales {
+.sk-locale-switch > .sk-locale-list {
   position: absolute;
   inset-block-start: 100%;
   inset-inline-end: 0;
   z-index: 2;
-  flex-direction: column;
-  align-items: stretch;
   min-width: 10rem;
   padding: 0.25rem;
   background: var(--sk-bg, Canvas);
@@ -1525,11 +1548,17 @@ button.sk-tab {
   border-radius: var(--sk-radius, 0.5rem);
   box-shadow: 0 18px 40px rgb(0 0 0 / 0.08);
 }
-.sk-locale-switch > .sk-locales a {
+.sk-locale-list .sk-locales,
+.sk-locale-list .sk-locale-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.sk-locale-list .sk-locales a {
   padding-inline: 0.75rem;
   border-radius: var(--sk-radius, 0.5rem);
 }
-.sk-locale-switch > .sk-locales a:hover {
+.sk-locale-list .sk-locales a:hover {
   background: var(--sk-raised, #f0f0f0);
 }
 
@@ -1633,4 +1662,324 @@ button.sk-tab {
 }
 .sk-nav-group--fold[open] > summary .sk-panel-chevron {
   transform: rotate(180deg);
+}
+
+/* ── 0.13.1 ────────────────────────────────────────────────────────────── */
+
+/* The menu button without its word: a short row ('auto', set by MenuDismiss
+   before the actions move into the menu) or `menuLabelStyle: 'icon'`. The
+   word stays in the button for screen readers; the target stays 44px. */
+.sk-masthead:is([data-sk-menu-iconic], [data-sk-menu-label='icon'])
+  :is(.sk-grouped-menu, .sk-mobile-menu)
+  > summary {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 0;
+  gap: 0;
+}
+.sk-masthead:is([data-sk-menu-iconic], [data-sk-menu-label='icon'])
+  :is(.sk-grouped-menu, .sk-mobile-menu)
+  > summary
+  :is(.sk-menu-closed, .sk-menu-open) {
+  gap: 0;
+}
+.sk-masthead:is([data-sk-menu-iconic], [data-sk-menu-label='icon']) .sk-menu-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* `menuPlacement: 'start'`: the menu button before the brand. */
+.sk-masthead[data-sk-menu-placement='start']
+  .sk-masthead-row
+  > :is(.sk-grouped-menu, .sk-mobile-menu) {
+  order: -1;
+  margin-inline-start: 0;
+}
+
+/* `brandShrink: false`: the brand keeps its whole width at every size. */
+.sk-masthead[data-sk-brand-fixed] .sk-masthead-row > .sk-brand.sk-brand {
+  flex-shrink: 0;
+  min-width: auto;
+  overflow: visible;
+}
+
+/* foldGroups: a folded section is one compact row: its label, a chevron, a
+   hairline under it; not the large heading of an unfolded section. */
+.sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group--fold {
+  grid-column: 1 / -1;
+  border-bottom: 1px solid var(--sk-line, #d6d6d6);
+}
+.sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group--fold > summary {
+  min-height: 48px;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 0;
+}
+.sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group--fold > summary > h2 {
+  margin: 0;
+  font-size: var(--sk-fold-label-size, 1rem);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--sk-fg, CanvasText);
+}
+.sk-grouped-menu--narrow .sk-nav-groups .sk-nav-group--fold[open] {
+  padding-bottom: 0.5rem;
+}
+
+/* `footerColumns` is a maximum: a column narrower than --sk-footer-col-min
+   is dropped, so a tablet gets fewer, wider columns. Phones keep two. */
+@media (min-width: 600.02px) {
+  .sk-footer-top--brand-column[data-sk-columns-max],
+  .sk-footer nav.sk-footer-groups[data-sk-columns-max] {
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(
+        max(
+          var(--sk-footer-col-min, 10rem),
+          calc(
+            (100% - (var(--sk-footer-columns, 4) - 1) * 1.5rem) / var(--sk-footer-columns, 4) - 1px
+          )
+        ),
+        1fr
+      )
+    );
+  }
+}
+
+/* `inlineLastGroup: 'heading'`: the inline group keeps its heading on a phone. */
+@media (max-width: 600px) {
+  .sk-footer-group--inline a + a {
+    margin-top: 0;
+  }
+  .sk-footer-group--inline {
+    row-gap: var(--sk-footer-link-gap, 0px);
+  }
+  .sk-footer-group--inline-heading h2 {
+    position: static;
+    flex-basis: 100%;
+    width: auto;
+    height: auto;
+    margin: 0 0 0.75rem;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+}
+
+/* SiteTabBar `compactOnScroll`: shorter while the page is read downwards. */
+.sk-tabbar[data-sk-compactable] .sk-tab {
+  transition:
+    min-height 150ms ease,
+    padding 150ms ease;
+}
+.sk-tabbar[data-sk-compact] .sk-tab {
+  min-height: var(--sk-tabbar-compact-height, 48px);
+  padding-block: 4px;
+  gap: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-tabbar[data-sk-compactable] .sk-tab {
+    transition: none;
+  }
+}
+
+/* ── 0.13.1, from heidi's header ───────────────────────────────────────── */
+
+/* A hairline before an item or section in the bar (`separatorBefore`). */
+.sk-nav-separator {
+  align-self: center;
+  flex-shrink: 0;
+  width: 1px;
+  height: 1.25rem;
+  margin-inline: 0.25rem;
+  background: var(--sk-line, #d6d6d6);
+}
+
+/* The scrim under an open panel: only where --sk-panel-backdrop is given
+   (MenuDismiss marks the masthead data-sk-backdrop then). A click on it is
+   outside every menu, so it closes the panel and follows nothing. */
+.sk-panel-scrim {
+  display: none;
+}
+.sk-masthead[data-sk-backdrop] .sk-panels:has(> .sk-panel[open]) > .sk-panel-scrim {
+  display: block;
+  position: fixed;
+  z-index: 0;
+  inset: var(--sk-masthead-bottom, var(--sk-header-height, 80px)) 0 0 0;
+  background: var(--sk-panel-backdrop);
+}
+.sk-masthead[data-sk-backdrop] .sk-panel-sheet {
+  z-index: 1;
+}
+
+/* `panelLayout: 'cards'`: the section's pages as cards, three to five a row,
+   and the group's `extra` as a row under them. */
+.sk-panel-sheet--cards {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+.sk-panel-cards {
+  grid-template-columns: repeat(var(--sk-panel-cols, 4), minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.sk-panel-cards > a {
+  justify-content: flex-start;
+  min-height: 5.5rem;
+  padding: 1rem;
+  border: 1px solid var(--sk-line, #d6d6d6);
+  border-radius: var(--sk-radius, 0.5rem);
+}
+.sk-panel-cards > a[aria-current='page'] {
+  background: none;
+  border-color: var(--sk-current-line-color, var(--sk-fg, CanvasText));
+  box-shadow: inset 0 0 0 1px var(--sk-current-line-color, var(--sk-fg, CanvasText));
+}
+.sk-panel-extra {
+  grid-column: 1 / -1;
+  padding-top: 1rem;
+  border-top: 1px solid var(--sk-line, #d6d6d6);
+}
+
+/* A page with an icon: the icon, then its name and line. */
+:is(.sk-nav-group, .sk-panel-links) a.sk-nav-link--icon {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  justify-content: stretch;
+  column-gap: 0.75rem;
+}
+:is(.sk-nav-group, .sk-panel-links) a.sk-nav-link--icon:has(> .sk-nav-chevron) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.sk-nav-icon {
+  display: inline-flex;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1rem;
+  color: var(--sk-muted, #555);
+}
+.sk-nav-icon > svg {
+  width: 100%;
+  height: 100%;
+}
+.sk-nav-link--icon .sk-nav-link-text {
+  display: grid;
+  gap: 0.15rem;
+}
+/* `level: 2`: a sub-row in the sheet, in line with the text of the rows above. */
+.sk-grouped-menu--narrow .sk-nav-group a.sk-nav-link--sub {
+  padding-inline-start: calc(1.25rem + 0.75rem + 0.25rem);
+}
+
+/* `sheetCurrent: 'dot'`: the sheet's current page carries a dot at its end. */
+.sk-grouped-menu--narrow[data-sk-sheet-current='dot'] a[aria-current='page'] .sk-nav-link-label {
+  text-decoration-line: none;
+}
+.sk-grouped-menu--narrow[data-sk-sheet-current='dot'] a[aria-current='page'] {
+  position: relative;
+  padding-inline-end: 1.5rem;
+}
+.sk-grouped-menu--narrow[data-sk-sheet-current='dot'] a[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 0.5rem;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sk-current-line-color, currentColor);
+  transform: translateY(-50%);
+}
+
+/* Languages: a globe before the code, groups under headings, a footer in the
+   switch, the sheet's list as a disclosure, and out of a phone bar. */
+.sk-locale-icon {
+  display: inline-flex;
+  width: 1rem;
+  height: 1rem;
+}
+.sk-locale-icon > svg {
+  width: 100%;
+  height: 100%;
+}
+.sk-locale-group + .sk-locale-group {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--sk-line, #d6d6d6);
+}
+.sk-locale-group-label {
+  padding: 0.5rem 0.75rem 0.25rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sk-muted, #555);
+}
+.sk-locales--grouped {
+  flex-direction: column;
+  align-items: stretch;
+}
+.sk-locale-extra {
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--sk-line, #d6d6d6);
+}
+.sk-grouped-panel > .sk-locales-fold,
+.sk-mobile-menu nav > .sk-locales-fold {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--sk-line, #d6d6d6);
+}
+.sk-locales-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  list-style: none;
+  cursor: pointer;
+}
+.sk-locales-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.sk-locales-fold-label {
+  margin-inline-end: auto;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sk-muted, #555);
+}
+.sk-locales-fold[open] > summary .sk-panel-chevron {
+  transform: rotate(180deg);
+}
+.sk-masthead[data-sk-bar-locales='wide'][data-sk-narrow]
+  .sk-masthead-row
+  > :is(.sk-locale-row, .sk-locale-switch) {
+  display: none;
+}
+
+/* `footerNarrowFlow: 'column'`: on a phone the groups fill two columns top
+   to bottom, each group whole. */
+@media (max-width: 600px) {
+  .sk-footer[data-sk-narrow-flow='column'] nav.sk-footer-groups,
+  .sk-footer[data-sk-narrow-flow='column'] .sk-footer-top--brand-column > nav.sk-footer-groups {
+    display: block;
+    grid-column: 1 / -1;
+    columns: 2;
+    column-gap: 1.5rem;
+  }
+  .sk-footer[data-sk-narrow-flow='column'] .sk-footer-group {
+    break-inside: avoid;
+    margin-bottom: 1.5rem;
+  }
+  .sk-footer[data-sk-narrow-flow='column'] .sk-footer-group--inline {
+    column-span: all;
+  }
 }

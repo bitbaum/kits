@@ -7,9 +7,9 @@
  * `NavAutoScroll`, which takes only a string.
  */
 
-import type { ReactNode } from 'react';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { isDangerousHref, isExternalHref } from '../links.js';
-import { isCurrentNavItem, navItemHref } from '../model.js';
+import { navItemHref } from '../model.js';
 import type { SiteNavItem, SiteNavLink } from '../schema.js';
 import {
   DefaultLink,
@@ -31,9 +31,20 @@ export interface SiteNavGroup {
  * What the grouped menu renders: a {@link SiteNavGroup}, whose items may also
  * be links elsewhere (`href`). Every `SiteNavGroup` is one.
  */
+/**
+ * A page in a group (0.13.1 adds `icon` and `level`): a decorative icon
+ * before the label in the panels and the sheet, and `level: 2` for a sub-row
+ * the sheet indents under the row before it.
+ */
+export type SiteNavGroupItem = SiteNavLink & {
+  description?: string;
+  icon?: ReactNode;
+  level?: 1 | 2;
+};
+
 export interface SiteNavLinkGroup {
   label: string;
-  items: Array<SiteNavLink & { description?: string }>;
+  items: SiteNavGroupItem[];
   /**
    * The phone sheet (menuStyle 'links' or 'panels') shows this group first, in
    * large type and without its heading: the few places a visitor most wants.
@@ -66,6 +77,83 @@ export interface SiteNavLinkGroup {
    */
   wide?: boolean;
   narrow?: boolean;
+  /**
+   * 'panels' (0.13.1): where this section sits among the bar's sections and
+   * the flat `items`, which take an `order` too. Lower first; an entry without
+   * one keeps its place (the groups in order, then the items).
+   */
+  order?: number;
+  /**
+   * When the section is current (0.13.1): 'prefix' (default), any page its
+   * `covers` own; 'exact', only one of its own pages.
+   */
+  match?: 'exact' | 'prefix';
+  /** A hairline divider before the section's button in the bar (0.13.1). */
+  separatorBefore?: boolean;
+  /** Section panels (0.13.1): a row under the panel's links (heidi: the dialects). */
+  extra?: ReactNode;
+  /** `data-*` on the group's section, panel and sheet alike (0.13.1). */
+  data?: Record<`data-${string}`, string>;
+}
+
+/**
+ * A flat nav item (0.13.1): its place among the panels (`order`, see
+ * SiteNavLinkGroup.order), when it is current (`match`: 'exact', the default,
+ * or 'prefix', any page under it too), and a divider before it.
+ */
+export type SiteNavOrderedLink = SiteNavLink & {
+  order?: number;
+  match?: 'exact' | 'prefix';
+  separatorBefore?: boolean;
+};
+
+/**
+ * Where the page is, for matching (0.13.1): `currentPath` and every item's
+ * path with a `basePath` ('de', a locale) taken off the front. Without one, a
+ * first segment that is one of `locales` is taken off, so a section's
+ * `covers` match on /de/... as on /...
+ */
+export function navMatcher({
+  currentPath,
+  basePath,
+  locales,
+  trailingSlash = false,
+}: {
+  currentPath: string;
+  basePath?: string;
+  locales?: SiteLocale[];
+  trailingSlash?: boolean;
+}) {
+  const trim = (value: string) => value.replace(/^\/+|\/+$/g, '');
+  const first = trim(currentPath).split('/')[0] ?? '';
+  const codes = new Set(
+    (locales ?? []).flatMap((locale) => [
+      locale.hreflang.toLowerCase(),
+      shortCode(locale).toLowerCase(),
+    ]),
+  );
+  const base =
+    basePath !== undefined ? trim(basePath) : first && codes.has(first.toLowerCase()) ? first : '';
+  const strip = (path: string) => {
+    if (!base) return path;
+    const t = trim(path);
+    if (t === base) return '';
+    return t.startsWith(base + '/') ? t.slice(base.length + 1) : path;
+  };
+  const here = strip(currentPath);
+  const item = (link: SiteNavLink & { match?: 'exact' | 'prefix' }) => {
+    if (link.href !== undefined || link.path === undefined) return false;
+    const path = strip(link.path);
+    if (link.match === 'prefix') {
+      const a = trim(path);
+      const b = trim(here);
+      return a === '' ? b === '' : b === a || b.startsWith(a + '/');
+    }
+    return trailingSlash || base ? trim(path) === trim(here) : path === here;
+  };
+  const section = (group: Pick<SiteNavLinkGroup, 'covers' | 'match'>) =>
+    group.match !== 'exact' && Boolean(group.covers?.includes(trim(here).split('/')[0] ?? ''));
+  return { item, section, here };
 }
 
 /**
@@ -74,10 +162,15 @@ export interface SiteNavLinkGroup {
  * the footer. `current` marks the language the page is in.
  */
 export interface SiteLocale {
+  /** Used as given (0.13.1: the caller's, so a switch can keep the current page). */
   href: string;
   label: string;
   hreflang: string;
   current?: boolean;
+  /** The heading it is listed under (0.13.1): a key of `localeGroupLabels`. */
+  group?: string;
+  /** `data-*` on the language's link (0.13.1). */
+  data?: Record<`data-${string}`, string>;
   /** The short code the masthead's switch shows ('EN'). Default: hreflang's language, upper case. */
   short?: string;
 }
@@ -86,11 +179,51 @@ const shortCode = (locale: SiteLocale) =>
   locale.short ?? (locale.hreflang.split('-')[0] ?? locale.hreflang).toUpperCase();
 
 /**
+ * How a disclosure says it opens (0.13.1): 'line' (default), a thin drawn
+ * chevron in the text colour; 'solid', the small ▾ of 0.13.0 and before.
+ */
+export type SiteChevronStyle = 'line' | 'solid';
+
+/** The chevron after a panel's, a folded section's or the language switch's label. */
+function Chevron({ style = 'line' }: { style?: SiteChevronStyle }) {
+  return (
+    <span aria-hidden="true" className="sk-panel-chevron">
+      {style === 'solid' ? (
+        '▾'
+      ) : (
+        <svg
+          className="sk-chevron"
+          viewBox="0 0 12 12"
+          width="12"
+          height="12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          focusable="false"
+        >
+          <path d="M2.5 4.25 6 7.75l3.5-3.5" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/**
  * The masthead's languages as a row of short codes (EN DE FR), shown while
  * the row has room for them (0.13, measured by MenuDismiss); the compact
  * switch below takes their place when it does not, and without script.
  */
-export function SiteLocaleRow({ locales, label }: { locales?: SiteLocale[]; label: string }) {
+export function SiteLocaleRow({
+  locales,
+  label,
+  onChoose,
+}: {
+  locales?: SiteLocale[];
+  label: string;
+  onChoose?: (locale: SiteLocale) => void;
+}) {
   const shown = locales?.filter((locale) => !isDangerousHref(locale.href));
   if (!shown || shown.length < 2) return null;
   return (
@@ -98,11 +231,13 @@ export function SiteLocaleRow({ locales, label }: { locales?: SiteLocale[]; labe
       {shown.map((locale) => (
         <a
           key={`${locale.hreflang} ${locale.href}`}
+          {...dataAttributes(locale.data)}
           href={locale.href}
           hrefLang={locale.hreflang}
           lang={locale.hreflang}
           aria-current={locale.current ? 'true' : undefined}
           title={locale.label}
+          onClick={onChoose && (() => onChoose(locale))}
         >
           {shortCode(locale)}
         </a>
@@ -116,42 +251,130 @@ export function SiteLocaleRow({ locales, label }: { locales?: SiteLocale[]; labe
  * current language ('EN ▾') and listing every language as an hreflang link.
  * It opens and closes without JavaScript; MenuDismiss adds Escape and the rest.
  */
-export function SiteLocaleSwitch({ locales, label }: { locales?: SiteLocale[]; label: string }) {
+export function SiteLocaleSwitch({
+  locales,
+  label,
+  chevron,
+  icon,
+  extra,
+  groupLabels,
+  onChoose,
+}: {
+  locales?: SiteLocale[];
+  label: string;
+  /** See SiteChevronStyle. Default 'line'. */
+  chevron?: SiteChevronStyle;
+  /** Before the code (0.13.1): a globe. Decorative. */
+  icon?: ReactNode;
+  /** At the foot of the open list (0.13.1): heidi's appearance buttons. */
+  extra?: ReactNode;
+  groupLabels?: Record<string, string>;
+  onChoose?: (locale: SiteLocale) => void;
+}) {
   const shown = locales?.filter((locale) => !isDangerousHref(locale.href));
   if (!shown || shown.length < 2) return null;
   const current = shown.find((locale) => locale.current) ?? shown[0]!;
   return (
     <details className="sk-locale-switch" data-sitekit-menu>
       <summary>
+        {icon && (
+          <span aria-hidden="true" className="sk-locale-icon">
+            {icon}
+          </span>
+        )}
         <span className="sk-visually-hidden">{label}: </span>
         <span lang={current.hreflang}>{shortCode(current)}</span>
-        <span aria-hidden="true" className="sk-panel-chevron">
-          ▾
-        </span>
+        <Chevron style={chevron} />
       </summary>
-      <SiteLocales locales={shown} label={label} />
+      <div className="sk-locale-list">
+        <SiteLocales locales={shown} label={label} groupLabels={groupLabels} onChoose={onChoose} />
+        {extra && <div className="sk-locale-extra">{extra}</div>}
+      </div>
     </details>
   );
 }
 
-/** The language links: plain anchors with hreflang; a refused href is left out. */
-export function SiteLocales({ locales, label }: { locales?: SiteLocale[]; label: string }) {
+/**
+ * The language links: plain anchors with hreflang; a refused href is left out.
+ * With `groupLabels` (0.13.1), languages with a `group` are listed under its
+ * heading (heidi: Dialekt, Landessprachen, Weitere). With `fold`, the list is
+ * a native disclosure showing the current language (the phone sheet).
+ */
+export function SiteLocales({
+  locales,
+  label,
+  groupLabels,
+  onChoose,
+  fold = false,
+  chevron,
+}: {
+  locales?: SiteLocale[];
+  label: string;
+  groupLabels?: Record<string, string>;
+  /** Called as a language is chosen (0.13.1), so the app can remember it. */
+  onChoose?: (locale: SiteLocale) => void;
+  fold?: boolean;
+  chevron?: SiteChevronStyle;
+}) {
   const shown = locales?.filter((locale) => !isDangerousHref(locale.href));
   if (!shown?.length) return null;
+  const link = (locale: SiteLocale) => (
+    <a
+      key={`${locale.hreflang} ${locale.href}`}
+      {...dataAttributes(locale.data)}
+      href={locale.href}
+      hrefLang={locale.hreflang}
+      lang={locale.hreflang}
+      aria-current={locale.current ? 'true' : undefined}
+      onClick={onChoose && (() => onChoose(locale))}
+    >
+      {locale.label}
+    </a>
+  );
+  // Grouped in the order the groups first appear; ungrouped ones last.
+  const keys = groupLabels
+    ? [...new Set(shown.map((locale) => locale.group ?? ''))].sort(
+        (a, b) => Number(a === '') - Number(b === ''),
+      )
+    : [];
+  const list =
+    keys.length > 0 && groupLabels ? (
+      <div className="sk-locales sk-locales--grouped" role="group" aria-label={label}>
+        {keys.map((key) => {
+          const heading = key ? groupLabels[key] : undefined;
+          return (
+            <div
+              className="sk-locale-group"
+              key={key || '-'}
+              role={heading ? 'group' : undefined}
+              aria-label={heading}
+            >
+              {heading && (
+                <span className="sk-locale-group-label" aria-hidden="true">
+                  {heading}
+                </span>
+              )}
+              {shown.filter((locale) => (locale.group ?? '') === key).map(link)}
+            </div>
+          );
+        })}
+      </div>
+    ) : (
+      <div className="sk-locales" role="group" aria-label={label}>
+        {shown.map(link)}
+      </div>
+    );
+  if (!fold) return list;
+  const current = shown.find((locale) => locale.current);
   return (
-    <div className="sk-locales" role="group" aria-label={label}>
-      {shown.map((locale) => (
-        <a
-          key={`${locale.hreflang} ${locale.href}`}
-          href={locale.href}
-          hrefLang={locale.hreflang}
-          lang={locale.hreflang}
-          aria-current={locale.current ? 'true' : undefined}
-        >
-          {locale.label}
-        </a>
-      ))}
-    </div>
+    <details className="sk-locales-fold">
+      <summary>
+        <span className="sk-locales-fold-label">{label}</span>
+        {current && <span lang={current.hreflang}>{current.label}</span>}
+        <Chevron style={chevron} />
+      </summary>
+      {list}
+    </details>
   );
 }
 
@@ -163,13 +386,16 @@ export interface SiteNavFeatured {
   image?: { src: string; alt?: string; srcSet?: string; sizes?: string };
 }
 
-/** Whether a section owns the current page: its `covers` holds the first segment. */
+/**
+ * Whether a section owns the current page: its `covers` holds the first
+ * segment, after a `basePath` (0.13.1, a locale) is taken off the front.
+ */
 export function isCurrentNavGroup(
-  group: Pick<SiteNavLinkGroup, 'covers'>,
+  group: Pick<SiteNavLinkGroup, 'covers' | 'match'>,
   currentPath: string,
+  options: { basePath?: string; locales?: SiteLocale[] } = {},
 ): boolean {
-  const first = currentPath.replace(/^\/+/, '').split('/')[0] ?? '';
-  return Boolean(group.covers?.includes(first));
+  return navMatcher({ currentPath, ...options }).section(group);
 }
 
 interface Props {
@@ -177,7 +403,7 @@ interface Props {
    * Deliberately NOT `SitePage[]`. Everything the nav receives ends up in the
    * payload of every page it renders on.
    */
-  items: SiteNavLink[];
+  items: SiteNavOrderedLink[];
   currentPath: string;
   /** Opt-in grouped application menu. Flat items remain unchanged when omitted. */
   groups?: SiteNavLinkGroup[];
@@ -212,7 +438,33 @@ interface Props {
    * (after 200ms; moving to the next section switches at once; leaving closes
    * after 150ms). Touch and keyboard are unchanged. Default off.
    */
-  hoverOpen?: boolean;
+  hoverOpen?: boolean | 'switch';
+  /**
+   * The open menu button's accessible name (0.13.1), where the visible word
+   * stays as it was (heidi: 'Menü' shown, 'Menü schliessen' read). Without
+   * it, the button shows and reads `closeLabel` while open.
+   */
+  openLabel?: string;
+  /**
+   * A prefix the site's paths carry ('de', a locale), taken off before
+   * matching the current page (0.13.1). Without it, a first segment that is
+   * one of `locales` is taken off.
+   */
+  basePath?: string;
+  /**
+   * 'panels' (0.13.1): 'columns' (default) is the section's name and blurb,
+   * its pages and a featured page; 'cards' is the pages alone, each a card
+   * (icon, name, line), three to five a row.
+   */
+  panelLayout?: 'columns' | 'cards';
+  /** The phone sheet's current page (0.13.1): 'underline' (default) or a 'dot' at the row's end. */
+  sheetCurrent?: 'underline' | 'dot';
+  /** Headings for the languages' `group` keys (0.13.1). */
+  localeGroupLabels?: Record<string, string>;
+  /** The phone sheet's language list as a disclosure showing the current one (0.13.1). */
+  localesFold?: boolean;
+  /** Called as a language link is chosen (0.13.1): the app may remember it. */
+  onLocaleChoose?: (locale: SiteLocale) => void;
   /**
    * The phone sheet's own Close button, under the bar's ('links', 'panels').
    * Default true; false leaves it out where the bar's Close sits right above.
@@ -225,6 +477,8 @@ interface Props {
    * native disclosure, the current section open, the rest closed. Default false.
    */
   foldGroups?: boolean;
+  /** The disclosures' chevron (0.13.1): 'line' (default) or 'solid' (▾). */
+  chevrons?: SiteChevronStyle;
   /** Languages of the page, at the foot of the menu (see SiteLocale). */
   locales?: SiteLocale[];
   /** The language links' group label. Default 'Language'. */
@@ -259,7 +513,7 @@ interface CurrentClaim {
  */
 function navLinks<T extends SiteNavLink>(
   items: T[],
-  currentPath: string,
+  isHere: (item: T) => boolean,
   trailingSlash: boolean,
   newTab: NewTabRule = false,
   claim: CurrentClaim = { claimed: false },
@@ -267,7 +521,7 @@ function navLinks<T extends SiteNavLink>(
   return items.flatMap((item) => {
     const target = navItemHref(item, { trailingSlash });
     if (target === null) return [];
-    const current = !claim.claimed && isCurrentNavItem(item, currentPath, { trailingSlash });
+    const current = !claim.claimed && isHere(item);
     if (current) claim.claimed = true;
     return [
       {
@@ -300,9 +554,17 @@ export function SiteNav({
   menuLabel = 'Menu',
   closeLabel = 'Close',
   hoverOpen = false,
+  openLabel,
+  basePath,
+  panelLayout = 'columns',
+  sheetCurrent = 'underline',
+  localeGroupLabels,
+  localesFold = false,
+  onLocaleChoose,
   sheetClose = true,
   sheetActionsPlacement = 'afterPrimary',
   foldGroups = false,
+  chevrons = 'line',
   locales,
   localesLabel = 'Language',
   menuActions,
@@ -316,6 +578,20 @@ export function SiteNav({
   // whose every item is refused renders as one that was given none.
   const items = renderable(givenItems);
   const newTab: NewTabRule = externalInNewTab && { sameTabHosts };
+  const match = navMatcher({ currentPath, basePath, locales, trailingSlash });
+  const isHere = match.item;
+  const separator = (on?: boolean) =>
+    on ? <span aria-hidden="true" className="sk-nav-separator" /> : null;
+  const sheetLocales = (
+    <SiteLocales
+      locales={locales}
+      label={localesLabel}
+      groupLabels={localeGroupLabels}
+      onChoose={onLocaleChoose}
+      fold={localesFold}
+      chevron={chevrons}
+    />
+  );
   if (appearance === 'application') {
     const populatedGroups = groups
       ?.map((group) => ({ ...group, items: renderable(group.items) }))
@@ -334,33 +610,65 @@ export function SiteNav({
       const primaryGroups = sheetGroups.filter((group) => group.primary);
       const otherGroups = sheetGroups.filter((group) => !group.primary);
       const holdsPage = (group: SiteNavLinkGroup) =>
-        isCurrentNavGroup(group, currentPath) ||
-        group.items.some((item) => isCurrentNavItem(item, currentPath, { trailingSlash }));
+        match.section(group) || group.items.some(isHere);
+      // A page's label and line, after its icon where it has one.
+      const linkBody = (item: SiteNavGroupItem) => {
+        const text = (
+          <>
+            <span className="sk-nav-link-label">{item.label}</span>
+            {item.description && <span className="sk-nav-description">{item.description}</span>}
+          </>
+        );
+        return item.icon ? (
+          <>
+            <span aria-hidden="true" className="sk-nav-icon">
+              {item.icon}
+            </span>
+            <span className="sk-nav-link-text">{text}</span>
+          </>
+        ) : (
+          text
+        );
+      };
+      const linkClass = (item: SiteNavGroupItem) =>
+        [item.icon ? 'sk-nav-link--icon' : '', item.level === 2 ? 'sk-nav-link--sub' : '']
+          .filter(Boolean)
+          .join(' ') || undefined;
       // One claim for the whole menu: a page listed in two groups is marked once.
       const menuClaim: CurrentClaim = { claimed: false };
       const groupLinks = (group: SiteNavLinkGroup, chevron = false) =>
-        navLinks(group.items, currentPath, trailingSlash, newTab, menuClaim).map(
+        navLinks(group.items, isHere, trailingSlash, newTab, menuClaim).map(
           ({ item, key, props }) =>
             chevron ? (
-              <Link key={key} {...props}>
-                <span className="sk-nav-link-text">
-                  <span className="sk-nav-link-label">{item.label}</span>
-                  {item.description && (
-                    <span className="sk-nav-description">{item.description}</span>
-                  )}
-                </span>
+              <Link key={key} {...props} className={linkClass(item)}>
+                {item.icon ? (
+                  linkBody(item)
+                ) : (
+                  <span className="sk-nav-link-text">{linkBody(item)}</span>
+                )}
                 <span aria-hidden="true" className="sk-nav-chevron">
                   ›
                 </span>
               </Link>
             ) : (
-              <Link key={key} {...props}>
-                <span className="sk-nav-link-label">{item.label}</span>
-                {item.description && <span className="sk-nav-description">{item.description}</span>}
+              <Link key={key} {...props} className={linkClass(item)}>
+                {linkBody(item)}
               </Link>
             ),
         );
       const panelClaim: CurrentClaim = { claimed: false };
+      // The bar's sections and flat items in one row, by `order` where given;
+      // without one, the sections in order and then the items, as before.
+      const panelEntries = [
+        ...panelGroups.map((group, index) => ({ group, item: undefined, at: index })),
+        ...items.map((item, index) => ({
+          group: undefined,
+          item,
+          at: panelGroups.length + index,
+        })),
+      ]
+        .map((entry) => ({ ...entry, rank: (entry.group ?? entry.item)?.order ?? entry.at }))
+        .sort((a, b) => a.rank - b.rank || a.at - b.at);
       return (
         <>
           {wideLinks && (
@@ -369,10 +677,11 @@ export function SiteNav({
               aria-label={label}
               data-sitekit-nav
             >
-              {navLinks(items, currentPath, trailingSlash, newTab).map(({ item, key, props }) => (
-                <Link key={key} {...props}>
-                  {item.label}
-                </Link>
+              {navLinks(items, isHere, trailingSlash, newTab).map(({ item, key, props }) => (
+                <Fragment key={key}>
+                  {separator(item.separatorBefore)}
+                  <Link {...props}>{item.label}</Link>
+                </Fragment>
               ))}
             </nav>
           )}
@@ -380,97 +689,135 @@ export function SiteNav({
             <nav
               className="sk-panels"
               aria-label={label}
-              data-sk-hover-open={hoverOpen ? '' : undefined}
+              data-sk-hover-open={hoverOpen === 'switch' ? 'switch' : hoverOpen ? '' : undefined}
             >
-              {panelGroups.map((group) => (
-                <details
-                  className="sk-panel"
-                  data-sitekit-menu
-                  data-sitekit-panel
-                  key={group.label}
-                >
-                  <summary
-                    aria-current={isCurrentNavGroup(group, currentPath) ? 'page' : undefined}
-                  >
-                    {group.label}
-                    <span aria-hidden="true" className="sk-panel-chevron">
-                      ▾
-                    </span>
-                  </summary>
-                  <div className="sk-panel-sheet">
-                    <div className="sk-panel-intro">
-                      {group.href && !isDangerousHref(group.href) ? (
-                        <Link href={group.href} className="sk-panel-title">
-                          {group.label} <span className="sk-arrow">→</span>
+              {panelEntries.map(({ group, item }) =>
+                item ? (
+                  // A flat item as a plain link beside the sections (orangecat:
+                  // Pricing and Blog among its panels).
+                  navLinks([item], isHere, trailingSlash, newTab, panelClaim).map(
+                    ({ key, props }) => (
+                      <Fragment key={key}>
+                        {separator(item.separatorBefore)}
+                        <Link {...props} className="sk-panel-link">
+                          {item.label}
                         </Link>
-                      ) : (
-                        <span className="sk-panel-title">{group.label}</span>
-                      )}
-                      {group.blurb && <p className="sk-panel-blurb">{group.blurb}</p>}
-                    </div>
-                    <div className="sk-panel-links">
-                      {navLinks(group.items, currentPath, trailingSlash, newTab, panelClaim).map(
-                        ({ item, key, props }) => (
-                          <Link key={key} {...props}>
-                            <span className="sk-nav-link-label">{item.label}</span>
-                            {item.description && (
-                              <span className="sk-nav-description">{item.description}</span>
+                      </Fragment>
+                    ),
+                  )
+                ) : group ? (
+                  <Fragment key={group.label}>
+                    {separator(group.separatorBefore)}
+                    <details
+                      {...dataAttributes(group.data)}
+                      className="sk-panel"
+                      data-sitekit-menu
+                      data-sitekit-panel
+                    >
+                      <summary aria-current={match.section(group) ? 'page' : undefined}>
+                        {group.label}
+                        <Chevron style={chevrons} />
+                      </summary>
+                      {panelLayout === 'cards' ? (
+                        <div
+                          className="sk-panel-sheet sk-panel-sheet--cards"
+                          style={
+                            {
+                              '--sk-panel-cols': Math.min(5, Math.max(3, group.items.length)),
+                            } as CSSProperties
+                          }
+                        >
+                          <div className="sk-panel-links sk-panel-cards">
+                            {navLinks(group.items, isHere, trailingSlash, newTab, panelClaim).map(
+                              ({ item, key, props }) => (
+                                <Link key={key} {...props} className={linkClass(item)}>
+                                  {linkBody(item)}
+                                </Link>
+                              ),
                             )}
-                          </Link>
-                        ),
+                          </div>
+                          {group.extra && <div className="sk-panel-extra">{group.extra}</div>}
+                        </div>
+                      ) : (
+                        <div className="sk-panel-sheet">
+                          <div className="sk-panel-intro">
+                            {group.href && !isDangerousHref(group.href) ? (
+                              <Link href={group.href} className="sk-panel-title">
+                                {group.label} <span className="sk-arrow">→</span>
+                              </Link>
+                            ) : (
+                              <span className="sk-panel-title">{group.label}</span>
+                            )}
+                            {group.blurb && <p className="sk-panel-blurb">{group.blurb}</p>}
+                          </div>
+                          <div className="sk-panel-links">
+                            {navLinks(group.items, isHere, trailingSlash, newTab, panelClaim).map(
+                              ({ item, key, props }) => (
+                                <Link key={key} {...props} className={linkClass(item)}>
+                                  {linkBody(item)}
+                                </Link>
+                              ),
+                            )}
+                          </div>
+                          {group.featured && !isDangerousHref(group.featured.href) && (
+                            <Link href={group.featured.href} className="sk-panel-featured">
+                              {group.featured.image && (
+                                <img
+                                  src={group.featured.image.src}
+                                  srcSet={group.featured.image.srcSet}
+                                  sizes={group.featured.image.sizes}
+                                  alt={group.featured.image.alt ?? ''}
+                                  loading="lazy"
+                                  decoding="async"
+                                />
+                              )}
+                              <span>
+                                {group.featured.label} <span className="sk-arrow">→</span>
+                              </span>
+                            </Link>
+                          )}
+                          {group.extra && <div className="sk-panel-extra">{group.extra}</div>}
+                        </div>
                       )}
-                    </div>
-                    {group.featured && !isDangerousHref(group.featured.href) && (
-                      <Link href={group.featured.href} className="sk-panel-featured">
-                        {group.featured.image && (
-                          <img
-                            src={group.featured.image.src}
-                            srcSet={group.featured.image.srcSet}
-                            sizes={group.featured.image.sizes}
-                            alt={group.featured.image.alt ?? ''}
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        )}
-                        <span>
-                          {group.featured.label} <span className="sk-arrow">→</span>
-                        </span>
-                      </Link>
-                    )}
-                  </div>
-                </details>
-              ))}
-              {/* The flat items as plain links beside the sections (orangecat:
-                  Pricing and Blog next to its dropdowns). */}
-              {navLinks(items, currentPath, trailingSlash, newTab, panelClaim).map(
-                ({ item, key, props }) => (
-                  <Link key={key} {...props} className="sk-panel-link">
-                    {item.label}
-                  </Link>
-                ),
+                    </details>
+                  </Fragment>
+                ) : null,
               )}
+              {/* Under an open panel, dimming the page where --sk-panel-backdrop
+                  is set; a click on it closes the panel. */}
+              <span aria-hidden="true" className="sk-panel-scrim" />
             </nav>
           )}
           <details
             className={narrowSheet ? 'sk-grouped-menu sk-grouped-menu--narrow' : 'sk-grouped-menu'}
             data-sitekit-menu
+            data-sk-sheet-current={narrowSheet && sheetCurrent === 'dot' ? 'dot' : undefined}
           >
             {narrowSheet ? (
               // Both states are in the markup and CSS shows the one that is
               // true, so the button says Close while open even without JS.
               <summary>
                 <span className="sk-menu-closed">
-                  {menuLabel}
+                  <span className="sk-menu-word">{menuLabel}</span>
                   <span aria-hidden="true">☰</span>
                 </span>
                 <span className="sk-menu-open">
-                  {closeLabel}
+                  {openLabel ? (
+                    <>
+                      <span className="sk-menu-word" aria-hidden="true">
+                        {menuLabel}
+                      </span>
+                      <span className="sk-visually-hidden">{openLabel}</span>
+                    </>
+                  ) : (
+                    <span className="sk-menu-word">{closeLabel}</span>
+                  )}
                   <span aria-hidden="true">✕</span>
                 </span>
               </summary>
             ) : (
               <summary>
-                {menuLabel}
+                <span className="sk-menu-word">{menuLabel}</span>
                 <span aria-hidden="true">☰</span>
               </summary>
             )}
@@ -491,6 +838,7 @@ export function SiteNav({
               {narrowSheet &&
                 primaryGroups.map((group) => (
                   <section
+                    {...dataAttributes(group.data)}
                     className={
                       group.chevron
                         ? 'sk-nav-group sk-nav-group--primary sk-nav-group--chevron'
@@ -510,20 +858,24 @@ export function SiteNav({
                   narrowSheet && foldGroups && group.items.some((item) => item.description) ? (
                     // A native disclosure: folds without JavaScript.
                     <details
+                      {...dataAttributes(group.data)}
                       className="sk-nav-group sk-nav-group--fold"
                       key={group.label}
                       open={holdsPage(group) || undefined}
                     >
                       <summary>
                         <h2>{group.label}</h2>
-                        <span aria-hidden="true" className="sk-panel-chevron">
-                          ▾
-                        </span>
+                        <Chevron style={chevrons} />
                       </summary>
                       {groupLinks(group)}
                     </details>
                   ) : (
-                    <section className="sk-nav-group" key={group.label} aria-label={group.label}>
+                    <section
+                      {...dataAttributes(group.data)}
+                      className="sk-nav-group"
+                      key={group.label}
+                      aria-label={group.label}
+                    >
                       <h2>{group.label}</h2>
                       {groupLinks(group)}
                     </section>
@@ -533,7 +885,7 @@ export function SiteNav({
               {!narrowSheet && menuActions && (
                 <div className="sk-grouped-actions">{menuActions}</div>
               )}
-              <SiteLocales locales={locales} label={localesLabel} />
+              {sheetLocales}
             </nav>
           </details>
           <MenuDismiss currentPath={currentPath} backCloses={backCloses} />
@@ -542,7 +894,7 @@ export function SiteNav({
     }
     if (items.length === 0) return null;
     const links = () =>
-      navLinks(items, currentPath, trailingSlash, newTab).map(({ item, key, props }) => (
+      navLinks(items, isHere, trailingSlash, newTab).map(({ item, key, props }) => (
         <Link key={key} {...props}>
           {item.label}
         </Link>
@@ -554,13 +906,13 @@ export function SiteNav({
         </nav>
         <details className="sk-mobile-menu" data-sitekit-menu>
           <summary>
-            {menuLabel}
+            <span className="sk-menu-word">{menuLabel}</span>
             <span aria-hidden="true">☰</span>
           </summary>
           <nav aria-label={label}>
             {links()}
             {menuActions && <div className="sk-menu-actions">{menuActions}</div>}
-            <SiteLocales locales={locales} label={localesLabel} />
+            {sheetLocales}
           </nav>
         </details>
         <MenuDismiss currentPath={currentPath} backCloses={backCloses} />
@@ -573,7 +925,7 @@ export function SiteNav({
       aria-label={label}
       className="scrollbar-hide -mx-1 flex max-w-full flex-nowrap items-center gap-x-1 overflow-x-auto"
     >
-      {navLinks(items, currentPath, trailingSlash, newTab).map(({ item, key, props }) => {
+      {navLinks(items, isHere, trailingSlash, newTab).map(({ item, key, props }) => {
         const isCurrent = props['aria-current'] === 'page';
         return (
           <Link
