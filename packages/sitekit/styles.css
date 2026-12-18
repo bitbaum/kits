@@ -1454,3 +1454,84 @@ button.sk-tab {
     display: none !important;
   }
 }
+
+/* Actions that do not fit (measured by MenuDismiss, every menu style): they
+   leave the bar for the menu, which repeats them, as at 380px. */
+.sk-masthead[data-sk-actions-collapsed] .sk-masthead-row > .sk-account-actions {
+  display: none;
+}
+.sk-masthead[data-sk-actions-collapsed] :is(.sk-menu-actions, .sk-grouped-actions) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--sk-line, #d6d6d6);
+}
+.sk-masthead[data-sk-actions-collapsed] .sk-menu-actions > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  color: var(--sk-fg, CanvasText);
+  border: 1px solid var(--sk-line, #d6d6d6);
+  border-radius: var(--sk-radius, 0.5rem);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+/* The masthead's language switch: one compact disclosure ('EN ▾'). */
+.sk-locale-switch {
+  position: relative;
+  flex-shrink: 0;
+}
+.sk-locale-switch > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  padding: 0 0.5rem;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--sk-radius, 0.5rem);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.sk-locale-switch > summary::-webkit-details-marker {
+  display: none;
+}
+.sk-locale-switch[open] .sk-panel-chevron {
+  transform: rotate(180deg);
+}
+.sk-locale-switch > .sk-locales {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 2;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 10rem;
+  padding: 0.25rem;
+  background: var(--sk-bg, Canvas);
+  border: 1px solid var(--sk-line, #d6d6d6);
+  border-radius: var(--sk-radius, 0.5rem);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.08);
+}
+.sk-locale-switch > .sk-locales a {
+  padding-inline: 0.75rem;
+  border-radius: var(--sk-radius, 0.5rem);
+}
+.sk-locale-switch > .sk-locales a:hover {
+  background: var(--sk-raised, #f0f0f0);
+}
+
+/* The brand's name gives up its room, never its mark: a brand with an image
+   is never narrower than the image (the 0.11 rule clipped a 38px mark to
+   22px at 390px rather than let the row overflow). */
+.sk-masthead-row > .sk-brand:has(> :is(img, svg)) {
+  min-width: var(--sk-brand-size, 38px);
+}

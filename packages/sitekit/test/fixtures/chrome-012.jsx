@@ -250,6 +250,78 @@ const scenarios = {
       footer({ ...family, groups: [{ label: 'Family', links: outside }] }),
     );
   },
+  // Y: studio's bar (the fleet app template): Sign in and three language
+  // links as actions, in each menu style.
+  studio: (style = 'sheet') =>
+    h(
+      React.Fragment,
+      null,
+      h(SiteMasthead, {
+        appearance: 'application',
+        menuStyle: style,
+        chrome: { name: 'Studio', tagline: '', footerNote: '' },
+        // A mark and the name, as the template's brand: the mark keeps its size.
+        brand: h(
+          React.Fragment,
+          null,
+          h(
+            'svg',
+            { viewBox: '0 0 10 10', 'aria-hidden': true },
+            h('rect', { width: 10, height: 10 }),
+          ),
+          'Studio',
+        ),
+        currentPath: 'write',
+        navItems: [
+          { path: 'write', label: 'Write' },
+          { path: 'library', label: 'Library' },
+        ],
+        navGroups:
+          style === 'flat'
+            ? undefined
+            : [
+                {
+                  label: 'Studio',
+                  primary: true,
+                  items: [
+                    { path: 'write', label: 'Write' },
+                    { path: 'library', label: 'Library' },
+                  ],
+                },
+              ],
+        actions: h(
+          React.Fragment,
+          null,
+          h('a', { href: '/signin' }, 'Sign in'),
+          ...['EN', 'DE', 'FR'].map((code) =>
+            h(
+              'a',
+              { key: code, href: `/${code.toLowerCase()}`, hrefLang: code.toLowerCase() },
+              code,
+            ),
+          ),
+        ),
+      }),
+      longPage,
+    ),
+  studioLocales: () =>
+    h(
+      React.Fragment,
+      null,
+      h(SiteMasthead, {
+        appearance: 'application',
+        chrome: { name: 'Studio', tagline: '', footerNote: '' },
+        currentPath: 'write',
+        navItems: [{ path: 'write', label: 'Write' }],
+        actions: h('a', { href: '/signin' }, 'Sign in'),
+        locales: [
+          { href: '/en/write', label: 'English', hreflang: 'en', current: true },
+          { href: '/de/write', label: 'Deutsch', hreflang: 'de' },
+          { href: '/fr/write', label: 'Français', hreflang: 'fr' },
+        ],
+      }),
+      longPage,
+    ),
   tabbar: (current = 'inbox/1') =>
     h(
       React.Fragment,

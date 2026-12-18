@@ -71,6 +71,34 @@ export interface SiteLocale {
   label: string;
   hreflang: string;
   current?: boolean;
+  /** The short code the masthead's switch shows ('EN'). Default: hreflang's language, upper case. */
+  short?: string;
+}
+
+const shortCode = (locale: SiteLocale) =>
+  locale.short ?? (locale.hreflang.split('-')[0] ?? locale.hreflang).toUpperCase();
+
+/**
+ * The masthead's language switch: one compact native disclosure showing the
+ * current language ('EN ▾') and listing every language as an hreflang link.
+ * It opens and closes without JavaScript; MenuDismiss adds Escape and the rest.
+ */
+export function SiteLocaleSwitch({ locales, label }: { locales?: SiteLocale[]; label: string }) {
+  const shown = locales?.filter((locale) => !isDangerousHref(locale.href));
+  if (!shown || shown.length < 2) return null;
+  const current = shown.find((locale) => locale.current) ?? shown[0]!;
+  return (
+    <details className="sk-locale-switch" data-sitekit-menu>
+      <summary>
+        <span className="sk-visually-hidden">{label}: </span>
+        <span lang={current.hreflang}>{shortCode(current)}</span>
+        <span aria-hidden="true" className="sk-panel-chevron">
+          ▾
+        </span>
+      </summary>
+      <SiteLocales locales={shown} label={label} />
+    </details>
+  );
 }
 
 /** The language links: plain anchors with hreflang; a refused href is left out. */

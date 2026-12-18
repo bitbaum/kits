@@ -331,8 +331,52 @@ export function MenuDismiss({ currentPath }: { currentPath: string }) {
       }
     };
 
+    // ── Actions that do not fit move into the menu (Y) ──────────────────────
+    // Measured, in every menu style: the brand's name gives up its room first
+    // (styles.css); when the row still overflows, the actions leave the bar
+    // for the menu, which repeats them, and come back once there is room.
+    const actions = row?.querySelector<HTMLElement>(':scope > .sk-account-actions');
+    let actionsRow = 0;
+    let actionsNeed = 0;
+    const overflow = () => {
+      if (!row) return 0;
+      const frame = row.getBoundingClientRect();
+      const style = getComputedStyle(row);
+      const rtl = style.direction === 'rtl';
+      let over = 0;
+      for (const child of Array.from(row.children)) {
+        if (!shown(child)) continue;
+        const r = child.getBoundingClientRect();
+        over = Math.max(
+          over,
+          rtl
+            ? frame.left + parseFloat(style.paddingLeft) - r.left
+            : r.right - (frame.right - parseFloat(style.paddingRight)),
+        );
+      }
+      return over;
+    };
+    const fitActions = () => {
+      if (!header || !row || !actions) return;
+      const holder = menus.some(
+        (menu) => !menu.classList.contains('sk-locale-switch') && shown(menu),
+      );
+      if (header.hasAttribute('data-sk-actions-collapsed')) {
+        if (holder && row.clientWidth < actionsRow + actionsNeed) return;
+        header.removeAttribute('data-sk-actions-collapsed');
+      }
+      if (!holder) return;
+      const over = overflow();
+      if (over > 0.5) {
+        actionsRow = row.clientWidth;
+        actionsNeed = over;
+        header.setAttribute('data-sk-actions-collapsed', '');
+      }
+    };
+
     const onResize = () => {
       fit();
+      fitActions();
       measureMasthead();
       measureGap();
       // A sheet left open by a resize to a wide screen is closed, not left

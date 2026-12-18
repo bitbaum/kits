@@ -512,7 +512,12 @@ test('N, T: search at every width, centred on request; languages as hreflang lin
     const page = await open({ width, scenario: 'search' });
     const search = page.locator('.sk-masthead-row > search.sk-search #q');
     assert.equal(await search.isVisible(), true, `search at ${width}`);
-    assert.ok((await search.boundingBox()).x < (await box(page, '.sk-account-actions')).x);
+    // Before the actions; on a phone they may have moved to the menu (Y), so
+    // before the menu button then.
+    const after = (await page.locator('.sk-account-actions').isVisible())
+      ? '.sk-account-actions'
+      : '.sk-masthead details > summary';
+    assert.ok((await search.boundingBox()).x < (await page.locator(after).last().boundingBox()).x);
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       true,
@@ -693,5 +698,69 @@ test('X: sibling hosts open in the same tab, every other outside link in a new o
       assert.equal(await link(href).getAttribute('rel'), 'noopener noreferrer', href);
     }
   }
+  await page.done();
+});
+
+test('Y: actions that do not fit move into the menu; the language switch is one control', async () => {
+  const codes = ['/signin', '/en', '/de', '/fr'];
+  for (const style of ['flat', 'sheet', 'links'])
+    for (const width of [360, 390, 414]) {
+      const page = await open({ width, scenario: 'studio', arg: style });
+      const where = `${style} at ${width}`;
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        true,
+        `no sideways scroll, ${where}`,
+      );
+      // Every control in the bar is whole and on the screen.
+      for (const control of await page
+        .locator(
+          '.sk-masthead-row > :not(.sk-brand) :is(a, summary):visible, .sk-masthead-row > details > summary:visible',
+        )
+        .all()) {
+        const b = await control.boundingBox();
+        assert.ok(b.x >= 0 && b.x + b.width <= width + 0.5, `a control is cut off, ${where}`);
+      }
+      // The brand's mark is whole: only its name gives up room.
+      const mark = await box(page, '.sk-brand > svg');
+      const brand = await box(page, '.sk-brand');
+      assert.ok(brand.width >= mark.width - 0.5, `the mark is not clipped, ${where}`);
+      // Every action is reachable: in the bar, or in the menu once opened.
+      const inBar = await page
+        .locator('.sk-account-actions a:visible')
+        .evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+      if (inBar.length < codes.length) {
+        await page.locator('.sk-masthead details > summary:visible').last().click();
+        await page.waitForTimeout(250);
+      }
+      for (const href of codes)
+        assert.equal(
+          (await page.locator(`.sk-masthead a[href="${href}"]:visible`).count()) > 0,
+          true,
+          `${href} reachable, ${where}`,
+        );
+      await page.done();
+    }
+  // A wide screen keeps them in the bar.
+  const wide = await open({ width: 1280, scenario: 'studio', arg: 'flat' });
+  assert.equal(await wide.locator('.sk-account-actions a:visible').count(), 4);
+  await wide.done();
+
+  // The locales slot in the bar: one compact control, no script needed.
+  const page = await open({ width: 390, scenario: 'studioLocales' });
+  const control = page.locator('.sk-masthead-row > .sk-locale-switch');
+  assert.match(await control.locator('summary').innerText(), /EN\s*▾$/);
+  assert.ok((await control.boundingBox()).width <= 80, 'compact');
+  await control.locator('summary').click();
+  assert.deepEqual(
+    await control
+      .locator('a:visible')
+      .evaluateAll((links) => links.map((a) => a.getAttribute('hreflang'))),
+    ['en', 'de', 'fr'],
+  );
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    true,
+  );
   await page.done();
 });

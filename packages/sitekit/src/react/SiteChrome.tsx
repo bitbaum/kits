@@ -21,7 +21,13 @@ import {
   type LinkLike,
   type NewTabRule,
 } from './link.js';
-import { SiteLocales, SiteNav, type SiteLocale, type SiteNavLinkGroup } from './SiteNav.js';
+import {
+  SiteLocales,
+  SiteLocaleSwitch,
+  SiteNav,
+  type SiteLocale,
+  type SiteNavLinkGroup,
+} from './SiteNav.js';
 
 interface Props {
   chrome: SiteChromeSpec;
@@ -174,6 +180,7 @@ export function SiteMasthead({
                 {search}
               </search>
             )}
+            <SiteLocaleSwitch locales={locales} label={localesLabel ?? 'Language'} />
             {pinned && <div className="sk-pinned">{pinned}</div>}
             {actions && <div className="sk-account-actions">{actions}</div>}
           </div>
