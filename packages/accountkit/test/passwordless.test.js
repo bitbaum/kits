@@ -54,7 +54,7 @@ const passwordless = signInMethods({ NODE_ENV: "production" }, true, {
   passwords: false,
 });
 const visible = (html) =>
-  html.replace(/<[^<>]*>/g, " ").replace(/\u00a0|&nbsp;/g, " ");
+  html.replace(/<[^<>]*>/g, "").replace(/\u00a0|&nbsp;/g, " ");
 const buttonClass = (html, label) => {
   for (const [, cls, inner] of html.matchAll(
     /<button[^>]*class="([^"]*)"[^>]*>(.*?)<\/button>/g,
