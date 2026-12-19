@@ -39,7 +39,10 @@ for f in "${folders[@]}"; do
     pnpm install --frozen-lockfile --filter "$name..." >/dev/null
     pnpm --filter "$name" run --if-present build >/dev/null
     tmp=$(mktemp -d); (cd "packages/$f" && pnpm pack --pack-destination "$tmp" >/dev/null)
-    if ! "${NPM[@]}" publish "$tmp"/*.tgz --access public; then
+    # publishConfig.provenance is for CI: npm can only sign provenance on a
+    # recognised CI provider and refuses on a laptop (EUSAGE "provider: null").
+    # The first version goes up unsigned; every later one comes from GitLab, signed.
+    if ! "${NPM[@]}" publish "$tmp"/*.tgz --access public --provenance=false; then
       echo "FAILED   $name (first publish)"; failed+=("$name"); rm -rf "$tmp"; continue
     fi
     rm -rf "$tmp"; sleep 5
