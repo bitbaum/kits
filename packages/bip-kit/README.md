@@ -78,6 +78,75 @@ import "@bitbaum/bip-kit/styles.css";
 />
 ```
 
+An entry may say where it stands: `status: "shipped"` (or `"in-progress"`,
+`"planned"`, `"idea"`, or the app's own key) shows as a word beside the date,
+`statusLabels` gives the words (`{ "works-today": "works today" }`), and an
+entry's own `statusLabel` says more where it needs to ("works today, on
+NixOS"). It is never a colour alone; the key is on the element as
+`data-status` for the app's styles.
+
+### A static page: render at build time, no React in the browser
+
+`RoadmapDocument` and `ChangelogDocument` hold no state and no handlers, so a
+static site (or any build step) renders them to a string once and serves
+plain HTML. React runs on the build machine only:
+
+```js
+// tools/build-log.mjs — node tools/build-log.mjs > log/entries.html
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ChangelogDocument } from "@bitbaum/bip-kit/react";
+import { changes } from "./changes.mjs";
+
+process.stdout.write(
+  renderToStaticMarkup(
+    createElement(ChangelogDocument, {
+      entries: changes,
+      lang: "en",
+      statusLabels: { "works-today": "works today", planned: "planned" },
+    }),
+  ),
+);
+```
+
+Put the string into the page (a placeholder the build replaces, or a page
+template), link `@bitbaum/bip-kit/styles.css`, and the page needs no script.
+`test/feed.test.js` checks that the output carries no script, no handler and
+no hydration marker.
+
+### A feed
+
+```js
+import { changelogFeed, atomFeed } from "@bitbaum/bip-kit";
+
+// From the changelog you already have:
+const xml = changelogFeed({
+  id: "https://example.org/changelog",
+  title: "Example: what changed",
+  alternateUrl: "https://example.org/changelog",
+  selfUrl: "https://example.org/changelog.xml",
+  author: { name: "Example", uri: "https://example.org/" },
+  entries: changes,
+  entryUrl: (entry) => `https://example.org/changelog#${entry.id}`,
+});
+
+// Or any entries, with their bodies as HTML:
+atomFeed({ id, title, author, entries: [{ id, url, title, updated: "2026-12-19", html }] });
+```
+
+Valid Atom 1.0, zero dependencies, escaped once in the writer. A day
+(`2026-12-19`) is written as noon UTC, the same day in every time zone; the
+feed's `updated` is its newest entry's. It refuses what a feed reader would
+choke on: two entries with one `id`, a date that is not one, an entry with
+neither a body nor a link, no author. Give every entry an `id` that never
+changes (its anchor, not its position): it is how a reader knows it has seen
+the entry. `changelogFeed` carries each entry's status and tag as
+`<category>`s with their words. Serve the string with
+`Content-Type: application/atom+xml`, or write it to a file at build time.
+
+The Tlonix site's hand-written feed is the reference: `test/feed.test.js`
+regenerates its `log.xml` byte for byte.
+
 The roadmap can set `showHeader={false}` when the page already renders its
 title and lede. `essayHref` resolves product-local paths, and `essayLink` lets
 the host use its router while the renderer still rejects unsafe schemes. The
@@ -626,7 +695,8 @@ Typed blocks are the security model:
 - `TocEntry`, `ReadingTimeResult`
 - `BlogPostMeta` — minimal post frontmatter (slug, title, summary, tags, …)
 - `RoadmapDoc` / `RoadmapBucket` / `RoadmapItem` — a renderable roadmap
-- `ChangelogEntry` / `ChangelogTag` — user-facing changelog entries
+- `ChangelogEntry` / `ChangelogTag` — user-facing changelog entries (with an optional `status` word)
+- `AtomFeed` / `AtomEntry` / `ChangelogFeedOptions` — for `atomFeed` and `changelogFeed`
 - `ReleaseEntry` — desktop/installer release notes
 
 ## Starter routes

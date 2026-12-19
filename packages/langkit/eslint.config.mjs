@@ -19,8 +19,8 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
-    // Tests and the command are plain Node ESM.
-    files: ["test/**/*.js", "bin/**/*.js"],
+    // Tests, the command and the build script are plain Node ESM.
+    files: ["test/**/*.js", "bin/**/*.js", "scripts/**/*.mjs"],
     languageOptions: { globals: { ...globals.node, ...globals.nodeBuiltin } },
   },
 );

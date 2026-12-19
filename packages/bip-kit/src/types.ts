@@ -110,6 +110,15 @@ export interface ChangelogEntry {
   title: string;
   summary: string;
   items?: string[];
+  /**
+   * Where the change stands, as a key: "shipped", "in-progress", "planned",
+   * "idea", or the app's own ("works-today"). Rendered as a word (see
+   * `statusLabels`, `statusLabel`), never as a colour alone; the key is on
+   * the element as `data-status` for the app's styles.
+   */
+  status?: string;
+  /** This entry's own status word, when it says more than the status's ("works today, on NixOS"). */
+  statusLabel?: string;
 }
 
 /** Desktop / installer release notes (e.g. Fleet Runner). */

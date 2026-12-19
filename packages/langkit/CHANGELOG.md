@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.3.0 — 2026-12-19
+
+For a static site, first the Tlonix site (`bitbaum/tlonix` `site/`), which
+did all three of these by hand because langkit could not.
+
+- **`langkit check` reads numbered placeholders** (`<0>…</0>`, `<1/>`), the
+  markup of messages extracted from HTML and of react-i18next's `<Trans>`.
+  Before, ICU rejected them: 1,587 of the Tlonix site's 3,098 German messages
+  (51%) were syntax findings, and a self-closing `<1/>` was read as text, so
+  a translation could drop one unseen. Now a dropped, added, repeated or
+  moved placeholder, or a self-closing one opened, is a new finding,
+  `markup`; `strictOrder` / `--strict-order` also makes a changed order one.
+  The site's tables pass with no finding (48 of its messages in three
+  languages are the fixture, `test/fixtures/tlonix/`).
+- **Test languages: `en-XA` and `ar-XB`.** `pseudoLocalize(message | table,
+  locale)`, `langkit pseudo <dir> --out <dir>`, and `PSEUDO_LANGUAGES`: list
+  `en-XA` or `ar-XB` in `defineLanguages` and it is a language made from the
+  default one, with no file (like `de-CH`). Arguments, plurals, `#`, quoting
+  and tags are left as they were. The letters and the 40% are the Tlonix
+  site's (`build.py --pseudo`), so its layout check sees the same pages.
+- **`@bitbaum/langkit/format`**: one ICU message formatted with `Intl` and
+  nothing else, for a page with no framework (`format`, `createFormatter`,
+  `parseMessage`; `dist/format.global.js` for a `<script>` tag). It formats
+  what use-intl formats the same way (one table runs through both in
+  `test/format.test.js`), plus numbered placeholders.
+- `LanguageInfo.formatTag` (optional): the tag `Intl` formats a language with
+  when it is not its code; an app's `formatTags` still wins.
+
+For the apps already on langkit (biaslens, heidi, petvity, solon, the app
+template and loki's site template): nothing to change, and nothing they see
+changes. Their messages have no numbered placeholders, so `check` reports
+what it reported; `LANGUAGES` and `LanguageCode` are unchanged (the test
+languages are a separate list); `createMessages` and the switcher are
+untouched. The one type that grew is `ProblemKind`, by `"markup"`: code that
+maps every kind to a label adds one.
+
 ## 0.2.0 — 2026-11-30
 
 The first version on npm; 0.1.0 was merged private and never published.

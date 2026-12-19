@@ -243,6 +243,19 @@
   border-radius: var(--bp-radius-sm);
   padding: 0.15em 0.5em;
 }
+.bp-changelog-status {
+  color: var(--bp-fg);
+}
+.bp-changelog-status::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-inline-end: 0.45em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  vertical-align: 0.05em;
+}
 .bp-changelog-items {
   color: var(--bp-fg-muted);
   font-size: 0.9em;

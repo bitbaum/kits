@@ -41,6 +41,14 @@ export type {
   ShareLinkId,
   ShareTarget,
 } from "./share.js";
+export { atomFeed, atomDate, changelogFeed, statusLabel, defaultStatusLabels } from "./feed.js";
+export type {
+  AtomFeed,
+  AtomEntry,
+  AtomPerson,
+  AtomCategory,
+  ChangelogFeedOptions,
+} from "./feed.js";
 export { developmentProfileFromMap, loadDevelopmentProfile } from "./development.js";
 export type { DevelopmentProfile } from "./development.js";
 export { linkDevelopment, readRefs, phaseOf, changeAnchor } from "./development-links.js";

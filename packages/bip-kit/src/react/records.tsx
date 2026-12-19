@@ -1,5 +1,6 @@
 import type { ElementType, JSX, ReactNode } from "react";
 import type { ChangelogEntry, ChangelogTag, RoadmapDoc } from "../types.js";
+import { statusLabel } from "../feed.js";
 import { safeHref } from "./inline.js";
 
 export interface RoadmapDocumentProps {
@@ -87,6 +88,11 @@ export interface ChangelogDocumentProps {
   className?: string;
   formatDate?: (isoDate: string) => string;
   tagLabels?: Partial<Record<ChangelogTag, string>>;
+  /**
+   * The word for each `status` key: `{ "works-today": "works today" }`.
+   * Default: Shipped, In progress, Planned, Idea; any other key shows as written.
+   */
+  statusLabels?: Record<string, string>;
 }
 
 const defaultTagLabels: Record<ChangelogTag, string> = {
@@ -104,30 +110,39 @@ export function ChangelogDocument({
   className,
   formatDate = (date) => date,
   tagLabels = {},
+  statusLabels = {},
 }: ChangelogDocumentProps): JSX.Element | null {
   const labels = { ...defaultTagLabels, ...tagLabels };
   return (
     <ol className={["bp-changelog", className].filter(Boolean).join(" ")} lang={lang}>
-      {entries.map((entry, index) => (
-        <li
-          className="bp-changelog-entry"
-          key={entry.id ?? `${entry.date}-${entry.title}-${index}`}
-        >
-          <div className="bp-changelog-meta">
-            <time dateTime={entry.date}>{formatDate(entry.date)}</time>
-            <span className="bp-changelog-tag">{labels[entry.tag]}</span>
-          </div>
-          <h2>{entry.title}</h2>
-          <p>{entry.summary}</p>
-          {entry.items?.length ? (
-            <ul className="bp-changelog-items">
-              {entry.items.map((item, itemIndex) => (
-                <li key={`${itemIndex}-${item}`}>{item}</li>
-              ))}
-            </ul>
-          ) : null}
-        </li>
-      ))}
+      {entries.map((entry, index) => {
+        const status = statusLabel(entry, statusLabels);
+        return (
+          <li
+            className="bp-changelog-entry"
+            key={entry.id ?? `${entry.date}-${entry.title}-${index}`}
+          >
+            <div className="bp-changelog-meta">
+              <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+              {status ? (
+                <span className="bp-changelog-status" data-status={entry.status}>
+                  {status}
+                </span>
+              ) : null}
+              <span className="bp-changelog-tag">{labels[entry.tag]}</span>
+            </div>
+            <h2>{entry.title}</h2>
+            <p>{entry.summary}</p>
+            {entry.items?.length ? (
+              <ul className="bp-changelog-items">
+                {entry.items.map((item, itemIndex) => (
+                  <li key={`${itemIndex}-${item}`}>{item}</li>
+                ))}
+              </ul>
+            ) : null}
+          </li>
+        );
+      })}
     </ol>
   );
 }

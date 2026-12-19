@@ -7,6 +7,7 @@
  * `defineLanguages`, and everything else (the switcher, the picker, the
  * message tables, the check) reads that one list.
  */
+import { pseudoLocalize } from "./pseudo.js";
 import { swissGerman, type Spelling } from "./spelling.js";
 
 export interface LanguageInfo {
@@ -23,6 +24,8 @@ export interface LanguageInfo {
   spell?: Spelling;
   /** `<html lang>` when it is not the code itself (zh → zh-Hans). */
   htmlLang?: string;
+  /** The tag `Intl` formats with when it is not the code (an app's `formatTags` wins). */
+  formatTag?: string;
 }
 
 /**
@@ -59,6 +62,31 @@ export const LANGUAGES = {
 } as const satisfies Record<string, LanguageInfo>;
 
 export type LanguageCode = keyof typeof LANGUAGES;
+
+/**
+ * Test languages, made from the default language's messages (see
+ * `pseudoLocalize`): list one in `defineLanguages` and it has a table with no
+ * file, the way `de-CH` has. Kept out of LANGUAGES, so code that lists every
+ * real language never offers a test one.
+ */
+export const PSEUDO_LANGUAGES = {
+  "en-XA": {
+    name: "Ëñĝļîšĥ (accented)",
+    english: "Pseudo-English: accented, 40% longer",
+    dir: "ltr",
+    variantOf: "en",
+    spell: (text: string) => pseudoLocalize(text, "en-XA"),
+    formatTag: "en",
+  },
+  "ar-XB": {
+    name: "RTL (test)",
+    english: "Pseudo-RTL: the default language written right to left",
+    dir: "rtl",
+    variantOf: "en",
+    spell: (text: string) => pseudoLocalize(text, "ar-XB"),
+    formatTag: "en",
+  },
+} as const satisfies Record<string, LanguageInfo>;
 
 export interface LanguagesOptions<L extends string, D extends L> {
   /** The languages this app serves, in the order a switcher lists them. */
@@ -104,9 +132,19 @@ export function defineLanguages<const L extends string, const D extends L>(
 ): Languages<L, D> {
   const { locales, defaultLocale, custom = {}, formatTags = {} } = options;
   const known = LANGUAGES as Record<string, LanguageInfo>;
+  const pseudo = PSEUDO_LANGUAGES as Record<string, LanguageInfo>;
   const table = new Map<string, LanguageInfo>();
   for (const locale of locales) {
-    const info = (custom as Record<string, LanguageInfo | undefined>)[locale] ?? known[locale];
+    const info =
+      (custom as Record<string, LanguageInfo | undefined>)[locale] ??
+      known[locale] ??
+      // A test language is made from this app's default language, whichever it is.
+      (pseudo[locale] && {
+        ...pseudo[locale],
+        variantOf: defaultLocale,
+        formatTag:
+          (formatTags as Record<string, string | undefined>)[defaultLocale] ?? defaultLocale,
+      });
     if (!info) {
       throw new Error(
         `langkit: "${locale}" is not a language langkit knows. Add it to LANGUAGES, or pass it in \`custom\`.`,
@@ -134,7 +172,10 @@ export function defineLanguages<const L extends string, const D extends L>(
     english: (locale) => info(locale).english,
     dir: (locale) => info(locale).dir,
     html: (locale) => ({ lang: info(locale).htmlLang ?? locale, dir: info(locale).dir }),
-    formatTag: (locale) => (formatTags as Record<string, string | undefined>)[locale] ?? locale,
+    formatTag: (locale) =>
+      (formatTags as Record<string, string | undefined>)[locale] ??
+      table.get(locale)?.formatTag ??
+      locale,
     fallbacks: (locale) => {
       const chain: string[] = [locale];
       const base = info(locale).variantOf;
