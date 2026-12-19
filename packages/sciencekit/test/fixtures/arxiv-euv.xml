@@ -1,0 +1,91 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/hT37M2RWgnE2uZoOPF1XeTWIfbs</id>
+  <title>arXiv Query: search_query=ti:"EUV lithography" OR abs:"EUV lithography" OR ti:"extreme ultraviolet lithography" OR abs:"extreme ultraviolet lithography" OR ti:"EUV scanner" OR abs:"EUV scanner" OR ti:"EUV source" OR abs:"EUV source"&amp;id_list=&amp;start=0&amp;max_results=4</title>
+  <updated>2026-12-19T21:17:26Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=ti:%22EUV+lithography%22+OR+(abs:%22EUV+lithography%22+OR+(ti:%22extreme+ultraviolet+lithography%22+OR+(abs:%22extreme+ultraviolet+lithography%22+OR+(ti:%22EUV+scanner%22+OR+(abs:%22EUV+scanner%22+OR+(ti:%22EUV+source%22+OR+abs:%22EUV+source%22))))))&amp;start=0&amp;max_results=4&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>4</opensearch:itemsPerPage>
+  <opensearch:totalResults>103</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2612.01003v1</id>
+    <title>An analytical fluid model and a semi-analytical extension for EUV-induced hydrogen plasma near a photoemitting mask</title>
+    <updated>2026-12-01T05:28:14Z</updated>
+    <link href="https://arxiv.org/abs/2612.01003v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2612.01003v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>In extreme-ultraviolet (EUV) lithography, the plasma formed in hydrogen exposes the mask to ion bombardment. We develop a one-dimensional model for estimating the plasma response to the first EUV pulse at a floating, photoemitting mask. An analytical fluid baseline describes ion production, conversion, and transport. A semi-analytical extension follows ion trajectories in the sheath and carries their densities and fluxes at switch-off into the afterglow. At switch-off, both the extension and a three-dimensional particle-in-cell simulation show a positive-ion density peak where H+2 flows away from the mask. In the model, ions nearer the mask gain on those ahead because the outward sheath field decreases with distance. At the end of the 100-ns pulse, the normalized absolute error in total ion density within 3 mm of the mask is 5.6% for the extension and 25.1% for the baseline. The baseline captures bulk ion buildup, while distinguishing gas-born and mask-emitted electrons improves the illuminated electron temperature profile.</summary>
+    <category term="physics.plasm-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-12-01T05:28:14Z</published>
+    <arxiv:primary_category term="physics.plasm-ph"/>
+    <author>
+      <name>Yinjian Zhao</name>
+    </author>
+    <author>
+      <name>Zhe Liu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2611.38983v1</id>
+    <title>Extreme Ultraviolet Microlensing of Primordial Black Hole Dark Matter in the Asteroid-Mass Window</title>
+    <updated>2026-11-28T17:17:22Z</updated>
+    <link href="https://arxiv.org/abs/2611.38983v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.38983v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Primordial black holes (PBHs) in the asteroid-mass range $[10^{-16}$--$10^{-11}]\,M_\odot$ could comprise the majority of dark matter, and this possibility remains stubbornly unexplored. In this work, we propose the use of extreme ultraviolet (EUV) microlensing as a novel probe of asteroid-mass PBH dark matter. This work implements the full microlensing formalism including wave optics, finite source effects, and energy-averaged magnification, and systematically identify optimal targets across all EUVE source classes. Using archival data from the Extreme Ultraviolet Explorer (EUVE), we derive a limit $f_{\rm PBH} \gtrsim 100$ over the mass range $[5 \times 10^{-13}$--$10^{-11}]\,M_\odot$. While this bound on the PBH fraction of dark matter exceeds unity and is thus not constraining, it establishes that EUV microlensing is a viable observational channel. Looking ahead, we show that the proposed CASTOR space telescope could improve on present EUVE sensitivity by almost three orders of magnitude, reaching $f_{\rm PBH} \approx 0.35$ with a one-year exposure, which would be sufficient to test asteroid-mass PBHs as the sole dark matter component. Hence, there is a compelling case for dedicated microlensing time on future UV/EUV space telescopes to potentially discover PBH dark matter.</summary>
+    <category term="astro-ph.HE" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="hep-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-28T17:17:22Z</published>
+    <arxiv:primary_category term="astro-ph.HE"/>
+    <author>
+      <name>Soorna Choheili</name>
+    </author>
+    <author>
+      <name>Anupam Ray</name>
+    </author>
+    <author>
+      <name>Joseph Bramante</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2611.29567v1</id>
+    <title>Bayesian Calibration of Computer Experiments and Extrapolation</title>
+    <updated>2026-11-22T15:45:23Z</updated>
+    <link href="https://arxiv.org/abs/2611.29567v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.29567v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Calibration, a fundamental inverse problem in uncertainty quantification, suffers from model identifiability issues. While the discrepancy decomposition model partially addresses this via a first-order Taylor expansion, it struggles when the approximation is biased. We propose a Bayesian modified discrepancy decomposition model that incorporates a residual process to capture higher-order discrepancy structures. By jointly inferring calibration parameters and model discrepancies within a Bayesian framework, our model recovers more physically meaningful parameters and provides reliable uncertainty quantification. Crucially, this accurate parameter recovery enables reliable extrapolative prediction, a challenge current methods largely fail to address. We validate the approach through numerical studies and a real-world industrial application: predicting the thermal stability of multilayer mirrors in extreme ultraviolet lithography. In this application, our method accurately predicts high-temperature responses far beyond the training domain, significantly outperforming existing calibration methods.</summary>
+    <category term="stat.ME" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-22T15:45:23Z</published>
+    <arxiv:primary_category term="stat.ME"/>
+    <author>
+      <name>Jingyi Li</name>
+    </author>
+    <author>
+      <name>Shifeng Xiong</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2611.22413v1</id>
+    <title>Model Augmentation for thermo-mechanical hysteretic dynamics</title>
+    <updated>2026-11-17T08:49:25Z</updated>
+    <link href="https://arxiv.org/abs/2611.22413v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.22413v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Accurate prediction of thermo-mechanical wafer deformation is essential for sub-nanometer overlay in extreme ultraviolet (EUV) lithography. Localized heating expands the wafer, while friction between the wafer and its supporting elastic pillars causes hysteresis. Modeling this is challenging because of the system's large scale, the computational cost of friction-induced hysteresis and the sparse deformation measurements. This work augments a linear thermo-mechanical baseline model with a learning-based structure in a linear fractional representation (LFR) framework, identified from sparse measurements. Simulation results show that the augmented model captures the unmodeled dynamics with hysteretic effects and predicts the deformation significantly more accurately than the baseline.</summary>
+    <category term="eess.SY" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-17T08:49:25Z</published>
+    <arxiv:primary_category term="eess.SY"/>
+    <author>
+      <name>Samarth Toolhally</name>
+    </author>
+    <author>
+      <name>Ozan Celik</name>
+    </author>
+    <author>
+      <name>Daniel Deenen</name>
+    </author>
+    <author>
+      <name>Maarten Schoukens</name>
+    </author>
+    <author>
+      <name>Siep Weiland</name>
+    </author>
+  </entry>
+</feed>

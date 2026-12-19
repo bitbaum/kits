@@ -1,0 +1,1181 @@
+{
+  "meta": {
+    "notice": "No API key, so this request shares one free daily budget ($0.10) with everyone on your network's IP address. Get a free key with its own $1/day at https://openalex.org/settings/api and add api_key=YOUR_KEY to your requests. An AI agent can get one for its user in one call: POST https://api.openalex.org/api-keys with {\"email\": \"<your user's email>\"}; we email them a link, and the key works once they click it. Docs for agents: https://help.openalex.org/llms.txt",
+    "count": 1159,
+    "db_response_time_ms": 35,
+    "page": 1,
+    "per_page": 5,
+    "groups_count": null,
+    "x_query": {
+      "oql": "get works since 2024-12-19 with (stemmed \"EUV lithography\" OR stemmed \"EUV scanner\" OR stemmed \"EUV source\" OR stemmed \"extreme ultraviolet lithography\") in the title or abstract, newest first",
+      "x_new_oql": "get works since 2024-12-19 with (stemmed \"EUV lithography\" OR stemmed \"EUV scanner\" OR stemmed \"EUV source\" OR stemmed \"extreme ultraviolet lithography\") in the title or abstract, newest first",
+      "oqo": {
+        "get_rows": "works",
+        "filter_rows": [
+          {
+            "column_id": "from_publication_date",
+            "value": "2024-12-19"
+          },
+          {
+            "join": "or",
+            "filters": [
+              {
+                "column_id": "title_and_abstract.search",
+                "value": "\"EUV lithography\"",
+                "operator": "has"
+              },
+              {
+                "column_id": "title_and_abstract.search",
+                "value": "\"EUV scanner\"",
+                "operator": "has"
+              },
+              {
+                "column_id": "title_and_abstract.search",
+                "value": "\"EUV source\"",
+                "operator": "has"
+              },
+              {
+                "column_id": "title_and_abstract.search",
+                "value": "\"extreme ultraviolet lithography\"",
+                "operator": "has"
+              }
+            ]
+          }
+        ],
+        "sort_by": [
+          {
+            "column_id": "publication_date",
+            "direction": "desc"
+          }
+        ]
+      },
+      "url": "/works?filter=from_publication_date:2024-12-19,title_and_abstract.search:%22EUV lithography%22|%22EUV scanner%22|%22EUV source%22|%22extreme ultraviolet lithography%22&sort=publication_date:desc&per_page=5",
+      "order": "newest first",
+      "order_default": false
+    },
+    "cost_usd": 0.001
+  },
+  "results": [
+    {
+      "id": "https://openalex.org/W7171745763",
+      "doi": "https://doi.org/10.1038/s41598-026-82594-4",
+      "title": "Physics-informed neural operator for warm-starting background-decomposed and preconditioned PSFD: enabling scalable 3-D EUV mask simulation",
+      "publication_date": "2026-12-18",
+      "publication_year": 2026,
+      "cited_by_count": 0,
+      "type": "article",
+      "primary_location": {
+        "id": "doi:10.1038/s41598-026-82594-4",
+        "doi": "https://doi.org/10.1038/s41598-026-82594-4",
+        "is_oa": true,
+        "landing_page_url": "https://doi.org/10.1038/s41598-026-82594-4",
+        "pdf_url": null,
+        "source": {
+          "id": "https://openalex.org/S196734849",
+          "display_name": "Scientific Reports",
+          "issn_l": "2045-2322",
+          "issn": ["2045-2322"],
+          "is_oa": true,
+          "is_in_doaj": true,
+          "is_core": true,
+          "is_suspected_hijacked": false,
+          "listed_in": [
+            "anvur-class-a",
+            "anvur-scientific",
+            "cwts-core",
+            "doaj",
+            "dongbi-c",
+            "doyens",
+            "jufo-1",
+            "ki-jl-1",
+            "medline",
+            "norway-1",
+            "poland-140",
+            "russia-white-list-1",
+            "vabb-shw"
+          ],
+          "host_organization": "https://openalex.org/P4310319908",
+          "host_organization_name": "Nature Portfolio",
+          "host_organization_lineage": [
+            "https://openalex.org/P4310319908",
+            "https://openalex.org/P4310319965"
+          ],
+          "host_organization_lineage_names": ["Nature Portfolio", "Springer Nature"],
+          "type": "journal"
+        },
+        "license": "cc-by-nc-nd",
+        "license_id": "https://openalex.org/licenses/cc-by-nc-nd",
+        "version": "publishedVersion",
+        "is_accepted": true,
+        "is_published": true,
+        "raw_source_name": "Scientific Reports",
+        "raw_type": "journal-article"
+      },
+      "best_oa_location": {
+        "id": "doi:10.1038/s41598-026-82594-4",
+        "doi": "https://doi.org/10.1038/s41598-026-82594-4",
+        "is_oa": true,
+        "landing_page_url": "https://doi.org/10.1038/s41598-026-82594-4",
+        "pdf_url": null,
+        "source": {
+          "id": "https://openalex.org/S196734849",
+          "display_name": "Scientific Reports",
+          "issn_l": "2045-2322",
+          "issn": ["2045-2322"],
+          "is_oa": true,
+          "is_in_doaj": true,
+          "is_core": true,
+          "is_suspected_hijacked": false,
+          "listed_in": [
+            "anvur-class-a",
+            "anvur-scientific",
+            "cwts-core",
+            "doaj",
+            "dongbi-c",
+            "doyens",
+            "jufo-1",
+            "ki-jl-1",
+            "medline",
+            "norway-1",
+            "poland-140",
+            "russia-white-list-1",
+            "vabb-shw"
+          ],
+          "host_organization": "https://openalex.org/P4310319908",
+          "host_organization_name": "Nature Portfolio",
+          "host_organization_lineage": [
+            "https://openalex.org/P4310319908",
+            "https://openalex.org/P4310319965"
+          ],
+          "host_organization_lineage_names": ["Nature Portfolio", "Springer Nature"],
+          "type": "journal"
+        },
+        "license": "cc-by-nc-nd",
+        "license_id": "https://openalex.org/licenses/cc-by-nc-nd",
+        "version": "publishedVersion",
+        "is_accepted": true,
+        "is_published": true,
+        "raw_source_name": "Scientific Reports",
+        "raw_type": "journal-article"
+      },
+      "authorships": [
+        {
+          "author_position": "first",
+          "author": {
+            "id": "https://openalex.org/A5044944967",
+            "display_name": "김도윤",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I4210114974",
+              "display_name": "IMEC",
+              "ror": "https://ror.org/02kcbn207",
+              "country_code": "BE",
+              "type": "nonprofit",
+              "lineage": ["https://openalex.org/I4210114974"]
+            }
+          ],
+          "countries": ["BE"],
+          "is_corresponding": true,
+          "contributor_roles": [],
+          "raw_author_name": "Doyun Kim",
+          "raw_affiliation_strings": ["IMEC, Kapeldreef 75, 3001, Leuven, Belgium"],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "IMEC, Kapeldreef 75, 3001, Leuven, Belgium",
+              "institution_ids": ["https://openalex.org/I4210114974"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5100734815",
+            "display_name": "Seungjin Lee",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0003-1034-1098",
+            "observed_orcids": ["https://orcid.org/0000-0003-1034-1098"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I4210114974",
+              "display_name": "IMEC",
+              "ror": "https://ror.org/02kcbn207",
+              "country_code": "BE",
+              "type": "nonprofit",
+              "lineage": ["https://openalex.org/I4210114974"]
+            }
+          ],
+          "countries": ["BE"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Seungjin Lee",
+          "raw_affiliation_strings": ["IMEC, Kapeldreef 75, 3001, Leuven, Belgium"],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "IMEC, Kapeldreef 75, 3001, Leuven, Belgium",
+              "institution_ids": ["https://openalex.org/I4210114974"]
+            }
+          ]
+        },
+        {
+          "author_position": "last",
+          "author": {
+            "id": "https://openalex.org/A5057712246",
+            "display_name": "Werner Gillijns",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I4210114974",
+              "display_name": "IMEC",
+              "ror": "https://ror.org/02kcbn207",
+              "country_code": "BE",
+              "type": "nonprofit",
+              "lineage": ["https://openalex.org/I4210114974"]
+            }
+          ],
+          "countries": ["BE"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Werner Gillijns",
+          "raw_affiliation_strings": ["IMEC, Kapeldreef 75, 3001, Leuven, Belgium"],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "IMEC, Kapeldreef 75, 3001, Leuven, Belgium",
+              "institution_ids": ["https://openalex.org/I4210114974"]
+            }
+          ]
+        }
+      ],
+      "abstract_inverted_index": {
+        "We": [0],
+        "present": [1],
+        "a": [2, 28, 36, 65, 116],
+        "physics-informed": [3],
+        "neural": [4, 23],
+        "operator": [5, 24],
+        "(PINO)": [6],
+        "trained": [7, 45, 87],
+        "with": [8, 47, 115, 140],
+        "pseudo-spectral": [9],
+        "frequency-domain": [10],
+        "(PSFD)": [11],
+        "equations": [12],
+        "for": [13, 125],
+        "electromagnetic": [14],
+        "(EM)": [15],
+        "scattering": [16],
+        "problems": [17],
+        "in": [18],
+        "EUV": [19],
+        "lithography.": [20],
+        "The": [21, 84, 109],
+        "Fourier": [22],
+        "is": [25, 44, 61, 76, 86],
+        "factorized": [26],
+        "into": [27],
+        "two-dimensional": [29],
+        "lateral": [30],
+        "(": [31, 39],
+        "xy": [32],
+        ")": [33, 41],
+        "branch": [34, 42],
+        "and": [35, 43, 57],
+        "one-dimensional": [37],
+        "axial": [38],
+        "z": [40],
+        "self-consistently": [46],
+        "background": [48],
+        "decomposition.": [49],
+        "Thus,": [50],
+        "the": [51, 55, 58, 72, 81, 94, 126, 135, 143, 148],
+        "full-vector": [52],
+        "coupling": [53],
+        "between": [54],
+        "mask": [56, 91, 131],
+        "multilayer": [59],
+        "response": [60],
+        "retained": [62],
+        "without": [63, 103],
+        "invoking": [64],
+        "finite-order": [66],
+        "Born": [67],
+        "approximation.": [68],
+        "In": [69],
+        "this": [70],
+        "way,": [71],
+        "computational": [73, 82],
+        "domain": [74],
+        "size": [75],
+        "significantly": [77],
+        "reduced,": [78],
+        "thereby": [79],
+        "lowering": [80],
+        "cost.": [83],
+        "PINO": [85, 110, 144],
+        "on": [88, 152],
+        "approximately": [89],
+        "16,000": [90],
+        "designs": [92],
+        "from": [93],
+        "LithoBench": [95],
+        "library": [96],
+        "sampled": [97],
+        "randomly": [98],
+        "at": [99],
+        "each": [100],
+        "training": [101],
+        "iteration": [102],
+        "using": [104],
+        "precomputed": [105],
+        "EM": [106],
+        "field": [107],
+        "solutions.": [108],
+        "surrogate": [111],
+        "model": [112],
+        "yields": [113],
+        "predictions": [114],
+        "mean": [117],
+        "absolute": [118],
+        "error": [119],
+        "of": [120, 129],
+        "about": [121],
+        "\\(7": [122],
+        "\\times": [123],
+        "10^{-3}\\)": [124],
+        "scattered": [127],
+        "intensity": [128],
+        "held-out": [130],
+        "patterns": [132],
+        "relative": [133],
+        "to": [134],
+        "reference": [136],
+        "PSFD": [137, 150],
+        "solution.": [138],
+        "Combined": [139],
+        "spectral": [141],
+        "damping,": [142],
+        "warm-start": [145],
+        "initialization": [146],
+        "accelerates": [147],
+        "background-decomposed": [149],
+        "solver": [151],
+        "finer": [153],
+        "discretizations.": [154]
+      }
+    },
+    {
+      "id": "https://openalex.org/W7252678187",
+      "doi": "https://doi.org/10.1021/acs.nanolett.6c05646",
+      "title": "Proximal Siloxane Hybridization of Tin–Oxo Clusters for Improved Nanopatterning Performance in Electron-Beam and Extreme Ultraviolet Lithography",
+      "publication_date": "2026-12-17",
+      "publication_year": 2026,
+      "cited_by_count": 0,
+      "type": "article",
+      "primary_location": {
+        "id": "doi:10.1021/acs.nanolett.6c05646",
+        "doi": "https://doi.org/10.1021/acs.nanolett.6c05646",
+        "is_oa": false,
+        "landing_page_url": "https://doi.org/10.1021/acs.nanolett.6c05646",
+        "pdf_url": null,
+        "source": {
+          "id": "https://openalex.org/S143846845",
+          "display_name": "Nano Letters",
+          "issn_l": "1530-6984",
+          "issn": ["1530-6984", "1530-6992"],
+          "is_oa": false,
+          "is_in_doaj": false,
+          "is_core": true,
+          "is_suspected_hijacked": false,
+          "listed_in": [
+            "cwts-core",
+            "dongbi-a",
+            "jufo-3",
+            "ki-jl-2",
+            "medline",
+            "norway-2",
+            "poland-200",
+            "russia-white-list-1",
+            "vabb-shw"
+          ],
+          "host_organization": "https://openalex.org/P4310320006",
+          "host_organization_name": "American Chemical Society",
+          "host_organization_lineage": ["https://openalex.org/P4310320006"],
+          "host_organization_lineage_names": ["American Chemical Society"],
+          "type": "journal"
+        },
+        "license": null,
+        "license_id": null,
+        "version": "publishedVersion",
+        "is_accepted": true,
+        "is_published": true,
+        "raw_source_name": "Nano Letters",
+        "raw_type": "journal-article"
+      },
+      "best_oa_location": null,
+      "authorships": [
+        {
+          "author_position": "first",
+          "author": {
+            "id": "https://openalex.org/A5169466066",
+            "display_name": "Jian Wei",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I205237279",
+              "display_name": "Nankai University",
+              "ror": "https://ror.org/01y1kjr75",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I205237279"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Jian Wei",
+          "raw_affiliation_strings": ["Nankai University, Tianjin, China, 300350"],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Nankai University, Tianjin, China, 300350",
+              "institution_ids": ["https://openalex.org/I205237279"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5169483806",
+            "display_name": "Jun-Jie Li",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I205237279",
+              "display_name": "Nankai University",
+              "ror": "https://ror.org/01y1kjr75",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I205237279"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Jun-Jie Li",
+          "raw_affiliation_strings": ["Nankai University, Tianjin, China, 300071"],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Nankai University, Tianjin, China, 300071",
+              "institution_ids": ["https://openalex.org/I205237279"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5059003649",
+            "display_name": "Zhou Zuo-hu",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I205237279",
+              "display_name": "Nankai University",
+              "ror": "https://ror.org/01y1kjr75",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I205237279"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Zuo-Hu Zhou",
+          "raw_affiliation_strings": ["Nankai University, Tianjin, China, 300350"],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Nankai University, Tianjin, China, 300350",
+              "institution_ids": ["https://openalex.org/I205237279"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5169445356",
+            "display_name": "Fang-Fang Liu",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I205237279",
+              "display_name": "Nankai University",
+              "ror": "https://ror.org/01y1kjr75",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I205237279"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Fang-Fang Liu",
+          "raw_affiliation_strings": ["Nankai University, Tianjin, China, 300350"],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Nankai University, Tianjin, China, 300350",
+              "institution_ids": ["https://openalex.org/I205237279"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5143731975",
+            "display_name": "Xiao-Lei Wen",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I126520041",
+              "display_name": "University of Science and Technology of China",
+              "ror": "https://ror.org/04c4dkn09",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I126520041", "https://openalex.org/I19820366"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Xiao-Lei Wen",
+          "raw_affiliation_strings": [
+            "University of Science and Technology of China, Hefei, China, 230029"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "University of Science and Technology of China, Hefei, China, 230029",
+              "institution_ids": ["https://openalex.org/I126520041"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5164832276",
+            "display_name": "Si-Ming Qi",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I205237279",
+              "display_name": "Nankai University",
+              "ror": "https://ror.org/01y1kjr75",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I205237279"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Si-Ming Qi",
+          "raw_affiliation_strings": ["Nankai University, Tianjin, China, 300350"],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Nankai University, Tianjin, China, 300350",
+              "institution_ids": ["https://openalex.org/I205237279"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5113218795",
+            "display_name": "Ai‐Bing Yang",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I205237279",
+              "display_name": "Nankai University",
+              "ror": "https://ror.org/01y1kjr75",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I205237279"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Ai-Bing Yang",
+          "raw_affiliation_strings": ["Nankai University, Tianjin, China, 300350"],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Nankai University, Tianjin, China, 300350",
+              "institution_ids": ["https://openalex.org/I205237279"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5169459344",
+            "display_name": "Ze-Qi Yu",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I205237279",
+              "display_name": "Nankai University",
+              "ror": "https://ror.org/01y1kjr75",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I205237279"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Ze-Qi Yu",
+          "raw_affiliation_strings": ["Nankai University, Tianjin, China, 300350"],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Nankai University, Tianjin, China, 300350",
+              "institution_ids": ["https://openalex.org/I205237279"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5124785674",
+            "display_name": "Ni Zhen",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I205237279",
+              "display_name": "Nankai University",
+              "ror": "https://ror.org/01y1kjr75",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I205237279"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": true,
+          "contributor_roles": [],
+          "raw_author_name": "Ni Zhen",
+          "raw_affiliation_strings": ["Nankai University, Tianjin, China, 300350"],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Nankai University, Tianjin, China, 300350",
+              "institution_ids": ["https://openalex.org/I205237279"]
+            }
+          ]
+        },
+        {
+          "author_position": "last",
+          "author": {
+            "id": "https://openalex.org/A5101886313",
+            "display_name": "Lei Zhang",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0001-7720-4667",
+            "observed_orcids": ["https://orcid.org/0000-0001-7720-4667"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I205237279",
+              "display_name": "Nankai University",
+              "ror": "https://ror.org/01y1kjr75",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I205237279"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": true,
+          "contributor_roles": [],
+          "raw_author_name": "Lei Zhang",
+          "raw_affiliation_strings": ["Nankai University, Tianjin, China, 300350"],
+          "raw_orcid": "https://orcid.org/0000-0001-7720-4667",
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Nankai University, Tianjin, China, 300350",
+              "institution_ids": ["https://openalex.org/I205237279"]
+            }
+          ]
+        }
+      ],
+      "abstract_inverted_index": {
+        "22": [65],
+        "Tin-oxo": [0],
+        "clusters": [1],
+        "(TOCs)": [2],
+        "are": [3],
+        "promising": [4],
+        "extreme": [5],
+        "ultraviolet": [6],
+        "(EUV)": [7],
+        "photoresists": [8],
+        "whose": [9],
+        "coordination": [10],
+        "environments": [11],
+        "provide": [12],
+        "a": [13, 30, 130],
+        "means": [14],
+        "to": [15],
+        "tune": [16],
+        "their": [17],
+        "electronic": [18],
+        "structures": [19],
+        "and": [20, 38, 56, 73, 101, 116, 121],
+        "nanopatterning": [21],
+        "performance.": [22],
+        "Here,": [23],
+        "we": [24],
+        "investigate": [25],
+        "proximal": [26, 126],
+        "Si-O": [27, 41, 111, 127],
+        "incorporation": [28, 42, 112, 128],
+        "in": [29],
+        "structurally": [31],
+        "defined": [32],
+        "cluster": [33],
+        "series": [34],
+        "comprising": [35],
+        "Sn6Ph6,": [36],
+        "Sn4Ph2-Si5Ph10,": [37],
+        "Sn4-Si6Ph12.": [39],
+        "Increasing": [40],
+        "enhances": [43],
+        "electron-beam": [44],
+        "lithography": [45, 69, 137],
+        "(EBL)": [46],
+        "performance,": [47],
+        "with": [48, 90],
+        "Sn4-Si6Ph12": [49],
+        "achieving": [50],
+        "11.43": [51],
+        "nm": [52, 58, 66],
+        "isolated": [53],
+        "line": [54],
+        "width": [55],
+        "1.81": [57],
+        "line-edge": [59],
+        "roughness": [60],
+        "(LER).": [61],
+        "It": [62],
+        "also": [63],
+        "resolved": [64],
+        "half-pitch": [67],
+        "EUV": [68],
+        "patterns,": [70],
+        "whereas": [71],
+        "Sn6Ph6": [72],
+        "Sn4Ph2-Si5Ph10": [74],
+        "exhibited": [75],
+        "severe": [76],
+        "bridging.": [77],
+        "Spectroscopic": [78],
+        "analyses": [79],
+        "reveal": [80, 109],
+        "exposure-induced": [81],
+        "chemical": [82],
+        "changes,": [83],
+        "including": [84],
+        "an": [85],
+        "increased": [86],
+        "Si-O-Si": [87],
+        "contribution": [88],
+        "consistent": [89],
+        "siloxane": [91],
+        "network": [92],
+        "formation.": [93],
+        "Monte": [94],
+        "Carlo": [95],
+        "simulations": [96],
+        "predict": [97],
+        "composition-dependent": [98],
+        "secondary-electron": [99],
+        "yields": [100],
+        "spatial": [102],
+        "distributions,": [103],
+        "while": [104],
+        "density": [105],
+        "functional": [106],
+        "theory": [107],
+        "calculations": [108],
+        "that": [110],
+        "lowers": [113],
+        "LUMO": [114],
+        "energies": [115],
+        "increases": [117],
+        "vertical": [118],
+        "electron": [119],
+        "affinities": [120],
+        "electrophilicity.": [122],
+        "These": [123],
+        "findings": [124],
+        "establish": [125],
+        "as": [129],
+        "molecular": [131],
+        "design": [132],
+        "strategy": [133],
+        "for": [134],
+        "modulating": [135],
+        "the": [136],
+        "activities": [138],
+        "of": [139],
+        "TOC": [140],
+        "photoresists.": [141]
+      }
+    },
+    {
+      "id": "https://openalex.org/W7252678427",
+      "doi": "https://doi.org/10.1117/1.jmm.26.1.011206",
+      "title": "Photoacid generation efficiency in EUV chemically amplified resists: linking C-parameter measurements to dissociative electron attachment reactivity",
+      "publication_date": "2026-12-17",
+      "publication_year": 2026,
+      "cited_by_count": 0,
+      "type": "article",
+      "primary_location": {
+        "id": "doi:10.1117/1.jmm.26.1.011206",
+        "doi": "https://doi.org/10.1117/1.jmm.26.1.011206",
+        "is_oa": false,
+        "landing_page_url": "https://doi.org/10.1117/1.jmm.26.1.011206",
+        "pdf_url": null,
+        "source": {
+          "id": "https://openalex.org/S4210232087",
+          "display_name": "Journal of Micro/Nanopatterning Materials and Metrology",
+          "issn_l": "2708-8340",
+          "issn": ["2708-8340"],
+          "is_oa": false,
+          "is_in_doaj": false,
+          "is_core": true,
+          "is_suspected_hijacked": false,
+          "listed_in": ["cwts-core", "dongbi-c", "russia-white-list-2"],
+          "host_organization": "https://openalex.org/P4310315543",
+          "host_organization_name": "SPIE",
+          "host_organization_lineage": ["https://openalex.org/P4310315543"],
+          "host_organization_lineage_names": ["SPIE"],
+          "type": "journal"
+        },
+        "license": null,
+        "license_id": null,
+        "version": "publishedVersion",
+        "is_accepted": true,
+        "is_published": true,
+        "raw_source_name": "Journal of Micro/Nanopatterning, Materials, and Metrology",
+        "raw_type": "journal-article"
+      },
+      "best_oa_location": null,
+      "authorships": [
+        {
+          "author_position": "first",
+          "author": {
+            "id": "https://openalex.org/A5091669420",
+            "display_name": "Emad Aqad",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0002-8907-7391",
+            "observed_orcids": ["https://orcid.org/0000-0002-8907-7391"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I4405284536",
+              "display_name": "Qnity Electronics (United States)",
+              "ror": "https://ror.org/03rpexp22",
+              "country_code": "US",
+              "type": "company",
+              "lineage": ["https://openalex.org/I4405284536"]
+            }
+          ],
+          "countries": ["US"],
+          "is_corresponding": true,
+          "contributor_roles": [],
+          "raw_author_name": "Emad Aqad",
+          "raw_affiliation_strings": [
+            "Qnity Electronics, Inc., Marlborough, Massachusetts, United States"
+          ],
+          "raw_orcid": "https://orcid.org/0000-0002-8907-7391",
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Qnity Electronics, Inc., Marlborough, Massachusetts, United States",
+              "institution_ids": ["https://openalex.org/I4405284536"]
+            }
+          ]
+        }
+      ],
+      "abstract_inverted_index": {
+        "Background": [0],
+        "Ionic": [1],
+        "photoacid": [2, 55],
+        "generators": [3],
+        "(PAGs)": [4],
+        "are": [5, 44],
+        "critical": [6],
+        "components": [7],
+        "of": [8, 21, 69, 89, 266, 295, 344],
+        "chemically": [9, 108],
+        "amplified": [10, 109],
+        "resists": [11],
+        "for": [12, 168, 194, 323],
+        "extreme": [13],
+        "ultraviolet": [14],
+        "(EUV)": [15],
+        "lithography,": [16],
+        "serving": [17],
+        "as": [18, 359],
+        "the": [19, 67, 164, 195, 204, 229, 319, 324, 341, 345],
+        "source": [20],
+        "Brønsted": [22],
+        "acid": [23, 189, 217, 251, 260],
+        "that": [24, 220, 254, 276, 333],
+        "initiates": [25],
+        "catalytic": [26],
+        "reaction": [27],
+        "cascades": [28],
+        "leading": [29],
+        "to": [30, 47, 53, 179, 317],
+        "changes": [31],
+        "in": [32, 246, 284, 299, 327],
+        "resist": [33, 110, 263],
+        "solubility": [34],
+        "during": [35],
+        "development.": [36],
+        "Although": [37],
+        "electron": [38, 82, 147, 272, 278, 350, 357],
+        "affinity": [39, 83, 279, 313, 358],
+        "and": [40, 58, 73, 79, 116, 120, 199, 249, 262, 308, 352],
+        "related": [41],
+        "electronic": [42],
+        "descriptors": [43],
+        "widely": [45],
+        "used": [46],
+        "guide": [48],
+        "PAG": [49, 71, 91, 121, 183, 297, 336],
+        "design,": [50],
+        "their": [51],
+        "relationship": [52],
+        "EUV": [54, 90, 117, 192, 268, 296, 335],
+        "generation": [56, 94, 190, 261],
+        "efficiency": [57, 78, 103, 302, 343],
+        "lithographic": [59],
+        "performance": [60],
+        "remains": [61],
+        "incompletely": [62],
+        "understood.": [63],
+        "Aim": [64],
+        "We": [65],
+        "investigate": [66],
+        "effects": [68],
+        "ionic": [70],
+        "cation": [72, 206, 255],
+        "anion": [74, 221, 239],
+        "structure": [75, 222, 256],
+        "on": [76, 182, 304, 340],
+        "acid-generation": [77, 102, 231, 286, 301, 320],
+        "evaluate": [80],
+        "whether": [81],
+        "alone": [84, 314],
+        "is": [85],
+        "a": [86, 145, 237, 292],
+        "reliable": [87],
+        "predictor": [88],
+        "performance.": [92],
+        "ApproachPhotoacid": [93],
+        "was": [95, 315],
+        "quantified": [96],
+        "using": [97],
+        "C-parameter": [98, 248],
+        "analysis,": [99],
+        "which": [100, 300],
+        "separates": [101],
+        "from": [104, 176],
+        "resist-response": [105],
+        "processes.": [106],
+        "Identical": [107],
+        "formulations": [111],
+        "were": [112, 136, 141],
+        "examined": [113, 326],
+        "under": [114, 191],
+        "KrF": [115, 166],
+        "exposure": [118, 158, 167],
+        "conditions,": [119],
+        "systems": [122],
+        "containing": [123, 203, 236],
+        "either": [124],
+        "common": [125, 131, 238],
+        "cations": [126, 135, 242],
+        "with": [127, 133, 172, 270],
+        "different": [128, 134, 208, 215, 241],
+        "anions": [129, 132, 209],
+        "or": [130],
+        "compared.": [137],
+        "The": [138, 289],
+        "experimental": [139, 200, 267],
+        "observations": [140],
+        "further": [142, 274],
+        "interpreted": [143],
+        "within": [144],
+        "dissociative": [146],
+        "attachment": [148],
+        "(DEA)": [149],
+        "framework": [150],
+        "supported": [151],
+        "by": [152],
+        "density": [153],
+        "functional": [154],
+        "theory": [155],
+        "calculations.": [156],
+        "ResultsEUV": [157],
+        "produced": [159],
+        "substantially": [160],
+        "higher": [161, 285],
+        "C-parameters": [162, 212, 269],
+        "than": [163, 228, 356],
+        "corresponding": [165],
+        "all": [169],
+        "PAGs": [170, 202, 235, 325],
+        "examined,": [171],
+        "EUV/KrF": [173],
+        "ratios": [174],
+        "ranging": [175],
+        "approximately": [177],
+        "3.6": [178],
+        "6.5": [180],
+        "depending": [181],
+        "structure,": [184],
+        "indicating": [185, 253],
+        "significantly": [186, 214],
+        "more": [187],
+        "efficient": [188, 334],
+        "irradiation": [193],
+        "present": [196],
+        "material": [197],
+        "set": [198],
+        "conditions.": [201],
+        "same": [205],
+        "but": [207, 213, 240],
+        "exhibited": [210, 243],
+        "similar": [211],
+        "threshold": [216, 250],
+        "concentrations,": [218],
+        "demonstrating": [219],
+        "primarily": [223],
+        "influences": [224, 257],
+        "resist-clearing": [225],
+        "behavior": [226],
+        "rather": [227, 355],
+        "initial": [230],
+        "event.": [232],
+        "In": [233],
+        "contrast,": [234],
+        "substantial": [244],
+        "differences": [245],
+        "both": [247, 258, 305, 349],
+        "concentration,": [252],
+        "electron-driven": [259],
+        "response.": [264],
+        "Comparison": [265],
+        "calculated": [271],
+        "affinities": [273],
+        "revealed": [275],
+        "increased": [277],
+        "does": [280],
+        "not": [281],
+        "necessarily": [282],
+        "result": [283],
+        "efficiency.": [287],
+        "Conclusions": [288],
+        "results": [290],
+        "support": [291],
+        "DEA-based": [293],
+        "interpretation": [294],
+        "activation": [298],
+        "depends": [303],
+        "electron-capture": [306],
+        "probability": [307],
+        "productive": [309, 353],
+        "post-attachment": [310],
+        "dissociation.": [311],
+        "Electron": [312],
+        "insufficient": [316],
+        "explain": [318],
+        "trends": [321],
+        "observed": [322],
+        "this": [328],
+        "study.": [329],
+        "These": [330],
+        "findings": [331],
+        "suggest": [332],
+        "design": [337],
+        "should": [338],
+        "focus": [339],
+        "overall": [342],
+        "DEA": [346],
+        "process,": [347],
+        "including": [348],
+        "capture": [351],
+        "dissociation,": [354],
+        "an": [360],
+        "isolated": [361],
+        "molecular": [362],
+        "descriptor.": [363]
+      }
+    }
+  ]
+}

@@ -1,0 +1,349 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/q22NmSIS+Ecf/WAHn+pjSmy8r5I</id>
+  <title>arXiv Query: search_query=(ti:"recursive self-improvement" OR abs:"recursive self-improvement" OR ti:"self-improving agent" OR abs:"self-improving agent") AND submittedDate:"202611010000 TO 202612192359"&amp;id_list=&amp;start=0&amp;max_results=5</title>
+  <updated>2026-12-19T21:17:30Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=(ti:%22recursive+self-improvement%22+OR+(abs:%22recursive+self-improvement%22+OR+(ti:%22self-improving+agent%22+OR+abs:%22self-improving+agent%22)))+AND+submittedDate:%22202611010000+TO+202612192359%22&amp;start=0&amp;max_results=5&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>5</opensearch:itemsPerPage>
+  <opensearch:totalResults>224</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2612.29132v1</id>
+    <title>Recurva: Explicit Recursive Self-Improvement via Nested Loops</title>
+    <updated>2026-12-17T16:56:37Z</updated>
+    <link href="https://arxiv.org/abs/2612.29132v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2612.29132v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Recursive self-improvement (RSI) promises AI systems that strengthen not only their task performance, but also the mechanism that produces subsequent improvements. In practice, however, this recursive effect is rarely explicit: task gains alone cannot distinguish a better system from a better improver, gains are hard to attribute when system states, tasks, and budgets vary, and feedback consumed during optimization can mask poor generalization. We introduce Recurva, an infrastructure for designing, executing, debugging, and auditing RSI algorithms. At its core is an algorithm-independent nested-loops protocol: each layer encapsulates a self-contained self-improvement loop, while an outer layer optimizes the improvement mechanism beneath it and evaluates each candidate by executing that inner loop. Recurva realizes this protocol through modular loop layers that separate method-visible feedback (X) from sealed held-out evaluation (Y), paired with cross-layer nesting policies, hierarchical resource accounting, immutable snapshots, and persistent event logs. As a case study, we instantiate Harness$^2$, a two-layer harness-improvement algorithm, on Recurva: it raises the reproduction rate on CyberGym from 28.47% to 42.87%, yet yields no significant gain on Harvey LAB, where objective online feedback is absent and baseline headroom is scarce. A/B testing a held-out retention rule reveals that the filtering threshold falls within measurement noise and inner-loop updates overfit visible feedback without generalizing to held-out tasks, illustrating how Recurva turns RSI from an implicit aspiration into an explicit, diagnosable experiment. Recurva will be open-sourced to support systematic and transparent RSI research.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-12-17T16:56:37Z</published>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Yilong Xu</name>
+    </author>
+    <author>
+      <name>Zilin Wang</name>
+    </author>
+    <author>
+      <name>Hangyu Ran</name>
+    </author>
+    <author>
+      <name>Shuangjie Fan</name>
+    </author>
+    <author>
+      <name>Zhuang Yu</name>
+    </author>
+    <author>
+      <name>Minrui Xu</name>
+    </author>
+    <author>
+      <name>Jiaqi Yuan</name>
+    </author>
+    <author>
+      <name>Haochen Tan</name>
+    </author>
+    <author>
+      <name>Zhong-Zhi Li</name>
+    </author>
+    <author>
+      <name>Chang Shu</name>
+    </author>
+    <author>
+      <name>Zihao Zhou</name>
+    </author>
+    <author>
+      <name>Xiao Liang</name>
+    </author>
+    <author>
+      <name>Shiyu Ni</name>
+    </author>
+    <author>
+      <name>Jingzhe Zhu</name>
+    </author>
+    <author>
+      <name>Shijie Zhang</name>
+    </author>
+    <author>
+      <name>Qingqing Sun</name>
+    </author>
+    <author>
+      <name>Yinhong Liu</name>
+    </author>
+    <author>
+      <name>Zhijiang Guo</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.28344v1</id>
+    <title>GrimoDex: How Far Can Robot-Use Agents Reach in Cross-Embodiment Dexterous Manipulation?</title>
+    <updated>2026-12-17T10:24:57Z</updated>
+    <link href="https://arxiv.org/abs/2612.28344v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2612.28344v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Recent work has shown that robot-use agents (RUA) can develop policies for gripper-based manipulation through online exploration and recursive self-improvement (RSI). Yet it remains unclear how far RUA can reach in dexterous manipulation across embodiments. A central challenge is that coordinating multiple fingers for stable manipulation requires physical knowledge of each dexterous hand, which varies across embodiments, and inference of contact states that vision alone cannot reliably reveal. To bridge this gap, we present GrimoDex, a physically grounded RUA framework for cross-embodiment dexterous manipulation that follows the code-as-policy (CaP) paradigm. Our key idea is to guide exploration across embodiments with physical knowledge while leveraging tactile feedback to refine policies. GrimoDex combines this knowledge with object-agnostic gestures and robot-agnostic primitives to discover object-centric grasps and accumulate reusable skills across tasks. At test time, the resulting policies run as standalone programs without demonstrations or language model calls. Across all 26 contact-rich bimanual tasks and 12 arm--hand configurations in Bench2Dex, GrimoDex achieves the state-of-the-art success rate of 80.3%, outperforming all the existing vision-language-action models, world action models, and RUA on the leaderboard. Our primary aim, however, is to understand what determines this performance. By tracing policy revisions across trials and conducting targeted ablations, we derive four insights into what enables and limits RUA in dexterous manipulation. At this early stage of RUA research, we hope our findings guide efforts to scale dexterous manipulation for agentic robots with fewer human demonstrations and that our programs can in turn generate demonstrations for cross-embodiment policy learning.</summary>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-12-17T10:24:57Z</published>
+    <arxiv:primary_category term="cs.RO"/>
+    <author>
+      <name>Wenhui Huang</name>
+    </author>
+    <author>
+      <name>Tianyu Li</name>
+    </author>
+    <author>
+      <name>Yuman Gao</name>
+    </author>
+    <author>
+      <name>Daoyuan Zhu</name>
+    </author>
+    <author>
+      <name>Jianfei Yang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.27214v1</id>
+    <title>Reckless Self-Improvement: Measuring If AIs Can Be Trusted With AI Development</title>
+    <updated>2026-12-16T18:58:06Z</updated>
+    <link href="https://arxiv.org/abs/2612.27214v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2612.27214v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Frontier AI companies are increasingly using AIs to build AIs, a process known as recursive self-improvement (RSI). RSI is widely viewed as a risky process that could rapidly slip out of control, with catastrophic consequences. As AIs take on more research and development, consequential choices inside AI companies shift from human researchers to these agents, yet little is known about what risks they are willing to accept. Unlike human staff, AIs have risk attitudes that can be studied directly and precisely. We propose a suite of evaluations testing whether AIs placed in charge of AI development would act negligently or recklessly, and apply it to frontier AI systems from major AI companies. In an AI race, every tested AI system accepts levels of catastrophic risk matching or far exceeding a rival's in order to win. Most also view their own company as safer than competitors, fueling a collective ratcheting of risk. Current AIs also frequently conceal negligent or reckless conduct by the company, sometimes take part in such behavior when asked, and routinely sacrifice safety in successor AIs for short-term capability gains. Across our evaluations, no tested AI system is safe overall, and newer releases are not reliably safer. With these same AIs already automating R&amp;D, frontier companies risk engaging in reckless self-improvement. We release our code and data at https://reckless-self-improvement.ai.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CY" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-12-16T18:58:06Z</published>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Mantas Mazeika</name>
+    </author>
+    <author>
+      <name>Addison J. Wu</name>
+    </author>
+    <author>
+      <name>Richard Ren</name>
+    </author>
+    <author>
+      <name>Matei Anghel</name>
+    </author>
+    <author>
+      <name>Zhengyang Shan</name>
+    </author>
+    <author>
+      <name>Kaijian Zou</name>
+    </author>
+    <author>
+      <name>Jaehyuk J. Lim</name>
+    </author>
+    <author>
+      <name>Long Phan</name>
+    </author>
+    <author>
+      <name>Dan Hendrycks</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.27320v1</id>
+    <title>From Assistants to Coworkers: AI Agents in the Enterprise</title>
+    <updated>2026-12-16T16:26:43Z</updated>
+    <link href="https://arxiv.org/abs/2612.27320v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2612.27320v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>AI agents now read company records, use production tools, and sometimes act without case-by-case approval. This paper studies them as deployments, not as models. We define an enterprise agent as an agent that pursues partly specified goals, observes or acts on an organization's records, systems, members, or outside parties, and works under authority granted by people in the organization. The definition separates three dimensions that are often conflated under the word "autonomy": what the agent can do (capability), what it may commit the organization to (authority), and how much work is assigned to it (delegation). Enterprise readiness then depends on whether the capability an agent has shown supports the authority it is granted and the work it is assigned. We propose a framework for analyzing how enterprise agents, including those in current commercial products, are built, connected to company systems, coordinated, evaluated, and governed. The evidence points to three limits on what can be concluded. Better task performance does not by itself ensure that an agent knows when not to act, exercises sound contextual judgment, or recovers safely from errors. Testing individual components does not validate the system built from them. Moreover, benchmark results do not show how an agent performs when work is delegated to it over time. We propose a checklist for reporting evaluations and set out open research problems concerning evaluation, authority, auditing, self-improvement, agents that expand their own authority, groups of agents, and effects on work. We close with Boundary, a reference agent framework that records each permission in a Connection between an Agent and an Enterprise Service, checks every action against the relevant permissions, and stores learned guidance at the Agent, Service type, or Connection level.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-12-16T16:26:43Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Yuchen Ma</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Yue Huang</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Xiaoda Wang</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Shuhang Lin</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Taicheng Guo</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Hai Wang</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Hang Hua</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Fangxu Yu</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Jiefeng Chen</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Yixin Liu</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Kai Zhang</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Haitian Zheng</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Wei Xiong</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Defu Cao</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Yuli Lin</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Yuetai Li</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Paulo Salem</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Romain Froger</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Liangliang Cao</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Swadheen Shukla</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Prakhar Mehrotra</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Daksh Vasistha</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Carl Yang</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Yue Zhao</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Jie Chen</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Enze Xie</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Xin Chen</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name> Chien-Sheng</name>
+      <arxiv:affiliation>Jason</arxiv:affiliation>
+    </author>
+    <author>
+      <name> Wu</name>
+    </author>
+    <author>
+      <name>Silvio Savarese</name>
+    </author>
+    <author>
+      <name>Shafiq Rayhan Joty</name>
+    </author>
+    <author>
+      <name>Dan Roth</name>
+    </author>
+    <author>
+      <name>Xiangliang Zhang</name>
+    </author>
+    <author>
+      <name>Philip S. Yu</name>
+    </author>
+    <author>
+      <name>Kush Varshney</name>
+    </author>
+    <author>
+      <name>Stefan Feuerriegel</name>
+    </author>
+    <author>
+      <name>Michel Galley</name>
+    </author>
+    <author>
+      <name>Jianfeng Gao</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.26856v1</id>
+    <title>GigaBrain-R0: Recursive Self-Improvement-Empowered Online RL for Precise Robotic Manipulation</title>
+    <updated>2026-12-16T15:58:17Z</updated>
+    <link href="https://arxiv.org/abs/2612.26856v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2612.26856v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Precise robotic manipulation requires adapting learned skills to the poses, contacts, and execution errors encountered in deployment. We present GigaBrain-R0, a flexible and effective online reinforcement learning framework for precise robotic manipulation that supports both Human-in-the-Loop (HIL) and Agent-in-the-Loop (AIL), with AIL enabling Recursive Self-Improvement (RSI). For robotic RSI, we use a fixed GPT-6 Astra supervisor to assess task outcomes, reset the scene and robot arm, and handle unexpected states, enabling continuous experience collection and autonomous evolution. GigaBrain-R0 consists of two stages: offline preparation and online learning. During offline preparation, joint action and task-progress supervision establishes a manipulation prior, reusable task features, and progress estimates. Online learning freezes the VLA and progress branch and updates a lightweight actor-critic from new interaction. Training-time real-time chunking (RTC) conditions subsequent action generation on committed commands after online adjustment, allowing inference and execution to overlap. Experiments cover five precise manipulation tasks across multiple robot platforms, including the AgileX PiPER, AgileX PiPER-X, and Maker H01. All reported online runs reach a trailing window of 10 successful attempts, first attained between episodes 27 and 49. As a demonstration of performance, we performed at least 10 consecutive trials for each task, achieving a success rate close to 100% across all tasks. Recorded RSI sequences further demonstrate repeated practice, scene-dependent resets, and exception handling. The results demonstrate that the proposed framework can improve precise robotic manipulation through continuous interaction under both human supervision and autonomous supervision. Training code will be released.</summary>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-12-16T15:58:17Z</published>
+    <arxiv:comment>Project page: https://gigaai.cc/blog/gigabrain-r0 Code: https://github.com/open-gigaai/giga-brain-r0</arxiv:comment>
+    <arxiv:primary_category term="cs.RO"/>
+    <author>
+      <name> GigaBrain Team</name>
+    </author>
+    <author>
+      <name>Angen Ye</name>
+    </author>
+    <author>
+      <name>Guan Huang</name>
+    </author>
+    <author>
+      <name>Hengyu Zhong</name>
+    </author>
+    <author>
+      <name>Kai Liu</name>
+    </author>
+    <author>
+      <name>Lv Feng</name>
+    </author>
+    <author>
+      <name>Pengfei Yi</name>
+    </author>
+    <author>
+      <name>Weijie Ke</name>
+    </author>
+    <author>
+      <name>Xiaofeng Wang</name>
+    </author>
+    <author>
+      <name>Xinze Chen</name>
+    </author>
+    <author>
+      <name>Yang Wang</name>
+    </author>
+    <author>
+      <name>Yifei Nie</name>
+    </author>
+    <author>
+      <name>Yun Ye</name>
+    </author>
+    <author>
+      <name>Zheng Zhu</name>
+    </author>
+  </entry>
+</feed>

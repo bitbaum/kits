@@ -1,0 +1,1307 @@
+{
+  "meta": {
+    "notice": "No API key, so this request shares one free daily budget ($0.10) with everyone on your network's IP address. Get a free key with its own $1/day at https://openalex.org/settings/api and add api_key=YOUR_KEY to your requests. An AI agent can get one for its user in one call: POST https://api.openalex.org/api-keys with {\"email\": \"<your user's email>\"}; we email them a link, and the key works once they click it. Docs for agents: https://help.openalex.org/llms.txt",
+    "count": 2183,
+    "db_response_time_ms": 32,
+    "page": 1,
+    "per_page": 5,
+    "groups_count": null,
+    "x_query": {
+      "oql": "get works since 2021-12-19 with (stemmed \"EUV lithography\" OR stemmed \"EUV scanner\" OR stemmed \"EUV source\" OR stemmed \"extreme ultraviolet lithography\") in the title or abstract, most cited first",
+      "x_new_oql": "get works since 2021-12-19 with (stemmed \"EUV lithography\" OR stemmed \"EUV scanner\" OR stemmed \"EUV source\" OR stemmed \"extreme ultraviolet lithography\") in the title or abstract, most cited first",
+      "oqo": {
+        "get_rows": "works",
+        "filter_rows": [
+          {
+            "column_id": "from_publication_date",
+            "value": "2021-12-19"
+          },
+          {
+            "join": "or",
+            "filters": [
+              {
+                "column_id": "title_and_abstract.search",
+                "value": "\"EUV lithography\"",
+                "operator": "has"
+              },
+              {
+                "column_id": "title_and_abstract.search",
+                "value": "\"EUV scanner\"",
+                "operator": "has"
+              },
+              {
+                "column_id": "title_and_abstract.search",
+                "value": "\"EUV source\"",
+                "operator": "has"
+              },
+              {
+                "column_id": "title_and_abstract.search",
+                "value": "\"extreme ultraviolet lithography\"",
+                "operator": "has"
+              }
+            ]
+          }
+        ],
+        "sort_by": [
+          {
+            "column_id": "cited_by_count",
+            "direction": "desc"
+          }
+        ]
+      },
+      "url": "/works?filter=from_publication_date:2021-12-19,title_and_abstract.search:%22EUV lithography%22|%22EUV scanner%22|%22EUV source%22|%22extreme ultraviolet lithography%22&sort=cited_by_count:desc&per_page=5",
+      "order": "most cited first",
+      "order_default": false
+    },
+    "cost_usd": 0.001
+  },
+  "results": [
+    {
+      "id": "https://openalex.org/W4290998913",
+      "doi": "https://doi.org/10.3390/nano12162754",
+      "title": "Evolution in Lithography Techniques: Microlithography to Nanolithography",
+      "publication_date": "2022-08-11",
+      "publication_year": 2022,
+      "cited_by_count": 320,
+      "type": "review",
+      "primary_location": {
+        "id": "doi:10.3390/nano12162754",
+        "doi": "https://doi.org/10.3390/nano12162754",
+        "is_oa": true,
+        "landing_page_url": "https://doi.org/10.3390/nano12162754",
+        "pdf_url": "https://www.mdpi.com/2079-4991/12/16/2754/pdf?version=1660725023",
+        "source": {
+          "id": "https://openalex.org/S2764646681",
+          "display_name": "Nanomaterials",
+          "issn_l": "2079-4991",
+          "issn": ["2079-4991"],
+          "is_oa": true,
+          "is_in_doaj": true,
+          "is_core": true,
+          "is_suspected_hijacked": false,
+          "listed_in": [
+            "cwts-core",
+            "doaj",
+            "jufo-1",
+            "ki-jl-1",
+            "norway-1",
+            "poland-100",
+            "russia-white-list-1",
+            "vabb-shw"
+          ],
+          "host_organization": "https://openalex.org/P4310310987",
+          "host_organization_name": "Multidisciplinary Digital Publishing Institute",
+          "host_organization_lineage": ["https://openalex.org/P4310310987"],
+          "host_organization_lineage_names": ["Multidisciplinary Digital Publishing Institute"],
+          "type": "journal"
+        },
+        "license": "cc-by",
+        "license_id": "https://openalex.org/licenses/cc-by",
+        "version": "publishedVersion",
+        "is_accepted": true,
+        "is_published": true,
+        "raw_source_name": "Nanomaterials",
+        "raw_type": "journal-article"
+      },
+      "best_oa_location": {
+        "id": "doi:10.3390/nano12162754",
+        "doi": "https://doi.org/10.3390/nano12162754",
+        "is_oa": true,
+        "landing_page_url": "https://doi.org/10.3390/nano12162754",
+        "pdf_url": "https://www.mdpi.com/2079-4991/12/16/2754/pdf?version=1660725023",
+        "source": {
+          "id": "https://openalex.org/S2764646681",
+          "display_name": "Nanomaterials",
+          "issn_l": "2079-4991",
+          "issn": ["2079-4991"],
+          "is_oa": true,
+          "is_in_doaj": true,
+          "is_core": true,
+          "is_suspected_hijacked": false,
+          "listed_in": [
+            "cwts-core",
+            "doaj",
+            "jufo-1",
+            "ki-jl-1",
+            "norway-1",
+            "poland-100",
+            "russia-white-list-1",
+            "vabb-shw"
+          ],
+          "host_organization": "https://openalex.org/P4310310987",
+          "host_organization_name": "Multidisciplinary Digital Publishing Institute",
+          "host_organization_lineage": ["https://openalex.org/P4310310987"],
+          "host_organization_lineage_names": ["Multidisciplinary Digital Publishing Institute"],
+          "type": "journal"
+        },
+        "license": "cc-by",
+        "license_id": "https://openalex.org/licenses/cc-by",
+        "version": "publishedVersion",
+        "is_accepted": true,
+        "is_published": true,
+        "raw_source_name": "Nanomaterials",
+        "raw_type": "journal-article"
+      },
+      "authorships": [
+        {
+          "author_position": "first",
+          "author": {
+            "id": "https://openalex.org/A5057370155",
+            "display_name": "Ekta Sharma",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0001-8308-4630",
+            "observed_orcids": ["https://orcid.org/0000-0001-8308-4630"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I3129388638",
+              "display_name": "Chaudhary Ranbir Singh University",
+              "ror": "https://ror.org/04q23qy39",
+              "country_code": "IN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I3129388638"]
+            }
+          ],
+          "countries": ["IN"],
+          "is_corresponding": false,
+          "contributor_roles": [
+            {
+              "id": "https://openalex.org/contributor-roles/conceptualization",
+              "display_name": "Conceptualization"
+            },
+            {
+              "id": "https://openalex.org/contributor-roles/writing-original-draft",
+              "display_name": "Writing – original draft"
+            }
+          ],
+          "raw_author_name": "Ekta Sharma",
+          "raw_affiliation_strings": [
+            "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India",
+              "institution_ids": ["https://openalex.org/I3129388638"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5058407667",
+            "display_name": "Reena Rathi",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I3129388638",
+              "display_name": "Chaudhary Ranbir Singh University",
+              "ror": "https://ror.org/04q23qy39",
+              "country_code": "IN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I3129388638"]
+            }
+          ],
+          "countries": ["IN"],
+          "is_corresponding": false,
+          "contributor_roles": [
+            {
+              "id": "https://openalex.org/contributor-roles/conceptualization",
+              "display_name": "Conceptualization"
+            },
+            {
+              "id": "https://openalex.org/contributor-roles/writing-original-draft",
+              "display_name": "Writing – original draft"
+            }
+          ],
+          "raw_author_name": "Reena Rathi",
+          "raw_affiliation_strings": [
+            "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India",
+              "institution_ids": ["https://openalex.org/I3129388638"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5057962349",
+            "display_name": "Jaya Misharwal",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I3129388638",
+              "display_name": "Chaudhary Ranbir Singh University",
+              "ror": "https://ror.org/04q23qy39",
+              "country_code": "IN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I3129388638"]
+            }
+          ],
+          "countries": ["IN"],
+          "is_corresponding": false,
+          "contributor_roles": [
+            {
+              "id": "https://openalex.org/contributor-roles/methodology",
+              "display_name": "Methodology"
+            },
+            {
+              "id": "https://openalex.org/contributor-roles/writing-original-draft",
+              "display_name": "Writing – original draft"
+            }
+          ],
+          "raw_author_name": "Jaya Misharwal",
+          "raw_affiliation_strings": [
+            "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India",
+              "institution_ids": ["https://openalex.org/I3129388638"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5003688353",
+            "display_name": "Bhavya Sinhmar",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I3129388638",
+              "display_name": "Chaudhary Ranbir Singh University",
+              "ror": "https://ror.org/04q23qy39",
+              "country_code": "IN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I3129388638"]
+            }
+          ],
+          "countries": ["IN"],
+          "is_corresponding": false,
+          "contributor_roles": [
+            {
+              "id": "https://openalex.org/contributor-roles/methodology",
+              "display_name": "Methodology"
+            },
+            {
+              "id": "https://openalex.org/contributor-roles/writing-original-draft",
+              "display_name": "Writing – original draft"
+            }
+          ],
+          "raw_author_name": "Bhavya Sinhmar",
+          "raw_affiliation_strings": [
+            "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India",
+              "institution_ids": ["https://openalex.org/I3129388638"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": null,
+            "display_name": "Suman Kumari",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I3129388638",
+              "display_name": "Chaudhary Ranbir Singh University",
+              "ror": "https://ror.org/04q23qy39",
+              "country_code": "IN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I3129388638"]
+            }
+          ],
+          "countries": ["IN"],
+          "is_corresponding": false,
+          "contributor_roles": [
+            {
+              "id": "https://openalex.org/contributor-roles/methodology",
+              "display_name": "Methodology"
+            },
+            {
+              "id": "https://openalex.org/contributor-roles/writing-original-draft",
+              "display_name": "Writing – original draft"
+            }
+          ],
+          "raw_author_name": "Suman Kumari",
+          "raw_affiliation_strings": [
+            "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India",
+            "Department of Physics, Maharani Kishori Jat Kanya Mahavidyalaya, Rohtak 124001, India"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India",
+              "institution_ids": ["https://openalex.org/I3129388638"]
+            },
+            {
+              "raw_affiliation_string": "Department of Physics, Maharani Kishori Jat Kanya Mahavidyalaya, Rohtak 124001, India",
+              "institution_ids": []
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5086708146",
+            "display_name": "Jasvir Dalal",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0002-3340-5317",
+            "observed_orcids": ["https://orcid.org/0000-0002-3340-5317"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I3129388638",
+              "display_name": "Chaudhary Ranbir Singh University",
+              "ror": "https://ror.org/04q23qy39",
+              "country_code": "IN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I3129388638"]
+            }
+          ],
+          "countries": ["IN"],
+          "is_corresponding": true,
+          "contributor_roles": [
+            {
+              "id": "https://openalex.org/contributor-roles/conceptualization",
+              "display_name": "Conceptualization"
+            },
+            {
+              "id": "https://openalex.org/contributor-roles/project-administration",
+              "display_name": "Project administration"
+            },
+            {
+              "id": "https://openalex.org/contributor-roles/resources",
+              "display_name": "Resources"
+            },
+            {
+              "id": "https://openalex.org/contributor-roles/supervision",
+              "display_name": "Supervision"
+            },
+            {
+              "id": "https://openalex.org/contributor-roles/writing-review-editing",
+              "display_name": "Writing – review & editing"
+            }
+          ],
+          "raw_author_name": "Jasvir Dalal",
+          "raw_affiliation_strings": [
+            "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India"
+          ],
+          "raw_orcid": "https://orcid.org/0000-0002-3340-5317",
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India",
+              "institution_ids": ["https://openalex.org/I3129388638"]
+            }
+          ]
+        },
+        {
+          "author_position": "last",
+          "author": {
+            "id": "https://openalex.org/A5022218025",
+            "display_name": "Anand Kumar",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0002-8367-8698",
+            "observed_orcids": ["https://orcid.org/0000-0002-8367-8698"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I3129388638",
+              "display_name": "Chaudhary Ranbir Singh University",
+              "ror": "https://ror.org/04q23qy39",
+              "country_code": "IN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I3129388638"]
+            }
+          ],
+          "countries": ["IN"],
+          "is_corresponding": false,
+          "contributor_roles": [
+            {
+              "id": "https://openalex.org/contributor-roles/conceptualization",
+              "display_name": "Conceptualization"
+            },
+            {
+              "id": "https://openalex.org/contributor-roles/writing-review-editing",
+              "display_name": "Writing – review & editing"
+            }
+          ],
+          "raw_author_name": "Anand Kumar",
+          "raw_affiliation_strings": [
+            "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India"
+          ],
+          "raw_orcid": "https://orcid.org/0000-0002-8367-8698",
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Deaprtment of Physics, Chaudhary Ranbir Singh University, Jind 126102, India",
+              "institution_ids": ["https://openalex.org/I3129388638"]
+            }
+          ]
+        }
+      ],
+      "abstract_inverted_index": {
+        "In": [0, 91],
+        "this": [1],
+        "era,": [2],
+        "electronic": [3],
+        "devices": [4, 52, 79, 153],
+        "such": [5, 107],
+        "as": [6, 89, 108],
+        "mobile": [7],
+        "phones,": [8],
+        "computers,": [9],
+        "laptops,": [10],
+        "sensors,": [11, 37],
+        "and": [12, 25, 31, 63, 119, 130, 159, 166, 171, 181, 187],
+        "many": [13],
+        "more": [14],
+        "have": [15, 41, 53, 96],
+        "become": [16],
+        "a": [17, 22, 86, 99],
+        "necessity": [18],
+        "in": [19, 133, 143],
+        "healthcare,": [20],
+        "for": [21, 26, 73],
+        "pleasant": [23],
+        "lifestyle,": [24],
+        "carrying": [27],
+        "out": [28, 98],
+        "tasks": [29],
+        "quickly": [30],
+        "easily.": [32],
+        "Different": [33],
+        "types": [34, 103],
+        "of": [35, 48, 67, 77, 85, 104, 125, 151, 202],
+        "temperature": [36],
+        "biosensors,": [38],
+        "photosensors,": [39],
+        "etc.,": [40],
+        "been": [42, 191],
+        "developed": [43, 142],
+        "to": [44, 147, 198],
+        "meet": [45],
+        "the": [46, 68, 74, 83, 92, 144, 149, 200],
+        "necessities": [47],
+        "people.": [49],
+        "All": [50],
+        "these": [51, 78, 126, 152, 203],
+        "chips": [54],
+        "inside": [55],
+        "them": [56],
+        "fabricated": [57],
+        "using": [58],
+        "diodes,": [59],
+        "transistors,": [60],
+        "logic": [61],
+        "gates,": [62],
+        "ICs.": [64],
+        "The": [65, 123, 138],
+        "patterning": [66],
+        "substrate": [69],
+        "which": [70],
+        "is": [71, 80],
+        "used": [72],
+        "further": [75],
+        "development": [76],
+        "done": [81],
+        "with": [82, 128, 163, 178],
+        "help": [84],
+        "technique": [87],
+        "known": [88],
+        "lithography.": [90, 122],
+        "present": [93],
+        "work,": [94],
+        "we": [95],
+        "carried": [97],
+        "review": [100],
+        "on": [101],
+        "different": [102, 139],
+        "lithographic": [105],
+        "techniques": [106, 127, 174, 204],
+        "optical": [109],
+        "lithography,": [110, 113, 116, 118],
+        "extreme": [111],
+        "ultraviolet": [112],
+        "electron": [114],
+        "beam": [115, 121],
+        "X-ray": [117],
+        "ion": [120],
+        "evolution": [124],
+        "time": [129],
+        "their": [131, 164, 179],
+        "application": [132],
+        "device": [134],
+        "fabrication": [135, 184],
+        "are": [136, 154, 168, 175, 205],
+        "discussed.": [137, 156, 169, 192],
+        "exposure": [140],
+        "tools": [141],
+        "past": [145],
+        "decade": [146],
+        "enhance": [148],
+        "resolution": [150],
+        "also": [155, 206],
+        "Chemically": [157],
+        "amplified": [158, 161],
+        "non-chemically": [160],
+        "resists": [162],
+        "bonding": [165],
+        "thickness": [167],
+        "Mask": [170],
+        "maskless": [172],
+        "lithography": [173],
+        "discussed": [176],
+        "along": [177],
+        "merits": [180],
+        "demerits.": [182],
+        "Device": [183],
+        "at": [185],
+        "micro": [186],
+        "nano": [188],
+        "scale": [189],
+        "has": [190],
+        "Advancements": [193],
+        "that": [194],
+        "can": [195],
+        "be": [196],
+        "made": [197],
+        "improve": [199],
+        "performance": [201],
+        "suggested.": [207]
+      }
+    },
+    {
+      "id": "https://openalex.org/W4381056992",
+      "doi": "https://doi.org/10.1016/j.mattod.2023.05.027",
+      "title": "Trends in photoresist materials for extreme ultraviolet lithography: A review",
+      "publication_date": "2023-06-17",
+      "publication_year": 2023,
+      "cited_by_count": 251,
+      "type": "review",
+      "primary_location": {
+        "id": "doi:10.1016/j.mattod.2023.05.027",
+        "doi": "https://doi.org/10.1016/j.mattod.2023.05.027",
+        "is_oa": false,
+        "landing_page_url": "https://doi.org/10.1016/j.mattod.2023.05.027",
+        "pdf_url": null,
+        "source": {
+          "id": "https://openalex.org/S63322718",
+          "display_name": "Materials Today",
+          "issn_l": "1369-7021",
+          "issn": ["1369-7021", "1873-4103"],
+          "is_oa": false,
+          "is_in_doaj": false,
+          "is_core": true,
+          "is_suspected_hijacked": false,
+          "listed_in": [
+            "cwts-core",
+            "dongbi-b",
+            "jufo-3",
+            "ki-jl-1",
+            "norway-1",
+            "poland-200",
+            "russia-white-list-1",
+            "vabb-shw"
+          ],
+          "host_organization": "https://openalex.org/P4310320990",
+          "host_organization_name": "Elsevier BV",
+          "host_organization_lineage": ["https://openalex.org/P4310320990"],
+          "host_organization_lineage_names": ["Elsevier BV"],
+          "type": "journal"
+        },
+        "license": null,
+        "license_id": null,
+        "version": "publishedVersion",
+        "is_accepted": true,
+        "is_published": true,
+        "raw_source_name": "Materials Today",
+        "raw_type": "journal-article"
+      },
+      "best_oa_location": null,
+      "authorships": [
+        {
+          "author_position": "first",
+          "author": {
+            "id": "https://openalex.org/A5100395160",
+            "display_name": "Xiaolin Wang",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0002-9244-6442",
+            "observed_orcids": ["https://orcid.org/0000-0002-9244-6442"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I99065089",
+              "display_name": "Tsinghua University",
+              "ror": "https://ror.org/03cve4549",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I99065089"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Xiaolin Wang",
+          "raw_affiliation_strings": [
+            "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China"
+          ],
+          "raw_orcid": "https://orcid.org/0000-0002-9244-6442",
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China",
+              "institution_ids": ["https://openalex.org/I99065089"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5086741392",
+            "display_name": "Peipei Tao",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I99065089",
+              "display_name": "Tsinghua University",
+              "ror": "https://ror.org/03cve4549",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I99065089"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Peipei Tao",
+          "raw_affiliation_strings": [
+            "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China",
+              "institution_ids": ["https://openalex.org/I99065089"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5100774006",
+            "display_name": "Qianqian Wang",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0002-7119-6157",
+            "observed_orcids": ["https://orcid.org/0000-0002-7119-6157"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I99065089",
+              "display_name": "Tsinghua University",
+              "ror": "https://ror.org/03cve4549",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I99065089"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Qianqian Wang",
+          "raw_affiliation_strings": [
+            "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China",
+              "institution_ids": ["https://openalex.org/I99065089"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5040222188",
+            "display_name": "Rongbo Zhao",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0003-2882-4987",
+            "observed_orcids": ["https://orcid.org/0000-0003-2882-4987"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I99065089",
+              "display_name": "Tsinghua University",
+              "ror": "https://ror.org/03cve4549",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I99065089"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Rongbo Zhao",
+          "raw_affiliation_strings": [
+            "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China",
+              "institution_ids": ["https://openalex.org/I99065089"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5100618133",
+            "display_name": "Tianqi Liu",
+            "type": null,
+            "orcid": "https://orcid.org/0009-0003-5275-3741",
+            "observed_orcids": ["https://orcid.org/0009-0003-5275-3741"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I99065089",
+              "display_name": "Tsinghua University",
+              "ror": "https://ror.org/03cve4549",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I99065089"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Tianqi Liu",
+          "raw_affiliation_strings": [
+            "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China",
+              "institution_ids": ["https://openalex.org/I99065089"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5100319524",
+            "display_name": "Yang Hu",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0003-2731-335X",
+            "observed_orcids": ["https://orcid.org/0000-0003-2731-335X"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I99065089",
+              "display_name": "Tsinghua University",
+              "ror": "https://ror.org/03cve4549",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I99065089"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Yang Hu",
+          "raw_affiliation_strings": [
+            "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China",
+              "institution_ids": ["https://openalex.org/I99065089"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5006766024",
+            "display_name": "Ziyu Hu",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I99065089",
+              "display_name": "Tsinghua University",
+              "ror": "https://ror.org/03cve4549",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I99065089"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Ziyu Hu",
+          "raw_affiliation_strings": [
+            "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China",
+              "institution_ids": ["https://openalex.org/I99065089"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5100645422",
+            "display_name": "Yimeng Wang",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0002-6651-1044",
+            "observed_orcids": ["https://orcid.org/0000-0002-6651-1044"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I99065089",
+              "display_name": "Tsinghua University",
+              "ror": "https://ror.org/03cve4549",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I99065089"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Yimeng Wang",
+          "raw_affiliation_strings": [
+            "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China",
+              "institution_ids": ["https://openalex.org/I99065089"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5100666569",
+            "display_name": "Jianlong Wang",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0001-9572-851X",
+            "observed_orcids": ["https://orcid.org/0000-0001-9572-851X"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I99065089",
+              "display_name": "Tsinghua University",
+              "ror": "https://ror.org/03cve4549",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I99065089"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Jianlong Wang",
+          "raw_affiliation_strings": [
+            "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China",
+              "institution_ids": ["https://openalex.org/I99065089"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5110755473",
+            "display_name": "Yaping Tang",
+            "type": null,
+            "orcid": null,
+            "observed_orcids": []
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I99065089",
+              "display_name": "Tsinghua University",
+              "ror": "https://ror.org/03cve4549",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I99065089"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": false,
+          "contributor_roles": [],
+          "raw_author_name": "Yaping Tang",
+          "raw_affiliation_strings": [
+            "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China"
+          ],
+          "raw_orcid": null,
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China",
+              "institution_ids": ["https://openalex.org/I99065089"]
+            }
+          ]
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5065493202",
+            "display_name": "Hong Xu",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0001-7918-1454",
+            "observed_orcids": ["https://orcid.org/0000-0001-7918-1454"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I99065089",
+              "display_name": "Tsinghua University",
+              "ror": "https://ror.org/03cve4549",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I99065089"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": true,
+          "contributor_roles": [],
+          "raw_author_name": "Hong Xu",
+          "raw_affiliation_strings": [
+            "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China"
+          ],
+          "raw_orcid": "https://orcid.org/0000-0001-7918-1454",
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China",
+              "institution_ids": ["https://openalex.org/I99065089"]
+            }
+          ]
+        },
+        {
+          "author_position": "last",
+          "author": {
+            "id": "https://openalex.org/A5100637063",
+            "display_name": "Xiangming He",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0001-7146-4097",
+            "observed_orcids": ["https://orcid.org/0000-0001-7146-4097"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [
+            {
+              "id": "https://openalex.org/I99065089",
+              "display_name": "Tsinghua University",
+              "ror": "https://ror.org/03cve4549",
+              "country_code": "CN",
+              "type": "education",
+              "lineage": ["https://openalex.org/I99065089"]
+            }
+          ],
+          "countries": ["CN"],
+          "is_corresponding": true,
+          "contributor_roles": [],
+          "raw_author_name": "Xiangming He",
+          "raw_affiliation_strings": [
+            "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China"
+          ],
+          "raw_orcid": "https://orcid.org/0000-0001-7146-4097",
+          "affiliations": [
+            {
+              "raw_affiliation_string": "Institute of Nuclear and New Energy Technology, Tsinghua University, Beijing 100084, China",
+              "institution_ids": ["https://openalex.org/I99065089"]
+            }
+          ]
+        }
+      ],
+      "abstract_inverted_index": null
+    },
+    {
+      "id": "https://openalex.org/W4206241055",
+      "doi": "https://doi.org/10.35848/1347-4065/ac49fa",
+      "title": "High-NA EUV lithography: current status and outlook for the future",
+      "publication_date": "2022-04-20",
+      "publication_year": 2022,
+      "cited_by_count": 232,
+      "type": "article",
+      "primary_location": {
+        "id": "doi:10.35848/1347-4065/ac49fa",
+        "doi": "https://doi.org/10.35848/1347-4065/ac49fa",
+        "is_oa": true,
+        "landing_page_url": "https://doi.org/10.35848/1347-4065/ac49fa",
+        "pdf_url": "https://iopscience.iop.org/article/10.35848/1347-4065/ac49fa/pdf",
+        "source": {
+          "id": "https://openalex.org/S143744711",
+          "display_name": "Japanese Journal of Applied Physics",
+          "issn_l": "0021-4922",
+          "issn": ["0021-4922", "1347-4065"],
+          "is_oa": false,
+          "is_in_doaj": false,
+          "is_core": true,
+          "is_suspected_hijacked": false,
+          "listed_in": [
+            "cwts-core",
+            "dongbi-d",
+            "jufo-1",
+            "ki-jl-1",
+            "norway-1",
+            "poland-70",
+            "russia-white-list-2",
+            "vabb-shw"
+          ],
+          "host_organization": "https://openalex.org/P4310311669",
+          "host_organization_name": "Institute of Physics",
+          "host_organization_lineage": ["https://openalex.org/P4310311669"],
+          "host_organization_lineage_names": ["Institute of Physics"],
+          "type": "journal"
+        },
+        "license": null,
+        "license_id": null,
+        "version": "publishedVersion",
+        "is_accepted": true,
+        "is_published": true,
+        "raw_source_name": "Japanese Journal of Applied Physics",
+        "raw_type": "journal-article"
+      },
+      "best_oa_location": {
+        "id": "doi:10.35848/1347-4065/ac49fa",
+        "doi": "https://doi.org/10.35848/1347-4065/ac49fa",
+        "is_oa": true,
+        "landing_page_url": "https://doi.org/10.35848/1347-4065/ac49fa",
+        "pdf_url": "https://iopscience.iop.org/article/10.35848/1347-4065/ac49fa/pdf",
+        "source": {
+          "id": "https://openalex.org/S143744711",
+          "display_name": "Japanese Journal of Applied Physics",
+          "issn_l": "0021-4922",
+          "issn": ["0021-4922", "1347-4065"],
+          "is_oa": false,
+          "is_in_doaj": false,
+          "is_core": true,
+          "is_suspected_hijacked": false,
+          "listed_in": [
+            "cwts-core",
+            "dongbi-d",
+            "jufo-1",
+            "ki-jl-1",
+            "norway-1",
+            "poland-70",
+            "russia-white-list-2",
+            "vabb-shw"
+          ],
+          "host_organization": "https://openalex.org/P4310311669",
+          "host_organization_name": "Institute of Physics",
+          "host_organization_lineage": ["https://openalex.org/P4310311669"],
+          "host_organization_lineage_names": ["Institute of Physics"],
+          "type": "journal"
+        },
+        "license": null,
+        "license_id": null,
+        "version": "publishedVersion",
+        "is_accepted": true,
+        "is_published": true,
+        "raw_source_name": "Japanese Journal of Applied Physics",
+        "raw_type": "journal-article"
+      },
+      "authorships": [
+        {
+          "author_position": "first",
+          "author": {
+            "id": "https://openalex.org/A5040932462",
+            "display_name": "Harry Levinson",
+            "type": null,
+            "orcid": "https://orcid.org/0000-0001-7188-1536",
+            "observed_orcids": ["https://orcid.org/0000-0001-7188-1536"]
+          },
+          "acted_on_behalf_of": [],
+          "institutions": [],
+          "countries": ["US"],
+          "is_corresponding": true,
+          "contributor_roles": [],
+          "raw_author_name": "Harry J. Levinson",
+          "raw_affiliation_strings": [
+            "HJL Lithography, Saratoga, CA, 95070, United States of America"
+          ],
+          "raw_orcid": "https://orcid.org/0000-0001-7188-1536",
+          "affiliations": [
+            {
+              "raw_affiliation_string": "HJL Lithography, Saratoga, CA, 95070, United States of America",
+              "institution_ids": []
+            }
+          ]
+        }
+      ],
+      "abstract_inverted_index": {
+        "26": [69],
+        "High-NA": [0],
+        "extreme": [1],
+        "ultraviolet": [2],
+        "(EUV)": [3],
+        "lithography": [4],
+        "is": [5, 93],
+        "currently": [6],
+        "in": [7, 49, 64],
+        "development.": [8],
+        "Fabrication": [9],
+        "of": [10, 68, 76, 85, 110],
+        "exposure": [11],
+        "tools": [12, 80],
+        "and": [13, 27, 46, 81, 123],
+        "optics": [14],
+        "with": [15, 31, 112],
+        "a": [16],
+        "numerical": [17],
+        "aperture": [18],
+        "(NA)": [19],
+        "equal": [20],
+        "to": [21, 57, 96, 106, 131, 142],
+        "0.55": [22],
+        "has": [23],
+        "started": [24],
+        "at": [25],
+        "ASML": [26],
+        "Carl": [28],
+        "Zeiss.": [29],
+        "Lenses": [30, 54],
+        "such": [32],
+        "high": [33],
+        "NA": [34, 78],
+        "will": [35, 41, 88, 138],
+        "have": [36],
+        "very": [37],
+        "small": [38],
+        "depths-of-focus,": [39],
+        "which": [40, 62],
+        "require": [42, 89],
+        "improved": [43],
+        "focus": [44],
+        "systems": [45],
+        "significant": [47],
+        "improvements": [48],
+        "wafer": [50, 65],
+        "flatness": [51],
+        "during": [52],
+        "processing.": [53],
+        "are": [55],
+        "anamorphic": [56],
+        "address": [58],
+        "mask": [59],
+        "3D": [60],
+        "issues,": [61],
+        "results": [63],
+        "field": [66],
+        "sizes": [67],
+        "mm": [70],
+        "×": [71],
+        "16.5": [72],
+        "mm,": [73],
+        "half": [74],
+        "that": [75, 102, 118],
+        "lower": [77],
+        "EUV": [79],
+        "optical": [82],
+        "scanners.": [83],
+        "Production": [84],
+        "large": [86],
+        "die": [87],
+        "stitching.": [90],
+        "Computational": [91],
+        "infrastructure": [92],
+        "being": [94],
+        "created": [95],
+        "support": [97],
+        "high-NA": [98],
+        "lithography,": [99],
+        "including": [100],
+        "simulators": [101],
+        "use": [103],
+        "Tatian": [104],
+        "polynomials": [105],
+        "characterize": [107],
+        "the": [108, 120],
+        "aberrations": [109],
+        "lenses": [111],
+        "central": [113],
+        "obscurations.": [114],
+        "High": [115, 134],
+        "resolution": [116],
+        "resists": [117],
+        "meet": [119],
+        "line-edge": [121],
+        "roughness": [122],
+        "defect": [124],
+        "requirements": [125],
+        "for": [126],
+        "high-volume": [127],
+        "manufacturing": [128],
+        "also": [129, 139],
+        "need": [130],
+        "be": [132, 140],
+        "developed.": [133],
+        "power": [135],
+        "light": [136],
+        "sources": [137],
+        "needed": [141],
+        "limit": [143],
+        "photon": [144],
+        "shot": [145],
+        "noise.": [146]
+      }
+    }
+  ]
+}

@@ -1,0 +1,452 @@
+{
+  "openalex-euv-recent.json": [
+    {
+      "id": "openalex:W7171745763",
+      "source": "openalex",
+      "kind": "paper",
+      "title": "Physics-informed neural operator for warm-starting background-decomposed and preconditioned PSFD: enabling scalable 3-D EUV mask simulation",
+      "abstract": "We present a physics-informed neural operator (PINO) trained with pseudo-spectral frequency-domain (PSFD) equations for electromagnetic (EM) scattering problems in EUV lithography. The Fourier neural operator is factorized into a two-dimensional lateral ( xy ) branch and a one-dimensional axial ( z ) branch and is trained self-consistently with background decomposition. Thus, the full-vector coupling between the mask and the multilayer response is retained without invoking a finite-order Born approximation. In this way, the computational domain size is significantly reduced, thereby lowering the computational cost. The PINO is trained on approximately 16,000 mask designs from the LithoBench library sampled randomly at each training iteration without using precomputed EM field solutions. The PINO surrogate model yields predictions with a mean absolute error of about \\(7 \\times 10^{-3}\\) for the scattered intensity of held-out mask patterns relative to the reference PSFD solution. Combined with spectral damping, the PINO warm-start initialization accelerates the background-decomposed PSFD solver on finer discretizations.",
+      "venue": "Scientific Reports",
+      "year": 2026,
+      "publishedOn": "2026-12-18",
+      "url": "https://doi.org/10.1038/s41598-026-82594-4",
+      "doi": "10.1038/s41598-026-82594-4",
+      "pdfUrl": null,
+      "citations": 0,
+      "institutions": [
+        {
+          "name": "IMEC",
+          "type": "nonprofit",
+          "country": "BE"
+        }
+      ],
+      "funder": null,
+      "programme": null,
+      "amount": null,
+      "currency": null
+    },
+    {
+      "id": "openalex:W7252678187",
+      "source": "openalex",
+      "kind": "paper",
+      "title": "Proximal Siloxane Hybridization of Tin–Oxo Clusters for Improved Nanopatterning Performance in Electron-Beam and Extreme Ultraviolet Lithography",
+      "abstract": "Tin-oxo clusters (TOCs) are promising extreme ultraviolet (EUV) photoresists whose coordination environments provide a means to tune their electronic structures and nanopatterning performance. Here, we investigate proximal Si-O incorporation in a structurally defined cluster series comprising Sn6Ph6, Sn4Ph2-Si5Ph10, and Sn4-Si6Ph12. Increasing Si-O incorporation enhances electron-beam lithography (EBL) performance, with Sn4-Si6Ph12 achieving 11.43 nm isolated line width and 1.81 nm line-edge roughness (LER). It also resolved 22 nm half-pitch EUV lithography patterns, whereas Sn6Ph6 and Sn4Ph2-Si5Ph10 exhibited severe bridging. Spectroscopic analyses reveal exposure-induced chemical changes, including an increased Si-O-Si contribution consistent with siloxane network formation. Monte Carlo simulations predict composition-dependent secondary-electron yields and spatial distributions, while density functional theory calculations reveal that Si-O incorporation lowers LUMO energies and increases vertical electron affinities and electrophilicity. These findings establish proximal Si-O incorporation as a molecular design strategy for modulating the lithography activities of TOC photoresists.",
+      "venue": "Nano Letters",
+      "year": 2026,
+      "publishedOn": "2026-12-17",
+      "url": "https://doi.org/10.1021/acs.nanolett.6c05646",
+      "doi": "10.1021/acs.nanolett.6c05646",
+      "pdfUrl": null,
+      "citations": 0,
+      "institutions": [
+        {
+          "name": "Nankai University",
+          "type": "education",
+          "country": "CN"
+        },
+        {
+          "name": "University of Science and Technology of China",
+          "type": "education",
+          "country": "CN"
+        }
+      ],
+      "funder": null,
+      "programme": null,
+      "amount": null,
+      "currency": null
+    },
+    {
+      "id": "openalex:W7252678427",
+      "source": "openalex",
+      "kind": "paper",
+      "title": "Photoacid generation efficiency in EUV chemically amplified resists: linking C-parameter measurements to dissociative electron attachment reactivity",
+      "abstract": "Background Ionic photoacid generators (PAGs) are critical components of chemically amplified resists for extreme ultraviolet (EUV) lithography, serving as the source of Brønsted acid that initiates catalytic reaction cascades leading to changes in resist solubility during development. Although electron affinity and related electronic descriptors are widely used to guide PAG design, their relationship to EUV photoacid generation efficiency and lithographic performance remains incompletely understood. Aim We investigate the effects of ionic PAG cation and anion structure on acid-generation efficiency and evaluate whether electron affinity alone is a reliable predictor of EUV PAG performance. ApproachPhotoacid generation was quantified using C-parameter analysis, which separates acid-generation efficiency from resist-response processes. Identical chemically amplified resist formulations were examined under KrF and EUV exposure conditions, and PAG systems containing either common cations with different anions or common anions with different cations were compared. The experimental observations were further interpreted within a dissociative electron attachment (DEA) framework supported by density functional theory calculations. ResultsEUV exposure produced substantially higher C-parameters than the corresponding KrF exposure for all PAGs examined, with EUV/KrF ratios ranging from approximately 3.6 to 6.5 depending on PAG structure, indicating significantly more efficient acid generation under EUV irradiation for the present material set and experimental conditions. PAGs containing the same cation but different anions exhibited similar C-parameters but significantly different threshold acid concentrations, demonstrating that anion structure primarily influences resist-clearing behavior rather than the initial acid-generation event. In contrast, PAGs containing a common anion but different cations exhibited substantial differences in both C-parameter and threshold acid concentration, indicating that cation structure influences both electron-driven acid generation and resist response. Comparison of experimental EUV C-parameters with calculated electron affinities further revealed that increased electron affinity does not necessarily result in higher acid-generation efficiency. Conclusions The results support a DEA-based interpretation of EUV PAG activation in which acid-generation efficiency depends on both electron-capture probability and productive post-attachment dissociation. Electron affinity alone was insufficient to explain the acid-generation trends observed for the PAGs examined in this study. These findings suggest that efficient EUV PAG design should focus on the overall efficiency of the DEA process, including both electron capture and productive dissociation, rather than electron affinity as an isolated molecular descriptor.",
+      "venue": "Journal of Micro/Nanopatterning Materials and Metrology",
+      "year": 2026,
+      "publishedOn": "2026-12-17",
+      "url": "https://doi.org/10.1117/1.jmm.26.1.011206",
+      "doi": "10.1117/1.jmm.26.1.011206",
+      "pdfUrl": null,
+      "citations": 0,
+      "institutions": [
+        {
+          "name": "Qnity Electronics (United States)",
+          "type": "company",
+          "country": "US"
+        }
+      ],
+      "funder": null,
+      "programme": null,
+      "amount": null,
+      "currency": null
+    }
+  ],
+  "openalex-euv-cited.json": [
+    {
+      "id": "openalex:W4290998913",
+      "source": "openalex",
+      "kind": "paper",
+      "title": "Evolution in Lithography Techniques: Microlithography to Nanolithography",
+      "abstract": "In this era, electronic devices such as mobile phones, computers, laptops, sensors, and many more have become a necessity in healthcare, for a pleasant lifestyle, and for carrying out tasks quickly and easily. Different types of temperature sensors, biosensors, photosensors, etc., have been developed to meet the necessities of people. All these devices have chips inside them fabricated using diodes, transistors, logic gates, and ICs. The patterning of the substrate which is used for the further development of these devices is done with the help of a technique known as lithography. In the present work, we have carried out a review on different types of lithographic techniques such as optical lithography, extreme ultraviolet lithography, electron beam lithography, X-ray lithography, and ion beam lithography. The evolution of these techniques with time and their application in device fabrication are discussed. The different exposure tools developed in the past decade to enhance the resolution of these devices are also discussed. Chemically amplified and non-chemically amplified resists with their bonding and thickness are discussed. Mask and maskless lithography techniques are discussed along with their merits and demerits. Device fabrication at micro and nano scale has been discussed. Advancements that can be made to improve the performance of these techniques are also suggested.",
+      "venue": "Nanomaterials",
+      "year": 2022,
+      "publishedOn": "2022-08-11",
+      "url": "https://doi.org/10.3390/nano12162754",
+      "doi": "10.3390/nano12162754",
+      "pdfUrl": "https://www.mdpi.com/2079-4991/12/16/2754/pdf?version=1660725023",
+      "citations": 320,
+      "institutions": [
+        {
+          "name": "Chaudhary Ranbir Singh University",
+          "type": "education",
+          "country": "IN"
+        }
+      ],
+      "funder": null,
+      "programme": null,
+      "amount": null,
+      "currency": null
+    },
+    {
+      "id": "openalex:W4381056992",
+      "source": "openalex",
+      "kind": "paper",
+      "title": "Trends in photoresist materials for extreme ultraviolet lithography: A review",
+      "abstract": "",
+      "venue": "Materials Today",
+      "year": 2023,
+      "publishedOn": "2023-06-17",
+      "url": "https://doi.org/10.1016/j.mattod.2023.05.027",
+      "doi": "10.1016/j.mattod.2023.05.027",
+      "pdfUrl": null,
+      "citations": 251,
+      "institutions": [
+        {
+          "name": "Tsinghua University",
+          "type": "education",
+          "country": "CN"
+        }
+      ],
+      "funder": null,
+      "programme": null,
+      "amount": null,
+      "currency": null
+    },
+    {
+      "id": "openalex:W4206241055",
+      "source": "openalex",
+      "kind": "paper",
+      "title": "High-NA EUV lithography: current status and outlook for the future",
+      "abstract": "High-NA extreme ultraviolet (EUV) lithography is currently in development. Fabrication of exposure tools and optics with a numerical aperture (NA) equal to 0.55 has started at ASML and Carl Zeiss. Lenses with such high NA will have very small depths-of-focus, which will require improved focus systems and significant improvements in wafer flatness during processing. Lenses are anamorphic to address mask 3D issues, which results in wafer field sizes of 26 mm × 16.5 mm, half that of lower NA EUV tools and optical scanners. Production of large die will require stitching. Computational infrastructure is being created to support high-NA lithography, including simulators that use Tatian polynomials to characterize the aberrations of lenses with central obscurations. High resolution resists that meet the line-edge roughness and defect requirements for high-volume manufacturing also need to be developed. High power light sources will also be needed to limit photon shot noise.",
+      "venue": "Japanese Journal of Applied Physics",
+      "year": 2022,
+      "publishedOn": "2022-04-20",
+      "url": "https://doi.org/10.35848/1347-4065/ac49fa",
+      "doi": "10.35848/1347-4065/ac49fa",
+      "pdfUrl": "https://iopscience.iop.org/article/10.35848/1347-4065/ac49fa/pdf",
+      "citations": 232,
+      "institutions": [],
+      "funder": null,
+      "programme": null,
+      "amount": null,
+      "currency": null
+    }
+  ],
+  "arxiv-euv.xml": [
+    {
+      "id": "arxiv:2612.01003",
+      "source": "arxiv",
+      "kind": "preprint",
+      "title": "An analytical fluid model and a semi-analytical extension for EUV-induced hydrogen plasma near a photoemitting mask",
+      "abstract": "In extreme-ultraviolet (EUV) lithography, the plasma formed in hydrogen exposes the mask to ion bombardment. We develop a one-dimensional model for estimating the plasma response to the first EUV pulse at a floating, photoemitting mask. An analytical fluid baseline describes ion production, conversion, and transport. A semi-analytical extension follows ion trajectories in the sheath and carries their densities and fluxes at switch-off into the afterglow. At switch-off, both the extension and a three-dimensional particle-in-cell simulation show a positive-ion density peak where H+2 flows away from the mask. In the model, ions nearer the mask gain on those ahead because the outward sheath field decreases with distance. At the end of the 100-ns pulse, the normalized absolute error in total ion density within 3 mm of the mask is 5.6% for the extension and 25.1% for the baseline. The baseline captures bulk ion buildup, while distinguishing gas-born and mask-emitted electrons improves the illuminated electron temperature profile.",
+      "venue": "arXiv",
+      "year": 2026,
+      "publishedOn": "2026-12-01",
+      "url": "https://arxiv.org/abs/2612.01003",
+      "doi": null,
+      "pdfUrl": "https://arxiv.org/pdf/2612.01003",
+      "citations": null,
+      "institutions": [],
+      "funder": null,
+      "programme": null,
+      "amount": null,
+      "currency": null
+    },
+    {
+      "id": "arxiv:2611.38983",
+      "source": "arxiv",
+      "kind": "preprint",
+      "title": "Extreme Ultraviolet Microlensing of Primordial Black Hole Dark Matter in the Asteroid-Mass Window",
+      "abstract": "Primordial black holes (PBHs) in the asteroid-mass range $[10^{-16}$--$10^{-11}]\\,M_\\odot$ could comprise the majority of dark matter, and this possibility remains stubbornly unexplored. In this work, we propose the use of extreme ultraviolet (EUV) microlensing as a novel probe of asteroid-mass PBH dark matter. This work implements the full microlensing formalism including wave optics, finite source effects, and energy-averaged magnification, and systematically identify optimal targets across all EUVE source classes. Using archival data from the Extreme Ultraviolet Explorer (EUVE), we derive a limit $f_{\\rm PBH} \\gtrsim 100$ over the mass range $[5 \\times 10^{-13}$--$10^{-11}]\\,M_\\odot$. While this bound on the PBH fraction of dark matter exceeds unity and is thus not constraining, it establishes that EUV microlensing is a viable observational channel. Looking ahead, we show that the proposed CASTOR space telescope could improve on present EUVE sensitivity by almost three orders of magnitude, reaching $f_{\\rm PBH} \\approx 0.35$ with a one-year exposure, which would be sufficient to test asteroid-mass PBHs as the sole dark matter component. Hence, there is a compelling case for dedicated microlensing time on future UV/EUV space telescopes to potentially discover PBH dark matter.",
+      "venue": "arXiv",
+      "year": 2026,
+      "publishedOn": "2026-11-28",
+      "url": "https://arxiv.org/abs/2611.38983",
+      "doi": null,
+      "pdfUrl": "https://arxiv.org/pdf/2611.38983",
+      "citations": null,
+      "institutions": [],
+      "funder": null,
+      "programme": null,
+      "amount": null,
+      "currency": null
+    },
+    {
+      "id": "arxiv:2611.29567",
+      "source": "arxiv",
+      "kind": "preprint",
+      "title": "Bayesian Calibration of Computer Experiments and Extrapolation",
+      "abstract": "Calibration, a fundamental inverse problem in uncertainty quantification, suffers from model identifiability issues. While the discrepancy decomposition model partially addresses this via a first-order Taylor expansion, it struggles when the approximation is biased. We propose a Bayesian modified discrepancy decomposition model that incorporates a residual process to capture higher-order discrepancy structures. By jointly inferring calibration parameters and model discrepancies within a Bayesian framework, our model recovers more physically meaningful parameters and provides reliable uncertainty quantification. Crucially, this accurate parameter recovery enables reliable extrapolative prediction, a challenge current methods largely fail to address. We validate the approach through numerical studies and a real-world industrial application: predicting the thermal stability of multilayer mirrors in extreme ultraviolet lithography. In this application, our method accurately predicts high-temperature responses far beyond the training domain, significantly outperforming existing calibration methods.",
+      "venue": "arXiv",
+      "year": 2026,
+      "publishedOn": "2026-11-22",
+      "url": "https://arxiv.org/abs/2611.29567",
+      "doi": null,
+      "pdfUrl": "https://arxiv.org/pdf/2611.29567",
+      "citations": null,
+      "institutions": [],
+      "funder": null,
+      "programme": null,
+      "amount": null,
+      "currency": null
+    },
+    {
+      "id": "arxiv:2611.22413",
+      "source": "arxiv",
+      "kind": "preprint",
+      "title": "Model Augmentation for thermo-mechanical hysteretic dynamics",
+      "abstract": "Accurate prediction of thermo-mechanical wafer deformation is essential for sub-nanometer overlay in extreme ultraviolet (EUV) lithography. Localized heating expands the wafer, while friction between the wafer and its supporting elastic pillars causes hysteresis. Modeling this is challenging because of the system's large scale, the computational cost of friction-induced hysteresis and the sparse deformation measurements. This work augments a linear thermo-mechanical baseline model with a learning-based structure in a linear fractional representation (LFR) framework, identified from sparse measurements. Simulation results show that the augmented model captures the unmodeled dynamics with hysteretic effects and predicts the deformation significantly more accurately than the baseline.",
+      "venue": "arXiv",
+      "year": 2026,
+      "publishedOn": "2026-11-17",
+      "url": "https://arxiv.org/abs/2611.22413",
+      "doi": null,
+      "pdfUrl": "https://arxiv.org/pdf/2611.22413",
+      "citations": null,
+      "institutions": [],
+      "funder": null,
+      "programme": null,
+      "amount": null,
+      "currency": null
+    }
+  ],
+  "nsf-euv.json": [
+    {
+      "id": "nsf:2552985",
+      "source": "nsf",
+      "kind": "grant",
+      "title": "NSF TTP-T: Advancing Solvent-Free Metal-Imidazolate Extreme Ultraviolet (EUV) Photoresist Technology Towards Commercialization for Microelectronic Device Manufacturing",
+      "abstract": "This project is funded through the NSF Translation to Practice (TTP) program, which supports efforts to translate research discoveries into practical tools that benefit communities, industry, and society. This NSF TTP-T award supports research to develop an environmentally friendly manufacturing process for making advanced computer chips that power smartphones, computers, and artificial intelligence (AI) systems. Current chip fabrication methods rely on the use of hazardous chemical liquids that create substantial waste and consume large amounts of energy. This project seeks to advance an innovative all-dry, solvent-free material platform that could eliminate the use of liquid chemicals while enabling manufacturers to create smaller, more powerful and more energy-efficient chips. The team will design, synthesize, and test these new materials accounting for full-scale manufacturing equipment constraints. By using metals that are readily available in the United States and eliminating toxic liquid waste, this technology seeks to strengthen domestic supply chains and could reduce manufacturing energy use. The new materials could facilitate creation of chip features smaller than 15 nanometers, which are essential for meeting future computing power and energy efficiency needs for next-generation computing technologies. The addressable market for this class of materials is projected to reach $1.5 billion by 2031, creating significant economic opportunities for U.S. companies. Improved microelectronics enabled by this technology may advance critical areas including healthcare diagnostics, secure communications, educational technology, and national security systems. This research focuses on a new class of resists for extreme ultraviolet lithography (EUVL), an integral and essential process in computer chip fabrication. Lithography uses a thin sacrificial layer, known as a resist, to transfer integrated circuit (IC) patterns onto a substrate, enabling the fabrication of the nanoscale architectures that define modern chip architectures. Radiation absorbed in exposed areas of the resist initiates reactions that enable pattern development, usually as a result of solubility or volatility switching, exploited by washing the resist with solvents or treating with gas phase etchants. Current state-of-the-art patterning is done using EUV light because its short wavelength enables high spatial resolution. However, traditional polymeric resists are not efficient EUV absorbers, and this has created the need for new metal-containing resists that are more EUV sensitive. The novelty of the research is based on amorphous metal-imidazolate frameworks, a class of metal-organic resists that responds to extreme ultraviolet light through chemical transformations of imidazole molecules. When exposed to EUV light, these transformations create volatility differences in the material that enable pattern formation through gas-phase etching rather than liquid chemical developers. The team seeks to demonstrate uniform material deposition across industry-standard silicon wafers and compatibility with high-vacuum EUV lithography tools. The project will establish defect-reduction protocols and quality-control metrics aligned with semiconductor industry standards. The anticipated results include a commercially viable all-dry resist platform that meets semiconductor industry EUVL requirements while dramatically reducing environmental impact and manufacturing costs, positioning the U.S. for leadership in next-generation microelectronics manufacturing. This award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
+      "venue": null,
+      "year": 2026,
+      "publishedOn": "2026-05-28",
+      "url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2552985",
+      "doi": null,
+      "pdfUrl": null,
+      "citations": null,
+      "institutions": [
+        {
+          "name": "Johns Hopkins University",
+          "type": null,
+          "country": "US"
+        }
+      ],
+      "funder": "US National Science Foundation",
+      "programme": "Translation to Practice",
+      "amount": 1200000,
+      "currency": "USD"
+    },
+    {
+      "id": "nsf:2522585",
+      "source": "nsf",
+      "kind": "grant",
+      "title": "Collaborative Research: DMREF: AI-Informed, Closed-Loop Design of Negative Resists for High-Volume EUV Lithography",
+      "abstract": "Non-technical Description: The mass production of integrated circuits (commonly known as ‘microchips’ or simply ‘chips’) is a key driver for modern computational advances. Chip manufacturing requires a process called photolithography to template the intricate patterns of electronic components. This process uses patterns of light to selectively pattern a material known as a photoresist. New extreme ultraviolet (EUV) based lithography methods are poised to enable more powerful chips than ever before by packing higher volumes of smaller electronic components onto a single chip, making new photoresists essential to reaching the desired small features sizes. This Designing Materials to Revolutionize Our Future (DMREF) project combines chemistry, processing, and computation to design new photoresists to enable high-volume EUV lithography for chip manufacturing. This will be achieved by understanding how the local molecular structure of polymer-based photoresists defines the patterning at nanoscale dimensions, and how this translates to manufacturing outcomes. This interdisciplinary effort will bring together scientists and engineers from academia and the Air Force Research Lab with expertise in synthesizing materials, characterizing their physical properties, modeling their behavior with simulations, and predicting new materials with improved properties using AI. The new materials and patterning methodologies developed in this project will broadly benefit the US by enabling advanced manufacturing of next-generation computer chips with applications ranging from personal electronics and health care monitoring to supercomputers and generative AI. This research will further be combined with K-12 outreach and student training to prepare the next generation STEM workforce. Technical Description: This project will integrate combined expertise in polymer chemistry, physics, computation, and advanced manufacturing into a closed loop process to enable the design and implementation of crosslinkable polymeric photoresists for EUV lithography. Theory, molecular simulation, and data science will be combined with polymer chemistry and advanced metrology to understand how the sequence-specific molecular structure of copolymers translates to local patterning heterogeneity. Additionally, this effort will be combined with data science-enabled proxy measurements to rapidly and efficiently traverse an enormous chemical space for materials discovery. The ultimate goal of this work is to develop candidate chemistries that produce patterns with appropriate dimensions and fidelity under industrially-relevant EUV exposures. More broadly, workflows to aid the discovery-to-translation timeline of EUV lithography resists will be developed. Additionally, this research will be integrated with education and workforce development efforts to train students who can effectively communicate across the materials development continuum and contribute to the semiconductor industry. This award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
+      "venue": null,
+      "year": 2025,
+      "publishedOn": "2025-09-08",
+      "url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2522585",
+      "doi": null,
+      "pdfUrl": null,
+      "citations": null,
+      "institutions": [
+        {
+          "name": "University of Wisconsin-Madison",
+          "type": null,
+          "country": "US"
+        }
+      ],
+      "funder": "US National Science Foundation",
+      "programme": "POLYMERS, DMREF",
+      "amount": 412542,
+      "currency": "USD"
+    },
+    {
+      "id": "nsf:2522586",
+      "source": "nsf",
+      "kind": "grant",
+      "title": "Collaborative Research: DMREF: AI-Informed, Closed-Loop Design of Negative Resists for High-Volume EUV Lithography",
+      "abstract": "Non-technical Description: The mass production of integrated circuits (commonly known as ‘microchips’ or simply ‘chips’) is a key driver for modern computational advances. Chip manufacturing requires a process called photolithography to template the intricate patterns of electronic components. This process uses patterns of light to selectively pattern a material known as a photoresist. New extreme ultraviolet (EUV) based lithography methods are poised to enable more powerful chips than ever before by packing higher volumes of smaller electronic components onto a single chip, making new photoresists essential to reaching the desired small features sizes. This Designing Materials to Revolutionize Our Future (DMREF) project combines chemistry, processing, and computation to design new photoresists to enable high-volume EUV lithography for chip manufacturing. This will be achieved by understanding how the local molecular structure of polymer-based photoresists defines the patterning at nanoscale dimensions, and how this translates to manufacturing outcomes. This interdisciplinary effort will bring together scientists and engineers from academia and the Air Force Research Lab with expertise in synthesizing materials, characterizing their physical properties, modeling their behavior with simulations, and predicting new materials with improved properties using AI. The new materials and patterning methodologies developed in this project will broadly benefit the US by enabling advanced manufacturing of next-generation computer chips with applications ranging from personal electronics and health care monitoring to supercomputers and generative AI. This research will further be combined with K-12 outreach and student training to prepare the next generation STEM workforce. Technical Description: This project will integrate combined expertise in polymer chemistry, physics, computation, and advanced manufacturing into a closed loop process to enable the design and implementation of crosslinkable polymeric photoresists for EUV lithography. Theory, molecular simulation, and data science will be combined with polymer chemistry and advanced metrology to understand how the sequence-specific molecular structure of copolymers translates to local patterning heterogeneity. Additionally, this effort will be combined with data science-enabled proxy measurements to rapidly and efficiently traverse an enormous chemical space for materials discovery. The ultimate goal of this work is to develop candidate chemistries that produce patterns with appropriate dimensions and fidelity under industrially-relevant EUV exposures. More broadly, workflows to aid the discovery-to-translation timeline of EUV lithography resists will be developed. Additionally, this research will be integrated with education and workforce development efforts to train students who can effectively communicate across the materials development continuum and contribute to the semiconductor industry. This award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
+      "venue": null,
+      "year": 2025,
+      "publishedOn": "2025-09-08",
+      "url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2522586",
+      "doi": null,
+      "pdfUrl": null,
+      "citations": null,
+      "institutions": [
+        {
+          "name": "University of Illinois at Urbana-Champaign",
+          "type": null,
+          "country": "US"
+        }
+      ],
+      "funder": "US National Science Foundation",
+      "programme": "DMREF",
+      "amount": 1587440,
+      "currency": "USD"
+    }
+  ],
+  "openaire-euv.json": [
+    {
+      "id": "openaire:corda_____he::101046",
+      "source": "openaire",
+      "kind": "grant",
+      "title": "High-NA EUV lithography pellicles",
+      "abstract": "Carbon nanotube pellicles for high-NA EUV scanners.",
+      "venue": null,
+      "year": 2025,
+      "publishedOn": "2025-01-01",
+      "url": "https://cordis.europa.eu/project/id/101046",
+      "doi": null,
+      "pdfUrl": null,
+      "citations": null,
+      "institutions": [],
+      "funder": "European Commission",
+      "programme": "EC::HE::HORIZON-RIA",
+      "amount": 3900000,
+      "currency": "EUR"
+    },
+    {
+      "id": "openaire:snsf________::2000",
+      "source": "openaire",
+      "kind": "grant",
+      "title": "Tin droplet targets for EUV sources",
+      "abstract": "",
+      "venue": null,
+      "year": 2024,
+      "publishedOn": "2024-10-01",
+      "url": "https://explore.openaire.eu/search/project?projectId=snsf________%3A%3A2000",
+      "doi": null,
+      "pdfUrl": null,
+      "citations": null,
+      "institutions": [],
+      "funder": "Swiss National Science Foundation",
+      "programme": "Project funding",
+      "amount": null,
+      "currency": null
+    }
+  ],
+  "usaspending-rebco.json": [
+    {
+      "id": "doe:DESC0026890",
+      "source": "doe",
+      "kind": "grant",
+      "title": "Development of domestic supply chain for high-temperature superconducting conductor on round core cables wound from rebco coated conductors for particle accelerators",
+      "abstract": "",
+      "venue": null,
+      "year": 2026,
+      "publishedOn": "2026-09-01",
+      "url": "https://www.usaspending.gov/award/ASST_NON_DESC0026890_089",
+      "doi": null,
+      "pdfUrl": null,
+      "citations": null,
+      "institutions": [
+        {
+          "name": "ADVANCED CONDUCTOR TECHNOLOGIES LLC",
+          "type": null,
+          "country": "US"
+        }
+      ],
+      "funder": "US Department of Energy",
+      "programme": null,
+      "amount": 1400000,
+      "currency": "USD"
+    },
+    {
+      "id": "doe:DESC0026062",
+      "source": "doe",
+      "kind": "grant",
+      "title": "Fire collaborative: neutron-irradiation-tolerant rebco tapes for compact fusion",
+      "abstract": "",
+      "venue": null,
+      "year": 2025,
+      "publishedOn": "2025-07-01",
+      "url": "https://www.usaspending.gov/award/ASST_NON_DESC0026062_089",
+      "doi": null,
+      "pdfUrl": null,
+      "citations": null,
+      "institutions": [
+        {
+          "name": "UNIVERSITY OF HOUSTON SYSTEM",
+          "type": null,
+          "country": "US"
+        }
+      ],
+      "funder": "US Department of Energy",
+      "programme": null,
+      "amount": 4024676,
+      "currency": "USD"
+    },
+    {
+      "id": "doe:DESC0025837",
+      "source": "doe",
+      "kind": "grant",
+      "title": "Flexible, compact, flat rebco cables for high-field accelerator magnets",
+      "abstract": "",
+      "venue": null,
+      "year": 2025,
+      "publishedOn": "2025-02-18",
+      "url": "https://www.usaspending.gov/award/ASST_NON_DESC0025837_089",
+      "doi": null,
+      "pdfUrl": null,
+      "citations": null,
+      "institutions": [
+        {
+          "name": "AMPEERS LLC",
+          "type": null,
+          "country": "US"
+        }
+      ],
+      "funder": "US Department of Energy",
+      "programme": null,
+      "amount": 206500,
+      "currency": "USD"
+    },
+    {
+      "id": "doe:DESC0024864",
+      "source": "doe",
+      "kind": "grant",
+      "title": "Low-cost structural high-current high-field rebco cable development",
+      "abstract": "",
+      "venue": null,
+      "year": 2024,
+      "publishedOn": "2024-02-12",
+      "url": "https://www.usaspending.gov/award/ASST_NON_DESC0024864_089",
+      "doi": null,
+      "pdfUrl": null,
+      "citations": null,
+      "institutions": [
+        {
+          "name": "BROOKHAVEN TECHNOLOGY GROUP INC",
+          "type": null,
+          "country": "US"
+        }
+      ],
+      "funder": "US Department of Energy",
+      "programme": null,
+      "amount": 199881,
+      "currency": "USD"
+    }
+  ]
+}

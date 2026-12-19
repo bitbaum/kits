@@ -1,0 +1,61 @@
+/**
+ * @bitbaum/sciencekit — find research by topic in the open science databases.
+ *
+ * Pure request builders and parsers per source (OpenAlex, arXiv, NSF,
+ * OpenAIRE, DOE via USAspending), one item shape with every number as the
+ * source reported it, relevance rules, de-duplication across sources, and a
+ * fetch that keeps each source's pace. No database, no React, no runtime dependencies.
+ */
+export {
+  SCIENCE_SOURCES,
+  daysBefore,
+  isoDay,
+  quoted,
+  type Institution,
+  type ItemKind,
+  type ScienceItem,
+  type ScienceQuery,
+  type ScienceSource,
+} from "./item.ts";
+export {
+  invertedToText,
+  openAlexUrl,
+  parseOpenAlex,
+  type OpenAlexOptions,
+  type OpenAlexOrder,
+} from "./openalex.ts";
+export { arxivUrl, parseArxiv, type ArxivOptions } from "./arxiv.ts";
+export {
+  USASPENDING_URL,
+  nsfUrl,
+  openAireUrl,
+  parseNsf,
+  parseOpenAire,
+  parseUsaSpending,
+  sentenceCase,
+  usaSpendingBody,
+} from "./grants.ts";
+export {
+  MIN_RELEVANCE,
+  mentions,
+  normalise,
+  relevance,
+  snippet,
+  titleKey,
+  type Relevance,
+} from "./relevance.ts";
+export { arxivIdOf, dedupe, identitiesOf } from "./dedupe.ts";
+export {
+  PACE,
+  collect,
+  createPacer,
+  politeGet,
+  sharedPacer,
+  userAgent,
+  type CollectOptions,
+  type Collected,
+  type GetOptions,
+  type Identity,
+  type Pacer,
+} from "./fetch.ts";
+export { newSince, type NewSinceOptions } from "./new-since.ts";
