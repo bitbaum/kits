@@ -1,0 +1,51 @@
+{
+  "spending_level": "awards",
+  "limit": 4,
+  "results": [
+    {
+      "internal_id": 92022496,
+      "Award ID": "DESC0026890",
+      "Recipient Name": "ADVANCED CONDUCTOR TECHNOLOGIES LLC",
+      "Start Date": "2026-09-01",
+      "Award Amount": 1400000.0,
+      "Description": "DEVELOPMENT OF DOMESTIC SUPPLY CHAIN FOR HIGH-TEMPERATURE SUPERCONDUCTING CONDUCTOR ON ROUND CORE CABLES WOUND FROM REBCO COATED CONDUCTORS FOR PARTICLE ACCELERATORS",
+      "generated_internal_id": "ASST_NON_DESC0026890_089"
+    },
+    {
+      "internal_id": 92021734,
+      "Award ID": "DESC0026062",
+      "Recipient Name": "UNIVERSITY OF HOUSTON SYSTEM",
+      "Start Date": "2025-07-01",
+      "Award Amount": 4024676.0,
+      "Description": "FIRE COLLABORATIVE: NEUTRON-IRRADIATION-TOLERANT REBCO TAPES FOR COMPACT FUSION",
+      "generated_internal_id": "ASST_NON_DESC0026062_089"
+    },
+    {
+      "internal_id": 92021548,
+      "Award ID": "DESC0025837",
+      "Recipient Name": "AMPEERS LLC",
+      "Start Date": "2025-02-18",
+      "Award Amount": 206500.0,
+      "Description": "FLEXIBLE, COMPACT, FLAT REBCO CABLES FOR HIGH-FIELD ACCELERATOR MAGNETS",
+      "generated_internal_id": "ASST_NON_DESC0025837_089"
+    },
+    {
+      "internal_id": 92020642,
+      "Award ID": "DESC0024864",
+      "Recipient Name": "BROOKHAVEN TECHNOLOGY GROUP INC",
+      "Start Date": "2024-02-12",
+      "Award Amount": 199881.0,
+      "Description": "LOW-COST STRUCTURAL HIGH-CURRENT HIGH-FIELD REBCO CABLE DEVELOPMENT",
+      "generated_internal_id": "ASST_NON_DESC0024864_089"
+    }
+  ],
+  "page_metadata": {
+    "page": 1,
+    "hasNext": true,
+    "last_record_unique_id": 92020642,
+    "last_record_sort_value": "1707696000000"
+  },
+  "messages": [
+    "For searches, time period start and end dates are currently limited to an earliest date of 2007-10-01.  For data going back to 2000-10-01, use either the Custom Award Download feature on the website or one of our download or bulk_download API endpoints as listed on https://api.usaspending.gov/docs/endpoints. "
+  ]
+}

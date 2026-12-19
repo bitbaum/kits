@@ -1,0 +1,60 @@
+{
+  "header": {
+    "numFound": 3,
+    "pageSize": 4
+  },
+  "results": [
+    {
+      "id": "nsf_________::a1",
+      "title": "EUV lithography stochastics",
+      "code": "2450526",
+      "startDate": "2025-04-01",
+      "fundings": [
+        {
+          "shortName": "NSF",
+          "name": "National Science Foundation"
+        }
+      ]
+    },
+    {
+      "id": "corda_____he::101046",
+      "code": "101046",
+      "title": "High-NA EUV lithography pellicles",
+      "acronym": "PELLICLE",
+      "startDate": "2025-01-01",
+      "summary": "Carbon nanotube pellicles for high-NA EUV scanners.",
+      "fundings": [
+        {
+          "shortName": "EC",
+          "name": "European Commission",
+          "fundingStream": {
+            "id": "EC::HE::HORIZON-RIA"
+          }
+        }
+      ],
+      "granted": {
+        "currency": "EUR",
+        "totalCost": 4800000,
+        "fundedAmount": 3900000
+      }
+    },
+    {
+      "id": "snsf________::2000",
+      "code": "200021",
+      "title": "Tin droplet targets for EUV sources",
+      "startDate": "2024-10-01",
+      "callIdentifier": "Project funding",
+      "fundings": [
+        {
+          "shortName": "SNSF",
+          "name": "Swiss National Science Foundation"
+        }
+      ],
+      "granted": {
+        "currency": "CHF",
+        "totalCost": 0,
+        "fundedAmount": 0
+      }
+    }
+  ]
+}

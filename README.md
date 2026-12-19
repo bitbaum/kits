@@ -20,6 +20,7 @@ version, changelog and history — only the address of the source moved.
 | `@bitbaum/listkit` | 0.2.2 | `packages/listkit` |
 | `@bitbaum/mail-kit` | 0.4.0 | `packages/mail-kit` |
 | `@bitbaum/paykit` | 0.3.0 | `packages/paykit` |
+| `@bitbaum/sciencekit` | new here, 0.1.0 | `packages/sciencekit` |
 | `@bitbaum/searchkit` | 0.2.3 | `packages/searchkit` |
 | `@bitbaum/sitekit` | 0.7.0 | `packages/sitekit` |
 | `@bitbaum/speechkit` | 1.0.1 | `packages/speechkit` |
