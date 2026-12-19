@@ -193,6 +193,12 @@ export interface SignInMethodOptions {
    * own GitHub app then shows as "Continue with GitHub" (`methods.github`).
    */
   githubSignIn?: boolean;
+  /**
+   * Pass the same `passwords` the server was created with. `false`: a
+   * passwordless deployment (passkey, sign-in link, OIDC), so `password` and
+   * `passwordReset` are false and the forms ask for no password.
+   */
+  passwords?: boolean;
 }
 
 /**
@@ -297,6 +303,7 @@ export function signInMethods(
   options: SignInMethodOptions = {},
 ): SignInMethods {
   const development = env.NODE_ENV === "development";
+  const passwords = options.passwords !== false;
   const names =
     signinBroker(env) === null
       ? null
@@ -304,13 +311,17 @@ export function signInMethods(
         ? [...options.signinProviders]
         : knownSigninProviders(env);
   return {
-    passwordReset: mailConfigured,
-    password: true,
+    passwordReset: mailConfigured && passwords,
+    password: passwords,
     passkey: true,
     twoFactor: true,
     magicLink: mailConfigured || development,
+    // About password accounts: without passwords there is nothing to confirm
+    // before signing in (a link proves the address by itself).
     verifyEmail:
-      mailConfigured && options.emailConfirmation === "before-sign-in",
+      passwords &&
+      mailConfigured &&
+      options.emailConfirmation === "before-sign-in",
     signin: (names?.length ?? 0) > 0,
     signinProviders: names ?? [],
     orangecat: orangecatOidc(env) !== null,

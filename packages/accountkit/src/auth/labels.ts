@@ -52,6 +52,11 @@ export interface AuthLabels {
   withPasskey: string;
   withLink: string;
   signUpWithLink: string;
+  /**
+   * A passwordless product's email button (`passwords: false`): the link is
+   * the way in, not a way round a password. Optional; English when absent.
+   */
+  sendLink?: string;
   orEmail: string;
   email: string;
   password: string;
@@ -189,6 +194,7 @@ export const DEFAULT_AUTH_LABELS: AuthLabels = {
   withPasskey: "Sign in with a passkey",
   withLink: "Email me a sign-in link instead",
   signUpWithLink: "Email me a link instead",
+  sendLink: "Email me a sign-in link",
   orEmail: "or with email",
   email: "Email",
   password: "Password",

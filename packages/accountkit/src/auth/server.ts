@@ -207,6 +207,15 @@ export interface CreateAuthOptions {
    * (AccountPanel's `deletion`), such as a request to the people who decide.
    */
   accountDeletion?: boolean;
+  /**
+   * Whether people may sign up and sign in with an email and a password.
+   * Default: yes. `false` makes a passwordless product: a passkey, a sign-in
+   * link and the OIDC buttons are the ways in; `/sign-up/email`,
+   * `/sign-in/email` and password recovery answer that passwords are off. A
+   * first sign-in link creates the account. Pass the same value to
+   * `signInMethods(env, mail, { passwords })` so the forms ask for no password.
+   */
+  passwords?: boolean;
 }
 
 /**
@@ -351,6 +360,7 @@ export function createAuthInstance(options: CreateAuthOptions): Auth {
   const { site, mail } = options;
   const methods = signInMethods(env, mail.configured, {
     emailConfirmation: options.emailConfirmation,
+    passwords: options.passwords,
   });
   const providers = oidcClients(env).map(oidcProvider);
   const github = productGithubApp(env, options.githubSignIn);
@@ -445,6 +455,16 @@ export function createAuthInstance(options: CreateAuthOptions): Auth {
       encryptOAuthTokens: true,
     },
     databaseHooks: {
+      session: {
+        create: {
+          // Who someone is, never what they browse with: a session keeps no
+          // user agent and no IP address (better-auth stores the user agent by
+          // default; the IP is also off in `advanced.ipAddress`).
+          before: async (data) => ({
+            data: { ...data, userAgent: null, ipAddress: null },
+          }),
+        },
+      },
       user: {
         create: {
           // Runs once the person's row exists (after the sign-up's own
@@ -559,7 +579,7 @@ export function createAuthInstance(options: CreateAuthOptions): Auth {
       },
     },
     emailAndPassword: {
-      enabled: true,
+      enabled: methods.password,
       ...(legacyPasswords || legacyFormat
         ? {
             password: {
