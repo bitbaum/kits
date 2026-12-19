@@ -4,6 +4,34 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.36.0 — 2026-12-19
+
+### 2026-12-19: a passwordless product (`passwords: false`), and sessions keep no user agent
+
+- New: `passwords: false` on `createAuthRuntime` / `createAuthInstance`, and
+  the same on `signInMethods(env, mail, { passwords })`. A passkey, a sign-in
+  link and the OIDC buttons are then the ways in: `/sign-up/email`,
+  `/sign-in/email` and recovery are off at the server, `password` and
+  `passwordReset` are false, and a first sign-in link creates the account.
+  Default unchanged (passwords on). Asked for by Tlonix's portal, whose
+  people should never need a password.
+- `SignInForm` without passwords: the passkey is the filled button and comes
+  first, the email field sends a link ("Email me a sign-in link", new optional
+  label `sendLink`, in every shipped language), and there is no sign-up link
+  (the link is the sign-up). `SignUpForm` without passwords sends the link
+  instead of asking for a password.
+- `AccountPanel` asks for the current password (two-factor, deletion) only
+  when the account has one (`linked` includes `credential`); an account that
+  signs in by passkey, link or OIDC confirms with a fresh session, as the
+  server already allowed.
+- Changed for every product: a session no longer stores the browser's user
+  agent (better-auth's default). The package already kept no IP address; a
+  user agent is the same kind of data a product does not need. No shipped
+  screen reads it. `ip_address` is nulled in the same hook as a second guard.
+- Tests: `test/passwordless.test.js` (methods, the three screens rendered, the
+  server refusing a password and a link creating the account against Postgres,
+  and no user agent on a session).
+
 ## 0.35.1 — 2026-12-18
 
 ### 2026-12-18: a floor under vite (`vite@8: ^8.3.7`)

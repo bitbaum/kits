@@ -788,8 +788,24 @@ export function SignInForm({
     );
   }
 
+  // A passwordless product (`passwords: false`): the passkey is the way in
+  // people come back by, so it leads; the email field sends a link, which
+  // also creates the account, so there is no separate sign-up to point to.
+  const passwordless = methods.password === false;
+  const passkeyButton = (className: string) => (
+    <button
+      type="button"
+      className={className}
+      onClick={withPasskey}
+      disabled={busy}
+    >
+      {unbroken(labels.withPasskey)}
+    </button>
+  );
+
   return (
     <div className={c.stack}>
+      {passwordless && methods.passkey && passkeyButton(c.button)}
       <OidcButtons
         client={client}
         methods={methods}
@@ -800,16 +816,7 @@ export function SignInForm({
         onError={fail}
         locale={locale}
       />
-      {methods.passkey && (
-        <button
-          type="button"
-          className={c.buttonQuiet}
-          onClick={withPasskey}
-          disabled={busy}
-        >
-          {unbroken(labels.withPasskey)}
-        </button>
-      )}
+      {!passwordless && methods.passkey && passkeyButton(c.buttonQuiet)}
       {methods.lightning && client.lightning && (
         <button
           type="button"
@@ -823,77 +830,115 @@ export function SignInForm({
           {unbroken(lightningWords(labels).withLightning)}
         </button>
       )}
-      {(hasOidc(methods) || methods.passkey || methods.lightning) && (
-        <Divider label={labels.orEmail} className={c.divider} />
-      )}
-      <form onSubmit={withPassword} className={c.stack}>
-        <div className={c.field}>
-          <label htmlFor="acct-email" className={c.label}>
-            {labels.email}
-          </label>
-          <input
-            id="acct-email"
-            type="email"
-            className={c.input}
-            autoComplete="username webauthn"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </div>
-        <div className={c.field}>
-          <label htmlFor="acct-password" className={c.label}>
-            {labels.password}
-          </label>
-          <input
-            id="acct-password"
-            type="password"
-            className={c.input}
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </div>
-        <ErrorLine message={error} className={c.error} />
-        {unverified && methods.verifyEmail && (
-          <button
-            type="button"
-            className={c.buttonQuiet}
-            onClick={resendVerification}
-            disabled={busy}
-          >
-            {unbroken(labels.resendVerification)}
-          </button>
+      {(hasOidc(methods) || methods.passkey || methods.lightning) &&
+        (!passwordless || methods.magicLink) && (
+          <Divider label={labels.orEmail} className={c.divider} />
         )}
-        <button type="submit" className={c.button} disabled={busy}>
-          {unbroken(labels.signIn)}
-        </button>
-        {methods.magicLink && (
-          <button
-            type="button"
-            className={c.textAction}
-            onClick={withLink}
-            disabled={busy}
+      {passwordless ? (
+        methods.magicLink ? (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void withLink();
+            }}
+            className={c.stack}
           >
-            {unbroken(labels.withLink)}
+            <div className={c.field}>
+              <label htmlFor="acct-email" className={c.label}>
+                {labels.email}
+              </label>
+              <input
+                id="acct-email"
+                type="email"
+                className={c.input}
+                autoComplete="username webauthn"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+            <ErrorLine message={error} className={c.error} />
+            <button
+              type="submit"
+              className={methods.passkey ? c.buttonQuiet : c.button}
+              disabled={busy}
+            >
+              {unbroken(labels.sendLink ?? DEFAULT_AUTH_LABELS.sendLink!)}
+            </button>
+          </form>
+        ) : (
+          <ErrorLine message={error} className={c.error} />
+        )
+      ) : (
+        <form onSubmit={withPassword} className={c.stack}>
+          <div className={c.field}>
+            <label htmlFor="acct-email" className={c.label}>
+              {labels.email}
+            </label>
+            <input
+              id="acct-email"
+              type="email"
+              className={c.input}
+              autoComplete="username webauthn"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+          <div className={c.field}>
+            <label htmlFor="acct-password" className={c.label}>
+              {labels.password}
+            </label>
+            <input
+              id="acct-password"
+              type="password"
+              className={c.input}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+          <ErrorLine message={error} className={c.error} />
+          {unverified && methods.verifyEmail && (
+            <button
+              type="button"
+              className={c.buttonQuiet}
+              onClick={resendVerification}
+              disabled={busy}
+            >
+              {unbroken(labels.resendVerification)}
+            </button>
+          )}
+          <button type="submit" className={c.button} disabled={busy}>
+            {unbroken(labels.signIn)}
           </button>
-        )}
-        {methods.passwordReset &&
-          client.requestPasswordReset &&
-          client.resetPassword && (
+          {methods.magicLink && (
             <button
               type="button"
               className={c.textAction}
+              onClick={withLink}
               disabled={busy}
-              onClick={() => setRecovery({})}
             >
-              {unbroken(
-                (labels.recovery ?? DEFAULT_AUTH_LABELS.recovery)!.forgot,
-              )}
+              {unbroken(labels.withLink)}
             </button>
           )}
-      </form>
+          {methods.passwordReset &&
+            client.requestPasswordReset &&
+            client.resetPassword && (
+              <button
+                type="button"
+                className={c.textAction}
+                disabled={busy}
+                onClick={() => setRecovery({})}
+              >
+                {unbroken(
+                  (labels.recovery ?? DEFAULT_AUTH_LABELS.recovery)!.forgot,
+                )}
+              </button>
+            )}
+        </form>
+      )}
       {codeDoor && (
         <button
           type="button"
@@ -907,9 +952,11 @@ export function SignInForm({
           {unbroken(codeDoor.open)}
         </button>
       )}
-      <p className={c.hint}>
-        {labels.noAccount} {signUpLink}
-      </p>
+      {!passwordless && (
+        <p className={c.hint}>
+          {labels.noAccount} {signUpLink}
+        </p>
+      )}
     </div>
   );
 }
@@ -955,8 +1002,12 @@ export function SignUpForm({
     setBusy(false);
   };
 
+  // Passwordless (`passwords: false`): the link creates the account.
+  const passwordless = methods.password === false;
+
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (passwordless) return withLink();
     setError(null);
     setBusy(true);
     const { error: e } = await client.signUp.email({
@@ -1059,27 +1110,37 @@ export function SignUpForm({
             required
           />
         </div>
-        <div className={c.field}>
-          <label htmlFor="acct-password" className={c.label}>
-            {labels.password}
-          </label>
-          {/* One password field. Seeing what you typed is what a second
+        {!passwordless && (
+          <div className={c.field}>
+            <label htmlFor="acct-password" className={c.label}>
+              {labels.password}
+            </label>
+            {/* One password field. Seeing what you typed is what a second
               "repeat password" field was for, at half the typing (owner,
               2026-10-26: "don't bother people"). The reset form renders the
               same field. */}
-          <PasswordField
-            id="acct-password"
-            value={password}
-            onChange={setPassword}
-            classes={c}
-            labels={labels}
-          />
-        </div>
+            <PasswordField
+              id="acct-password"
+              value={password}
+              onChange={setPassword}
+              classes={c}
+              labels={labels}
+            />
+          </div>
+        )}
         <ErrorLine message={error} className={c.error} />
-        <button type="submit" className={c.button} disabled={busy}>
-          {unbroken(labels.createAccount)}
+        <button
+          type="submit"
+          className={c.button}
+          disabled={busy || (passwordless && !methods.magicLink)}
+        >
+          {unbroken(
+            passwordless
+              ? (labels.sendLink ?? DEFAULT_AUTH_LABELS.sendLink!)
+              : labels.createAccount,
+          )}
         </button>
-        {methods.magicLink && (
+        {!passwordless && methods.magicLink && (
           <button
             type="button"
             className={c.buttonQuiet}
@@ -1439,23 +1500,27 @@ export function AccountPanel({
 
       <Section title={a.twoFactor} id="acct-two-factor" classes={c}>
         <p className={c.hint}>{twoFactor ? a.twoFactorOn : a.twoFactorOff}</p>
-        <div className={c.field}>
-          <label htmlFor="acct-current-password" className={c.label}>
-            {a.currentPassword}
-          </label>
-          <input
-            id="acct-current-password"
-            type="password"
-            className={c.input}
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            aria-describedby="acct-current-password-hint"
-          />
-          <p id="acct-current-password-hint" className={c.hint}>
-            {a.currentPasswordHint}
-          </p>
-        </div>
+        {/* Only an account that has a password is asked for it; one that signs
+            in by passkey, link or OIDC confirms with a fresh session instead. */}
+        {linked.includes("credential") && (
+          <div className={c.field}>
+            <label htmlFor="acct-current-password" className={c.label}>
+              {a.currentPassword}
+            </label>
+            <input
+              id="acct-current-password"
+              type="password"
+              className={c.input}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-describedby="acct-current-password-hint"
+            />
+            <p id="acct-current-password-hint" className={c.hint}>
+              {a.currentPasswordHint}
+            </p>
+          </div>
+        )}
         {totp ? (
           <form onSubmit={confirmTwoFactor} className={c.stack}>
             <p className={c.notice}>{a.scan}</p>

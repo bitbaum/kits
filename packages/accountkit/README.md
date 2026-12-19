@@ -444,6 +444,21 @@ only counts. It uses the product's `pg` or `postgres` driver.
 `@bitbaum/accountkit/auth/compat-testing` gives journey tests a client that
 speaks what `next-auth/react` sends and keeps the cookie jar.
 
+### A passwordless product
+
+`passwords: false` (both `createAuthRuntime` and `createAuthInstance`) makes a
+product whose people never need a password: a passkey, a sign-in link and the
+OIDC buttons are the ways in, and the server refuses `/sign-up/email`,
+`/sign-in/email` and password recovery. A first sign-in link creates the
+account; a passkey is added from the account panel afterwards. Pass the same
+value to `signInMethods(env, mailConfigured, { passwords: false })`:
+`SignInForm` then leads with the passkey and its email field sends a link (no
+password field, no sign-up link), and `SignUpForm` sends a link too. Without
+mail there is no link, so such a product needs mail or an OIDC provider for a
+person's first sign-in.
+
+Every product: a session stores no IP address and no user agent.
+
 ### A product's own plugins
 
 `plugins` (both `createAuthRuntime` and `createAuthInstance`) mounts a

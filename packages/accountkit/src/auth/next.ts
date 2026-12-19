@@ -57,6 +57,8 @@ export interface AuthRuntimeOptions {
   accountDeletion?: CreateAuthOptions["accountDeletion"];
   /** See CreateAuthOptions.githubScopes. */
   githubScopes?: CreateAuthOptions["githubScopes"];
+  /** See CreateAuthOptions.passwords: `false` for a passwordless product. */
+  passwords?: CreateAuthOptions["passwords"];
 }
 
 type SessionUser = { id: string; actorId: string; role?: unknown };
@@ -93,6 +95,7 @@ export function createAuthRuntime(options: AuthRuntimeOptions) {
       githubSignIn: options.githubSignIn,
       accountDeletion: options.accountDeletion,
       githubScopes: options.githubScopes,
+      passwords: options.passwords,
       database: options.getDatabase(),
     });
     return instance;
