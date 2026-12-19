@@ -44,6 +44,8 @@ const PUBLIC_API = [
   "parseFaq",
   "faqJsonLd",
   "blocksToText",
+  "atomFeed",
+  "changelogFeed",
 ];
 
 const NODE_API = ["readCollection", "readEntry"];

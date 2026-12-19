@@ -19,7 +19,12 @@ transform in another. langkit is those parts, written once:
 - **`langkit check`** — fails `verify` when a language does not say what the
   source says;
 - **dates, numbers and plurals** in each language's conventions;
-- **a language switcher** that sits in sitekit's header.
+- **a language switcher** that sits in sitekit's header;
+- **test languages** — `en-XA` (accented, 40% longer) and `ar-XB` (right to
+  left), made from the source, for seeing a layout before anyone translates;
+- **a formatter for a page with no framework** — `@bitbaum/langkit/format`,
+  one ICU message with `Intl` and nothing else, for static sites and plain-JS
+  widgets.
 
 Messages are [ICU MessageFormat](https://formatjs.io/docs/core-concepts/icu-syntax),
 formatted by [use-intl](https://www.npmjs.com/package/use-intl), the engine
@@ -187,6 +192,7 @@ with one line per finding, and belongs in the app's `verify`:
 | `empty` | blank where the source says something |
 | `syntax` | not valid ICU MessageFormat |
 | `arguments` | a `{name}` or `<tag>` the source takes is absent, or one it does not take is present |
+| `markup` | a numbered placeholder (`<0>…</0>`, `<1/>`) is dropped, added, repeated, or moved into or out of another; with `--strict-order`, also put in another order |
 | `plural` | a plural lacks a form this language needs for the numbers a page shows (Russian `few` and `many`, French `one`) |
 | `spelling` | ß in a language listed under `--swiss` |
 
@@ -194,8 +200,26 @@ with one line per finding, and belongs in the app's `verify`:
 keys may be missing, everything else is still checked, and taking a name out
 is how a translation becomes required. `--json` prints the findings as data.
 Tables that are not JSON files go through the function:
-`checkMessages({ source, tables, pending, swiss })` from
+`checkMessages({ source, tables, pending, swiss, strictOrder })` from
 `@bitbaum/langkit/check`, in a test.
+
+### Numbered placeholders
+
+Messages extracted from HTML carry their inline markup as numbered
+placeholders: `Read <a href="…">the paper</a>` becomes `Read <0>the paper</0>`,
+and code kept whole becomes `<1/>` (the Tlonix site writes them this way, and
+so does react-i18next's `<Trans>`). ICU has no such tag (its tag names start
+with a letter), so a plain ICU parser rejects half of such a table and reads a
+self-closing `<1/>` as text, where a translation could drop it unseen. The
+check reads them as markup: a translation that drops one, adds one, repeats
+one, opens a self-closing one or moves one into or out of another is a
+`markup` finding. A translation may put them in another order ("<1>…</1> …
+<0>…</0>"), which a language's word order can need; `--strict-order` makes
+that a finding too, for tables whose translations keep the source's order.
+
+One thing it finds that is easy to miss: an apostrophe before a placeholder.
+In ICU `'<` starts quoted text, so French `l'<0>image</0>` prints `<0>` as
+characters in any ICU formatter. Write the typographic apostrophe, `l’<0>`.
 
 ### Messages nobody uses
 
@@ -223,6 +247,70 @@ labels after its sign-in page took them from accountkit.
 The messages are parsed by FormatJS's ICU parser, not matched with a regular
 expression, so a `{` inside a plural branch is not mistaken for an argument
 and a dropped link tag is found.
+
+## Test languages
+
+```ts
+const languages = defineLanguages({
+  locales: ["en", "de", "en-XA", "ar-XB"],
+  defaultLocale: "en",
+});
+// messages.translator("en-XA")("title")  →  "⟦Ŕéŵŕîţé šţûđîö  ·⟧"
+```
+
+`en-XA` is the default language accented and about 40% longer, in brackets:
+text that overflows or is cut off shows, and so does text that never went
+through a message (it is the only unaccented text on the page). `ar-XB` writes
+every run of words right to left and is served with `dir="rtl"`: what does not
+mirror shows. Listed in `defineLanguages`, each is a language with no file, the
+way `de-CH` is; it is never in `LANGUAGES`, so a list of real languages never
+offers one. Only the words change: arguments, plural and select syntax, `#`,
+quoting and tags stay as they were, so a test message formats with the same
+values.
+
+Outside an app, `pseudoLocalize(message, "en-XA")` does one message or a whole
+table, and the command writes both for a build that reads files:
+
+```bash
+langkit pseudo messages --out .pseudo     # .pseudo/en-XA.json, .pseudo/ar-XB.json
+```
+
+`--out` is required and may not be the messages folder: the test languages are
+made, never translated, and `check` would read them as languages.
+
+## On a page with no framework
+
+`@bitbaum/langkit/format` formats one ICU message with `Intl` and nothing else:
+no React, no use-intl, no imports (about 4 KB gzipped, comments included). For
+a static site, a plain-JS widget or a build script:
+
+```js
+import { createFormatter } from "@bitbaum/langkit/format";
+
+const t = createFormatter({ locale: document.documentElement.lang, messages: self.MSG });
+t("{n, plural, one {# try} other {# tries}} left", { n: 3 }); // "3 tries left", or its translation
+t("Read <0>the paper</0>", { 0: (words) => `<a href="/paper">${words}</a>` });
+```
+
+With no bundler, `<script src="…/@bitbaum/langkit/dist/format.global.js">` sets
+`langkit.format` and `langkit.createFormatter`.
+
+- **The same answers as next-intl.** Arguments, `plural` with `=n`, `offset`
+  and `#`, `selectordinal`, `select`, `number` (`integer`, `percent`), `date`
+  and `time` (`short` to `full`), quoting with `'` and `<tags>` format as
+  use-intl formats them: `test/format.test.js` runs one table through both.
+  Not read: number and date skeletons (`::currency/EUR`), which format with
+  the defaults.
+- **Plus numbered placeholders.** `<0>…</0>` and `<1/>` take a function or a
+  value; without one they are kept as written, for code that puts its own
+  markup back.
+- **A page never breaks.** `t()` looks the key up (a flat table keyed by the
+  English text, or dotted keys), falls back to the key, shows a value it was
+  not given as written (`{name}`), and reports a message that is not ICU to
+  `onError` and shows it unformatted. `format()` itself throws on bad syntax,
+  for tests and builds.
+- **The result is text.** A tag function's markup is the only markup in it;
+  escape values before putting the result into `innerHTML`.
 
 ## The switcher
 
@@ -371,12 +459,15 @@ Nothing about the messages or the components changes.
 
 | Import | Holds |
 | --- | --- |
-| `@bitbaum/langkit` | `defineLanguages`, `LANGUAGES`, `pickLocale`, `matchLocale`, `parseAcceptLanguage`, `LOCALE_COOKIE`, `LOCALE_COOKIE_MAX_AGE`, `createMessages`, `withFallback`, `swissGerman`, `spellTree`, `rememberLocale`, `switchLocaleHref`, `localeCookie`, `isSafeNextPath`, `alternateLanguages` |
+| `@bitbaum/langkit` | `defineLanguages`, `LANGUAGES`, `PSEUDO_LANGUAGES`, `pseudoLocalize`, `PSEUDO_LOCALES`, `pickLocale`, `matchLocale`, `parseAcceptLanguage`, `LOCALE_COOKIE`, `LOCALE_COOKIE_MAX_AGE`, `createMessages`, `withFallback`, `swissGerman`, `spellTree`, `rememberLocale`, `switchLocaleHref`, `localeCookie`, `isSafeNextPath`, `alternateLanguages` |
 | `@bitbaum/langkit/check` | `checkMessages`, `formatProblems`, `leaves`, `findUnused`, `literalsOf` |
+| `@bitbaum/langkit/format` | `format`, `createFormatter`, `parseMessage` — no imports, for the browser |
+| `@bitbaum/langkit/format.global.js` | the same for a `<script>` tag: `langkit.format`, `langkit.createFormatter` |
+| `@bitbaum/langkit/pseudo` | `pseudoLocalize`, `PSEUDO_LOCALES` |
 | `@bitbaum/langkit/migrate` | `toIcu`, `escapeIcu` |
 | `@bitbaum/langkit/react` | `LanguageSwitcher` |
 | `@bitbaum/langkit/styles.css` | the switcher's styles |
-| `langkit check <dir>` | the command |
+| `langkit check <dir>`, `langkit pseudo <dir> --out <dir>` | the command |
 
 Depends on `use-intl` (MIT) and `@formatjs/icu-messageformat-parser` (MIT);
 `react` is a peer, as it is for use-intl.

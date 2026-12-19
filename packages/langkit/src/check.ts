@@ -13,14 +13,23 @@
  *   empty      the message is blank where the source's is not
  *   syntax     the message is not valid ICU MessageFormat
  *   arguments  the message takes different arguments than the source's
+ *   markup     a numbered placeholder (`<0>…</0>`, `<1/>`) is dropped, added,
+ *              repeated or moved into or out of another; with `strictOrder`,
+ *              also put in another order
  *   plural     a plural lacks a form this language needs (Russian: one, few, many)
  *   spelling   a character the language's spelling rule forbids (ß in Swiss German)
+ *
+ * Numbered placeholders are the markup of a message extracted from HTML
+ * ('Read <0>the paper</0>', a link; '<1/>', code kept whole) and of
+ * react-i18next's `<Trans>`. ICU has no such tag (a tag name starts with a
+ * letter), so before parsing they are renamed to ones it has; each finding
+ * names them as written.
  */
 import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 import type { MessageTree } from "./messages.js";
 
 export type ProblemKind =
-  "missing" | "extra" | "empty" | "syntax" | "arguments" | "plural" | "spelling";
+  "missing" | "extra" | "empty" | "syntax" | "arguments" | "markup" | "plural" | "spelling";
 
 export interface Problem {
   locale: string;
@@ -42,6 +51,12 @@ export interface CheckOptions {
   pending?: readonly string[] | Record<string, readonly string[]>;
   /** Languages written in Swiss spelling: a "ß" in one is a finding. */
   swiss?: readonly string[];
+  /**
+   * Numbered placeholders must come in the source's order. Off by default: a
+   * translation may need "<1>…</1> … <0>…</0>" where English has 0 before 1.
+   * On, it catches two links whose words were swapped but not their numbers.
+   */
+  strictOrder?: boolean;
 }
 
 export interface CheckResult {
@@ -69,14 +84,59 @@ interface Shape {
    *  an argument differently (no plural in Japanese); it may not drop one. */
   args: string[];
   plurals: { arg: string; ordinal: boolean; forms: string[] }[];
+  /** Each numbered placeholder with the ones around it ("<1/> in <0>"), sorted. */
+  markup: string[];
+  /** The most times a placeholder appears in one reading of the message. */
+  repeats: Map<string, number>;
+  /** Numbered placeholders in the order they first appear. */
+  order: string[];
 }
+
+// `<0>` becomes `<langkit_n0>`, a tag ICU reads; `<1/>` becomes `{langkit_v1}`,
+// an argument (ICU reads a self-closing tag as plain text, so a dropped one
+// would pass unseen).
+const NUMBERED = /<(\/?)(\d+)(\/?)>/g;
+const PAIRED = "langkit_n";
+const VOID = "langkit_v";
+const toIcu = (message: string) =>
+  message.replace(NUMBERED, (whole, close: string, n: string, self: string) =>
+    close && self ? whole : self ? `{${VOID}${n}}` : `<${close}${PAIRED}${n}>`,
+  );
+const numbered = (name: string, prefix: string) =>
+  name.startsWith(prefix) && /^\d+$/.test(name.slice(prefix.length))
+    ? name.slice(prefix.length)
+    : undefined;
 
 function shapeOf(message: string): Shape {
   const args = new Set<string>();
   const plurals: Shape["plurals"] = [];
-  const walk = (elements: MessageFormatElement[]) => {
+  const markup = new Set<string>();
+  const counts = new Map<string, number>();
+  const repeats = new Map<string, number>();
+  const order: string[] = [];
+  const place = (token: string, around: string[], reading: string) => {
+    markup.add([token, ...around].join(" in "));
+    if (!order.includes(token)) order.push(token);
+    const seen = (counts.get(`${reading}|${token}`) ?? 0) + 1;
+    counts.set(`${reading}|${token}`, seen);
+    repeats.set(token, Math.max(seen, repeats.get(token) ?? 0));
+  };
+  // `around`: the numbered tags this element is inside, nearest first.
+  // `reading`: the plural and select branches taken to get here.
+  const walk = (elements: MessageFormatElement[], around: string[], reading: string) => {
     for (const el of elements) {
       if (el.type === TYPE.literal || el.type === TYPE.pound) continue;
+      const empty = el.type === TYPE.argument ? numbered(el.value, VOID) : undefined;
+      const pair = el.type === TYPE.tag ? numbered(el.value, PAIRED) : undefined;
+      if (empty !== undefined) {
+        place(`<${empty}/>`, around, reading);
+        continue;
+      }
+      if (pair !== undefined && el.type === TYPE.tag) {
+        place(`<${pair}>`, around, reading);
+        walk(el.children, [`<${pair}>`, ...around], reading);
+        continue;
+      }
       args.add(el.type === TYPE.tag ? `<${el.value}>` : el.value);
       if (el.type === TYPE.plural) {
         plurals.push({
@@ -86,13 +146,30 @@ function shapeOf(message: string): Shape {
         });
       }
       if (el.type === TYPE.plural || el.type === TYPE.select) {
-        for (const option of Object.values(el.options)) walk(option.value);
+        for (const [key, option] of Object.entries(el.options)) {
+          walk(option.value, around, `${reading}{${el.value} ${key}}`);
+        }
       }
-      if (el.type === TYPE.tag) walk(el.children);
+      if (el.type === TYPE.tag) walk(el.children, around, reading);
     }
   };
-  walk(parse(message));
-  return { args: [...args].sort(), plurals };
+  walk(parse(toIcu(message)), [], "");
+  return { args: [...args].sort(), plurals, markup: [...markup].sort(), repeats, order };
+}
+
+/** What differs between a translation's numbered placeholders and the source's. */
+function markupProblem(own: Shape, wanted: Shape, source: string, strictOrder: boolean) {
+  if (String(own.markup) !== String(wanted.markup)) {
+    return `has {${own.markup.join(", ")}}; "${source}" has {${wanted.markup.join(", ")}}`;
+  }
+  for (const [token, times] of own.repeats) {
+    const limit = wanted.repeats.get(token) ?? 0;
+    if (times > limit) return `has ${token} ${times} times; "${source}" has it ${limit}`;
+  }
+  if (strictOrder && String(own.order) !== String(wanted.order)) {
+    return `has ${own.order.join(" ")} in that order; "${source}" has ${wanted.order.join(" ")}`;
+  }
+  return undefined;
 }
 
 /**
@@ -120,7 +197,7 @@ function lackingForms(locale: string, ordinal: boolean, forms: string[]): string
 }
 
 export function checkMessages(options: CheckOptions): CheckResult {
-  const { source, tables, pending = [], swiss = [] } = options;
+  const { source, tables, pending = [], swiss = [], strictOrder = false } = options;
   const sourceTree = tables[source];
   if (!sourceTree)
     throw new Error(`langkit check: no messages for the source language "${source}".`);
@@ -201,6 +278,8 @@ export function checkMessages(options: CheckOptions): CheckResult {
           detail: `takes {${shape.args.join(", ")}}; "${source}" takes {${wanted.args.join(", ")}}`,
         });
       }
+      const markup = shape && wanted && markupProblem(shape, wanted, source, strictOrder);
+      if (markup) problems.push({ locale, key, kind: "markup", detail: markup });
     }
   }
 

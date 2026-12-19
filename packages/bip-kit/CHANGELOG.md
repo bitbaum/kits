@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.13.0 — 2026-12-19
+
+For a product site that is static HTML, first the Tlonix site, whose log
+page and feed were written by hand because bip-kit had no feed and no
+status.
+
+- **`atomFeed`**: a valid Atom 1.0 feed as a string, zero dependencies,
+  escaping done once in the writer. It refuses a feed a reader would choke
+  on (two entries with one id, a date that is not one, an entry with neither
+  a body nor a link, no author). Laid out like the Tlonix site's own
+  `log.xml`, which `test/feed.test.js` regenerates byte for byte.
+- **`changelogFeed`**: the feed of a `ChangelogEntry[]` in one call, with
+  each entry's status and tag as `<category>`s.
+- **A status per changelog entry**: `ChangelogEntry.status` (a key:
+  shipped, in-progress, planned, idea, or the app's own) and `statusLabel`
+  (the entry's own word). `ChangelogDocument` shows it as a word beside the
+  date (`.bp-changelog-status`, `data-status`), with `statusLabels` for the
+  words; `statusLabel()` gives the same word anywhere else.
+- **The static render is documented and tested**: `ChangelogDocument` to an
+  HTML string at build time with `renderToStaticMarkup`, no React in the
+  browser (README, "A static page").
+
+For the apps already on bip-kit: nothing to change. Every addition is
+optional; an entry without `status` renders exactly as before (no new
+element), and no existing type lost or changed a field.
+
 ## 0.12.1 — 2026-12-08
 
 The same code as 0.12.0, which npm refused (no trusted publisher for

@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/langkit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "One way to be multilingual across the fleet: the language list with fallbacks and regional spelling variants (Swiss German as a transform, not a second translation), how a page picks its language, typed ICU messages that work in server components, a missing-key check for every app's verify, and a language switcher that sits in sitekit's header. Built on use-intl, the engine under next-intl.",
   "license": "MIT",
   "author": "Mao Nakamoto",
@@ -50,6 +50,15 @@
       "types": "./dist/check.d.ts",
       "default": "./dist/check.js"
     },
+    "./format": {
+      "types": "./dist/format.d.ts",
+      "default": "./dist/format.js"
+    },
+    "./format.global.js": "./dist/format.global.js",
+    "./pseudo": {
+      "types": "./dist/pseudo.d.ts",
+      "default": "./dist/pseudo.js"
+    },
     "./migrate": {
       "types": "./dist/migrate.d.ts",
       "default": "./dist/migrate.js"
@@ -61,7 +70,7 @@
     "./styles.css": "./styles.css"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/format-global.mjs",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/types/tsconfig.json",
     "test": "node --test test/*.test.js",

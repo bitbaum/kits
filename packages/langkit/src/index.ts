@@ -1,4 +1,4 @@
-export { LANGUAGES, defineLanguages } from "./languages.js";
+export { LANGUAGES, PSEUDO_LANGUAGES, defineLanguages } from "./languages.js";
 export type { LanguageCode, LanguageInfo, Languages, LanguagesOptions } from "./languages.js";
 export {
   LOCALE_COOKIE,
@@ -20,3 +20,5 @@ export {
   switchLocaleHref,
 } from "./route.js";
 export type { CookieOptions, RememberOptions } from "./route.js";
+export { PSEUDO_LOCALES, pseudoLocalize } from "./pseudo.js";
+export type { PseudoLocale } from "./pseudo.js";
