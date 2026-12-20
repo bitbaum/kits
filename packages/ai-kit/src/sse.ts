@@ -199,3 +199,45 @@ export function sseResponse<E>(
 
   return new Response(stream, { headers: SSE_HEADERS });
 }
+
+/**
+ * Typed AG-UI-inspired stream events shared across Bitbaum apps and chatkit.
+ * Apps can emit these over `sseResponse()` so every UI gets reasoning traces,
+ * collapsible tool runs, inline approval cards, proactive screen suggestions,
+ * live context usage meters, and weak-to-frontier escalation hints.
+ */
+export type ChatStreamEvent =
+  | { type: "text"; text: string }
+  | { type: "reasoning"; text: string }
+  | { type: "tool_start"; id: string; name: string; label?: string }
+  | { type: "tool_result"; id: string; name: string; ok: boolean; summary: string }
+  | {
+      type: "screen_suggestion";
+      id: string;
+      label: string;
+      href: string;
+      reason: string;
+      tabKind?: "browser" | "terminal" | "diff" | "files" | "page" | "side-chat";
+    }
+  | {
+      type: "approval_request";
+      id: string;
+      kind: "browser_domain" | "command" | "action";
+      title: string;
+      detail?: string;
+      target?: string;
+    }
+  | {
+      type: "context_usage";
+      usedTokens: number;
+      budgetTokens: number;
+      usageRatio: number;
+      compacted?: boolean;
+    }
+  | {
+      type: "escalation_hint";
+      currentModel: string;
+      tier: "small" | "standard" | "frontier";
+      reason?: string;
+    }
+  | { type: "done"; model?: string };

@@ -30,4 +30,6 @@ export { RichRenderersContext, useRichRenderers } from "./renderers.js";
 export { ChatApp, DEFAULT_CHAT_APP_LABELS, takeDeepLink } from "./ChatApp.js";
 export { ChatHistory } from "./ChatHistory.js";
 export { useChatApp, isTemporaryId, ChatTurnError, chatTurnFailure } from "./use-chat-app.js";
+export { ToolTimeline, ReasoningBlock, ScreenSuggestionCard, ApprovalCard, ContextMeter, ModelEscalationBar, ContextPills, BranchNavigator, } from "./AgentPrimitives.js";
+export { ScreenContextProvider, useScreenContext, useReportScreenContext, ChatDock, } from "./ChatDock.js";
 //# sourceMappingURL=index.js.map
