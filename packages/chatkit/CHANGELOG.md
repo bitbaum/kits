@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.52.0
 
 - Add reusable provider-access controls for the model picker and settings pages. Apps supply the current per-app grant, the approval callback, and an optional usage link.
+- Add a monthly USD limit field for shared AI connections. Saving a limit is independent of approving a connection.
 
 ## 0.50.0 — 2026-12-01 — `thread.after` can be worked out from the messages
 

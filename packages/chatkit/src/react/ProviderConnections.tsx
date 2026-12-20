@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { ProviderAppLimit, type ProviderAppLimitProps } from "./ProviderAppLimit.js";
 
 export interface ProviderConnection {
   /** Opaque grant target supplied by the app. This must never contain a credential. */
@@ -14,17 +15,23 @@ export interface ProviderConnection {
 
 export interface ProviderConnectionsProps {
   appName: string;
+  appLimit?: ProviderAppLimitProps;
   connections: readonly ProviderConnection[];
   /** The host authenticates the person and persists this app's grant server-side. */
   onChange: (id: string, allowed: boolean) => Promise<void>;
 }
 
-export function ProviderConnections({ appName, connections, onChange }: ProviderConnectionsProps) {
+export function ProviderConnections({
+  appName,
+  connections,
+  onChange,
+  appLimit,
+}: ProviderConnectionsProps) {
   const headingId = useId();
   const [pending, setPending] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
-  if (!connections.length) return null;
+  if (!connections.length && !appLimit) return null;
 
   async function change(connection: ProviderConnection) {
     setPending(connection.id);
@@ -47,6 +54,7 @@ export function ProviderConnections({ appName, connections, onChange }: Provider
         Allow {appName} to use a connection. The key stays where you saved it and the provider may
         charge for usage.
       </p>
+      {appLimit && <ProviderAppLimit {...appLimit} />}
       <ul>
         {connections.map((connection) => (
           <li key={connection.id}>

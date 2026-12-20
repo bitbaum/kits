@@ -6,6 +6,10 @@ dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
 
+## 1.39.0
+
+- Add the server-side `@bitbaum/ai-kit/connections` API for app approvals, shared monthly USD limits, and usage reservations. A host provides authenticated identities, a credential vault, and a durable ledger.
+
 ## 1.37.1 — 2026-12-08
 
 - **A retired free model removed from `freeChain`.** OpenRouter now answers `nvidia/nemotron-3-super-120b-a12b:free` with 404 "This model is unavailable for free"; every app still walked to it first on the OpenRouter link, spending a refusal per turn, and Loki's model menu offered it. The other four free links are unchanged.

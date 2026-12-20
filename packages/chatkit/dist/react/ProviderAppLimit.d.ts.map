@@ -1,0 +1,1 @@
+{"version":3,"file":"ProviderAppLimit.d.ts","sourceRoot":"","sources":["../../src/react/ProviderAppLimit.tsx"],"names":[],"mappings":"AAIA,MAAM,WAAW,qBAAqB;IACpC,yEAAyE;IACzE,iBAAiB,EAAE,MAAM,GAAG,IAAI,CAAC;IACjC,0EAA0E;IAC1E,MAAM,EAAE,CAAC,KAAK,EAAE,MAAM,GAAG,IAAI,KAAK,OAAO,CAAC,IAAI,CAAC,CAAC;CACjD;AAED,wBAAgB,gBAAgB,CAAC,EAAE,iBAAiB,EAAE,MAAM,EAAE,EAAE,qBAAqB,+BA6DpF"}
