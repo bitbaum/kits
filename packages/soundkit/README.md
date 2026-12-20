@@ -1,0 +1,104 @@
+# @bitbaum/soundkit
+
+Music a product may host, played well.
+
+The Tlonix site plays music while people read: a catalogue of recordings, each
+with its licence, a draw that follows the hour and the weather, a pill on every
+page. A desktop companion will want the same catalogue ("play something calm"),
+and so will the next site with a reading room. This package is the part they
+share, extracted from the site's player (December 2026) with its draws
+unchanged — a test replays the site's old arithmetic for 200 steps over 30
+days and gets the same pieces.
+
+No markup, no framework. One dependency: `@bitbaum/listkit`, for the filters.
+
+```ts
+import { defineCatalogue, createPlayer, creditsText, dayNumber } from "@bitbaum/soundkit";
+
+const catalogue = defineCatalogue(await (await fetch("/data/music.json")).json()); // throws, naming every problem
+const player = createPlayer({
+  catalogue,
+  audio: new Audio(),
+  src: (t) => `/audio/${t.id}.mp3`,
+  session: sessionStorage, // the piece and the second reached, across page loads
+  local: localStorage, // the listener's narrowing, hidden and liked pieces
+  weight: (t) => (isNight() && t.mood === "Night" ? 2.6 : 1), // the odds are the app's
+});
+player.subscribe(() => paint(player.track(), player.playing()));
+player.setSelection({ mood: ["Night"], region: ["East Asia"], instrumental: ["1"] });
+await player.play(); // the first press draws a piece for this moment and fades in
+```
+
+## What it decides
+
+| Decision | Why |
+| --- | --- |
+| **Hostable means PD, CC0, CC BY or CC BY-SA** (`hostable`). NonCommercial and NoDerivatives are refused, and so is any licence the parser cannot name ("royalty free", "no copyright"). | The products that play music also sell services, so NC is out; every hosted file is re-encoded and faded, so ND is out. |
+| **Public domain must say why** (`licence.basis`). A CC licence must name its version or URL. | A composition and a recording are two rights; "Bach is old" covers one. CC BY 3.0 and 4.0 differ, and a credit must link the right deed. |
+| **The catalogue declares its vocabularies**, and every tag must be one of them (`checkCatalogue` lists every problem at once; `defineCatalogue` throws). `REGIONS` and `ERAS` are offered as defaults. | A filter must never offer a word no track has, and a typo must not hide a track from every filter. A reading site's "Rain" is not a radio station's, so moods and genres are the app's. |
+| **A seed of the day, no `Math.random`** (`dayNumber`, `drawSeed`, `seeded`, `dailyOrder`). | Everyone hears the same draw today and a different one tomorrow: "today's music" is a fact a listener can share, and a test can pin it. |
+| **Nothing repeats until the pool has played** (`draw`). The pool is what the listener allows minus what they hid; a narrowing that matches nothing falls back to everything. | Each page player got one of these wrong on its own: a filter that silenced the player, a cycle that restarted on every filter change. |
+| **Two meanings of "next"** (`next`): drawn by weighted chance, or — after a hand-picked piece — the next in the order the listener sees, until `surprise`. | Picking a piece is a statement; drawing over it is rude. |
+| **The listener's verdicts** (`hide`, `like`): a hidden piece is never drawn again for them; a liked one is drawn twice as often. Kept in `local` storage. | The feedback path: a listener who dislikes a piece should not have to hear it again, and the catalogue's curator can ask what was hidden. |
+| **Filters are listkit facets** (`musicSpec`, `selectTracks`, `selectionCounts`, `toggle`, `cleanSelection`): mood, genre, region and era (any of the chosen), and `instrumental`. | One filter model in the fleet: empty selection = everything, counts taken with the facet's own selection lifted, stored values from an older catalogue dropped. |
+| **Credits are generated** (`creditsText`, `creditBlock`). A note beginning "Performed", "Played", "Sung" or "Licence:" replaces the generated line of that kind. | Hand-kept credits drift from the files beside them; a credit worded by hand on the day the licence was read survives. |
+| **A fade, not a click**: 1.2 s in to 0.7, 1.2 s out (`fadeMs`, `volume`). The position is saved every 4 s and on every change. | Sound that starts at full volume makes people close the tab. |
+
+## The catalogue
+
+```jsonc
+{
+  "moods": ["Night", "Morning", "Rain", "Deep"],
+  "genres": ["Classical", "Piano", "World", "Ambient"],
+  "regions": ["Europe", "East Asia", "Anywhere"],
+  "eras": ["Romantic", "Traditional", "Contemporary"],
+  "processing": "Re-encoded to MP3, loudness evened to -20 LUFS …",
+  "tracks": [
+    {
+      "id": "tsuru-no-sugomori",
+      "title": "Tsuru no Sugomori (Nesting Cranes)",
+      "composer": "Traditional (Japanese), Kinko school",
+      "performer": "…",
+      "licence": { "id": "CC BY-SA 4.0" },
+      "source": "https://commons.wikimedia.org/wiki/File:…",
+      "checked": "2026-12-20",
+      "seconds": 312,
+      "mood": "Deep",
+      "genres": ["World"],
+      "region": "East Asia",
+      "era": "Traditional",
+      "instruments": ["shakuhachi"],
+      "vocals": false,
+      "recorded": 2014,
+      "loudness": { "lufs": -20, "truePeak": -1.5 }
+    }
+  ]
+}
+```
+
+`id` is the file stem and the key every saved position and verdict refers to:
+renaming one forgets it. `loudness` is measured on the hosted file; absent
+means not normalised.
+
+## The player
+
+`createPlayer(options)` takes anything shaped like an audio element and like
+Web Storage, so it runs under `node --test` as it runs on a page. It returns
+`track`, `queue`, `selection`, `pool`, `playing`, `started`, `wasPlaying`,
+`position`, `duration`, `play`, `pause`, `toggle`, `next`, `pick`, `surprise`,
+`setSelection`, `seek`, `hide`, `unhide`, `like`, `subscribe` and `save`.
+Events: `change` (anything a person would see), `time`, `loading`, `ready`,
+`error`.
+
+The queue functions (`initialQueue`, `draw`, `next`, `pick`, `begin`,
+`surprise`, `hide`, `like`) are pure and usable without a player: a desktop
+agent asked for "something calm" calls `selectTracks(catalogue, { mood:
+["Night", "Deep"], instrumental: ["1"] })` and `draw` with today's day.
+
+## What it leaves to the app
+
+Buttons, words, layout and translations; the odds (`weight`: the hour, the
+weather, the page on screen) and the words for why a piece was drawn
+(`reason`); the Media Session metadata; where the files live (`src`); how the
+files were prepared. A static site bundles it like listkit (see the Tlonix
+site's `tools/vendor/build-kits.sh`).
