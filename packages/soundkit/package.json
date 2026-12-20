@@ -1,0 +1,66 @@
+{
+  "name": "@bitbaum/soundkit",
+  "version": "0.1.0",
+  "description": "Music a product may host, played well: a typed catalogue with a licence check that refuses NC and ND, a seed of the day, a no-repeat queue, listkit filters by mood, genre, region, era and vocals, credits generated from the catalogue, and a framework-free controller for one audio element.",
+  "license": "MIT",
+  "author": "Cato",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/soundkit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/soundkit"
+  },
+  "bugs": {
+    "url": "https://github.com/bitbaum/kits/issues"
+  },
+  "keywords": [
+    "music",
+    "audio",
+    "player",
+    "playlist",
+    "creative-commons",
+    "licence",
+    "headless"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.ts",
+    "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build && pnpm test",
+    "prepare": "pnpm run build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@bitbaum/listkit": "workspace:^"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.4.1",
+    "eslint": "^10.9.1",
+    "globals": "^17.12.0",
+    "prettier": "3.10.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.69.0"
+  }
+}

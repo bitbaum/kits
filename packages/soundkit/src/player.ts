@@ -1,0 +1,348 @@
+/**
+ * A player controller around one HTMLAudioElement, with no markup.
+ *
+ * It owns what every page player re-implemented: a fade in and out instead of
+ * a click, the queue (see queue.ts), the listener's narrowing and verdicts,
+ * the position kept across page loads, the next piece when one ends. The app
+ * owns everything a person sees — buttons, words, layout — and repaints from
+ * `subscribe`.
+ *
+ * Framework-free and DOM-optional: give it anything shaped like an audio
+ * element and like Web Storage, so it runs in a test as it runs on a page.
+ */
+import type { Catalogue, Track } from "./catalogue.js";
+import { cleanSelection, allowedBy, selectTracks, type Selection } from "./filters.js";
+import { dayNumber } from "./order.js";
+import * as Q from "./queue.js";
+
+export type AudioLike = {
+  src: string;
+  currentTime: number;
+  readonly duration: number;
+  readonly paused: boolean;
+  readonly readyState: number;
+  volume: number;
+  preload?: string;
+  play(): Promise<void> | void;
+  pause(): void;
+  addEventListener(type: string, fn: () => void, options?: { once?: boolean }): void;
+};
+
+export type StorageLike = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+};
+
+export type PlayerOptions = {
+  catalogue: Catalogue;
+  audio: AudioLike;
+  /** The URL of a track's file. */
+  src: (t: Track) => string;
+  /** Per-visit memory: the piece, the second reached, whether it was playing. `sessionStorage` on a page. */
+  session?: StorageLike | null;
+  /** Per-listener memory: the narrowing, hidden and liked pieces. `localStorage` on a page. */
+  local?: StorageLike | null;
+  /** Storage key prefix. Default "soundkit". */
+  key?: string;
+  /** The listener's clock (for the seed of the day). Default `new Date()`. */
+  now?: () => Date;
+  /** Relative odds for a track at this moment (the hour, the weather, the page). Default 1. */
+  weight?: (t: Track) => number;
+  /** Words for why a piece was drawn. */
+  reason?: (t: Track) => string;
+  /** The order a listener sees, for "next" after a hand-picked piece. Default the catalogue's. */
+  order?: () => readonly string[];
+  /** Fade length in ms. Default 1200. */
+  fadeMs?: number;
+  /** Volume after the fade in. Default 0.7. */
+  volume?: number;
+  /** Animation frame scheduler. Default requestAnimationFrame, else a 16 ms timeout. */
+  frame?: (cb: (now: number) => void) => unknown;
+  /** Milliseconds clock for fades. Default performance.now(). */
+  clock?: () => number;
+};
+
+export type PlayerEvent =
+  | "change" // anything a person would see changed: the piece, playing or not, the narrowing, the verdicts
+  | "time" // the position moved
+  | "loading" // waiting for data
+  | "ready" // data arrived
+  | "error"; // the file could not be played
+
+export type Player = {
+  track(): Track;
+  queue(): Q.QueueState;
+  selection(): Selection;
+  /** The tracks the narrowing lets through (all, when it lets none). */
+  pool(): Track[];
+  playing(): boolean;
+  /** Has the listener pressed play at least once this visit? */
+  started(): boolean;
+  /** Was it playing when the page was left? (A hard load in the middle of a piece may call `play()`.) */
+  wasPlaying(): boolean;
+  position(): number;
+  duration(): number;
+  play(): Promise<void>;
+  pause(): void;
+  toggle(): void;
+  next(keepPlaying?: boolean): void;
+  pick(id: string): void;
+  surprise(): void;
+  setSelection(sel: Selection): void;
+  seek(seconds: number): void;
+  hide(id?: string): void;
+  unhide(id: string): void;
+  like(id?: string): void;
+  subscribe(fn: (e: PlayerEvent) => void): () => void;
+  save(): void;
+};
+
+type Saved = {
+  current?: string;
+  t?: number;
+  started?: boolean;
+  playing?: boolean;
+} & Partial<Q.QueueState>;
+
+function read<T>(s: StorageLike | null | undefined, key: string): T | null {
+  try {
+    const raw = s?.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+function write(s: StorageLike | null | undefined, key: string, v: unknown): void {
+  try {
+    s?.setItem(key, JSON.stringify(v));
+  } catch {
+    /* storage full or off: the visit goes on without memory */
+  }
+}
+
+export function createPlayer(o: PlayerOptions): Player {
+  const cat = o.catalogue;
+  const { audio } = o;
+  const key = o.key ?? "soundkit";
+  const fadeMs = o.fadeMs ?? 1200;
+  const level = o.volume ?? 0.7;
+  const now = o.now ?? (() => new Date());
+  const g = globalThis as unknown as {
+    requestAnimationFrame?: (cb: (n: number) => void) => unknown;
+    performance?: { now(): number };
+  };
+  const frame =
+    o.frame ??
+    g.requestAnimationFrame?.bind(globalThis) ??
+    ((cb: (n: number) => void) => setTimeout(() => cb(clock()), 16));
+  const clock = o.clock ?? (() => (g.performance ? g.performance.now() : Date.now()));
+  if (!cat.tracks.length) throw new Error("soundkit: a player needs at least one track");
+
+  const listeners = new Set<(e: PlayerEvent) => void>();
+  const emit = (e: PlayerEvent) => listeners.forEach((fn) => fn(e));
+
+  const visit = read<Saved>(o.session, `${key}:visit`);
+  const prefs = read<{ selection?: Selection; hidden?: string[]; liked?: string[] }>(
+    o.local,
+    `${key}:prefs`,
+  );
+  let q = Q.initialQueue(cat.tracks, {
+    ...(visit ?? {}),
+    hidden: prefs?.hidden,
+    liked: prefs?.liked,
+  });
+  let sel = cleanSelection(cat, prefs?.selection);
+  let resumeAt = q.fresh ? 0 : Math.max(0, visit?.t ?? 0);
+  let started = !q.fresh && !!visit?.started;
+  const was = !q.fresh && !!visit?.playing;
+  let fadeId = 0;
+  audio.preload = "none";
+
+  const byId = new Map(cat.tracks.map((t) => [t.id, t]));
+  const track = () => byId.get(q.current) ?? (cat.tracks[0] as Track);
+  const allow = () => allowedBy(cat, sel);
+  const opts = (): Q.DrawOptions & { order?: readonly string[] } => ({
+    day: dayNumber(now()),
+    allow: allow(),
+    weight: o.weight,
+    reason: o.reason,
+    order: o.order ? o.order() : cat.tracks.map((t) => t.id),
+  });
+  const ready = () => !!audio.src && audio.readyState > 0;
+  const position = () => (ready() ? audio.currentTime : resumeAt);
+  const duration = () =>
+    Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : track().seconds;
+
+  function save() {
+    write(o.session, `${key}:visit`, {
+      current: q.current,
+      t: position(),
+      started,
+      playing: !audio.paused,
+      manual: q.manual,
+      step: q.step,
+      played: q.played,
+      why: q.why,
+    });
+    write(o.local, `${key}:prefs`, { selection: sel, hidden: q.hidden, liked: q.liked });
+  }
+
+  function fade(to: number, done?: () => void) {
+    const id = ++fadeId;
+    const from = audio.volume;
+    const t0 = clock();
+    const tick = (n: number) => {
+      if (id !== fadeId) return; // a newer fade took over
+      const k = fadeMs > 0 ? Math.min(1, (n - t0) / fadeMs) : 1;
+      audio.volume = Math.min(1, Math.max(0, from + (to - from) * k));
+      if (k < 1) frame(tick);
+      else done?.();
+    };
+    frame(tick);
+  }
+
+  function load() {
+    resumeAt = 0;
+    audio.src = o.src(track());
+  }
+
+  function play(): Promise<void> {
+    if (q.fresh) q = Q.begin(q, cat.tracks, opts());
+    if (!audio.src) {
+      audio.src = o.src(track());
+      if (resumeAt) {
+        const at = resumeAt;
+        audio.addEventListener(
+          "loadedmetadata",
+          () => {
+            audio.currentTime = at;
+            resumeAt = 0;
+          },
+          { once: true },
+        );
+      }
+    }
+    started = true;
+    audio.volume = 0;
+    return Promise.resolve(audio.play())
+      .then(() => fade(level))
+      .catch(() => emit("error"))
+      .finally(() => {
+        emit("change");
+        save();
+      });
+  }
+
+  function pause() {
+    fade(0, () => audio.pause());
+  }
+
+  function next(keepPlaying = !audio.paused) {
+    q = Q.next({ ...q, fresh: false }, cat.tracks, opts());
+    load();
+    if (keepPlaying) void play();
+    else emit("change");
+    save();
+  }
+
+  function pick(id: string) {
+    if (!byId.has(id)) return;
+    q = Q.pick(q, id);
+    load();
+    void play();
+    save();
+  }
+
+  const api: Player = {
+    track,
+    queue: () => q,
+    selection: () => sel,
+    pool: () => {
+      const s = selectTracks(cat, sel);
+      return s.length ? s : cat.tracks.slice();
+    },
+    playing: () => !audio.paused,
+    started: () => started,
+    wasPlaying: () => was,
+    position,
+    duration,
+    play,
+    pause,
+    toggle: () => (audio.paused ? void play() : pause()),
+    next,
+    pick,
+    surprise() {
+      q = Q.surprise(q);
+      if (!audio.paused) next(true);
+      else {
+        emit("change");
+        save();
+      }
+    },
+    setSelection(s) {
+      sel = cleanSelection(cat, s);
+      q = Q.surprise(q);
+      // the piece on now stays if it belongs; otherwise the next is drawn from the new set
+      if (!allow()(track())) {
+        if (audio.paused) {
+          q = Q.draw({ ...q, fresh: false }, cat.tracks, opts());
+          load();
+        } else return next(true);
+      }
+      emit("change");
+      save();
+    },
+    seek(s) {
+      const to = Math.max(0, Math.min(duration() - 0.5, s));
+      if (ready()) audio.currentTime = to;
+      else resumeAt = to;
+      emit("time");
+      save();
+    },
+    hide(id = q.current) {
+      q = Q.hide(q, id);
+      if (id === q.current) return next(!audio.paused);
+      emit("change");
+      save();
+    },
+    unhide(id) {
+      q = Q.unhide(q, id);
+      emit("change");
+      save();
+    },
+    like(id = q.current) {
+      q = Q.like(q, id);
+      emit("change");
+      save();
+    },
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    save,
+  };
+
+  let lastSave = 0;
+  audio.addEventListener("play", () => {
+    emit("change");
+    save();
+  });
+  audio.addEventListener("pause", () => {
+    emit("change");
+    save();
+  });
+  audio.addEventListener("ended", () => next(true));
+  audio.addEventListener("waiting", () => emit("loading"));
+  audio.addEventListener("playing", () => emit("ready"));
+  audio.addEventListener("error", () => emit("error"));
+  audio.addEventListener("loadedmetadata", () => emit("time"));
+  audio.addEventListener("timeupdate", () => {
+    emit("time");
+    const t = clock();
+    if (t - lastSave > 4000) {
+      lastSave = t;
+      save();
+    }
+  });
+  return api;
+}
