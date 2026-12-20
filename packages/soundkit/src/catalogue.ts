@@ -14,7 +14,10 @@ import { hostable, type Licence } from "./licence.js";
 export type Track = {
   /** Stable, URL-safe: the file stem ("satie-gymnopedie-1"). Saved positions and likes refer to it. */
   id: string;
+  /** The short name a player shows ("Goldberg Variations: Aria"). */
   title: string;
+  /** The full name of the work, for the credits, when the title is a short form ("Goldberg Variations BWV 988: Aria"). */
+  work?: string;
   /** Composer, or the tradition for traditional music ("Traditional (Japanese), Kinko school"). */
   composer: string;
   /** Who plays it; omit when the composer performs. */

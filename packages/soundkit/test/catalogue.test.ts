@@ -181,6 +181,7 @@ test("credits: generated from the catalogue, hand-worded notes take the place of
   );
   const b = creditBlock(
     track("x", {
+      work: "Suite: x",
       performer: "P",
       recorded: 2010,
       notes: ["Licence: CC BY 4.0 (performance); composition public domain", "From the album Y"],
@@ -190,7 +191,7 @@ test("credits: generated from the catalogue, hand-worded notes take the place of
     b,
     [
       "x.mp3",
-      "  Composer, x",
+      "  Composer, Suite: x",
       "  Performed by P, 2010",
       "  Licence: CC BY 4.0 (performance); composition public domain",
       "  https://creativecommons.org/licenses/by/4.0/",

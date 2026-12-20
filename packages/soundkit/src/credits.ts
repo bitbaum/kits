@@ -13,7 +13,7 @@
  *     Source: https://commons.wikimedia.org/wiki/File:Satie_-_Gnossienne_1.ogg
  *
  * A track's `notes` are printed after the source. A note that starts with
- * "Performed by" or "Licence:" takes the place of the generated line of that
+ * "Performed", "Played", "Sung" or "Licence:" takes the place of the generated line of that
  * kind instead, so a credit worded by hand on the day the licence was read
  * survives the move. A note may run over several lines.
  */
@@ -51,11 +51,10 @@ function wrap(text: string, width = 84): string {
 /** The credit block for one track. */
 export function creditBlock(t: Track, file = `${t.id}.mp3`): string {
   const notes = t.notes ?? [];
-  const own = (prefix: string) => notes.find((n) => n.startsWith(prefix));
-  const performed = own("Performed by");
-  const licence = own("Licence:");
+  const performed = notes.find((n) => /^(Performed|Played|Sung)\b/.test(n));
+  const licence = notes.find((n) => n.startsWith("Licence:"));
   const p = parseLicence(t.licence.id);
-  const lines = [file, `${t.composer}, ${t.title}`];
+  const lines = [file, `${t.composer}, ${t.work ?? t.title}`];
   if (performed) lines.push(performed);
   else if (t.performer)
     lines.push(`Performed by ${t.performer}${t.recorded ? `, ${t.recorded}` : ""}`);

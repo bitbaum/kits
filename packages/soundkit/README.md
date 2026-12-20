@@ -41,7 +41,7 @@ await player.play(); // the first press draws a piece for this moment and fades 
 | **Two meanings of "next"** (`next`): drawn by weighted chance, or — after a hand-picked piece — the next in the order the listener sees, until `surprise`. | Picking a piece is a statement; drawing over it is rude. |
 | **The listener's verdicts** (`hide`, `like`): a hidden piece is never drawn again for them; a liked one is drawn twice as often. Kept in `local` storage. | The feedback path: a listener who dislikes a piece should not have to hear it again, and the catalogue's curator can ask what was hidden. |
 | **Filters are listkit facets** (`musicSpec`, `selectTracks`, `selectionCounts`, `toggle`, `cleanSelection`): mood, genre, region and era (any of the chosen), and `instrumental`. | One filter model in the fleet: empty selection = everything, counts taken with the facet's own selection lifted, stored values from an older catalogue dropped. |
-| **Credits are generated** (`creditsText`, `creditBlock`). A note beginning "Performed by" or "Licence:" replaces the generated line of that kind. | Hand-kept credits drift from the files beside them; a credit worded by hand on the day the licence was read survives. |
+| **Credits are generated** (`creditsText`, `creditBlock`). A note beginning "Performed", "Played", "Sung" or "Licence:" replaces the generated line of that kind. | Hand-kept credits drift from the files beside them; a credit worded by hand on the day the licence was read survives. |
 | **A fade, not a click**: 1.2 s in to 0.7, 1.2 s out (`fadeMs`, `volume`). The position is saved every 4 s and on every change. | Sound that starts at full volume makes people close the tab. |
 
 ## The catalogue
