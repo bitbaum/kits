@@ -20,3 +20,4 @@ export * from "./messenger.js";
 export * from "./messenger-state.js";
 export * from "./thread-rules.js";
 export * from "./send-queue.js";
+export * from "./agent-ui.js";

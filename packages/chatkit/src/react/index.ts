@@ -112,6 +112,23 @@ export type {
 export { ChatHistory } from "./ChatHistory.js";
 export type { ChatHistoryProps } from "./ChatHistory.js";
 export { useChatApp, isTemporaryId, ChatTurnError, chatTurnFailure } from "./use-chat-app.js";
+export {
+  ToolTimeline,
+  ReasoningBlock,
+  ScreenSuggestionCard,
+  ApprovalCard,
+  ContextMeter,
+  ModelEscalationBar,
+  ContextPills,
+  BranchNavigator,
+} from "./AgentPrimitives.js";
+export {
+  ScreenContextProvider,
+  useScreenContext,
+  useReportScreenContext,
+  ChatDock,
+} from "./ChatDock.js";
+export type { ChatDockTurn, ChatDockReply, ChatDockProps } from "./ChatDock.js";
 export type {
   ChatTransport,
   ChatTurn,

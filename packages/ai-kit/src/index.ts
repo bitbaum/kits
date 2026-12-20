@@ -356,3 +356,42 @@ export type {
 
 // wire — what a vendor's own API accepts where it differs from everyone else.
 export { wireModelId, refusesSampling, SAMPLING_REFUSED } from "./wire.js";
+
+// context — KV-cache-safe prompt assembly, observation masking, sliding compaction,
+// and anti-amnesia scratchpads for both weak/free and frontier models.
+export {
+  estimateTokens as estimateContextTokens,
+  estimateMessageTokens,
+  maskStaleToolOutputs,
+  planContextBudget,
+  formatScratchpad,
+  buildCompactionPrompt,
+  assembleCompactedContext,
+} from "./context/index.js";
+export type {
+  ContextRole,
+  ContextMessage,
+  ScratchpadState,
+  MaskOptions,
+  MaskResult,
+  ContextBudgetInput,
+  ContextBudgetPlan,
+  AssembleContextInput,
+} from "./context/index.js";
+
+// navigator — screen-aware chat suggestions + weak-to-frontier model tier policy.
+export {
+  inferModelTier,
+  tierPolicy,
+  matchScreensForQuery,
+  formatScreenNavigatorPrompt,
+  parseScreenSuggestions,
+} from "./navigator/index.js";
+export type {
+  ModelTier,
+  TierPolicy as ModelTierPolicy,
+  ScreenDefinition,
+  ScreenSnapshot,
+  ScreenSuggestion,
+  ParsedScreenReply,
+} from "./navigator/index.js";
