@@ -27,6 +27,8 @@ export type { VoiceModeProps, VoiceModeLabels } from "./VoiceMode.js";
 export type { SpeechController } from "./use-speech.js";
 export { Sheet, prefersSheet } from "./Sheet.js";
 export { ModelSheet, ModelChip, DEFAULT_MODEL_SHEET_LABELS } from "./ModelSheet.js";
+export { ProviderConnections } from "./ProviderConnections.js";
+export type { ProviderConnection, ProviderConnectionsProps } from "./ProviderConnections.js";
 export type { ModelSheetLabels, ModelVendor, ModelChoice, ModelCheck, ModelPlan, } from "./ModelSheet.js";
 export { useModelOptions, modelChoiceStore, modelChoiceFields, ModelNudge, } from "./use-model-options.js";
 export type { ModelOptions, StoredModelChoice } from "./use-model-options.js";

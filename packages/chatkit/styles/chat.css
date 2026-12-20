@@ -1,19 +1,6 @@
 /*
- * @bitbaum/chatkit — the look of the one chat.
- *
- * Every colour, radius and face is a --ck-* variable. By default they read
- * @bitbaum/design-tokens' HSL-triplet variables, so apps on those tokens match
- * without doing anything. An app whose variables are full colours (loki's are
- * OKLCH under the same names) maps them once — `:root { --ck-bg:
- * var(--surface-base); … }` — and any other app sets --ck-* to keep its own
- * look. The BEHAVIOUR is what is shared, and it is not configurable.
- *
- * Non-negotiable, and why:
- *  - 16px text in the input and the messages: under 16px iOS zooms the whole
- *    page when the input is focused (loki globals.css).
- *  - 44px touch targets on every control (WCAG 2.5.8, loki's audit).
- *  - Nothing wider than its container at 320px (min-width: 0 on flex rows —
- *    heidi composer.tsx).
+ * ChatKit uses --ck-* tokens. Apps can override them to match their theme.
+ * Keep text at 16px to avoid iOS zoom, 44px touch targets and no overflow at 320px.
  */
 
 :where(:root) {

@@ -1399,3 +1399,17 @@ button may go either way. Set `--ck-follow-gap` (a length, default 0) on the
 thread or any ancestor to keep room under the latest turn for what you put
 below it, e.g. `--ck-follow-gap: 10rem` for a composer and a receipt. While
 the reader has sent nothing, the page does not move at all.
+
+### Keys saved in a connected app
+
+Pass `providerAccess` to `ModelSheet` or `useModelOptions` to show provider access
+alongside the model picker. The same `ProviderConnections` component can be
+used on a full settings page. Pass provider labels, the app that holds the
+credential, the current grant and an optional usage link. The component
+requests a change only when the person presses Allow or Revoke.
+
+The app adapter authenticates the user, authorizes access to the linked account,
+and persists a grant for the requesting app and the specific connection. After
+saving, update the list with the state returned by the server. Grant changes
+do not move the provider key into the client. Enforce grants again where
+requests are executed, and show usage from the service that made the calls.

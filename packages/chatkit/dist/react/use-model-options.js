@@ -128,7 +128,7 @@ async function postCheck(url, vendor, key) {
 export function ModelNudge({ text, action, onOpen, }) {
     return (_jsxs("p", { className: "ck-model-nudge", "data-model-nudge": true, children: [_jsx("span", { children: text }), _jsx("button", { type: "button", onClick: onOpen, children: action })] }));
 }
-export function useModelOptions({ storageKey, vendors, checkUrl = "/api/model/check", freeUrl = "/api/model/free", check, plan, compareHref, served, format, chipLabel = "Model", labels, }) {
+export function useModelOptions({ storageKey, vendors, checkUrl = "/api/model/check", freeUrl = "/api/model/free", check, plan, providerAccess, compareHref, served, format, chipLabel = "Model", labels, }) {
     const store = useMemo(() => modelChoiceStore(storageKey), [storageKey]);
     // The server and the first client render agree on "nothing"; storage is read after.
     const stored = useSyncExternalStore(store.subscribe, store.read, () => NOTHING);
@@ -167,7 +167,7 @@ export function useModelOptions({ storageKey, vendors, checkUrl = "/api/model/ch
     const strong = Boolean(own) || Boolean(plan?.active);
     return {
         chip: (_jsx(ModelChip, { model: own?.model, label: chipLabel, picked: pick, served: served, format: format, answeredBy: labels?.answeredBy, onOpen: open })),
-        sheet: isOpen ? (_jsx(ModelSheet, { open: true, onClose: () => setOpen(false), vendors: vendors, current: own, check: runCheck, onSave: (choice) => store.write({ own: choice, pick: store.read().pick }), onClear: () => store.write({ own: null, pick: store.read().pick }), freeModels: free, freePick: pick, onFreePick: (model) => store.write({ own: store.read().own, pick: model }), compareHref: compareHref, plan: plan, format: format, labels: labels })) : null,
+        sheet: isOpen ? (_jsx(ModelSheet, { open: true, onClose: () => setOpen(false), vendors: vendors, current: own, check: runCheck, onSave: (choice) => store.write({ own: choice, pick: store.read().pick }), onClear: () => store.write({ own: null, pick: store.read().pick }), freeModels: free, freePick: pick, onFreePick: (model) => store.write({ own: store.read().own, pick: model }), compareHref: compareHref, plan: plan, providerAccess: providerAccess, format: format, labels: labels })) : null,
         open,
         own,
         pick,

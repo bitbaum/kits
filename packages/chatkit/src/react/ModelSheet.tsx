@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Sheet } from "./Sheet.js";
+import { ProviderConnections, type ProviderConnectionsProps } from "./ProviderConnections.js";
 
 /**
  * Which model answers, and the reader's own key: the button in a chat's
@@ -222,6 +223,7 @@ export function ModelSheet({
   onFreePick,
   compareHref,
   plan,
+  providerAccess,
   format = (id: string) => id,
   labels: overrides,
 }: {
@@ -247,6 +249,8 @@ export function ModelSheet({
   compareHref?: string;
   /** The product's paid way to a stronger model, if it sells one. */
   plan?: ModelPlan;
+  /** Server-held connections and the app-specific approval action. */
+  providerAccess?: ProviderConnectionsProps;
   /** How a free model's id is shown (e.g. without its vendor prefix). */
   format?: (id: string) => string;
   labels?: Partial<ModelSheetLabels>;
@@ -388,6 +392,8 @@ export function ModelSheet({
             )}
           </div>
         )}
+
+        {providerAccess && <ProviderConnections {...providerAccess} />}
 
         {t.ownTitle && <h3 className="ck-model-label ck-model-own-title">{t.ownTitle}</h3>}
 
