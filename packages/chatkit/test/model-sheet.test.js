@@ -320,3 +320,20 @@ test("server-held connections show independent app access and usage without soli
   assert.match(html, /Anthropic[\s\S]*Approval required\.[\s\S]*Allow Anthropic/);
   assert.match(html, /xAI[\s\S]*Allowed here\.[\s\S]*View xAI usage[\s\S]*Revoke xAI access/);
 });
+
+test("the connected app dollar limit is shown independently of connection approval", () => {
+  const html = sheet({
+    providerAccess: {
+      appName: "Example app",
+      connections: [],
+      onChange: async () => {
+        throw new Error("Unexpected approval");
+      },
+      appLimit: { monthlyLimitCents: 1250, onSave: async () => {} },
+    },
+  });
+  assert.match(html, /Monthly app limit \(USD\)/);
+  assert.match(html, /value="12.50"/);
+  assert.match(html, /Save limit/);
+  assert.doesNotMatch(html, /Revoke .* access/);
+});

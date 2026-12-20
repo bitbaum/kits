@@ -1167,3 +1167,22 @@ QA gets only the task folders. `KEY.json` and `_private/` are never handed to QA
 (they name the models), and QA opens `KEY.json` only after scoring. A/B leak
 note: the free arm's cost of 0 and its latency can give it away, so a scorer
 should read `A.md`/`B.md` (and parts/stages), not the meta files.
+
+### Approved app connections and dollar limits
+
+`@bitbaum/ai-kit/connections` is the server-side contract for delegating a
+connection without sharing its secret. Hosts use their authenticated owner
+session to grant access to an app and model list. Account, app and per-connection
+grant limits share one ledger. Store dollar limits and receipts in integer
+millionths of a US dollar.
+
+`executeConnectedCall` reserves a trusted upper bound before dispatch. Give it a
+durable store that serializes writes per account across all server processes.
+The gateway must derive the app identity from its verified authorization and
+bound all billable input, output and additional charges. With a dollar limit
+in place, an unknown estimate blocks the request. A timeout holds the
+reservation until a trusted receipt can reconcile it. Limits cover requests
+going through this gateway. Provider-account usage can also include calls made
+outside it.
+
+The shared logic originates in [AI Kit PR #121](https://github.com/bitbaum/ai-kit/pull/121).
