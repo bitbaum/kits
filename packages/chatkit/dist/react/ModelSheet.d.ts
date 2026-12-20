@@ -1,3 +1,4 @@
+import { type ProviderConnectionsProps } from "./ProviderConnections.js";
 /**
  * Which model answers, and the reader's own key: the button in a chat's
  * header and the sheet it opens.
@@ -132,7 +133,7 @@ export declare function ModelChip({ model, label, onOpen, picked, served, format
     answeredBy?: string;
     className?: string;
 }): import("react").JSX.Element;
-export declare function ModelSheet({ open, onClose, vendors, current, check, onSave, onClear, freeModels, freePick, onFreePick, compareHref, plan, format, labels: overrides, }: {
+export declare function ModelSheet({ open, onClose, vendors, current, check, onSave, onClear, freeModels, freePick, onFreePick, compareHref, plan, providerAccess, format, labels: overrides, }: {
     open: boolean;
     onClose: () => void;
     /** The vendors a key may be for: the product's allowlist. */
@@ -155,6 +156,8 @@ export declare function ModelSheet({ open, onClose, vendors, current, check, onS
     compareHref?: string;
     /** The product's paid way to a stronger model, if it sells one. */
     plan?: ModelPlan;
+    /** Server-held connections and the app-specific approval action. */
+    providerAccess?: ProviderConnectionsProps;
     /** How a free model's id is shown (e.g. without its vendor prefix). */
     format?: (id: string) => string;
     labels?: Partial<ModelSheetLabels>;

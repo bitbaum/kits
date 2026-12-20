@@ -472,3 +472,43 @@ a.ck-model-plan-go {
   height: 1px;
   background: var(--ck-line);
 }
+
+.ck-model-connections {
+  display: grid;
+  gap: 0.75rem;
+  font: var(--ck-text) / var(--ck-leading) var(--ck-font);
+  color: var(--ck-fg);
+}
+.ck-model-connections :is(h3, p, ul) {
+  margin: 0;
+}
+.ck-model-connections .ck-model-hint {
+  color: var(--ck-fg-2);
+}
+.ck-model-connections ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.ck-model-connections li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--ck-line-2);
+  border-radius: var(--ck-radius-sm);
+  background: var(--ck-bg);
+}
+.ck-model-connections :is(button, a) {
+  min-height: var(--ck-target);
+}
+.ck-model-connections a {
+  display: inline-flex;
+  align-items: center;
+}
+.ck-model-connections [role="alert"] {
+  flex-basis: 100%;
+}

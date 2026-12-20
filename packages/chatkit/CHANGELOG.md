@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add reusable provider-access controls for the model picker and settings pages. Apps supply the current per-app grant, the approval callback, and an optional usage link.
+
 ## 0.50.0 — 2026-12-01 — `thread.after` can be worked out from the messages
 
 Wiring 0.49.0's divider into Heidi's full-screen chat: the "From here: Talk" line under the last turn depends on the messages, and an element built by the page goes stale when an answer arrives without the page rendering again.

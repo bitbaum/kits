@@ -298,3 +298,25 @@ test("the nudge is one line and a real button", () => {
   assert.match(html, /<p class="ck-model-nudge"[^>]*><span>A free model wrote this\.<\/span>/);
   assert.match(html, /<button type="button">Choose a model<\/button>/);
 });
+
+test("server-held connections show independent app access and usage without soliciting a copied key", () => {
+  const html = sheet({
+    providerAccess: {
+      appName: "Example app",
+      connections: [
+        { id: "one", provider: "Anthropic", savedIn: "Loki", allowed: false },
+        {
+          id: "two",
+          provider: "xAI",
+          savedIn: "Loki",
+          allowed: true,
+          usageHref: "/settings/usage",
+        },
+      ],
+      onChange: async () => {},
+    },
+  });
+  assert.match(html, /Allow Example app to use a connection/);
+  assert.match(html, /Anthropic[\s\S]*Approval required\.[\s\S]*Allow Anthropic/);
+  assert.match(html, /xAI[\s\S]*Allowed here\.[\s\S]*View xAI usage[\s\S]*Revoke xAI access/);
+});

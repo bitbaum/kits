@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import type { ProviderConnectionsProps } from "./ProviderConnections.js";
 import {
   ModelChip,
   ModelSheet,
@@ -214,6 +215,7 @@ export function useModelOptions({
   freeUrl = "/api/model/free",
   check,
   plan,
+  providerAccess,
   compareHref,
   served,
   format,
@@ -232,6 +234,7 @@ export function useModelOptions({
   check?: (vendor: string, key: string) => Promise<ModelCheck>;
   /** The product's paid way to a stronger model, if it sells one. */
   plan?: ModelPlan;
+  providerAccess?: ProviderConnectionsProps;
   compareHref?: string;
   /** The model that wrote the last answer, so "automatic" still names who answered. */
   served?: string | null;
@@ -304,6 +307,7 @@ export function useModelOptions({
         onFreePick={(model) => store.write({ own: store.read().own, pick: model })}
         compareHref={compareHref}
         plan={plan}
+        providerAccess={providerAccess}
         format={format}
         labels={labels}
       />
