@@ -1,0 +1,438 @@
+/**
+ * Hearing a recording: where its beats fall, how fast it goes, which harmony
+ * sounds when, how loud it is, and which phrases are worth taking.
+ *
+ * Classical playing breathes, so the beat is followed (dynamic programming over
+ * the onsets, after Ellis 2007) and never assumed even. The phrase that comes
+ * back most often is taken for the tune: that is the one people know.
+ */
+import { fft, hann, monoAt } from "./dsp.js";
+
+export type Heard = {
+  seconds: number;
+  bpm: number;
+  /** 0 = no pulse to speak of, 1 = a machine. */
+  steady: number;
+  /** The seconds the beats fall on. */
+  beats: number[];
+  /** Beats to a bar, and the beats that begin one. */
+  metre: 3 | 4;
+  downs: number[];
+  /** Per beat, twelve numbers from C to B, the strongest 1. */
+  chroma: number[][];
+  /** Per beat, the lowest sounding note's class (0 = C). */
+  low: number[];
+  /** Per beat, 0 to 1. */
+  loud: number[];
+  key: { root: number; minor: boolean };
+  /** The best places to take, best first: beats from–to. */
+  phrases: { from: number; beats: number; score: number }[];
+};
+
+const MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+const MINOR = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+
+const cosine = (a: readonly number[], b: readonly number[]) => {
+  let ab = 0;
+  let aa = 1e-9;
+  let bb = 1e-9;
+  for (let i = 0; i < a.length; i++) {
+    ab += (a[i] as number) * (b[i] as number);
+    aa += (a[i] as number) ** 2;
+    bb += (b[i] as number) ** 2;
+  }
+  return ab / Math.sqrt(aa * bb);
+};
+
+function correlation(a: readonly number[], b: readonly number[]): number {
+  const ma = a.reduce((x, y) => x + y, 0) / a.length;
+  const mb = b.reduce((x, y) => x + y, 0) / b.length;
+  return cosine(
+    a.map((x) => x - ma),
+    b.map((x) => x - mb),
+  );
+}
+
+/** The moment near `t` at which the sound rises most: where a finger fell. */
+function attack(d: Float32Array, rate: number, t: number): number {
+  const by = Math.round(0.004 * rate);
+  const wide = Math.round(0.02 * rate);
+  const mid = Math.round(t * rate);
+  const reach = Math.round(0.075 * rate);
+  let best = t;
+  let top = 0;
+  for (let x = mid - reach; x <= mid + reach; x += by) {
+    if (x - wide < 0 || x + wide >= d.length) continue;
+    let after = 1e-9;
+    let before = 1e-9;
+    for (let i = 0; i < wide; i += 2) {
+      after += (d[x + i] as number) ** 2;
+      before += (d[x - i - 1] as number) ** 2;
+    }
+    const rise =
+      (Math.sqrt(after) - Math.sqrt(before)) * Math.exp(-0.5 * ((x - mid) / rate / 0.045) ** 2);
+    if (rise > top) {
+      top = rise;
+      best = x / rate;
+    }
+  }
+  return Math.max(0, best);
+}
+
+/** Which key twelve strengths speak for (Krumhansl's profiles). */
+export function keyOf(
+  chroma: readonly number[],
+  low: readonly number[] = [],
+): { root: number; minor: boolean } {
+  // a piece rests on its keynote in the bass, and ends on it
+  const rest = (root: number) =>
+    low.length
+      ? 0.35 * (low.filter((x) => x === root).length / low.length) +
+        0.03 * low.slice(-6).filter((x) => x === root).length
+      : 0;
+  let best = { root: 0, minor: false };
+  let top = -2;
+  for (let root = 0; root < 12; root++)
+    for (const minor of [false, true]) {
+      const p = minor ? MINOR : MAJOR;
+      const c =
+        rest(root) +
+        correlation(
+          chroma,
+          chroma.map((_, i) => p[(i - root + 12) % 12] as number),
+        );
+      if (c > top) {
+        top = c;
+        best = { root, minor };
+      }
+    }
+  return best;
+}
+
+/** `told`: what is known of the work and need not be guessed. */
+export function hear(
+  channels: readonly Float32Array[],
+  sampleRate: number,
+  told: { metre?: 3 | 4; key?: { root: number; minor: boolean } } = {},
+): Heard {
+  const { data, rate } = monoAt(channels, sampleRate, 11025);
+  const seconds = data.length / rate;
+  const size = 2048;
+  const hop = 256;
+  const frames = Math.max(1, Math.floor((data.length - size) / hop));
+  const fps = rate / hop;
+  const w = hann(size);
+  const re = new Float32Array(size);
+  const im = new Float32Array(size);
+  let last = new Float32Array(size / 2);
+  let now = new Float32Array(size / 2);
+  const onset = new Float32Array(frames);
+  const energy = new Float32Array(frames);
+  const tones = Array.from({ length: frames }, () => new Float32Array(12));
+  const lows = Array.from({ length: frames }, () => new Float32Array(12));
+  // the peaks of the spectrum, in thirds of a semitone: an old orchestra or a gamelan is not tuned to 440
+  const fine = Array.from({ length: frames }, () => new Float32Array(36));
+  const deep = Array.from({ length: frames }, () => new Float32Array(36));
+  const first = Math.max(2, Math.floor((55 * size) / rate));
+  const top3 = Math.floor((2000 * size) / rate);
+  for (let f = 0; f < frames; f++) {
+    for (let i = 0; i < size; i++) {
+      re[i] = (data[f * hop + i] as number) * (w[i] as number);
+      im[i] = 0;
+    }
+    fft(re, im);
+    let flux = 0;
+    let e = 0;
+    const tone = fine[f] as Float32Array;
+    const low = deep[f] as Float32Array;
+    for (let k = 1; k < size / 2; k++) {
+      const power = (re[k] as number) ** 2 + (im[k] as number) ** 2;
+      const m = Math.log1p(20 * Math.sqrt(power));
+      now[k] = m;
+      flux += Math.max(0, m - (last[k] as number));
+      e += power;
+    }
+    for (let k = first; k < top3; k++) {
+      const a = now[k - 1] as number;
+      const b = now[k] as number;
+      const c = now[k + 1] as number;
+      if (b <= a || b < c || b < 0.15) continue;
+      const hz = ((k + (0.5 * (a - c)) / (a - 2 * b + c || -1)) * rate) / size;
+      const third = 3 * (69 + 12 * Math.log2(hz / 440)) + 1;
+      const v = Math.sqrt(Math.expm1(b) / 20) * (hz > 900 ? 900 / hz : 1);
+      const slot = ((Math.round(third) % 36) + 36) % 36;
+      tone[slot] = (tone[slot] as number) + v;
+      // a peak may be the third partial of a note a twelfth below
+      const under = (((Math.round(third) - 57) % 36) + 36) % 36;
+      tone[under] = (tone[under] as number) + v * 0.3;
+      if (hz < 270) low[slot] = (low[slot] as number) + v * (hz < 150 ? 1.5 : 1);
+    }
+    onset[f] = f ? flux : 0;
+    energy[f] = Math.sqrt(e);
+    [last, now] = [now, last];
+  }
+  // the tuning is the third that holds most
+  const held = [0, 0, 0];
+  for (const f of fine) f.forEach((v, k) => (held[k % 3] = (held[k % 3] as number) + v * v));
+  const turn = held.indexOf(Math.max(...held)) - 1;
+  for (let f = 0; f < frames; f++)
+    for (let k = 0; k < 36; k++) {
+      const c = Math.floor(((((k - turn) % 36) + 36) % 36) / 3);
+      const side = (((k - turn) % 3) + 3) % 3 === 1 ? 1 : 0.5;
+      const t = tones[f] as Float32Array;
+      const l = lows[f] as Float32Array;
+      t[c] = (t[c] as number) + side * ((fine[f] as Float32Array)[k] as number);
+      l[c] = (l[c] as number) + side * ((deep[f] as Float32Array)[k] as number);
+    }
+  // what stands out from its neighbourhood
+  const round = Math.round(fps * 0.6);
+  let sum = 0;
+  const run = new Float32Array(frames + 1);
+  for (let f = 0; f < frames; f++) run[f + 1] = sum += onset[f] as number;
+  const sharp = onset.map((v, f) => {
+    const a = Math.max(0, f - round);
+    const b = Math.min(frames, f + round);
+    return Math.max(0, v - ((run[b] as number) - (run[a] as number)) / (b - a));
+  });
+  const spread = Math.sqrt(sharp.reduce((a, b) => a + b * b, 0) / frames) || 1;
+  for (let f = 0; f < frames; f++) sharp[f] = (sharp[f] as number) / spread;
+
+  // the tempo: how well the onsets agree with themselves a beat later, near a walking pace
+  let period = fps / 1.5;
+  let top = -1;
+  let zero = 1e-9;
+  for (let f = 0; f < frames; f++) zero += (sharp[f] as number) ** 2;
+  for (let lag = Math.floor(fps * 0.3); lag <= Math.ceil(fps * 1.35); lag++) {
+    let a = 0;
+    for (let f = lag; f < frames; f++) a += (sharp[f] as number) * (sharp[f - lag] as number);
+    let b = 0;
+    for (let f = lag * 2; f < frames; f++)
+      b += (sharp[f] as number) * (sharp[f - lag * 2] as number);
+    const bpm = (60 * fps) / lag;
+    const score = (a + 0.5 * b) * Math.exp(-0.5 * (Math.log2(bpm / 92) / 0.9) ** 2);
+    if (score > top) {
+      top = score;
+      period = lag;
+    }
+  }
+  // the beats: each on an onset if it can be, each about a period after the last
+  const best = new Float32Array(frames);
+  const back = new Int32Array(frames).fill(-1);
+  const tight = 60;
+  for (let f = 0; f < frames; f++) {
+    let v = 0;
+    let from = -1;
+    for (let p = Math.max(0, Math.round(f - 1.8 * period)); p <= f - 0.55 * period; p++) {
+      const s = (best[p] as number) - tight * Math.log((f - p) / period) ** 2;
+      if (s > v || from < 0) {
+        if (s > v) {
+          v = s;
+          from = p;
+        }
+      }
+    }
+    best[f] = (sharp[f] as number) + v;
+    back[f] = from;
+  }
+  let at = 0;
+  for (let f = Math.max(0, Math.floor(frames - period * 1.5)); f < frames; f++)
+    if ((best[f] as number) >= (best[at] as number)) at = f;
+  const marks: number[] = [];
+  for (; at >= 0; at = back[at] as number) marks.push(at);
+  marks.reverse();
+  // a frame shows an onset when it comes in at its far end
+  const late = 0.8 * (size / rate);
+  const beats = marks.map((f) => attack(data, rate, f / fps + late));
+  if (beats.length < 2) beats.splice(0, beats.length, 0, Math.min(seconds, 0.7));
+
+  const gaps = beats.slice(1).map((b, i) => b - (beats[i] as number));
+  const typical = [...gaps].sort((a, b) => a - b)[gaps.length >> 1] as number;
+  const off = gaps.reduce((a, g) => a + Math.abs(g / typical - 1), 0) / gaps.length;
+  const chroma: number[][] = [];
+  const low: number[] = [];
+  const loud: number[] = [];
+  for (let i = 0; i < beats.length; i++) {
+    const a = Math.min(frames - 1, Math.max(0, Math.round(((beats[i] as number) - late) * fps)));
+    const z = Math.min(
+      frames,
+      Math.max(a + 1, Math.round(((beats[i + 1] ?? (beats[i] as number) + typical) - late) * fps)),
+    );
+    const c = new Array<number>(12).fill(0);
+    const l = new Array<number>(12).fill(0);
+    let e = 0;
+    for (let f = a; f < z; f++) {
+      for (let k = 0; k < 12; k++) {
+        c[k] = (c[k] as number) + ((tones[f] as Float32Array)[k] as number);
+        l[k] = (l[k] as number) + ((lows[f] as Float32Array)[k] as number);
+      }
+      e += energy[f] as number;
+    }
+    const floor = Math.min(...c);
+    const m = Math.max(...c) - floor || 1;
+    chroma.push(c.map((x) => (x - floor) / m));
+    low.push(l.indexOf(Math.max(...l)));
+    loud.push(e / (z - a));
+  }
+  const most = [...loud].sort((a, b) => a - b)[Math.floor(loud.length * 0.95)] || 1;
+  for (let i = 0; i < loud.length; i++) loud[i] = Math.min(1, (loud[i] as number) / most);
+
+  const all = new Array<number>(12).fill(0);
+  chroma.forEach((c, i) =>
+    c.forEach((x, k) => (all[k] = (all[k] as number) + x * (loud[i] as number))),
+  );
+  const bars = barsOf(chroma, low, loud, told.metre);
+  return {
+    seconds,
+    metre: bars.metre,
+    downs: bars.downs,
+    bpm: 60 / typical,
+    steady: Math.max(0, Math.min(1, 1 - off * 3)),
+    beats,
+    chroma,
+    low,
+    loud,
+    key: told.key ?? keyOf(all, low),
+    phrases: phrasesOf(chroma, loud, gaps, typical, bars.metre, bars.downs),
+  };
+}
+
+/**
+ * Harmony changes and basses fall on the first of a bar. The bars are followed
+ * beat by beat, with a beat dropped or added where the playing (or the ear)
+ * does so; the count that explains the piece better is its metre.
+ */
+function barsOf(
+  chroma: number[][],
+  low: number[],
+  loud: number[],
+  told?: 3 | 4,
+): { metre: 3 | 4; downs: number[] } {
+  const n = chroma.length;
+  const raw = chroma.map((c, i) => {
+    if (!i) return 0;
+    const before = chroma[i - 1] as number[];
+    const two = chroma[i + 1] ? c.map((x, k) => x + ((chroma[i + 1] as number[])[k] as number)) : c;
+    const past =
+      i > 1 ? before.map((x, k) => x + ((chroma[i - 2] as number[])[k] as number)) : before;
+    return (
+      1 -
+      cosine(c, before) +
+      1.5 * (1 - cosine(two, past)) +
+      (low[i] !== low[i - 1] ? 0.2 : 0) +
+      0.5 * Math.max(0, (loud[i] as number) - (loud[i - 1] as number))
+    );
+  });
+  const mean = raw.reduce((a, b) => a + b, 0) / Math.max(1, n);
+  const spread = Math.sqrt(raw.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, n)) || 1;
+  const w = raw.map((x) => Math.max(-1.5, Math.min(2.5, (x - mean) / spread)));
+  let best: { metre: 3 | 4; downs: number[] } = { metre: told ?? 4, downs: [0] };
+  let top = -Infinity;
+  for (const metre of told ? [told] : ([4, 3] as const)) {
+    const slip = 3.2;
+    let score = Array.from({ length: metre }, (_, k) => (k ? 0 : (w[0] ?? 0)));
+    const back: number[][] = [];
+    for (let i = 1; i < n; i++) {
+      const next: number[] = [];
+      const from: number[] = [];
+      const any = score.indexOf(Math.max(...score));
+      for (let k = 0; k < metre; k++) {
+        const usual = (k - 1 + metre) % metre;
+        const jump = (score[any] as number) - slip > (score[usual] as number);
+        from.push(jump ? any : usual);
+        next.push(
+          (jump ? (score[any] as number) - slip : (score[usual] as number)) +
+            (k ? -(w[i] as number) / (metre - 1) : (w[i] as number)),
+        );
+      }
+      back.push(from);
+      score = next;
+    }
+    // more places to choose from win a little by chance alone
+    const total = Math.max(...score) / Math.sqrt((n / metre) * (1 + 1 / (metre - 1)));
+    if (total > top) {
+      top = total;
+      const downs: number[] = [];
+      let k = score.indexOf(Math.max(...score));
+      for (let i = n - 1; i >= 0; i--) {
+        if (!k) downs.push(i);
+        if (i) k = (back[i - 1] as number[])[k] as number;
+      }
+      best = { metre, downs: downs.reverse() };
+    }
+  }
+  if (!best.downs.length) best.downs.push(0);
+  return best;
+}
+
+/** The phrases worth taking: often repeated, clearly sounding, evenly played, and closing where they began. */
+function phrasesOf(
+  chroma: number[][],
+  loud: number[],
+  gaps: number[],
+  typical: number,
+  metre: number,
+  downs: number[],
+): Heard["phrases"] {
+  const n = chroma.length;
+  const bars = n >= metre * 10 ? 4 : n >= metre * 5 ? 2 : 1;
+  const long = metre * bars;
+  const start = new Set(downs);
+  // whole bars only: no beat lost or added on the way
+  const firsts = downs.filter(
+    (a) =>
+      a + long < n &&
+      Array.from({ length: bars }, (_, b) => a + b * metre).every((x) => start.has(x)),
+  );
+  const likeness = (a: number, b: number) => {
+    let s = 0;
+    for (let i = 0; i < long; i += 2)
+      s += cosine(chroma[a + i] as number[], chroma[b + i] as number[]);
+    return s / Math.ceil(long / 2);
+  };
+  const found: Heard["phrases"] = [];
+  for (const a of firsts) {
+    const others: number[] = [];
+    for (const b of firsts) if (Math.abs(a - b) >= long) others.push(likeness(a, b));
+    others.sort((x, y) => y - x);
+    const again = others.length
+      ? ((others[0] as number) + (others[Math.min(2, others.length - 1)] as number)) / 2
+      : 0;
+    const part = loud.slice(a, a + long);
+    const level = part.reduce((x, y) => x + y, 0) / long;
+    const quiet = Math.min(...part);
+    const even = gaps.slice(a, a + long).reduce((x, g) => x + Math.abs(g / typical - 1), 0) / long;
+    const change =
+      chroma
+        .slice(a, a + long - 1)
+        .reduce((x, c, i) => x + 1 - cosine(c, chroma[a + i + 1] as number[]), 0) / long;
+    const round = cosine(chroma[a] as number[], chroma[a + long] as number[]);
+    const starts = (loud[a] as number) - (loud[a - 1] ?? 0);
+    found.push({
+      from: a,
+      beats: long,
+      score:
+        1.6 * again +
+        0.5 * Math.min(1, level * 1.6) +
+        0.3 * Math.min(1, quiet * 4) -
+        1.2 * Math.min(1, even * 2) +
+        1.2 * Math.min(0.4, change) +
+        0.35 * round +
+        0.5 * Math.max(-0.4, Math.min(0.5, starts)),
+    });
+  }
+  if (!found.length)
+    return [
+      {
+        from: Math.min(downs[0] ?? 0, Math.max(0, n - 2)),
+        beats: Math.max(1, Math.min(long, n - 1 - Math.min(downs[0] ?? 0, Math.max(0, n - 2)))),
+        score: 0,
+      },
+    ];
+  found.sort((a, b) => b.score - a.score);
+  const kept: Heard["phrases"] = [];
+  for (const f of found) {
+    if (kept.every((k) => Math.abs(k.from - f.from) >= long)) kept.push(f);
+    if (kept.length === 6) break;
+  }
+  return kept;
+}
