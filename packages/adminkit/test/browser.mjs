@@ -280,6 +280,34 @@ try {
   );
   check((await copy.innerText()) === 'Kopiert', 'the button says it was copied');
   await context.close();
+
+  // A product with a dark back office maps --adk-* only: its charts follow.
+  const night = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  await night.goto(`${base}?lang=en`);
+  const { words, dark } = await night.evaluate(() => {
+    const root = document.documentElement.style;
+    for (const [name, value] of [
+      ['--adk-bg', 'rgb(10, 10, 10)'],
+      ['--adk-fg', 'rgb(250, 250, 250)'],
+      ['--adk-fg-3', 'rgb(180, 180, 180)'],
+    ])
+      root.setProperty(name, value);
+    const texts = [
+      ...document.querySelectorAll('[data-demo="numbers"] [class*="ck-"]:not([class*="adk-"])'),
+    ].filter((el) => !el.children.length && el.textContent.trim() && !el.closest('.ck-sr'));
+    const light = (el) => getComputedStyle(el).color.match(/\d+/g).slice(0, 3).map(Number);
+    return {
+      words: texts.length,
+      dark: texts
+        .filter((el) => Math.max(...light(el)) < 120)
+        .map((el) => `${el.className}: ${el.textContent}`),
+    };
+  });
+  check(
+    words > 0 && dark.length === 0,
+    `chart labels are light on a dark back office (${words}) ${dark.slice(0, 5).join(' | ')}`,
+  );
+  await night.close();
 } finally {
   await browser.close();
   server.close();
