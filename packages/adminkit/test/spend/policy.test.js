@@ -9,7 +9,9 @@ import {
   lossBudget,
   paidBudget,
   policyFromForm,
+  policyQuery,
   readPolicy,
+  typedPolicy,
   writePolicy,
 } from '@bitbaum/adminkit/spend';
 import { AiMoney } from '@bitbaum/adminkit/react';
@@ -137,6 +139,27 @@ test('the form: amounts as people type them, and the field to correct', () => {
   assert.equal(bad({ until: '' }), 'until');
   assert.equal(bad({ until: '2026-12-01' }), 'until');
   assert.ok(policyFromForm(form({ keep: '88', loss: '0', person: '0', until: '' })).ok);
+});
+
+test('a refused form comes back with what was typed, on the field to correct', () => {
+  const typed = { keep: '70', loss: '200', person: '', until: '2027-06-30' };
+  const back = Object.fromEntries(new URLSearchParams(policyQuery(form(typed), 'person')));
+  assert.deepEqual(typedPolicy(back), { problem: 'person', typed });
+  assert.deepEqual(typedPolicy({ keep: '70', saved: '1' }), { problem: null, typed: {} });
+  assert.deepEqual(typedPolicy({ problem: 'x', keep: '70' }), { problem: null, typed: {} });
+  const html = renderToStaticMarkup(
+    h(AiMoney, {
+      product: 'Shop',
+      money: String,
+      currency: 'CHF',
+      month: null,
+      policy: NO_LOSS,
+      save: '/save',
+      ...typedPolicy(back),
+    }),
+  );
+  assert.match(html, /id="adk-loss"[^>]*value="200"/);
+  assert.ok(html.indexOf('id="adk-policy"') < html.indexOf('data-adk-month'));
 });
 
 test('the screen says the most that can be lost first, and marks the field to correct', () => {

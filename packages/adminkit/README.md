@@ -15,12 +15,12 @@ and functions.
 pnpm add @bitbaum/adminkit
 ```
 
-| Entry | What is in it |
-|---|---|
-| `@bitbaum/adminkit` | Types and pure functions: the contract for prepared work, the screen list, the words |
-| `@bitbaum/adminkit/react` | `BackOfficeFrame`, `Overview`, `Inbox`, `People`, `Health`, `Money`, `SpendSafety`, `InvitationLanding` |
-| `@bitbaum/adminkit/metrics` | The figures an owner, lender and investor ask for, computed from the product's facts: pure functions, no React ([METRICS.md](METRICS.md)) |
-| `@bitbaum/adminkit/spend` | Can anything cost the owner money today? Each way the product can run up a bill gets a verdict from its settings (names, never values), the budget paying customers fund, and the alarm as prepared work for the Inbox. Pure functions, no React |
+| Entry                             | What is in it                                                                                                                                                                                                                                                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@bitbaum/adminkit`               | Types and pure functions: the contract for prepared work, the screen list, the words                                                                                                                                                                                                                              |
+| `@bitbaum/adminkit/react`         | `BackOfficeFrame`, `Overview`, `Inbox`, `People`, `Health`, `Money`, `SpendSafety`, `InvitationLanding`                                                                                                                                                                                                           |
+| `@bitbaum/adminkit/metrics`       | The figures an owner, lender and investor ask for, computed from the product's facts: pure functions, no React ([METRICS.md](METRICS.md))                                                                                                                                                                         |
+| `@bitbaum/adminkit/spend`         | Can anything cost the owner money today? Each way the product can run up a bill gets a verdict from its settings (names, never values), the budget paying customers fund, and the alarm as prepared work for the Inbox. Pure functions, no React                                                                  |
 | `@bitbaum/adminkit/metrics/react` | The metrics screens over that engine, server-rendered: the board with its lenses, the KPI tiles, MRR movements, cohorts, the P&L, the lender and investor pack, definitions and plan against actual. Inline styles on `--mk-*` variables, each with a fallback, so a product themes them by setting the variables |
 | `@bitbaum/adminkit/numbers` | Who signs up, who uses the product, what for, who comes back: `usageReport` over people and what they did per day. Pure functions, no React, no tracking |
 | `@bitbaum/adminkit/numbers/react` | `Numbers`, the screen over it. Needs `@bitbaum/chartkit` and its stylesheet |
@@ -38,7 +38,11 @@ import { aiRoute, policyFromForm, readPolicy, writePolicy } from '@bitbaum/admin
 
 const policy = readPolicy(await setting('AI_MONEY_POLICY')); // NO_LOSS when unset or damaged
 const { route, roomMicro, offer } = aiRoute(policy, {
-  ownKey, signedIn, paidMicro, spentMicro, lossSpentMicro,
+  ownKey,
+  signedIn,
+  paidMicro,
+  spentMicro,
+  lossSpentMicro,
 });
 ```
 
@@ -129,7 +133,14 @@ export default async function Page({ params, searchParams }: PageProps<'/[locale
   }
 
   return (
-    <BackOfficeFrame office={office} current="inbox" role={who.role} base={base} lang={lang} Link={Link}>
+    <BackOfficeFrame
+      office={office}
+      current="inbox"
+      role={who.role}
+      base={base}
+      lang={lang}
+      Link={Link}
+    >
       <Inbox
         product={office.product}
         lang={lang}
@@ -159,8 +170,14 @@ export default async function Manage({ params }: PageProps<'/manage/[[...screen]
     Link,
     overview: async () => ({ actions: await prepared([mail, requests]) }),
     inbox: async () => ({ items: await requestsReceived() }),
-    people: async () => ({ managers: await managers(), pending: await pendingInvites(),
-                           events: await recentEvents(), invite, revoke, remove }),
+    people: async () => ({
+      managers: await managers(),
+      pending: await pendingInvites(),
+      events: await recentEvents(),
+      invite,
+      revoke,
+      remove,
+    }),
     health: async () => ({ checks: await checks() }),
     money: async () => ({ figures: null }),
   });
@@ -219,17 +236,17 @@ Every screen takes `product`, `lang` (`'de' | 'en'`, default `en`) and
 office's path) and `Link` (default: a plain anchor); screens that show a date
 take `formatDate` (default: `formatDay`, in `Europe/Zurich`).
 
-| Screen | Data | Functions |
-|---|---|---|
-| `BackOfficeFrame` | `office`, `current`, `role`, `base`, `lead?`, `children` | |
-| `Overview` | `actions`, `trends?`, `all?`, `allHref?`, `welcome?`, `emptyAction?` | |
-| `Inbox` | `items: InboxItem[]`, `notice?: 'sent' \| 'failed'`, `emptyAction?` | `reply` (`id`, `body`), `setDone` (`id`, `done`), `renderReplyField?` |
-| `People` | `managers`, `pending`, `events`, `actor`, `fresh?` | `invite` (`role`), `revoke` (`id`), `remove` (`user`), `mayRemove?` |
-| `Health` | `checks: HealthCheck[] \| null`, `notes?`, `support?` | |
-| `Money` | `figures: MoneyFigure[] \| null`, `ways?`, `links?` | |
-| `SpendSafety` | `safety` (from `spendSafety`), `paths` (names by id), `caps?`, `capsNote?`, `funded?` (`null`: unreadable), `free?` | |
-| `AiMoney` | `policy` (from `readPolicy`), `money`, `currency`, `month` (`null`: unreadable), `plans?`, `problem?`, `saved?` | `save` |
-| `InvitationLanding` | `state: 'dead' \| 'signed-out' \| 'signed-in'` with `homeHref` / `role`, `signInHref` / `role`, `account` | `accept` |
+| Screen              | Data                                                                                                                      | Functions                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `BackOfficeFrame`   | `office`, `current`, `role`, `base`, `lead?`, `children`                                                                  |                                                                       |
+| `Overview`          | `actions`, `trends?`, `all?`, `allHref?`, `welcome?`, `emptyAction?`                                                      |                                                                       |
+| `Inbox`             | `items: InboxItem[]`, `notice?: 'sent' \| 'failed'`, `emptyAction?`                                                       | `reply` (`id`, `body`), `setDone` (`id`, `done`), `renderReplyField?` |
+| `People`            | `managers`, `pending`, `events`, `actor`, `fresh?`                                                                        | `invite` (`role`), `revoke` (`id`), `remove` (`user`), `mayRemove?`   |
+| `Health`            | `checks: HealthCheck[] \| null`, `notes?`, `support?`                                                                     |                                                                       |
+| `Money`             | `figures: MoneyFigure[] \| null`, `ways?`, `links?`                                                                       |                                                                       |
+| `SpendSafety`       | `safety` (from `spendSafety`), `paths` (names by id), `caps?`, `capsNote?`, `funded?` (`null`: unreadable), `free?`       |                                                                       |
+| `AiMoney`           | `policy` (from `readPolicy`), `money`, `currency`, `month` (`null`: unreadable), `plans?`, `problem?`, `typed?`, `saved?` | `save`                                                                |
+| `InvitationLanding` | `state: 'dead' \| 'signed-out' \| 'signed-in'` with `homeHref` / `role`, `signInHref` / `role`, `account`                 | `accept`                                                              |
 
 - **Overview** shows five actions and «See all»; the first one has the
   screen's primary button. With none it says so and offers one button
@@ -254,7 +271,9 @@ take `formatDate` (default: `formatDay`, in `Europe/Zurich`).
   read; `ways` to pay, each on or with what is `missing` and where to fix it.
 - **AiMoney**: the owner's four numbers (`@bitbaum/adminkit/spend`, «The money
   policy»). `save` reads the form with `policyFromForm`, stores
-  `writePolicy(policy)` and comes back with `saved` or `problem`.
+  `writePolicy(policy)` and comes back to `?saved=1#adk-policy`, or, refused,
+  to `?${policyQuery(form, field)}#adk-${field}`; the page reads that with
+  `typedPolicy(searchParams)` and passes `problem` and `typed`.
 - **InvitationLanding**: opening the page changes nothing; a button accepts.
   The token stays with the product (bound into `accept`).
 
@@ -284,21 +303,21 @@ product's own actions, trends, figures and checks are the product's.
 Import `@bitbaum/adminkit/styles.css` once. Every colour, radius and face is
 a variable; by default they read `@bitbaum/design-tokens`.
 
-| Variable | For | Default |
-|---|---|---|
-| `--adk-bg` | The page behind the screens; the text on the current tab and the primary button | `--surface-page` |
-| `--adk-raised` | A quoted text, a hovered button | `--surface-raised` |
-| `--adk-fg`, `--adk-fg-2`, `--adk-fg-3` | Text: primary, secondary, small print | `--text-primary`, `-secondary`, `-tertiary` |
-| `--adk-line`, `--adk-line-strong` | Borders: quiet, and of things to press | `--border-subtle`, `--border-interactive` |
-| `--adk-action`, `--adk-on-action` | The one primary button | `--adk-fg`, `--adk-bg` |
-| `--adk-link` | Text links | `--adk-fg` |
-| `--adk-danger` | What is not working | `--status-negative` |
-| `--adk-focus` | The focus ring | `--accent-primary` |
-| `--adk-radius` | Corners | `--radius-control` |
-| `--adk-font`, `--adk-font-heading`, `--adk-font-mono` | Faces | `--font-sans`, `--adk-font`, `--font-mono` |
-| `--adk-measure` | The width of a screen's column | `42rem` |
-| `--adk-gutter` | Side padding when the frame is not inside a padded shell; the navigation row runs through it | `0px` |
-| `--adk-target` | The least height of anything pressable | `2.75rem` |
+| Variable                                              | For                                                                                          | Default                                     |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `--adk-bg`                                            | The page behind the screens; the text on the current tab and the primary button              | `--surface-page`                            |
+| `--adk-raised`                                        | A quoted text, a hovered button                                                              | `--surface-raised`                          |
+| `--adk-fg`, `--adk-fg-2`, `--adk-fg-3`                | Text: primary, secondary, small print                                                        | `--text-primary`, `-secondary`, `-tertiary` |
+| `--adk-line`, `--adk-line-strong`                     | Borders: quiet, and of things to press                                                       | `--border-subtle`, `--border-interactive`   |
+| `--adk-action`, `--adk-on-action`                     | The one primary button                                                                       | `--adk-fg`, `--adk-bg`                      |
+| `--adk-link`                                          | Text links                                                                                   | `--adk-fg`                                  |
+| `--adk-danger`                                        | What is not working                                                                          | `--status-negative`                         |
+| `--adk-focus`                                         | The focus ring                                                                               | `--accent-primary`                          |
+| `--adk-radius`                                        | Corners                                                                                      | `--radius-control`                          |
+| `--adk-font`, `--adk-font-heading`, `--adk-font-mono` | Faces                                                                                        | `--font-sans`, `--adk-font`, `--font-mono`  |
+| `--adk-measure`                                       | The width of a screen's column                                                               | `42rem`                                     |
+| `--adk-gutter`                                        | Side padding when the frame is not inside a padded shell; the navigation row runs through it | `0px`                                       |
+| `--adk-target`                                        | The least height of anything pressable                                                       | `2.75rem`                                   |
 
 Not configurable: nothing scrolls sideways at 320px, the navigation is one
 row that scrolls, and there is one primary button per screen.
