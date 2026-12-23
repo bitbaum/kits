@@ -333,6 +333,10 @@ export function freeChain(prefix = "AI"): Provider[] {
         "nvidia/nemotron-3.5-lightning:free",
         "google/gemma-4-26b-a4b-it:free",
         "cohere/north-mini-code:free",
+        "google/gemma-4-31b-it:free",
+        "nvidia/nemotron-3.5-super-vl:free",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "particle-ai/particle-1:free",
         "openrouter/free",
       ],
       // One entry, and it is the strongest evidence in this file: loki probed
@@ -353,7 +357,13 @@ export function freeChain(prefix = "AI"): Provider[] {
       //
       // `google/gemma-4-31b-it:free` is NOT here because it is not in `models`
       // above. It answered 429 on loki's probe day — unproven either way.
-      visionModels: ["google/gemma-4-26b-a4b-it:free"],
+      visionModels: [
+        "google/gemma-4-26b-a4b-it:free",
+        "google/gemma-4-31b-it:free",
+        "nvidia/nemotron-3.5-super-vl:free",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "particle-ai/particle-1:free",
+      ],
       // OpenRouter meters its free tier in REQUESTS per day, not tokens, and the
       // cap depends on the account's credit balance — so this is a translation,
       // not a published figure. Set at the low end on purpose.
