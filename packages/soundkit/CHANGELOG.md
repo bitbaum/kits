@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0 — 2026-12-23
+
+- New: `tasteStore` remembers on the device what was heard to the end, left
+  early, asked for and kept; `recommender(tracks)` makes offers from it, with a
+  reason for each, for a listener, a piece or a whole playlist, from "what I
+  know I like" to "surprise me" (`adventure`). `odds` steers a player's draw.
+- New: `placeFor` finds where a piece disturbs a list least; `bestOrder` puts a
+  list in the order in which its pieces follow each other best.
+- `playlistStore` can `rename`, `add` at a place, `copy`, `move`, `undo` and
+  `reload`.
+- `makeSet` takes `odds`, so that a set from words leans to the listener's taste;
+  another `take` brings other pieces, not only another order.
+
 ## 0.6.1 — 2026-12-23
 
 - `readIdea` hears more: two pieces joined with "together", ordinals, kinds of

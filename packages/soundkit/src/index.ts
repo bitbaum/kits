@@ -133,6 +133,21 @@ export {
   type Score,
   type Voice,
 } from "./compose.js";
+export {
+  tasteStore,
+  opinions,
+  recommender,
+  placeFor,
+  bestOrder,
+  type Taste,
+  type TasteStore,
+  type HeardBefore,
+  type Verdicts,
+  type Offer,
+  type OfferReason,
+  type OfferOptions,
+  type Recommender,
+} from "./taste.js";
 export { withSound, soundDistance, energyOf, waveOf, type Sound, type Sounds } from "./sound.js";
 export {
   readWish,
