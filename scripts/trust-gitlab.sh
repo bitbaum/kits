@@ -24,6 +24,16 @@ folders=("$@")
 [ ${#folders[@]} -gt 0 ] || { echo "name the package folder(s), or --all" >&2; exit 2; }
 [ "${folders[0]}" = --all ] && folders=($(ls packages))
 
+# Sign in FIRST, with npm on the terminal itself. Every call below is read by
+# this script, and npm only offers its sign-in page when it writes straight to a
+# terminal: captured, it ends in EOTP at once (2026-12-23). The five minutes
+# without a challenge that npm offers here cover the rest of the run.
+if [ -t 0 ] && [ -t 1 ]; then
+  echo "npm asks for your security key now. Tick \"do not challenge for 5 minutes\"."
+  "${NPM[@]}" trust list "$(node -p "require('./packages/${folders[0]}/package.json').name")" || true
+else
+  echo "run this in a terminal window: npm needs one to ask for the security key" >&2; exit 2
+fi
 ok=0; failed=()
 for f in "${folders[@]}"; do
   name=$(node -p "require('./packages/$f/package.json').name")
