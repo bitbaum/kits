@@ -236,6 +236,18 @@ test("a sentence names a piece and a manner", () => {
   assert.equal(readIdea("something like Aphex Twin", CAT).style, "broken machines");
   assert.deepEqual(readIdea("something like Aphex Twin", CAT).tracks, []);
   assert.equal(readIdea("remix of Blue Monday, techno", CAT).unsure, true);
+  // no fifth sonata here, but a fifth symphony: it is taken, and said to be a guess
+  const fifth = {
+    ...CAT[0]!,
+    id: "fifth",
+    title: "Symphony No. 5",
+    work: "Symphony No. 5, Op. 67",
+  };
+  const twin = { ...CAT[0]!, id: "schubert", title: "Piano Sonata in A", work: "Sonata, D. 664" };
+  const guess = readIdea("make a remix of fifth sonata a la boards of canada", [twin, fifth]);
+  assert.equal(guess.tracks[0]?.id, "fifth");
+  assert.equal(guess.unsure, true);
+  assert.equal(readIdea("die fünfte Sinfonie als techno", [twin, fifth]).unsure, false);
 });
 
 test("saying it changes it", () => {
