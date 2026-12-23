@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 — 2026-12-23
+
+- New: `compose(feeling, { seed })`: a new piece for each of the ten feelings of
+  `VIBES`, by rules and a seed: chords that move by small steps, a two-bar idea
+  that comes back, parts that enter and leave, drums when the feeling (or the
+  caller) wants them. The result is a `Score`, plain data within bounds.
+- New: `checkScore` for a score written by somebody else (a language model),
+  `playScore` for any audio context, `renderScore` and `toWav` for a file.
+
 ## 0.4.0 — 2026-12-23
 
 - New: `createBeat`, drums over a piece. Nine grooves (drum and bass, jungle,
