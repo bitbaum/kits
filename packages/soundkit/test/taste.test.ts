@@ -1,0 +1,163 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  bestOrder,
+  opinions,
+  placeFor,
+  playlistStore,
+  recommender,
+  tasteStore,
+  type Track,
+} from "@bitbaum/soundkit";
+
+const box = () => {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+    removeItem: (k: string) => void m.delete(k),
+  };
+};
+// three families of twelve: they share their feeling, their instrument and their colour
+const FAMILIES = [
+  { vibes: ["Dark"], instruments: ["organ"], genres: ["Sacred"] },
+  { vibes: ["Tender"], instruments: ["piano"], genres: ["Piano"] },
+  { vibes: ["Playful"], instruments: ["guitar"], genres: ["World"] },
+];
+const tracks: Track[] = FAMILIES.flatMap((f, k) =>
+  Array.from({ length: 12 }, (_, i) => ({
+    id: `${k}-${i}`,
+    title: `${k}-${i}`,
+    composer: `c${k}-${i % 6}`,
+    licence: { id: "CC0" },
+    source: "https://example.org/",
+    seconds: 200,
+    mood: "Night",
+    region: "Europe",
+    era: "Romantic",
+    vocals: false,
+    ...f,
+    sound: {
+      motion: (k * 12 + i) / 36,
+      bright: k / 3 + i / 60,
+      range: 0.5,
+      timbre: [k * 1.2 + i * 0.03, -k + i * 0.02],
+      from: 0,
+      to: 200,
+    },
+  })),
+);
+const family = (id: string) => id[0];
+const share = (l: { track: Track }[], f: string) =>
+  l.filter((x) => family(x.track.id) === f).length / l.length;
+
+test("what is heard to the end, left early and kept becomes an opinion", () => {
+  const s = tasteStore(box());
+  s.played("a", { heard: 190, of: 200, day: 1 });
+  s.played("b", { heard: 12, of: 200, day: 1 });
+  s.played("c", { heard: 2, of: 200, day: 1 }); // only skipped past
+  s.keep(["d"]);
+  const o = opinions(s.all(), { liked: ["e"], hidden: ["a"] });
+  assert.ok((o.get("b") as number) < 0);
+  assert.equal(o.has("c"), false);
+  assert.ok((o.get("d") as number) > 0);
+  assert.equal(o.get("e"), 1);
+  assert.equal(o.get("a"), -1, "what is said counts more than what was played");
+  s.keep([]);
+  assert.equal(s.all().d, undefined);
+  s.forget();
+  assert.deepEqual(s.all(), {});
+});
+
+test("a broken memory is an empty one", () => {
+  const st = box();
+  st.setItem("soundkit:taste", '{"a":{"n":"x","day":-3},"b":7}');
+  assert.deepEqual(tasteStore(st).all(), { a: { n: 0, through: 0, left: 0, chosen: 0, day: 0 } });
+  st.setItem("soundkit:taste", "[[");
+  assert.deepEqual(tasteStore(st).all(), {});
+});
+
+test("offers follow the taste, say why, and never what was sent away", () => {
+  const r = recommender(tracks);
+  const s = tasteStore(box());
+  for (const id of ["1-0", "1-1", "1-2"]) s.played(id, { heard: 200, of: 200, chosen: true, day: 1 });
+  for (const id of ["0-0", "0-1"]) s.played(id, { heard: 10, of: 200, day: 1 });
+  const o = r.offers({ taste: s.all(), hidden: ["1-5"], adventure: 0, limit: 6, day: 2 });
+  assert.equal(o.length, 6);
+  assert.ok(share(o, "1") >= 0.6, // a third by chance
+    o.map((x) => x.track.id).join(" "));
+  assert.equal(share(o, "0"), 0);
+  assert.ok(o.every((x) => x.track.id !== "1-5"));
+  const why = o.find((x) => x.because === "like");
+  assert.equal(family(why?.of?.id ?? ""), "1");
+  const wild = r.offers({ taste: s.all(), adventure: 1, limit: 12, day: 2 });
+  assert.ok(share(wild, "1") < share(o, "1"), "an adventurous listener gets more of the rest");
+  assert.deepEqual(
+    r.offers({ taste: s.all(), day: 2 }).map((x) => x.track.id),
+    r.offers({ taste: s.all(), day: 2 }).map((x) => x.track.id),
+  );
+});
+
+test("nobody known yet: still a varied list, and even odds", () => {
+  const r = recommender(tracks);
+  const o = r.offers({ taste: {}, limit: 9, adventure: 0.5 });
+  assert.equal(new Set(o.map((x) => family(x.track.id))).size, 3);
+  assert.ok(o.every((x) => x.because === "new"));
+  assert.equal(r.odds({})(tracks[0] as Track), 1);
+});
+
+test("odds rise near what is loved and fall near what was sent away", () => {
+  const odds = recommender(tracks).odds({}, { liked: ["1-0", "1-3"], hidden: ["0-0", "0-3"] });
+  const mean = (f: string) =>
+    tracks.filter((t) => family(t.id) === f).reduce((s, t) => s + odds(t), 0) / 12;
+  assert.ok(mean("1") > 1.2 && mean("0") < 0.85, `${mean("1")} ${mean("0")}`);
+  assert.ok(tracks.every((t) => odds(t) > 0.25 && odds(t) < 3.4));
+});
+
+test("offers for a playlist belong to it and are not in it yet", () => {
+  const list = ["2-0", "2-4", "2-8"].map((id) => tracks.find((t) => t.id === id) as Track);
+  const o = recommender(tracks).offers({ taste: {}, with: list, limit: 4, adventure: 0.1 });
+  assert.ok(share(o, "2") >= 0.75);
+  assert.ok(o.every((x) => !list.includes(x.track)));
+  assert.equal(o[0]?.because, "fits");
+});
+
+test("a piece finds its place, and the best order is never worse", () => {
+  const cost = (a: Track, b: Track) => Math.abs((a.sound?.motion ?? 0) - (b.sound?.motion ?? 0));
+  const by = (ids: string[]) => ids.map((id) => tracks.find((t) => t.id === id) as Track);
+  assert.equal(placeFor(by(["0-0", "0-3", "0-9"]), by(["0-5"])[0] as Track, cost), 2);
+  assert.equal(placeFor([], tracks[0] as Track, cost), 0);
+  const mixed = by(["0-0", "2-1", "0-5", "1-7", "0-2", "2-9"]);
+  const total = (l: Track[]) => l.reduce((s, t, i) => s + (i ? cost(l[i - 1] as Track, t) : 0), 0);
+  const better = bestOrder(mixed, cost);
+  assert.ok(total(better) < total(mixed));
+  assert.equal(better[0], mixed[0]);
+  assert.equal(new Set(better).size, mixed.length);
+  assert.deepEqual(bestOrder([], cost), []);
+});
+
+test("playlists: rename, add, copy, move, and everything can be taken back", () => {
+  const st = box();
+  const s = playlistStore(st);
+  const at = new Date("2026-12-23T12:00:00Z");
+  const a = s.save({ name: "Evening", ids: ["a", "b"] }, at);
+  const b = s.save({ name: "Morning", ids: [] }, at);
+  assert.notEqual(a.id, b.id);
+  s.add(b.id, ["x", "y"]);
+  s.add(b.id, ["z", "x"], 1);
+  assert.deepEqual(s.get(b.id)?.ids, ["x", "z", "y"]);
+  s.rename(a.id, "  Late  ");
+  assert.equal(s.get(a.id)?.name, "Late");
+  const c = s.copy(a.id, "Late 2", at);
+  assert.deepEqual(c?.ids, ["a", "b"]);
+  assert.equal(new Set(s.all().map((p) => p.id)).size, 3);
+  s.move(0, 2);
+  assert.equal(s.all()[2]?.name, "Late 2");
+  s.remove(a.id);
+  assert.equal(playlistStore(st).all().length, 2);
+  assert.ok(s.undo());
+  assert.equal(s.get(a.id)?.name, "Late");
+  assert.equal(playlistStore(st).all().length, 3);
+  while (s.undo());
+  assert.equal(s.all().length, 0);
+});

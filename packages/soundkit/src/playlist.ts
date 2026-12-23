@@ -123,24 +123,31 @@ export function makeSet(
   };
 }
 
-/** The playlists on this device. Every change is written at once; storage that is off just forgets. */
+/**
+ * The playlists on this device. Every change is written at once and can be
+ * taken back (`undo`); storage that is off just forgets.
+ */
 export function playlistStore(storage: StorageLike | null | undefined, key = "soundkit:playlists") {
   let lists: Playlist[] = [];
-  try {
-    const raw: unknown = JSON.parse(storage?.getItem(key) ?? "[]");
-    if (Array.isArray(raw))
-      lists = raw.filter(
-        (p): p is Playlist =>
-          !!p &&
-          typeof p === "object" &&
-          typeof (p as Playlist).id === "string" &&
-          typeof (p as Playlist).name === "string" &&
-          Array.isArray((p as Playlist).ids) &&
-          (p as Playlist).ids.every((i) => typeof i === "string"),
-      );
-  } catch {
-    /* unreadable: start empty */
-  }
+  const before: Playlist[][] = [];
+  const read = () => {
+    try {
+      const raw: unknown = JSON.parse(storage?.getItem(key) ?? "[]");
+      if (Array.isArray(raw))
+        lists = raw.filter(
+          (p): p is Playlist =>
+            !!p &&
+            typeof p === "object" &&
+            typeof (p as Playlist).id === "string" &&
+            typeof (p as Playlist).name === "string" &&
+            Array.isArray((p as Playlist).ids) &&
+            (p as Playlist).ids.every((i) => typeof i === "string"),
+        );
+    } catch {
+      /* unreadable: what this page knows */
+    }
+  };
+  read();
   const write = () => {
     try {
       storage?.setItem(key, JSON.stringify(lists));
@@ -148,31 +155,75 @@ export function playlistStore(storage: StorageLike | null | undefined, key = "so
       /* full or off */
     }
   };
-  return {
+  const change = (next: Playlist[]) => {
+    before.push(lists);
+    if (before.length > 50) before.shift();
+    lists = next;
+    write();
+  };
+  const patch = (id: string, by: Partial<Playlist>): Playlist | undefined => {
+    const old = lists.find((x) => x.id === id);
+    if (!old) return undefined;
+    const next = { ...old, ...by };
+    change(lists.map((x) => (x.id === id ? next : x)));
+    return next;
+  };
+  const named = (name: string) => name.trim().slice(0, 80) || "Untitled";
+  const api = {
     all: () => lists.slice(),
     get: (id: string) => lists.find((p) => p.id === id),
     save(
       p: { id?: string; name: string; ids: readonly string[]; ask?: string },
       now = new Date(),
     ): Playlist {
-      const id = p.id ?? `${now.getTime().toString(36)}${lists.length}`;
+      let id = p.id ?? `${now.getTime().toString(36)}${lists.length}`;
+      if (!p.id) while (lists.some((x) => x.id === id)) id += "x";
       const old = lists.find((x) => x.id === id);
       const next: Playlist = {
         id,
-        name: p.name.trim().slice(0, 80) || "Untitled",
+        name: named(p.name),
         ids: [...new Set(p.ids)],
         ...(p.ask ? { ask: p.ask } : {}),
         made: old?.made ?? now.toISOString(),
       };
-      lists = old ? lists.map((x) => (x.id === id ? next : x)) : [next, ...lists];
-      write();
+      change(old ? lists.map((x) => (x.id === id ? next : x)) : [next, ...lists]);
       return next;
     },
+    rename: (id: string, name: string) => patch(id, { name: named(name) }),
+    /** Put pieces into a list, at a place or at its end. Those it has already stay where they are. */
+    add(id: string, ids: readonly string[], at?: number): Playlist | undefined {
+      const old = lists.find((x) => x.id === id);
+      const fresh = [...new Set(ids)].filter((i) => !old?.ids.includes(i));
+      if (!old || !fresh.length) return old;
+      const next = old.ids.slice();
+      next.splice(Math.max(0, Math.min(next.length, at ?? next.length)), 0, ...fresh);
+      return patch(id, { ids: next });
+    },
+    /** A second list with the same pieces. */
+    copy(id: string, name: string, now = new Date()): Playlist | undefined {
+      const old = lists.find((x) => x.id === id);
+      return old && api.save({ name, ids: old.ids, ...(old.ask ? { ask: old.ask } : {}) }, now);
+    },
+    /** The lists themselves in another order. */
+    move: (from: number, to: number) => change(moveItem(lists, from, to)),
     remove(id: string) {
-      lists = lists.filter((p) => p.id !== id);
+      if (lists.some((p) => p.id === id)) change(lists.filter((p) => p.id !== id));
+    },
+    /** Take the last change back. False when there is none. */
+    undo(): boolean {
+      const old = before.pop();
+      if (!old) return false;
+      lists = old;
       write();
+      return true;
+    },
+    /** Another window wrote: read again (what was changed here before cannot be taken back any more). */
+    reload() {
+      before.length = 0;
+      read();
     },
   };
+  return api;
 }
 
 /** Move the item at `from` to `to`. */
