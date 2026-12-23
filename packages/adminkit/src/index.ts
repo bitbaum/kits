@@ -23,6 +23,7 @@ export {
   defineBackOffice,
   screensFor,
   mayOpen,
+  screenOf,
   type AppScreen,
   type BackOffice,
   type BuiltInScreenId,
@@ -39,6 +40,7 @@ export {
   type ManagerRole,
   type PendingInvite,
 } from './people.js';
+export { accessForms, type AccessChanges, type AccessForms, type ManagerActor } from './access.js';
 export {
   FIELDS,
   HEALTH_CHECKS,
