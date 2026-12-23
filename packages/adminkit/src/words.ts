@@ -152,6 +152,55 @@ const de = {
     fundedUnreadable: 'Die Zahlungen liessen sich gerade nicht lesen.',
     free: 'Kostet nichts',
   },
+  aiMoney: {
+    noLoss:
+      '{product} kann mit KI nichts verlieren. Bezahlte Modelle laufen nur aus dem, was jemand bezahlt hat.',
+    canLose: '{product} kann mit KI höchstens {amount} in dreissig Tagen verlieren, bis {date}.',
+    month: 'Die letzten dreissig Tage',
+    paidIn: 'Von der Kundschaft bezahlt',
+    paidAi: 'KI für Zahlende',
+    lossAi: 'KI für alle anderen, von uns bezahlt',
+    left: 'Es bleiben {amount}, vor Gebühren und Steuern.',
+    unreadable: 'Die Zahlen liessen sich gerade nicht lesen.',
+    who: 'Wer was bekommt',
+    key: {
+      name: 'Mit eigenem KI-Schlüssel',
+      gets: 'Alles, was der Schlüssel hergibt. Die Rechnung geht an die Person, nicht an uns.',
+    },
+    paying: {
+      name: 'Mit Abo',
+      gets: 'Bezahlte Modelle für höchstens {share}% dessen, was die Person bezahlt. Danach Gratismodelle.',
+    },
+    others: {
+      name: 'Alle anderen',
+      gets: 'Gratismodelle und das Angebot, ein Abo zu nehmen oder einen eigenen Schlüssel zu verwenden.',
+      subsidised:
+        'Bezahlte Modelle für höchstens {amount} pro Person in dreissig Tagen, dazu das Angebot, ein Abo zu nehmen.',
+    },
+    plans: 'Was das pro Abo heisst',
+    plan: 'Von {price} gehen höchstens {models} an Modelle, mindestens {kept} bleiben.',
+    set: 'Einstellen',
+    fields: {
+      keep: {
+        label: 'Wir behalten von jeder Zahlung (%)',
+        hint: 'Für Gebühren, Steuern und Gewinn. Von {floor} bis 100. Weniger würde bei jedem Abo Geld kosten.',
+      },
+      loss: {
+        label: 'Höchster Verlust in dreissig Tagen ({currency})',
+        hint: 'Was wir für Leute ausgeben, die nicht bezahlen. 0 heisst: nichts.',
+      },
+      person: {
+        label: 'Davon höchstens pro Person ({currency})',
+        hint: 'Mehr als 0, sobald ein Verlust erlaubt ist, und nie mehr als dieser.',
+      },
+      until: {
+        label: 'Erlaubt bis',
+        hint: 'Ein Tag in der Zukunft. Danach ist der Verlust von selbst wieder 0.',
+      },
+    },
+    save: 'Speichern',
+    saved: 'Gespeichert. Es gilt ab sofort.',
+  },
   join: {
     deadTitle: 'Diese Einladung gilt nicht mehr',
     deadLead:
@@ -310,6 +359,54 @@ const en: Words = {
     fundedNone: 'Nobody has paid yet, so nothing is allowed for a paid model.',
     fundedUnreadable: 'The payments could not be read just now.',
     free: 'Costs nothing',
+  },
+  aiMoney: {
+    noLoss: '{product} cannot lose money on AI. Paid models run only on what somebody has paid.',
+    canLose: '{product} can lose at most {amount} on AI in thirty days, until {date}.',
+    month: 'The last thirty days',
+    paidIn: 'Paid by customers',
+    paidAi: 'AI for people who pay',
+    lossAi: 'AI for everybody else, paid by us',
+    left: '{amount} is left, before fees and tax.',
+    unreadable: 'The numbers could not be read just now.',
+    who: 'Who gets what',
+    key: {
+      name: 'With their own AI key',
+      gets: 'Everything the key provides. The bill goes to them, not to us.',
+    },
+    paying: {
+      name: 'With a subscription',
+      gets: 'Paid models for at most {share}% of what the person pays. After that, free models.',
+    },
+    others: {
+      name: 'Everybody else',
+      gets: 'Free models, and the offer to subscribe or use a key of their own.',
+      subsidised:
+        'Paid models for at most {amount} a person in thirty days, and the offer to subscribe.',
+    },
+    plans: 'What that means for each plan',
+    plan: 'Of {price}, at most {models} goes to models and at least {kept} is kept.',
+    set: 'Set it',
+    fields: {
+      keep: {
+        label: 'We keep of every payment (%)',
+        hint: 'For fees, tax and profit. From {floor} to 100. Less would lose money on every subscription.',
+      },
+      loss: {
+        label: 'Most we may lose in thirty days ({currency})',
+        hint: 'What we spend on people who do not pay. 0 means nothing.',
+      },
+      person: {
+        label: 'Of that, at most per person ({currency})',
+        hint: 'More than 0 once a loss is allowed, and never more than that loss.',
+      },
+      until: {
+        label: 'Allowed until',
+        hint: 'A day in the future. After it the loss is 0 again by itself.',
+      },
+    },
+    save: 'Save',
+    saved: 'Saved. It applies from now on.',
   },
   join: {
     deadTitle: 'This invitation no longer works',

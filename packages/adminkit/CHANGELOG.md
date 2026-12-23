@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 — 2026-12-23
+
+- **The money policy** (`@bitbaum/adminkit/spend`): who pays for the models and how much the owner may lose, in four numbers. `keepPercent` of every payment is kept, so a subscriber never costs money (never under `FLOOR_PERCENT`); `lossMicro` is the most that may be lost on people who do not pay in thirty days, `perPersonMicro` per person, `until` a date after which it is 0 again. `NO_LOSS` until somebody sets it, and whenever a stored policy cannot be read. `aiRoute` says which models answer a person (`own-key`, `paid`, `subsidised`, `free`) and what they are offered (`account`, `subscribe`, `own-key`); `paidBudget` and `lossBudget` are the two limits a meter holds against.
+- **`AiMoney`** (`@bitbaum/adminkit/react`): the screen for it. The most that can be lost in one sentence, the last thirty days, who gets what, what it means per plan, and the form (`policyFromForm` checks it). German and English.
+
 ## 0.6.0 — 2026-12-23
 
 - **`backOfficePage`** (`@bitbaum/adminkit/react`): the whole back office from one catch-all route. The product hands over who is looking and a function per screen; the package checks who may open what, loads only the screen asked for and puts it in the frame. `null` means "answer 404". Before, every product wrote the same eight files, which is why two had one.

@@ -67,7 +67,7 @@ try {
       );
 
       const cases = await page.locator('[data-demo]').count();
-      check(cases === 14, `every screen is on the page, filled and empty (${cases}): ${where}`);
+      check(cases === 15, `every screen is on the page, filled and empty (${cases}): ${where}`);
       const langs = await page.evaluate(() => [
         ...new Set([...document.querySelectorAll('.adk, .adk-screen')].map((el) => el.lang)),
       ]);
@@ -125,7 +125,7 @@ try {
       const short = await page.evaluate(() =>
         [
           ...document.querySelectorAll(
-            '.adk button, .adk a, .adk summary, .adk label.adk-choice, .adk textarea',
+            '.adk button, .adk a, .adk summary, .adk label.adk-choice, .adk textarea, .adk input.adk-input',
           ),
         ]
           .map((el) => ({ el, box: el.getBoundingClientRect() }))
@@ -219,7 +219,7 @@ try {
       );
 
       const fieldSizes = await page.evaluate(() =>
-        [...document.querySelectorAll('.adk textarea')].map((el) =>
+        [...document.querySelectorAll('.adk textarea, .adk input:not([type=hidden])')].map((el) =>
           parseFloat(getComputedStyle(el).fontSize),
         ),
       );

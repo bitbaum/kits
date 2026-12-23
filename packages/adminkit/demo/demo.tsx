@@ -21,6 +21,7 @@ import {
   Health,
   Inbox,
   InvitationLanding,
+  AiMoney,
   Money,
   Overview,
   People,
@@ -292,6 +293,23 @@ createRoot(document.getElementById('root')!).render(
             href: '/demo/index.html',
           },
         ]}
+      />
+    </Case>
+    <Case name="ai-money" current="money">
+      <AiMoney
+        {...shared}
+        policy={{
+          keepPercent: 88,
+          lossMicro: 200_000_000,
+          perPersonMicro: 2_000_000,
+          until: '2099-06-30',
+        }}
+        money={(micro) => `CHF ${(micro / 1_000_000).toFixed(2)}`}
+        currency="CHF"
+        month={{ paidInMicro: 420_000_000, paidAiMicro: 31_000_000, lossAiMicro: 64_000_000 }}
+        plans={[{ name: 'Beispiel Plus', priceMicro: 15_000_000 }]}
+        save={noop}
+        problem="until"
       />
     </Case>
     <Case name="spend" current="money">
