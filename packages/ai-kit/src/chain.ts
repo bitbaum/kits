@@ -279,7 +279,8 @@ export function freeChain(prefix = "AI"): Provider[] {
       // One of the three reads pictures. Groq documents `qwen/qwen3.8-27b` as
       // multimodal (console.groq.com/docs/vision: three images a request, 2,048
       // tokens each); the gpt-oss pair are text models, and naming only the one
-      // is what keeps a screenshot away from them.
+      // is what keeps a screenshot away from them. Proven live 2026-12-23: it read
+      // a picture of a shelf twice, title by title, in Libhaven.
       //
       // This list was empty until 2026-12-23, from a probe made before that
       // model was here. The empty list was a CLAIM, so the one link that could
