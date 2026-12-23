@@ -81,12 +81,15 @@ test("a broken memory is an empty one", () => {
 test("offers follow the taste, say why, and never what was sent away", () => {
   const r = recommender(tracks);
   const s = tasteStore(box());
-  for (const id of ["1-0", "1-1", "1-2"]) s.played(id, { heard: 200, of: 200, chosen: true, day: 1 });
+  for (const id of ["1-0", "1-1", "1-2"])
+    s.played(id, { heard: 200, of: 200, chosen: true, day: 1 });
   for (const id of ["0-0", "0-1"]) s.played(id, { heard: 10, of: 200, day: 1 });
   const o = r.offers({ taste: s.all(), hidden: ["1-5"], adventure: 0, limit: 6, day: 2 });
   assert.equal(o.length, 6);
-  assert.ok(share(o, "1") >= 0.6, // a third by chance
-    o.map((x) => x.track.id).join(" "));
+  assert.ok(
+    share(o, "1") >= 0.6, // a third by chance
+    o.map((x) => x.track.id).join(" "),
+  );
   assert.equal(share(o, "0"), 0);
   assert.ok(o.every((x) => x.track.id !== "1-5"));
   const why = o.find((x) => x.because === "like");

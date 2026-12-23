@@ -108,8 +108,10 @@ export function tasteStore(
       const now = new Set(ids);
       const t: Taste = {};
       for (const [id, h] of Object.entries(read())) {
-        const { kept: _kept, ...rest } = h;
-        if (now.has(id) || rest.n) t[id] = now.has(id) ? { ...rest, kept: true } : rest;
+        const { n, through, left, chosen, day } = h;
+        const rest: HeardBefore = { n, through, left, chosen, day };
+        if (now.has(id)) t[id] = { ...rest, kept: true };
+        else if (n) t[id] = rest;
       }
       for (const id of now) t[id] ??= { ...blank(), kept: true };
       write(t);
@@ -329,10 +331,7 @@ export function placeFor(
 }
 
 /** The same pieces in the order in which they follow each other best. The first stays first. */
-export function bestOrder(
-  list: readonly Track[],
-  cost: (a: Track, b: Track) => number,
-): Track[] {
+export function bestOrder(list: readonly Track[], cost: (a: Track, b: Track) => number): Track[] {
   const left = list.slice(1);
   const out = list.slice(0, 1);
   while (left.length) {
