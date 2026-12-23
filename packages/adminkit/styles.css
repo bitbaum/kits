@@ -319,6 +319,14 @@
 .adk-form > .adk-button {
   margin-top: 0.75rem;
 }
+.adk-form.adk-block {
+  margin-top: 2.5rem;
+}
+/* Clear of a product's sticky header when a save comes back to the form. */
+.adk-form.adk-block,
+.adk-input {
+  scroll-margin-top: 7rem;
+}
 .adk-set {
   margin-top: 1.25rem;
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 — 2026-12-23
+
+- **`AiMoney`**: the four numbers come right after the first sentence, not under everything else. A refused form keeps what was typed (`policyQuery` in the action, `typedPolicy` on the page, `typed` on the screen), and the form and its fields have anchors (`#adk-policy`, `#adk-person`) to come back to, clear of a sticky header. 0.7.0 emptied the fields, and its answer could be off the screen.
+- **`NavScroll`** is exported, for a product that still has its own frame: `data-nav-scroll` on the row that scrolls.
+
 ## 0.7.0 — 2026-12-23
 
 - **The money policy** (`@bitbaum/adminkit/spend`): who pays for the models and how much the owner may lose, in four numbers. `keepPercent` of every payment is kept, so a subscriber never costs money (never under `FLOOR_PERCENT`); `lossMicro` is the most that may be lost on people who do not pay in thirty days, `perPersonMicro` per person, `until` a date after which it is 0 again. `NO_LOSS` until somebody sets it, and whenever a stored policy cannot be read. `aiRoute` says which models answer a person (`own-key`, `paid`, `subsidised`, `free`) and what they are offered (`account`, `subscribe`, `own-key`); `paidBudget` and `lossBudget` are the two limits a meter holds against.
