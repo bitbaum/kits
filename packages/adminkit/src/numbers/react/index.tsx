@@ -3,7 +3,7 @@ import { BarChart, ColumnChart, LineChart } from '@bitbaum/chartkit/react';
 import { officeHref } from '../../actions.js';
 import { fill, formatDay, type Lang } from '../../words.js';
 import { DefaultLink, type LinkLike } from '../../react/shared.js';
-import type { Compared, Share, UsageReport } from '../usage.js';
+import type { Share, UsageReport } from '../usage.js';
 import { NUMBERS_WORDS, type NumbersWords } from '../words.js';
 
 export type NumbersProps = {
@@ -64,8 +64,12 @@ export function Numbers({
       {note && <dd className="adk-secondary">{note}</dd>}
     </div>
   );
-  const compared = (label: string, c: Compared) =>
-    tile(label, number(c.now), fill(w.before, { n: number(c.before) }));
+  const compared = (label: string, c: { now: number; before: number | null }) =>
+    tile(
+      label,
+      number(c.now),
+      c.before === null ? undefined : fill(w.before, { n: number(c.before) }),
+    );
   const share = (label: string, s: Share, why: string) =>
     tile(
       label,
@@ -88,6 +92,7 @@ export function Numbers({
       </p>
     </li>
   );
+  const acts = report.active.by === 'acts';
   const used = report.days.some((d) => d.active > 0);
 
   return (
@@ -95,10 +100,10 @@ export function Numbers({
       <dl className="adk-tiles adk-tiles-numbers" data-adk-figures>
         {tile(w.people, number(report.people))}
         {compared(w.joinedWeek, report.joined.week)}
-        {tile(w.activeToday, number(report.active.today))}
-        {compared(w.activeWeek, report.active.week)}
-        {compared(w.activeMonth, report.active.month)}
-        {share(w.started, report.started, w.startedWhy)}
+        {tile(acts ? w.activeToday : w.seenToday, number(report.active.today))}
+        {compared(acts ? w.activeWeek : w.seenWeek, report.active.week)}
+        {compared(acts ? w.activeMonth : w.seenMonth, report.active.month)}
+        {report.started && share(w.started, report.started, w.startedWhy)}
         {share(w.cameBack, report.cameBack, w.cameBackWhy)}
       </dl>
       {report.people === 0 && (

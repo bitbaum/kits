@@ -165,18 +165,23 @@ export function resetSigninProviders() {
 /** What the sign-in and sign-up pages offer. Safe to send to the browser: booleans only. */
 export function signInMethods(env, mailConfigured, options = {}) {
     const development = env.NODE_ENV === "development";
+    const passwords = options.passwords !== false;
     const names = signinBroker(env) === null
         ? null
         : options.signinProviders
             ? [...options.signinProviders]
             : knownSigninProviders(env);
     return {
-        passwordReset: mailConfigured,
-        password: true,
+        passwordReset: mailConfigured && passwords,
+        password: passwords,
         passkey: true,
         twoFactor: true,
         magicLink: mailConfigured || development,
-        verifyEmail: mailConfigured && options.emailConfirmation === "before-sign-in",
+        // About password accounts: without passwords there is nothing to confirm
+        // before signing in (a link proves the address by itself).
+        verifyEmail: passwords &&
+            mailConfigured &&
+            options.emailConfirmation === "before-sign-in",
         signin: (names?.length ?? 0) > 0,
         signinProviders: names ?? [],
         orangecat: orangecatOidc(env) !== null,

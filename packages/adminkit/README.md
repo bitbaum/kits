@@ -201,6 +201,10 @@ own: {
 },
 ```
 
+- On accountkit's tables, `people` and `team` are its `accountUsage(run)`
+  (`@bitbaum/accountkit/auth/usage`); the product adds only `use`, from its own
+  tables. With no `use`, the screen says who was signed in lately, from
+  `lastSeen`, and compares nothing with earlier weeks: sessions do not keep them.
 - `team`: the ids of the owner and everybody on the People screen. Left out
   everywhere, or their own testing is the busiest customer.
 - `who={false}` when the product's privacy text says the people who run it see

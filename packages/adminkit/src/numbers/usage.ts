@@ -18,6 +18,12 @@ export type Person = {
   /** Only where the product's privacy text lets the people who run it see who somebody is. */
   name?: string | null;
   email?: string | null;
+  /**
+   * When they were last here, from the newest sign-in the product still keeps
+   * (accountkit's `accountUsage`). It says who is here now. It says nothing
+   * about earlier weeks: a session holds its last use only and expires.
+   */
+  lastSeen?: Date | null;
 };
 
 /** What somebody did on one day. One row per person, day and kind is enough. */
@@ -48,11 +54,20 @@ export type UsageReport = {
   people: number;
   /** Accounts made in the last 7 and 30 days. */
   joined: { week: Compared; month: Compared };
-  /** Different people who did something. `today` is the day so far. */
-  active: { today: number; week: Compared; month: Compared };
-  /** Of the people who joined in the last 30 days, those who did anything. */
-  started: Share;
-  /** Of the people who joined 8 to 67 days ago, those who did something a week or more after joining. */
+  /**
+   * Different people. `today` is the day so far. `by: 'acts'`: they did
+   * something. `by: 'visits'`: the product keeps no acts, so these were signed
+   * in; `before` is then null, because earlier visits are not kept.
+   */
+  active: {
+    by: 'acts' | 'visits';
+    today: number;
+    week: { now: number; before: number | null };
+    month: { now: number; before: number | null };
+  };
+  /** Of the people who joined in the last 30 days, those who did anything; null without acts. */
+  started: Share | null;
+  /** Of the people who joined 8 to 67 days ago, those who were there a week or more after joining. */
   cameBack: Share;
   /** One entry per day, oldest first, no day left out. */
   days: { day: string; joined: number; active: number }[];
@@ -89,6 +104,10 @@ export function usageReport(
   const people = facts.people.filter((p) => !team.has(p.id));
   const use = facts.use.filter((u) => u.actor === null || !team.has(u.actor));
   const today = dayOf(now, timeZone);
+  const byActs = use.some((u) => u.actor !== null);
+  const seenOn = new Map(
+    people.flatMap((p) => (p.lastSeen ? [[p.id, dayOf(p.lastSeen, timeZone)] as const] : [])),
+  );
   const joinedOn = new Map(people.map((p) => [p.id, dayOf(p.joined, timeZone)]));
 
   /** The last `length` days (today included), and the `length` before them. */
@@ -102,8 +121,12 @@ export function usageReport(
     compare((back) => [...joinedOn.values()].filter((day) => within(day, length, back)).length);
   const actorsOf = (rows: readonly Use[]) =>
     new Set(rows.flatMap((u) => (u.actor === null ? [] : [u.actor])));
+  const seenIn = (length: number) =>
+    [...seenOn.values()].filter((day) => within(day, length)).length;
   const activeIn = (length: number) =>
-    compare((back) => actorsOf(use.filter((u) => within(u.day, length, back))).size);
+    byActs
+      ? compare((back) => actorsOf(use.filter((u) => within(u.day, length, back))).size)
+      : { now: seenIn(length), before: null };
 
   const daysOf = new Map<string, Set<string>>();
   const byDay = new Map<string, Set<string>>();
@@ -137,11 +160,20 @@ export function usageReport(
   return {
     people: people.length,
     joined: { week: joinedIn(7), month: joinedIn(30) },
-    active: { today: byDay.get(today)?.size ?? 0, week: activeIn(7), month: activeIn(30) },
-    started: { n: recent.filter(([id]) => daysOf.has(id)).length, of: recent.length },
+    active: {
+      by: byActs ? 'acts' : 'visits',
+      today: byActs ? (byDay.get(today)?.size ?? 0) : seenIn(1),
+      week: activeIn(7),
+      month: activeIn(30),
+    },
+    started: byActs
+      ? { n: recent.filter(([id]) => daysOf.has(id)).length, of: recent.length }
+      : null,
     cameBack: {
       n: older.filter(([id, day]) =>
-        [...(daysOf.get(id) ?? [])].some((active) => active >= plusDays(day, 7)),
+        [...(daysOf.get(id) ?? []), seenOn.get(id) ?? ''].some(
+          (there) => there >= plusDays(day, 7),
+        ),
       ).length,
       of: older.length,
     },
@@ -171,9 +203,10 @@ export function usageReport(
       .slice(0, newest)
       .map((person) => {
         const active = [...(daysOf.get(person.id) ?? [])].sort();
+        const there = [active.at(-1), seenOn.get(person.id)].filter((day) => day !== undefined);
         return {
           ...person,
-          lastActive: active.at(-1) ?? null,
+          lastActive: there.sort().at(-1) ?? null,
           activeDays: active.filter((day) => within(day, 30)).length,
         };
       }),

@@ -67,6 +67,27 @@ test('somebody without an account is an act, not a person', () => {
   assert.deepEqual(asked, { what: 'Asked', people: 3, times: { now: 11, before: 7 } });
 });
 
+test('without acts, a sign-in says who is here now and nothing about before', () => {
+  const people = [
+    { id: 'ada', joined: on(20), lastSeen: on(1) },
+    { id: 'cy', joined: on(10), lastSeen: on(9) },
+    { id: 'di', joined: on(2) },
+  ];
+  const seen = usageReport({ people, use: [] }, now);
+  assert.deepEqual(seen.active, {
+    by: 'visits',
+    today: 0,
+    week: { now: 1, before: null },
+    month: { now: 2, before: null },
+  });
+  assert.equal(seen.started, null);
+  assert.deepEqual(seen.cameBack, { n: 1, of: 2 });
+  assert.equal(seen.newest[2].lastActive, day(1));
+  const shown = html({ report: seen });
+  assert.ok(shown.includes(NUMBERS_WORDS.en.seenWeek));
+  assert.ok(!shown.includes(NUMBERS_WORDS.en.started));
+});
+
 test('no day and no week is left out, and the weeks add up to the days', () => {
   assert.equal(report.days.length, 91);
   assert.equal(report.days.at(-1).day, '2026-12-23');

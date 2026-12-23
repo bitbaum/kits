@@ -43,6 +43,8 @@ export interface AuthRuntimeOptions {
     accountDeletion?: CreateAuthOptions["accountDeletion"];
     /** See CreateAuthOptions.githubScopes. */
     githubScopes?: CreateAuthOptions["githubScopes"];
+    /** See CreateAuthOptions.passwords: `false` for a passwordless product. */
+    passwords?: CreateAuthOptions["passwords"];
 }
 type SessionUser = {
     id: string;
