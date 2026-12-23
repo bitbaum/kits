@@ -4,6 +4,7 @@
 // drives this page; open demo/messenger.html to look at it.
 //
 //   ?open=<id>      start inside a conversation
+//   ?fail=refused   sends are refused with a reason
 //   ?fail=send      every send fails        ?fail=upload   every upload fails
 //   ?fail=list      the list fails once     ?agent=quiet   the agent never answers
 //   ?patience=<ms>  how long the agent may take before the thread says so
@@ -271,7 +272,8 @@ const transport: MessengerTransport = {
   async send(id, draft) {
     calls.send++;
     await wait(150);
-    if (fail === "send") throw new MessengerError("offline");
+    if (fail === "send") throw new Error("offline");
+    if (fail === "refused") throw new MessengerError("You are sending too fast.");
     const stored: MessengerMessage = {
       id: `m${++seq}`,
       clientId: draft.clientId,

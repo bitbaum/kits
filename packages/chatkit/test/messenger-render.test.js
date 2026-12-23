@@ -137,6 +137,15 @@ test("the viewer's message says how far it got: sending, sent, read, not sent", 
   assert.match(failed, /Not sent\./);
   assert.match(failed, />Try again<\/button>/);
   assert.match(failed, />Delete<\/button>/);
+  const refused = thread(dm, [
+    msg("t", "me", "hi", "2026-11-10T11:00:00Z", {
+      clientId: "t",
+      delivery: "failed",
+      failure: "You are sending too fast.",
+    }),
+  ]);
+  assert.match(refused, /You are sending too fast\./);
+  assert.doesNotMatch(refused, /Not sent\./);
 });
 
 test("pictures are tiles with their size known, a film is its still, a file is a download", () => {

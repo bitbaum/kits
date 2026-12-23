@@ -19,6 +19,7 @@ import {
   type MessengerQuote,
   type MessengerReaction,
   type MessengerTransport,
+  failureText,
 } from "../messenger.js";
 import {
   initialMessengerState,
@@ -465,7 +466,7 @@ export function useMessenger(options: UseMessengerOptions): MessengerController 
       const clientId = message.clientId ?? message.id;
       dispatch({
         type: "message",
-        message: { ...message, clientId, delivery: "sending" },
+        message: { ...message, clientId, delivery: "sending", failure: undefined },
         seen: true,
         agents: agentList(),
       });
@@ -487,9 +488,14 @@ export function useMessenger(options: UseMessengerOptions): MessengerController 
             agents: agentList(),
           });
         })
-        .catch(() => {
+        .catch((error: unknown) => {
           if (mounted.current) {
-            dispatch({ type: "send-failed", conversationId: message.threadId, clientId });
+            dispatch({
+              type: "send-failed",
+              conversationId: message.threadId,
+              clientId,
+              failure: failureText(error, "") || undefined,
+            });
           }
         });
     },

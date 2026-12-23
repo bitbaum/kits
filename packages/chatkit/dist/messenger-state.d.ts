@@ -88,6 +88,7 @@ export type MessengerAction = {
     type: "send-failed";
     conversationId: string;
     clientId: string;
+    failure?: string;
 } | {
     type: "message-removed";
     conversationId: string;
