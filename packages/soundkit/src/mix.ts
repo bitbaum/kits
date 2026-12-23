@@ -9,6 +9,7 @@
  */
 import type { Track } from "./catalogue.js";
 import { keyDistance, parseKey } from "./keys.js";
+import { energyOf, soundDistance } from "./sound.js";
 
 function overlap(a: readonly string[] = [], b: readonly string[] = []): number {
   if (!a.length || !b.length) return 0;
@@ -17,8 +18,17 @@ function overlap(a: readonly string[] = [], b: readonly string[] = []): number {
   return both / (a.length + b.length - both);
 }
 
-/** How alike two pieces are, 0–1: vibes most, then genre and instruments, then mood, era, region and voice. */
+/**
+ * How alike two pieces are, 0–1: what people wrote about them (vibes most, then
+ * genre and instruments, then mood, era, region and voice) and, where both are
+ * measured, how they sound.
+ */
 export function likeness(a: Track, b: Track): number {
+  const far = soundDistance(a, b);
+  return far === null ? tagged(a, b) : 0.6 * tagged(a, b) + 0.4 * (1 - far);
+}
+
+function tagged(a: Track, b: Track): number {
   return (
     0.4 * overlap(a.vibes, b.vibes) +
     0.17 * overlap(a.genres, b.genres) +
@@ -40,9 +50,10 @@ export function similarTracks(tracks: readonly Track[], of: Track, limit = 5): T
     .map((x) => x.t);
 }
 
+/** From the key `a` ends in to the key `b` begins in; whole-piece keys where the seam was not measured. */
 function distance(a: Track, b: Track): number | null {
-  const ka = a.key ? parseKey(a.key) : null;
-  const kb = b.key ? parseKey(b.key) : null;
+  const ka = parseKey(a.sound?.keyOut ?? a.key ?? "");
+  const kb = parseKey(b.sound?.keyIn ?? b.key ?? "");
   return ka && kb ? keyDistance(ka, kb) : null;
 }
 
@@ -86,15 +97,42 @@ export function planMix(tracks: readonly Track[], o: MixPlanOptions = {}): Track
   return out;
 }
 
+export type Transition = {
+  /** `blend`: they sound together. `breath`: the first ends, a moment of quiet, the second begins. */
+  kind: "blend" | "breath";
+  /** Length of the overlap, or of the quiet. */
+  seconds: number;
+  /** Why, for an app to put into words. */
+  because: "near-keys" | "same-air" | "far-keys" | "jump" | "unmeasured";
+};
+
 /**
- * How long two pieces may sound together. Near keys can overlap for a long
- * time; far ones clash, so they only brush past each other. Never more than a
- * quarter of the shorter piece.
+ * How one piece should give way to the next. Music that shares its harmony, or
+ * is the same slow air, may overlap for a long time. Where keys clash, or a lute
+ * meets an orchestra, two at once is a mess and a held breath is better: that is
+ * how a concert does it.
  */
-export function blendSeconds(a: Track, b: Track): number {
+export function transition(a: Track, b: Track): Transition {
+  const most = Math.min(a.seconds / 4, b.seconds / 4);
   const d = distance(a, b);
-  const want = d === null ? 6 : d <= 1 ? 14 : d === 2 ? 10 : d === 3 ? 7 : 4;
-  return Math.min(want, a.seconds / 4, b.seconds / 4);
+  const far = soundDistance(a, b);
+  const jump = Math.abs(energyOf(a) - energyOf(b));
+  if (d !== null && d >= 4) return { kind: "breath", seconds: 1.5, because: "far-keys" };
+  if (far !== null && (far > 0.55 || jump > 0.45))
+    return { kind: "breath", seconds: 2, because: "jump" };
+  if (d === null) {
+    if (far !== null && far < 0.3)
+      return { kind: "blend", seconds: Math.min(10, most), because: "same-air" };
+    return { kind: "blend", seconds: Math.min(5, most), because: "unmeasured" };
+  }
+  const seconds = d <= 1 ? 14 : d === 2 ? 10 : 7;
+  return { kind: "blend", seconds: Math.min(seconds, most), because: "near-keys" };
+}
+
+/** How long two pieces may sound together: 0 when `transition` asks for a breath. */
+export function blendSeconds(a: Track, b: Track): number {
+  const t = transition(a, b);
+  return t.kind === "blend" ? t.seconds : 0;
 }
 
 /** Crossfader position 0–1 to the two decks' gains, at constant power, so the middle does not dip. */

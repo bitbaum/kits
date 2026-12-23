@@ -120,12 +120,39 @@ or the lows), `setRate` (speed, within 10 %), `blend`. By itself: `setAuto`.
 The set is `planMix`: always on to the piece that follows best by key
 (`keyDistance` on the wheel of fifths, `camelot` for the DJ's name of it), vibe,
 genre, instruments and age, never twice, composers alternating.
-`blendSeconds` lets near keys overlap for 14 seconds and far ones for 4. A piece
-loaded by hand goes before the set. `similarTracks` is "more like this".
+`transition` lets near keys overlap for up to 14 seconds, and puts a breath of
+quiet between pieces that would clash. A piece loaded by hand goes before the
+set; `setList` plays a playlist in its own order. `similarTracks` is "more like this".
 
 It does not match beats. Most listening music has none to match; tempo and
 beat grids, stems and recording a set are later steps. The decks need Web Audio
 because iOS ignores an audio element's own `volume`.
+
+## A set from words
+
+```ts
+const { tracks, wish, relaxed } = makeSet(cat, "sad piano for a rainy night, 40 minutes", { day });
+mixer.setList(tracks);
+```
+
+`readWish` turns words into what must be so (an instrument, a region, no
+singing), what it should feel like (weighted vibes and moods), what is refused,
+how long, and how it should move (`rise`, `fall`, `wave`). `answerWish` finds the
+pieces and says which demands it had to drop (`relaxed`). `orderSet` puts them
+in an order that follows the arc and joins well. It is a word list, not a
+language model: instant, offline, testable, and honest about words it does not
+know (`wish.unknown`). An app with a model lets the model write the `Wish`.
+
+`playlistStore` keeps playlists on the device; `setToParams` and
+`setFromParams` put one in a link. `artistsOf` lists everyone who wrote or plays.
+
+## Measurements
+
+A catalogue says what a person knows about a recording. `withSound(cat, sounds)`
+adds what a machine measured (`Sound`: motion, brightness, range, timbre, the
+keys it begins and ends in, a beat when there is one, an outline to draw). The
+Tlonix site's `tools/music/analyse.mjs` writes that file with ffmpeg and plain
+arithmetic. Everything works without it, a little less well.
 
 ## What it leaves to the app
 

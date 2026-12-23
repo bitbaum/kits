@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 — 2026-12-23
+
+- New: `makeSet(catalogue, "something melancholic for a rainy night, no singing,
+  an hour")`: a set in order, from plain words, with no model and no network.
+  `readWish` and `answerWish` are its two halves; a language model can fill in
+  the same `Wish`.
+- New: measurements. `withSound` joins an analysis file to the catalogue;
+  `likeness`, `similarTracks` and `planMix` then also hear what is alike, and a
+  seam is judged by the key a piece ends in and the key the next begins in.
+- New: `transition`: near keys blend for up to 14 seconds; clashing keys and
+  great jumps get a breath instead: the piece ends, a moment of quiet, the next.
+- New: `playlistStore`, sets in a link, `artistsOf`, `mixer.setList`.
+- Changed: `blendSeconds` is 0 where a breath is better.
+
 ## 0.2.0 — 2026-12-23
 
 - New: vibes. A catalogue may declare `vibes` (`VIBES` offers ten that fit any

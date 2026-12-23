@@ -11,6 +11,7 @@
  */
 import { hostable, type Licence } from "./licence.js";
 import { parseKey } from "./keys.js";
+import type { Sound } from "./sound.js";
 
 export type Track = {
   /** Stable, URL-safe: the file stem ("satie-gymnopedie-1"). Saved positions and likes refer to it. */
@@ -49,6 +50,8 @@ export type Track = {
   vocals: boolean;
   /** The key it mostly sounds in, sharps or flats ("C# minor", "Eb major"): what a mix blends by. Leave out when unsure. */
   key?: string;
+  /** What it measures like, when `withSound` has joined the measurements. */
+  sound?: Sound;
   /** Year of the recording, when known. */
   recorded?: number;
   /** Measured on the hosted file (EBU R128). Absent means "not normalised". */

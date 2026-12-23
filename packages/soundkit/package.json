@@ -1,7 +1,7 @@
 {
   "name": "@bitbaum/soundkit",
-  "version": "0.2.0",
-  "description": "Music a product may host, played well: a typed catalogue with a licence check that refuses NC and ND, a seed of the day, a no-repeat queue, listkit filters by vibe, mood, genre, region, era, instrument and length, credits generated from the catalogue, a framework-free controller for one audio element, and two decks that mix by hand or by themselves.",
+  "version": "0.3.0",
+  "description": "Music a product may host, played well: a typed catalogue with a licence check that refuses NC and ND, a seed of the day, a no-repeat queue, listkit filters by vibe, mood, genre, region, era, instrument and length, credits generated from the catalogue, a framework-free controller for one audio element, two decks that mix by hand or by themselves, and playlists made from plain words.",
   "license": "MIT",
   "author": "Cato",
   "homepage": "https://github.com/bitbaum/kits/tree/main/packages/soundkit#readme",

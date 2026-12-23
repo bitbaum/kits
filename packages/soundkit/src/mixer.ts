@@ -11,7 +11,7 @@
  */
 import type { Track } from "./catalogue.js";
 import { steadyFrame } from "./frame.js";
-import { blendSeconds, equalPower, planMix } from "./mix.js";
+import { equalPower, planMix, transition } from "./mix.js";
 import type { AudioLike } from "./player.js";
 
 export type DeckOutput = {
@@ -62,6 +62,8 @@ export type Mixer = {
   setTone(i: 0 | 1, v: number): void;
   /** Speed, 0.9–1.1. */
   setRate(i: 0 | 1, v: number): void;
+  /** A set in its own order (a playlist): auto-mix plays exactly this, then stops planning. */
+  setList(tracks: readonly Track[]): void;
   /** The pieces to mix from. The set is planned from the piece on air. */
   setPool(tracks: readonly Track[]): void;
   setAuto(on: boolean): void;
@@ -84,6 +86,7 @@ export function createMixer(o: MixerOptions): Mixer {
   let auto = false;
   let pool: Track[] = [];
   let set: Track[] = [];
+  let fixed = false; // the set is a playlist: played as it is, not planned
   let run = 0; // the blend under way; a newer number ends the older one
   let moving = false;
 
@@ -101,12 +104,34 @@ export function createMixer(o: MixerOptions): Mixer {
     o.out[0].gain(g[0] * level);
     o.out[1].gain(g[1] * level);
   }
+  const overlap = () => applyFader();
+  /** Out in the first half, silence, then the next at full: it was held at its beginning meanwhile. */
+  function breath(from: 0 | 1, k: number) {
+    const to = other(from);
+    o.out[from].gain(k < 0.5 ? level * Math.cos(k * Math.PI) : 0);
+    o.out[to].gain(k < 0.8 ? 0 : level);
+    if (k < 0.8) o.audio[to].currentTime = 0;
+  }
+  /** Hold the quiet, unless somebody does something meanwhile. */
+  function rest(seconds: number, then: () => void) {
+    const id = ++run;
+    const t0 = clock();
+    moving = true;
+    const tick = (n: number) => {
+      if (id !== run) return;
+      if (n - t0 < seconds * 1000) return void frame(tick);
+      moving = false;
+      then();
+    };
+    frame(tick);
+  }
   function halt() {
     run++;
     moving = false;
   }
   /** Plan the rest of the set from what is on air, leaving out what is loaded. */
   function replan() {
+    if (fixed) return;
     const now = tracks[air()];
     if (!now) {
       set = planMix(pool);
@@ -144,7 +169,7 @@ export function createMixer(o: MixerOptions): Mixer {
   }
   /** What a blend would bring in on deck `to`. */
   const incoming = (to: 0 | 1): Track | null =>
-    cued[to] || !o.audio[to].paused || !auto ? (tracks[to] ?? set[0] ?? null) : (set[0] ?? null);
+    cued[to] || !o.audio[to].paused ? tracks[to] : (set[0] ?? null);
   function blend() {
     if (moving) return;
     const from = air();
@@ -156,7 +181,10 @@ export function createMixer(o: MixerOptions): Mixer {
     if (b !== tracks[to]) load(to, b);
     set = set.filter((t) => t.id !== b.id);
     cued[to] = false;
-    const seconds = a && !o.audio[from].paused ? blendSeconds(a, b) : 0.5;
+    const how = a && !o.audio[from].paused ? transition(a, b) : null;
+    // asked for by hand in the middle of a piece, a breath is a quick fade out and then the next
+    const seconds = how?.kind === "blend" ? how.seconds : how ? 2.5 : 0.5;
+    const curve = how?.kind === "breath" ? breath : overlap;
     const x0 = x;
     const id = ++run;
     moving = true;
@@ -174,13 +202,14 @@ export function createMixer(o: MixerOptions): Mixer {
         if (id !== run) return;
         const k = clamp((n - t0) / (seconds * 1000), 0, 1);
         x = x0 + (to - x0) * k;
-        applyFader();
+        curve(from, k);
         if (k < 1) {
           emit("time");
           frame(tick);
           return;
         }
         moving = false;
+        applyFader();
         o.audio[from].pause();
         if (auto && !set.length) replan();
         emit("change");
@@ -199,8 +228,12 @@ export function createMixer(o: MixerOptions): Mixer {
     });
     a.addEventListener("loadedmetadata", () => emit("time"));
     a.addEventListener("ended", () => {
-      if (auto && i === air()) blend();
-      else emit("change");
+      if (!auto || i !== air() || moving) return emit("change");
+      const here = tracks[i];
+      const nextUp = incoming(other(i));
+      const how = here && nextUp ? transition(here, nextUp) : null;
+      if (how?.kind === "breath") rest(how.seconds, blend);
+      else blend();
     });
     a.addEventListener("timeupdate", () => {
       emit("time");
@@ -208,7 +241,11 @@ export function createMixer(o: MixerOptions): Mixer {
       const here = tracks[i];
       const nextUp = incoming(other(i));
       if (!here || !nextUp) return;
-      if (length(i) - a.currentTime <= blendSeconds(here, nextUp) * rate[i]) blend();
+      const how = transition(here, nextUp);
+      // a blend begins so that it is over when the music leaves; a breath waits for the end itself
+      if (how.kind === "breath") return;
+      const leaves = Math.min(length(i), here.sound?.to ?? Infinity);
+      if (leaves - a.currentTime <= how.seconds * rate[i]) blend();
     });
   });
   applyFader();
@@ -230,11 +267,14 @@ export function createMixer(o: MixerOptions): Mixer {
     load(i, t) {
       load(i, t);
       cued[i] = i !== air();
-      if (i === air()) replan();
+      if (i === air() && !fixed) replan();
       else set = set.filter((s) => s.id !== t.id);
       emit("change");
     },
-    play: (i) => start(i).then(() => {}),
+    play(i) {
+      if (moving) halt();
+      return start(i).then(() => {});
+    },
     pause: (i) => {
       if (moving) halt();
       o.audio[i].pause();
@@ -267,8 +307,17 @@ export function createMixer(o: MixerOptions): Mixer {
       applyRate(i);
       emit("change");
     },
+    setList(p) {
+      pool = p.slice();
+      fixed = true;
+      const now = tracks[air()];
+      const at = now ? pool.findIndex((t) => t.id === now.id) : -1;
+      set = pool.slice(at + 1);
+      emit("change");
+    },
     setPool(p) {
       pool = p.slice();
+      fixed = false;
       replan();
       emit("change");
     },

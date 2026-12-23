@@ -9,6 +9,7 @@ import {
   planMix,
   blendSeconds,
   equalPower,
+  transition,
   createMixer,
   steadyFrame,
   checkCatalogue,
@@ -120,7 +121,8 @@ test("mix: alike pieces, a set without repeats, longer overlaps for nearer keys"
     "composers alternate",
   );
   assert.equal(blendSeconds(moro, storm), 14);
-  assert.equal(blendSeconds(moro, calm), 4);
+  assert.deepEqual(transition(moro, calm), { kind: "breath", seconds: 1.5, because: "far-keys" });
+  assert.equal(blendSeconds(moro, calm), 0);
   assert.equal(blendSeconds(track("s", { seconds: 20 }), track("t")), 5, "a quarter at most");
   const [a, b] = equalPower(0.5);
   assert.ok(Math.abs(a * a + b * b - 1) < 1e-9);
@@ -203,6 +205,39 @@ test("mixer: auto-mix blends before the end, at constant power, and goes on", as
     m.upcoming().map((t) => t.id),
     ["calm"],
   );
+  // C major to F# major: nothing overlaps; the piece ends, a breath, then the next
+  audio[1].currentTime = 199;
+  audio[1].fire("timeupdate");
+  assert.equal(m.blending(), false);
+  audio[1].paused = true;
+  audio[1].fire("ended");
+  await step(1000);
+  assert.equal(m.deck(0).playing, false, "still quiet");
+  await step(600);
+  await step(600);
+  assert.equal(m.deck(0).track?.id, "calm");
+  assert.equal(m.deck(0).playing, true);
+});
+
+test("mixer: a playlist is played in its own order and then ends", async () => {
+  const { m, step, settle } = rig();
+  m.setList([2, 1, 0].map((i) => cat.tracks[i] as Track));
+  m.setAuto(true);
+  await settle();
+  assert.equal(m.deck(0).track?.id, "storm");
+  assert.deepEqual(
+    m.upcoming().map((t) => t.id),
+    ["calm", "moro"],
+  );
+  for (let i = 0; i < 2; i++) {
+    m.blend();
+    await step(0);
+    await step(15000);
+  }
+  assert.equal(m.deck(m.onAir()).track?.id, "moro");
+  assert.deepEqual(m.upcoming(), []);
+  m.blend();
+  assert.equal(m.blending(), false, "nothing left to blend into");
 });
 
 test("mixer: a hand on the fader stops the blend; a piece cued by hand goes first", async () => {

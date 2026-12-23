@@ -73,8 +73,10 @@ export {
   mixCost,
   planMix,
   blendSeconds,
+  transition,
   equalPower,
   type MixPlanOptions,
+  type Transition,
 } from "./mix.js";
 export {
   createMixer,
@@ -85,6 +87,30 @@ export {
   type DeckState,
   type DeckOutput,
 } from "./mixer.js";
+export { withSound, soundDistance, energyOf, waveOf, type Sound, type Sounds } from "./sound.js";
+export {
+  readWish,
+  answerWish,
+  wishScore,
+  isEmptyWish,
+  LEXICON,
+  type Wish,
+  type Arc,
+  type Lexicon,
+} from "./ask.js";
+export {
+  orderSet,
+  makeSet,
+  playlistStore,
+  moveItem,
+  setToParams,
+  setFromParams,
+  artistsOf,
+  slug,
+  type Playlist,
+  type MadeSet,
+  type Artist,
+} from "./playlist.js";
 export { steadyFrame } from "./frame.js";
 export { creditBlock, creditsText, type CreditsOptions } from "./credits.js";
 export {

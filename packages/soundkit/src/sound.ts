@@ -1,0 +1,66 @@
+/**
+ * What a recording measures like: numbers an analysis tool wrote, once, for the
+ * hosted file. They live apart from the catalogue because a machine makes them
+ * and a person makes the catalogue; `withSound` joins the two.
+ */
+import type { Catalogue, Track } from "./catalogue.js";
+
+export type Sound = {
+  /** 0–1 within the catalogue: how much happens (attacks). */
+  motion: number;
+  /** 0–1 within the catalogue: dull to brilliant. */
+  bright: number;
+  /** 0–1 within the catalogue: even to wide in loudness. */
+  range: number;
+  /** The colour of the sound: numbers with mean 0 and spread 1 over the catalogue. */
+  timbre: number[];
+  /** The key it begins in and the key it ends in, when clear: what a seam is judged by. */
+  keyIn?: string;
+  keyOut?: string;
+  /** Beats per minute, only when there is a steady beat. */
+  bpm?: number;
+  /** Seconds at which the music has properly begun, and at which it starts to leave. */
+  from: number;
+  to: number;
+  /** The outline of the loudness, "a" (silent) to "z" (loudest). */
+  wave?: string;
+};
+
+export type Sounds = Record<string, Sound>;
+
+/** The catalogue with each track's measurements on it. A track without any stays as it is. */
+export function withSound(cat: Catalogue, sounds: Sounds): Catalogue {
+  return {
+    ...cat,
+    tracks: cat.tracks.map((t) => (sounds[t.id] ? { ...t, sound: sounds[t.id] } : t)),
+  };
+}
+
+/** How different two recordings sound, 0–1: colour most, then motion, brightness and range. Null when either is unmeasured. */
+export function soundDistance(a: Track, b: Track): number | null {
+  const x = a.sound;
+  const y = b.sound;
+  if (!x || !y) return null;
+  const n = Math.min(x.timbre.length, y.timbre.length);
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += ((x.timbre[i] as number) - (y.timbre[i] as number)) ** 2;
+  // two random pieces differ by about sqrt(2) per number; twice that is as far as it matters
+  const colour = n ? Math.min(1, Math.sqrt(sum / n) / 2.8) : 0.5;
+  return (
+    0.5 * colour +
+    0.25 * Math.abs(x.motion - y.motion) +
+    0.15 * Math.abs(x.bright - y.bright) +
+    0.1 * Math.abs(x.range - y.range)
+  );
+}
+
+/** How awake a piece is, 0 (still) to 1 (stirring): what the arc of a set is drawn with. 0.5 when unmeasured. */
+export function energyOf(t: Track): number {
+  const s = t.sound;
+  return s ? 0.55 * s.motion + 0.25 * s.bright + 0.2 * s.range : 0.5;
+}
+
+/** `wave` as numbers 0–1, for drawing. */
+export function waveOf(s: Pick<Sound, "wave">): number[] {
+  return [...(s.wave ?? "")].map((c) => (c.charCodeAt(0) - 97) / 25);
+}
