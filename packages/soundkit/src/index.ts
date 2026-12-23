@@ -234,3 +234,27 @@ export {
   type Sounds,
   type Samples,
 } from "./stage.js";
+export {
+  matcher,
+  smoothOrder,
+  layerOver,
+  clashOf,
+  notesApart,
+  WEIGHTS,
+  type Matcher,
+  type Following,
+  type Reason,
+  type Layer,
+} from "./match.js";
+export { packHeard, unpackHeard, type PackedHeard } from "./hear.js";
+export {
+  createStudio,
+  layDown,
+  addRecording,
+  emptyTake,
+  thinned,
+  type Studio,
+  type StudioOptions,
+  type StudioState,
+  type Take,
+} from "./studio.js";

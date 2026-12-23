@@ -540,7 +540,8 @@ export type Stage = {
   hush(when?: number): void;
   /** For playing by hand. */
   strike(track: string, drum: Drum, loud: number, when: number): void;
-  note(track: string, note: number, seconds: number, loud: number, when: number): void;
+  /** Sounds until the function it gives back is called. */
+  note(track: string, note: number, loud: number, when: number): () => void;
   /** 0 to 1 per track, and "" for the whole. */
   level(track: string): number;
   out: AudioNode;
@@ -913,10 +914,19 @@ export function openStage(
       const s = strips.get(id);
       if (t && s) hit(t.kit ?? "round", drum, loud, when, s.into, Math.floor(when * 7));
     },
-    note(id, note, seconds, loud, when) {
+    note(id, note, loud, when) {
       const t = p.tracks.find((x) => x.id === id);
       const s = strips.get(id);
-      if (t && s) sound(ctx, s.into, t.instrument ?? "felt", note, when, seconds, loud);
+      if (!t || !s) return () => {};
+      const g = ctx.createGain();
+      g.connect(s.into);
+      sound(ctx, g, t.instrument ?? "felt", note, when, 12, loud);
+      return () => {
+        // a finger that only touched still makes a note
+        const end = Math.max(ctx.currentTime, when + 0.12);
+        g.gain.setTargetAtTime(0, end, 0.09);
+        setTimeout(() => g.disconnect(), (end - ctx.currentTime + 0.9) * 1000);
+      };
     },
     level(id) {
       const m = id ? strips.get(id)?.meter : whole;

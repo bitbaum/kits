@@ -13,6 +13,7 @@ import type { Track } from "./catalogue.js";
 import type { Score } from "./compose.js";
 import type { Heard } from "./hear.js";
 import { parseLicence } from "./licence.js";
+import { layerOver } from "./match.js";
 import { seeded } from "./order.js";
 import {
   NAMES,
@@ -75,6 +76,7 @@ const ORDINALS: Record<string, string> = {
   "8th": "8",
   "9th": "9",
 };
+const JOINS = / (?:with|and|plus|x|meets|over|mit|und|avec|et|con|y|com|e) /;
 const FILLER = new Set(
   "a an the of in on to for and or with my me us our i we want would like please make create do give produce remix rework version edit cover flip turn into sound sounds sounding like style styled manner way la le les der die das ein eine von zu im wie mach mache aus stil de du des un une et en el los las una y con como estilo haz hazme do da dos das um uma e com faz no number nr n op track song piece music tune something some it its this that as if by from".split(
     " ",
@@ -85,6 +87,8 @@ export type Idea = {
   style: string | null;
   /** The piece meant, and the next likely ones; empty when none was named. */
   tracks: Track[];
+  /** The other piece of "this with that", when two are named. */
+  second: Track | null;
   /** True when the sentence names something no piece here answers to. */
   unsure: boolean;
   /** The words that were not about the style. */
@@ -115,7 +119,14 @@ export function readIdea(
     .split(" ")
     .filter((w) => w && !FILLER.has(w))
     .map((w) => ORDINALS[w] ?? w);
-  if (!asked.length) return { style, tracks: [], unsure: false, rest: "" };
+  if (!asked.length) return { style, tracks: [], second: null, unsure: false, rest: "" };
+  // "this with that": both halves must name a piece clearly, or it is one title with a joining word in it
+  const halves = s.split(JOINS);
+  if (halves.length === 2) {
+    const [a, b] = halves.map((x) => readIdea(x, tracks)) as [Idea, Idea];
+    if (a.tracks[0] && b.tracks[0] && !a.unsure && !b.unsure && a.tracks[0].id !== b.tracks[0].id)
+      return { ...a, style, second: b.tracks[0], rest: asked.join(" ") };
+  }
   const words = tracks.map((t) => {
     const l = plain(
       [
@@ -159,6 +170,7 @@ export function readIdea(
   return {
     style,
     tracks: scored.slice(0, 5).map((x) => x.t),
+    second: null,
     unsure: !best || best.score < all * 0.55,
     rest: asked.join(" "),
   };
@@ -325,6 +337,8 @@ export type RemixOptions = {
   source: { id: string; title: string; credits: string[] };
   /** About how long, in seconds. */
   seconds?: number;
+  /** A second recording to play over it. */
+  over?: { heard: Heard; source: { id: string; title: string; credits: string[] } };
 };
 
 /** A whole arrangement from a heard recording. */
@@ -710,6 +724,55 @@ export function remix(o: RemixOptions): Project {
       }
   }
 
+  // a second recording: the stretch of it that agrees best, moved until it does, taking turns with the first and then over it
+  const second: Clip[] = [];
+  if (o.over) {
+    const b = o.over.heard;
+    const fit = layerOver(h, A, b, { shift });
+    let times2 = 1;
+    let least2 = Infinity;
+    for (const k of [0.5, 1, 2, 4]) {
+      const bend = Math.abs(Math.log2(bpm / (b.bpm * k))) + (k === per ? 0 : 0.12);
+      if (bend < least2) {
+        least2 = bend;
+        times2 = k;
+      }
+    }
+    const marks = b.beats.slice(fit.from, fit.from + fit.beats + 1);
+    while (marks.length < fit.beats + 1)
+      marks.push((marks[marks.length - 1] as number) + 60 / b.bpm);
+    sounds.second = {
+      name: o.over.source.title,
+      source: o.over.source.id,
+      semitones: fit.semitones,
+      make: "loop",
+      marks,
+      per: times2,
+    };
+    const long = fit.beats * times2;
+    form.forEach((p, i) => {
+      const s = sections[i] as Project["sections"][number];
+      const alone = p.original === "B";
+      if (!alone && !(p.lead || p.name === "Break" || p.name === "Everything")) return;
+      if (alone)
+        clips.original = clips.original.filter((c) => c.at < s.at || c.at >= s.at + s.beats);
+      for (let x = 0; x < s.beats - 0.01; x += long)
+        second.push({
+          id: freshId("c"),
+          kind: "sound",
+          sound: "second",
+          at: s.at + x,
+          beats: Math.min(long, s.beats - x),
+          from: 0,
+          gain: alone ? 1 : 0.8,
+          in: 0.02,
+          out: 0.06,
+        });
+      // two tunes are company: the written one steps back
+      clips.lead = clips.lead.filter((c) => c.at < s.at || c.at >= s.at + s.beats);
+    });
+  }
+
   if (st.noise)
     for (let x = 0; x < total - 0.01;) {
       const len = Math.min(total - x, (12 * bpm) / 60 - 0.5);
@@ -759,6 +822,15 @@ export function remix(o: RemixOptions): Project {
     wow: Math.min(1, (st.original.wow ?? 0) + 0.1),
     duck: 0,
   });
+  // the second leaves the low notes to the first
+  put(
+    "second",
+    "Second recording",
+    "original",
+    second,
+    { ...st.original, cut: Math.max(0.45, st.original.cut ?? 0) },
+    { pan: -0.15 },
+  );
   put("cloud", "Held sound", "cloud", clips.cloud, {
     gain: 0.35 + st.cloud * 0.35,
     cut: 0.2,
@@ -797,7 +869,7 @@ export function remix(o: RemixOptions): Project {
 
   return {
     v: 1,
-    name: `${o.source.title} (${o.style})`,
+    name: `${o.source.title}${o.over ? ` × ${o.over.source.title}` : ""} (${o.style})`,
     seed: o.seed,
     bpm,
     swing: st.swing,
@@ -810,7 +882,7 @@ export function remix(o: RemixOptions): Project {
     sounds,
     tracks,
     master: { ...st.master, gain: 1 },
-    credits: o.source.credits,
+    credits: [...new Set([...o.source.credits, ...(o.over?.source.credits ?? [])])],
   };
 }
 
@@ -924,16 +996,14 @@ export function projectFrom(s: Score, style: string, name: string): Project {
         )
       : [];
   const drums: Clip[] = groove
-    ? sections
-        .filter(playing)
-        .map((x, i) => ({
-          id: freshId("c"),
-          kind: "drums",
-          at: x.at,
-          beats: x.beats,
-          loop: 16,
-          hits: hits(i > 2),
-        }))
+    ? sections.filter(playing).map((x, i) => ({
+        id: freshId("c"),
+        kind: "drums",
+        at: x.at,
+        beats: x.beats,
+        loop: 16,
+        hits: hits(i > 2),
+      }))
     : [];
   const sounds: Record<string, Recipe> = {};
   const noise: Clip[] = [];

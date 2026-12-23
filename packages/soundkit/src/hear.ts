@@ -436,3 +436,62 @@ function phrasesOf(
   }
   return kept;
 }
+
+// ---- small enough to travel: about 20 bytes a beat
+
+const HEX = "0123456789abcdef";
+export type PackedHeard = {
+  s: number;
+  b: number;
+  t: number;
+  m: 3 | 4;
+  /** Beats in hundredths of a second, each from the last. */
+  at: number[];
+  d: number[];
+  c: string;
+  l: string;
+  v: string;
+  k: string;
+  p: [number, number, number][];
+};
+export function packHeard(h: Heard): PackedHeard {
+  let last = 0;
+  const digit = (x: number) => HEX[Math.round(Math.min(1, Math.max(0, x)) * 15)] as string;
+  return {
+    s: Math.round(h.seconds * 10) / 10,
+    b: Math.round(h.bpm * 10) / 10,
+    t: Math.round(h.steady * 100) / 100,
+    m: h.metre,
+    at: h.beats.map((x) => {
+      const by = Math.round(x * 100) - last;
+      last += by;
+      return by;
+    }),
+    d: h.downs.map((x, i) => (i ? x - (h.downs[i - 1] as number) : x)),
+    c: h.chroma.map((c) => c.map(digit).join("")).join(""),
+    l: h.low.map((x) => HEX[x]).join(""),
+    v: h.loud.map(digit).join(""),
+    k: `${h.key.root}${h.key.minor ? "m" : ""}`,
+    p: h.phrases.map((p) => [p.from, p.beats, Math.round(p.score * 100) / 100]),
+  };
+}
+export function unpackHeard(p: PackedHeard): Heard {
+  let last = 0;
+  let down = 0;
+  const beats = p.at.map((x) => (last += x) / 100);
+  return {
+    seconds: p.s,
+    bpm: p.b,
+    steady: p.t,
+    metre: p.m,
+    beats,
+    downs: p.d.map((x) => (down += x)),
+    chroma: beats.map((_, i) =>
+      Array.from(p.c.slice(i * 12, i * 12 + 12), (x) => parseInt(x, 16) / 15),
+    ),
+    low: Array.from(p.l, (x) => parseInt(x, 16)),
+    loud: Array.from(p.v, (x) => parseInt(x, 16) / 15),
+    key: { root: parseInt(p.k, 10), minor: p.k.endsWith("m") },
+    phrases: p.p.map(([from, beats, score]) => ({ from, beats, score })),
+  };
+}

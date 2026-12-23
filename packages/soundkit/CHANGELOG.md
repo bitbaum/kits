@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.0 — 2026-12-23
+
+- New: a studio. `readIdea("remix the fifth sonata as faded tape", tracks)` finds
+  the piece and the manner, `hear` finds beats, bars, harmony, key and phrases in
+  a recording, `remix` writes a whole arrangement that agrees with it, as a
+  `Project`: tracks, clips, notes, drums, effects, their moves and the credits,
+  plain data. Thirteen manners (`STYLES`), and `over` for two recordings in one.
+- New: `projectFrom` turns a `compose` score into the same kind of project;
+  `changeByWords(project, "no drums, slower, more echo on the bass")`.
+- New: `createStudio` plays a project while it is changed, loops a part, records
+  drums, notes and knob moves by hand (`layDown`, `addRecording`); `renderProject`
+  gives a file through the same strips, rooms and master, whole or by track.
+- New: `matcher(tracks)`: what goes well after a piece and why, by twelve note
+  strengths at the seam, colour, character, pace and loudness, each ranked within
+  the catalogue; `layerOver`: where and how far moved one recording fits over
+  another. `makeSet` and `orderSet` take its `cost`, and now improve the whole
+  order (`smoothOrder`), not only each next step.
+- New: `packHeard` / `unpackHeard`: about 20 bytes a beat, to hear once and keep.
+
 ## 0.5.0 — 2026-12-23
 
 - New: `compose(feeling, { seed })`: a new piece for each of the ten feelings of

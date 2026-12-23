@@ -79,6 +79,42 @@ and nobody else has a right in what comes out. A model can write or change the
 minutes takes 12 to 15 seconds to render on a busy laptop, 40 with
 drums; `playScore` plays it at once instead.
 
+## The studio
+
+```ts
+import { hear, makeSound, readIdea, remix, createStudio, renderProject } from "@bitbaum/soundkit";
+
+const idea = readIdea("make a remix of the fifth sonata as faded tape", catalogue.tracks);
+const heard = hear(channels, sampleRate); // a few seconds of arithmetic: do it in a worker, or keep it with packHeard
+const project = remix({ heard, style: idea.style ?? "faded tape", seed: 1, source });
+
+const studio = createStudio({ make: async (recipe, bpm) => makeSound(recipe, bpm, recording) });
+await studio.set(project);
+await studio.play();
+await studio.set(changeByWords(project, "no drums, more echo").project); // heard at once
+const file = toWav(await renderProject(project, await studio.sounds()));
+```
+
+A `Project` is plain data and every change gives a new one, so undo is keeping the
+old one (`startHistory`, `did`, `undone`, `redone`). The recording is not in it:
+sounds are recipes (which seconds, at which pitch), so a project is a few
+kilobytes and follows when tempo or key change. `checkProject` guards one that
+came from a file or a model. `project.credits` has to be shown and saved with the
+music: a remix of a BY-SA recording is BY-SA.
+
+There is no source separation: the recording stays whole, and is thinned by
+filters where new parts need the room. Its beat is followed, not assumed, but a
+very free performance can be misheard; `hear(…, { metre, key })` takes what is known.
+
+## What goes together
+
+```ts
+const m = matcher(catalogue.tracks); // needs `sound` on the tracks
+m.after(track, 5); // [{ track, fit, because: ["notes", "step"], different? }]
+makeSet(catalogue, words, { cost: m.cost });
+layerOver(heardA, heardA.phrases[0], heardB); // { from, semitones, fit, clash }
+```
+
 ## The catalogue
 
 ```jsonc

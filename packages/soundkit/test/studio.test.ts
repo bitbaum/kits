@@ -27,6 +27,17 @@ import {
   transpose,
   undone,
   valueAt,
+  addRecording,
+  clashOf,
+  emptyTake,
+  layDown,
+  layerOver,
+  matcher,
+  notesApart,
+  packHeard,
+  smoothOrder,
+  thinned,
+  unpackHeard,
   warp,
   type Heard,
   type Project,
@@ -267,7 +278,10 @@ test("cutting, moving, repeating and taking back", () => {
       from: number,
     ) =>
       x.hits
-        .map((q) => `${q.drum} ${((((x.at + q.at - from + 1e-7) % x.loop) + x.loop) % x.loop).toFixed(4)}`)
+        .map(
+          (q) =>
+            `${q.drum} ${((((x.at + q.at - from + 1e-7) % x.loop) + x.loop) % x.loop).toFixed(4)}`,
+        )
         .sort();
     assert.deepEqual(heard(r!, c.at), heard(c, c.at));
   }
@@ -323,4 +337,141 @@ test("every kit sounds, within full level", () => {
       }
       assert.ok(top > 0.1 && top <= 1, `${kit} ${name}: ${top}`);
     }
+});
+
+test("what goes together is judged by notes, not by the names of keys", () => {
+  const scale = (root: number) =>
+    Array.from({ length: 12 }, (_, k) =>
+      [0, 2, 4, 5, 7, 9, 11].includes((k - root + 12) % 12) ? 1 : 0,
+    );
+  assert.ok(
+    clashOf([1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0], [1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0]) === 0,
+  );
+  assert.ok(
+    clashOf([1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0], [1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0], 1) > 0.2,
+  );
+  assert.ok(notesApart(scale(0), scale(7)) < notesApart(scale(0), scale(6)));
+  // the second piece is the first, five semitones up: brought back it fits exactly
+  const a = heardOf(4, 11, 80);
+  const b = {
+    ...a,
+    chroma: a.chroma.map((c) => c.map((_, k) => c[(k + 11) % 12]!)),
+    low: a.low.map((l) => (l + 1) % 12),
+  };
+  const l = layerOver(a, a.phrases[0]!, b);
+  assert.equal(l.semitones, -1);
+  assert.ok(l.fit > 0.6);
+});
+
+test("a match knows its catalogue, says why, and offers something different", () => {
+  const list = Array.from({ length: 30 }, (_, i) => ({
+    ...t(`p${i}`, `P${i}`, `C${i % 9}`),
+    vibes: [["tender", "nocturnal"], ["radiant"], ["dark"]][i % 3],
+    genres: ["classical"],
+    sound: {
+      motion: (i % 10) / 10,
+      bright: (i % 7) / 7,
+      range: (i % 5) / 5,
+      timbre: Array.from(
+        { length: 12 },
+        (_, k) => seeded((i % 3) * 50 + k) * 2 - 1 + seeded(i * 20 + k) * 0.4,
+      ),
+      notesIn: Array.from({ length: 12 }, (_, k) => Math.round(seeded(i * 31 + k) * 99)),
+      notesOut: Array.from({ length: 12 }, (_, k) => Math.round(seeded(i * 37 + k) * 99)),
+      enters: -(i % 12),
+      leaves: -(i % 9),
+      from: 0,
+      to: 200,
+    },
+  })) as unknown as Track[];
+  const m = matcher(list);
+  let kin = 0;
+  for (const a of list.slice(0, 6)) {
+    const next = m.after(a, 5);
+    assert.equal(next.length, 5);
+    assert.ok(next[4]!.different);
+    kin += next.slice(0, 4).filter((f) => f.track.vibes![0] === a.vibes![0]).length;
+    for (const f of next)
+      assert.ok(f.fit >= 0 && f.fit <= 1 && f.because.length > 0 && f.sure > 0.99);
+  }
+  assert.ok(kin >= 18, `${kin} of 24 share a feeling`);
+  const bare = { ...list[0]!, id: "bare", sound: undefined } as unknown as Track;
+  assert.ok(Number.isFinite(m.cost(bare, list[1]!)));
+  const total = (l: readonly Track[]) =>
+    l.reduce((s, x, i) => s + (i ? m.cost(l[i - 1]!, x) : 0), 0);
+  const smooth = smoothOrder(list.slice(0, 12), m.cost);
+  assert.equal(smooth[0], list[0]);
+  assert.equal(new Set(smooth).size, 12);
+  assert.ok(total(smooth) < total(list.slice(0, 12)));
+});
+
+test("two pieces in one sentence, and in one track", () => {
+  const i = readIdea("mix gymnopedie 1 with the kora as dub techno", CAT);
+  assert.equal(i.tracks[0]?.id, "satie-gymnopedie-1");
+  assert.equal(i.second?.id, "kora");
+  assert.equal(i.style, "dub techno");
+  assert.equal(readIdea("moonlight sonata with rain", CAT).second, null);
+  for (const style of STYLE_NAMES) {
+    const p = remix({
+      heard: heardOf(4, 1, 80),
+      style,
+      seed: 3,
+      source,
+      over: {
+        heard: heardOf(3, 9, 110),
+        source: { id: "y", title: "Y", credits: ["Y. CC BY 4.0"] },
+      },
+    });
+    assert.deepEqual(checkProject(p), [], style);
+    assert.ok(p.tracks.find((q) => q.id === "second")?.clips.length, style);
+    assert.equal(p.credits.length, 2);
+  }
+});
+
+test("what was heard travels small and comes back the same", () => {
+  const h = heardOf(3, 5, 77);
+  const p = JSON.parse(JSON.stringify(packHeard(h)));
+  const back = unpackHeard(p);
+  assert.deepEqual(back.downs, h.downs);
+  assert.deepEqual(back.key, h.key);
+  assert.deepEqual(
+    back.phrases.map((x) => x.from),
+    h.phrases.map((x) => x.from),
+  );
+  back.beats.forEach((b, i) => assert.ok(Math.abs(b - h.beats[i]!) < 0.006));
+  assert.ok(JSON.stringify(p).length < h.beats.length * 24);
+});
+
+test("what was played by hand goes into the piece", () => {
+  const p = made("trip hop", 4);
+  const drums = p.tracks.find((q) => q.kit)!;
+  const take = emptyTake(8);
+  take.hits[drums.id] = [
+    { drum: "kick", at: 8.06, loud: 0.9 },
+    { drum: "snare", at: 9.02, loud: 0.8 },
+    { drum: "kick", at: 13.97, loud: 0.9 },
+  ];
+  take.moves[drums.id] = {
+    echo: Array.from({ length: 200 }, (_, i) => ({ at: 8 + i / 40, to: i / 200 })),
+  };
+  const n = layDown(p, take, { much: 1 });
+  assert.deepEqual(checkProject(n), []);
+  const clip = n.tracks.find((q) => q.id === drums.id)!.clips.at(-1)!;
+  assert.equal(clip.at, 8);
+  assert.equal(clip.beats, 8);
+  assert.deepEqual(clip.kind === "drums" && clip.hits.map((h) => h.at), [0, 1, 6]);
+  const moves = n.tracks.find((q) => q.id === drums.id)!.moves!.echo!;
+  assert.ok(moves.length < 8);
+  assert.ok(Math.abs(valueAt(moves, 10.5)! - 0.5) < 0.02);
+  assert.equal(
+    thinned([
+      { at: 0, to: 0 },
+      { at: 1, to: 1 },
+      { at: 2, to: 0 },
+    ]).length,
+    3,
+  );
+  const r = addRecording(p, { source: "own:1", name: "Voice", seconds: 6, at: 4 });
+  assert.deepEqual(checkProject(r), []);
+  assert.equal(r.tracks.at(-1)!.role, "mine");
 });

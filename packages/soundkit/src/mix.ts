@@ -28,7 +28,8 @@ export function likeness(a: Track, b: Track): number {
   return far === null ? tagged(a, b) : 0.6 * tagged(a, b) + 0.4 * (1 - far);
 }
 
-function tagged(a: Track, b: Track): number {
+/** How much of what people wrote about them they share, 0–1. */
+export function tagged(a: Track, b: Track): number {
   return (
     0.4 * overlap(a.vibes, b.vibes) +
     0.17 * overlap(a.genres, b.genres) +
