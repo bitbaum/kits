@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.2
+
+The first release of what 0.10.1 describes: npm refused 0.10.1, so it never
+reached the registry. Nothing else changed.
+
 ## 0.10.1
 
 The last period label of a `ColumnChart` stays inside the plot. It was meant to
