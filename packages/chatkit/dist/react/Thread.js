@@ -97,9 +97,9 @@ export function ThinkingRow({ thinking, live = false, labels = DEFAULT_THREAD_LA
  * bottom, with a button back down once they are not; a turn in flight can be
  * stopped from where it is being written.
  */
-export function ChatThread({ messages, live = null, loading = false, stopped = false, unanswered = false, onStop, onRetry, onReply, renderLink = defaultRenderLink, renderFooter, renderBefore, showSpeakers, speaker, share, onFeedback, renderers, empty, children, labels: labelOverrides, }) {
+export function ChatThread({ messages, live = null, loading = false, stopped = false, unanswered = false, onStop, onRetry, onReply, renderLink = defaultRenderLink, renderFooter, renderBefore, readFromQuestion, showSpeakers, speaker, share, onFeedback, renderers, empty, children, labels: labelOverrides, }) {
     const labels = { ...DEFAULT_THREAD_LABELS, ...labelOverrides };
-    const { scrollRef, endRef, following, pageScroll, onScroll, jumpToBottom } = useStickToBottom([messages.length, live?.text, live?.status, live?.steps?.length, stopped], messages.filter((message) => message.role === "user").length);
+    const { scrollRef, endRef, following, pageScroll, onScroll, jumpToBottom } = useStickToBottom([messages.length, live?.text, live?.status, live?.steps?.length, stopped], messages.filter((message) => message.role === "user").length, readFromQuestion);
     if (loading) {
         return (_jsx("div", { className: "ck-thread-loading", role: "status", children: labels.loading }));
     }

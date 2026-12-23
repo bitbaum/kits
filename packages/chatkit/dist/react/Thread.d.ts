@@ -188,7 +188,7 @@ export declare function ThinkingRow({ thinking, live, labels, }: {
  * bottom, with a button back down once they are not; a turn in flight can be
  * stopped from where it is being written.
  */
-export declare function ChatThread({ messages, live, loading, stopped, unanswered, onStop, onRetry, onReply, renderLink, renderFooter, renderBefore, showSpeakers, speaker, share, onFeedback, renderers, empty, children, labels: labelOverrides, }: {
+export declare function ChatThread({ messages, live, loading, stopped, unanswered, onStop, onRetry, onReply, renderLink, renderFooter, renderBefore, readFromQuestion, showSpeakers, speaker, share, onFeedback, renderers, empty, children, labels: labelOverrides, }: {
     messages: ChatMessageData[];
     /** Thumbs under every answer (chatkit's feedback loop, README). */
     onFeedback?: (feedback: AnswerFeedback) => void;
@@ -238,6 +238,12 @@ export declare function ChatThread({ messages, live, loading, stopped, unanswere
         index: number;
         messages: readonly ChatMessageData[];
     }) => ReactNode;
+    /**
+     * A long answer stays at its beginning: following stops once the question
+     * stands at the top, and the button offers the way down. For answers one
+     * reads (a few suggestions with their reasons), not a feed one watches.
+     */
+    readFromQuestion?: boolean;
     /** Default: shown when more than one speaker appears in the thread. */
     showSpeakers?: boolean;
     /** Shown instead of the thread before the first message (starters). */

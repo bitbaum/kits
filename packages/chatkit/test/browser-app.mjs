@@ -334,6 +334,50 @@ try {
     );
     await page.fill(".ck-input", "");
 
+    // The same link by a router that changes the address after drawing the page.
+    await page.goto(`${lab}&late-q=${encodeURIComponent("Words from the next page")}`);
+    await page.waitForFunction(
+      () => document.querySelector(".ck-input")?.value === "Words from the next page",
+    );
+    check(!page.url().includes("q="), `${name}: a link that comes late is taken all the same`);
+    await page.fill(".ck-input", "");
+
+    // A long answer: followed to its end, or read from the question.
+    for (const from of [false, true]) {
+      await page.goto(`${lab}${from ? "&from-question=1" : ""}`);
+      await page.waitForFunction(() => window.ckChat);
+      await page.evaluate(() => window.ckChat.newChat());
+      await page.evaluate(() => window.ckChat.send("long, please"));
+      await page.waitForSelector("text=Paragraph 40 of");
+      await page.waitForTimeout(250);
+      const seen = () =>
+        page.evaluate(() => {
+          const thread = document.querySelector(".ck-thread");
+          const box = thread.getBoundingClientRect();
+          const at = document.querySelector(".ck-turn-user").getBoundingClientRect().top;
+          return {
+            question: Math.round(at - box.top - parseFloat(getComputedStyle(thread).paddingTop)),
+            left: Math.round(thread.scrollHeight - thread.scrollTop - thread.clientHeight),
+          };
+        });
+      const { question, left } = await seen();
+      const jump = page.locator(".ck-jump");
+      if (from) {
+        check(Math.abs(question) <= 2, `${name}: the question stands at the top (${question})`);
+        check(left > 200 && (await jump.count()) === 1, `${name}: and the way down is offered`);
+        await jump.click();
+        await page.waitForTimeout(900);
+        check(
+          (await seen()).left < 3 && (await jump.count()) === 0,
+          `${name}: which goes to the end and stays there (${(await seen()).left})`,
+        );
+      } else check(left < 3, `${name}: without the option the thread follows (${left})`);
+    }
+    await page.goto(lab);
+    await page.waitForFunction(() => window.ckChat);
+    await page.evaluate(() => window.ckChat.newChat());
+    await page.waitForSelector(".ck-starter");
+
     // Starters keep their language.
     check(
       (await page.locator(".ck-starter[lang='gsw']").count()) === 1,

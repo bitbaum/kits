@@ -101,14 +101,13 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
     const store = useMemo(() => givenStore ?? (fallbackStore ??= localConversationStore()), [givenStore]);
     // What the page arrived with, read once: a message handed over, or a
     // `?q=` link. Either starts a new chat, so the reload's chat is not reopened.
-    const [arrival] = useState(() => {
-        if (initialMessage)
-            return initialMessage;
+    const readLink = () => {
         if (!deepLinkParam || typeof window === "undefined")
             return null;
         const link = takeDeepLink(window.location.href, deepLinkParam);
         return link?.text ? { text: link.text, send: deepLinkAutoSend } : null;
-    });
+    };
+    const [arrivedWith] = useState(() => initialMessage ?? readLink());
     const app = useChatApp({
         store,
         transport,
@@ -119,7 +118,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
         stopKeepsPartial,
         failureMessage,
         onTemporaryEnd,
-        restore: !arrival,
+        restore: !arrivedWith,
     });
     const composerRef = useRef(null);
     const attachOptions = typeof composer?.attach === "object" ? composer.attach : {};
@@ -176,7 +175,12 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
     // kept across it), and only after the list is in so nothing moves it.
     const taken = useRef(false);
     useEffect(() => {
-        if (!app.ready || !arrival || taken.current)
+        if (!app.ready || taken.current)
+            return;
+        // A router that moves without a page load (Next's) draws this screen
+        // before it changes the address: the link is there only by now.
+        const arrival = arrivedWith ?? readLink();
+        if (!arrival)
             return;
         taken.current = true;
         if (deepLinkParam && !initialMessage && typeof window !== "undefined") {
@@ -191,7 +195,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
         else {
             void sendFor(arrival.text, arrival.attachments, { newChat: true, chips: arrival.chips });
         }
-        // `arrival` is fixed at mount; the rest is read when it fires.
+        // Read once, when the list is in; the rest is read when it fires.
     }, [app.ready]);
     const rootRef = useRef(null);
     // Over the whole screen and back (`expandable`). The chat is not remounted:
@@ -340,7 +344,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
                             send: (text, options) => void app.send(text, [], options),
                             fill: (text) => fillBox(text),
                         })
-                        : undefined, renderBefore: thread?.renderBefore, speaker: thread?.speaker, share: thread?.share, onFeedback: onFeedback ? (f) => onFeedback({ ...f, conversationId: app.stored }) : undefined, labels: thread?.labels, empty: empty ??
+                        : undefined, renderBefore: thread?.renderBefore, readFromQuestion: thread?.readFromQuestion, speaker: thread?.speaker, share: thread?.share, onFeedback: onFeedback ? (f) => onFeedback({ ...f, conversationId: app.stored }) : undefined, labels: thread?.labels, empty: empty ??
                         (starters && starters.length > 0 ? (_jsx(ChatStarters, { starters: starters, title: startersTitle, onPick: (text) => void app.send(text) })) : (_jsx("div", { className: "ck-starters", children: startersTitle && _jsx("div", { className: "ck-starters-title", children: startersTitle }) }))), children: typeof thread?.after === "function" ? thread.after(app.messages) : thread?.after }, app.activeId ?? (app.temporary ? "temporary" : "new")) })] }));
 });
 /** The wire shape only: a preview URL never leaves the page. */

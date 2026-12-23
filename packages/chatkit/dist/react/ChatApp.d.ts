@@ -114,6 +114,8 @@ export type ChatAppProps = {
             index: number;
             messages: readonly ChatMessageData[];
         }) => ReactNode;
+        /** A long answer stays at its beginning; see ChatThread. */
+        readFromQuestion?: boolean;
         /** After the last turn, inside the thread (a pending action, a picker). */
         after?: ReactNode | ((messages: readonly ChatMessageData[]) => ReactNode);
         renderers?: RichRenderers;

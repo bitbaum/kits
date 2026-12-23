@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.55.0 — 2026-12-23 — a long answer is read from its beginning
+
+Found in Libhaven's adviser, whose answer is a few books with a reason for each: the thread followed to the end, so the reader saw the last book first.
+
+- **`ChatThread` / `ChatApp thread` `readFromQuestion`**: following stops once the reader's question stands at the top, and the jump button offers the way down. Off unless given.
+- **`deepLinkParam` works with a client-side router.** Next draws the new page before it changes the address, so a link from inside the app opened an empty box. The address is now read again once the list is in.
+- `test/browser-app.mjs`: 10 new checks, at both widths.
+- For a consumer: nothing breaks.
+
 ## 0.54.0 — 2026-12-23 — a recording can end when the person has finished
 
 Owner, 2026-12-23, on Virgil in Tlonix: speak, and it gets done. Until now every recording lasted until a second press.
@@ -131,6 +140,7 @@ Owner, 2026-11-15: one way a person types in the whole fleet — the same microp
 - README: which box — `Composer` sends a message in a conversation; `DictationField` is every other place a person types.
 - `test/browser-field.mjs` on a new fixture (`demo/field-attach.html`) at 390px, 320px dark and desktop: off by default, the paperclip when on, a picked photo and a text file staged, a pasted screenshot staged, Remove, the app's submit reading the files and clearing them, 44px targets, nothing scrolling sideways. `test/render.test.js`: the field's paperclip renders the same inputs as the composer's, with the app's sources and labels.
 - For a consumer: nothing changes until you pass `attach`. A field whose `inputProps.onPaste` is set keeps it; it runs before the paperclip's.
+
 ## 0.40.1 — one shape for a composer's tools; the one-line field keeps one box
 
 Found on OrangeCat (owner's phone, 2026-11-15).
@@ -147,7 +157,6 @@ Asked for on OrangeCat (2026-11-15): with the Cat open, its Bots list and ChatAp
 - **New:** `onListChange(list)` — `{ conversations, state, activeId, busyIds }` on every change (with or without `hostList`). Open and start chats through the handle (`openConversation`, `newChat`), which already existed. Rename and Delete stay in the header's "…" menu.
 - `busyIds` arrives as a fresh Set only when its members change, so a host that keeps the list in state does not render in a loop.
 - For a consumer: nothing to change.
-
 
 ## 0.39.1 — every `Composer` keeps one box inside a host's base styles
 
@@ -322,6 +331,7 @@ Found 2026-11-12 on bitbaum.orangecat.ch: `/hire/` and `/builders/` opened scrol
 
 - While the document owns the scroll and the reader has sent nothing, the thread does not move the page and shows no jump button. The reader's first message starts the following, as before. A conversation that already holds a turn from the reader still opens at its latest turn.
 - Checked in `test/browser-scroll.mjs` on a new fixture (`demo/scroll.html?owner=page&greeting`, a greeting under 3,000px of page) at 390 and 1280px: the page opens at its top, a resize does not take it, the reader scrolls freely with no jump button, and the first message is followed. The test fails on 0.26.0.
+
 ## Unreleased — No microphone on a page that may not use one
 
 A host that sends `Permissions-Policy: microphone=()` (the fleet's starter template, and orangecat.ch for a while) made every take fail with "blocked", a problem the person cannot fix, while every `Composer` and `DictationField` still drew the mic. `useDictation`'s `supported` is now false when the page's policy refuses the microphone, so the mic is not drawn. `microphoneAllowedByPolicy(document)` is exported for apps that draw their own. A browser without the policy API behaves as before. Found by the package audit of 2026-11-12; Loki's widget hand-rolled this check.
