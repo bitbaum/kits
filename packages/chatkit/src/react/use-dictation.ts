@@ -25,6 +25,7 @@ import {
   type DictationProblem,
   type RecognitionResultLike,
 } from "../dictation.js";
+import { finishedSpeaking, hearLevel, levelOf, PAUSE_START } from "../pause.js";
 
 type RecognitionLike = {
   lang: string;
@@ -82,6 +83,14 @@ export type UseDictationOptions = {
    *  server's words are in the server's language, not the page's. Turn on only
    *  when the server's text is localized. */
   showServerDetail?: boolean;
+  /**
+   * End a recording by itself once the person has spoken and then been quiet
+   * for this long. Off by default: the take lasts until they press done. Read
+   * while the take runs, so it can be off for as long as a key is held. 1500
+   * suits a short wish; give a long thought more. A room too loud to tell, or a
+   * browser without Web Audio, leaves it to the person as before.
+   */
+  endAfterPauseMs?: number | null;
   maxRecordingMs?: number;
   /** Largest recording `transcribeFile` will upload. */
   maxAudioFileBytes?: number;
@@ -146,6 +155,39 @@ function rememberDead(key: string | null): void {
   } catch {
     /* private mode — the person simply waits again next time */
   }
+}
+
+/** Calls `ended` once somebody spoke into `stream` and then paused. Never throws. */
+function onPause(
+  stream: MediaStream,
+  pauseMs: () => number | null | undefined,
+  ended: () => void,
+): (() => void) | null {
+  if (pauseMs() === undefined || typeof AudioContext === "undefined") return null;
+  let context: AudioContext;
+  let analyser: AnalyserNode;
+  try {
+    context = new AudioContext();
+    analyser = context.createAnalyser();
+    context.createMediaStreamSource(stream).connect(analyser);
+    void context.resume().catch(() => {});
+  } catch {
+    return null;
+  }
+  const samples = new Float32Array(analyser.fftSize);
+  let heard = PAUSE_START;
+  const timer = setInterval(() => {
+    // Not running yet: all it would hear is a silence that is not there.
+    if (context.state !== "running") return;
+    analyser.getFloatTimeDomainData(samples);
+    heard = hearLevel(heard, levelOf(samples), performance.now());
+    const ms = pauseMs();
+    if (typeof ms === "number" && finishedSpeaking(heard, ms)) ended();
+  }, 50);
+  return () => {
+    clearInterval(timer);
+    void context.close().catch(() => {});
+  };
 }
 
 async function awaitingPermission(): Promise<boolean> {
@@ -240,6 +282,8 @@ export function useDictation(opts: UseDictationOptions): DictationController {
   const cancelledRef = useRef(false);
   /** True from the request for a microphone until the browser answers it. */
   const openingRef = useRef(false);
+  /** Listens for the pause that ends a take; stops listening when called. */
+  const stopHearing = useRef<(() => void) | null>(null);
   const capTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const locale = useCallback(() => {
@@ -303,6 +347,8 @@ export function useDictation(opts: UseDictationOptions): DictationController {
 
   const releaseMic = useCallback(() => {
     stopPreview();
+    stopHearing.current?.();
+    stopHearing.current = null;
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     if (capTimer.current) {
@@ -405,6 +451,13 @@ export function useDictation(opts: UseDictationOptions): DictationController {
     };
     recorderRef.current = rec;
     rec.start();
+    stopHearing.current = onPause(
+      stream,
+      () => optsRef.current.endAfterPauseMs,
+      () => {
+        if (recorderRef.current === rec && rec.state === "recording") rec.stop();
+      },
+    );
     setLiveText("");
     startPreview();
     setStatus("listening");

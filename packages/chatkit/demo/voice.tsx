@@ -5,6 +5,7 @@
 //   ?heard=<text>   what the "server" says was said ("" for nothing)
 //   ?answer=<text>  what the chat answers ("" for no answer)
 //   ?fail=mic       the transcription fails
+//   ?pause=<ms>     the take ends by itself after this long a pause
 //   ?hold=answer    the answer waits for __voice.release(), so a test reads
 //                   "thinking" while it lasts instead of racing its 150ms
 import { StrictMode, useState } from "react";
@@ -69,6 +70,7 @@ function Fixture() {
         speaker={speaker}
         dictation={{
           prefer: "server",
+          ...(q.get("pause") ? { endAfterPauseMs: Number(q.get("pause")) } : {}),
           rememberKey: null,
           transcribe: async () => {
             if (q.get("fail") === "mic") throw new Error("down");
