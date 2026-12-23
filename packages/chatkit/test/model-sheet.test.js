@@ -12,6 +12,7 @@ import {
   ModelChip,
   ModelSheet,
   ModelNudge,
+  ModelPicker,
   modelChoiceFields,
   modelChoiceStore,
   DEFAULT_MODEL_SHEET_LABELS,
@@ -57,8 +58,11 @@ test("the model button is there without a key, says whose model answers, and nam
 test("the sheet lists the product's vendors, links where to get a key, and names the free models", () => {
   const html = sheet({ freeModels: ["free/one", "free/two"] });
   assert.match(html, /<dialog[^>]*class="ck-sheet"[^>]*aria-label="Connect your own model"/);
-  assert.match(html, /<option value="openrouter"[^>]*>OpenRouter<\/option>/);
-  assert.match(html, /<option value="groq"[^>]*>Groq<\/option>/);
+  // Every company is in sight, as one choice: never a drop-down.
+  assert.equal(html.includes("<select"), false);
+  assert.match(html, /type="radio"[^>]*value="openrouter"[^>]*\/><span>OpenRouter<\/span>/);
+  assert.match(html, /type="radio"[^>]*value="groq"[^>]*\/><span>Groq<\/span>/);
+  assert.match(html, />Get a key from OpenRouter ↗</);
   assert.match(
     html,
     /href="https:\/\/openrouter\.ai\/keys"[^>]*target="_blank"[^>]*rel="noreferrer noopener"/,
@@ -136,6 +140,32 @@ test("with onFreePick the free models are a choice, automatic first, the pick ch
   assert.match(gone, /aria-checked="true" data-model-pick="auto"/);
   // Without onFreePick: the list to read, as before.
   assert.doesNotMatch(sheet({ freeModels: ["free/one"] }), /role="radiogroup"/);
+});
+
+test("a product's own words for getting a key are kept when it has not set the new ones", () => {
+  assert.match(sheet({ labels: { getKey: "Schlüssel holen" } }), />Schlüssel holen ↗</);
+  assert.match(
+    sheet({ labels: { getKey: "Schlüssel holen", getKeyFrom: "Schlüssel von {vendor}" } }),
+    />Schlüssel von OpenRouter ↗</,
+  );
+});
+
+test("the choice stands on a page without a sheet, and a kept key is said to be there", () => {
+  const html = renderToStaticMarkup(
+    h(ModelPicker, {
+      vendors,
+      current: { vendor: "groq", key: "", model: "vendor/mine" },
+      keyKept: true,
+      idPrefix: "think",
+      check: async () => ({ ok: false }),
+      onSave() {},
+      onClear() {},
+    }),
+  );
+  assert.equal(html.includes("<dialog"), false);
+  assert.match(html, /Your key is saved\./);
+  assert.match(html, /<input id="think-key"/);
+  assert.match(html, /name="think-vendor"[^>]*checked=""[^>]*value="groq"/);
 });
 
 test("labels are the product's, and every one has a default", () => {

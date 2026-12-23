@@ -14,6 +14,7 @@ import {
   ModelSheet,
   type ModelCheck,
   type ModelChoice,
+  type ModelFacts,
   type ModelPlan,
   type ModelSheetLabels,
   type ModelVendor,
@@ -219,6 +220,7 @@ export function useModelOptions({
   compareHref,
   served,
   format,
+  describe,
   chipLabel = "Model",
   labels,
 }: {
@@ -239,6 +241,8 @@ export function useModelOptions({
   /** The model that wrote the last answer, so "automatic" still names who answered. */
   served?: string | null;
   format?: (id: string) => string;
+  /** What the product knows about a model, shown beside it in the list. */
+  describe?: (vendor: string, model: string) => ModelFacts | undefined;
   chipLabel?: string;
   labels?: Partial<ModelSheetLabels>;
 }): ModelOptions {
@@ -309,6 +313,7 @@ export function useModelOptions({
         plan={plan}
         providerAccess={providerAccess}
         format={format}
+        describe={describe}
         labels={labels}
       />
     ) : null,

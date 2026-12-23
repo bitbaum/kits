@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import type { ProviderConnectionsProps } from "./ProviderConnections.js";
-import { type ModelCheck, type ModelChoice, type ModelPlan, type ModelSheetLabels, type ModelVendor } from "./ModelSheet.js";
+import { type ModelCheck, type ModelChoice, type ModelFacts, type ModelPlan, type ModelSheetLabels, type ModelVendor } from "./ModelSheet.js";
 /**
  * The whole of "which model answers" for a product's chat, in one call.
  *
@@ -75,7 +75,7 @@ export type ModelOptions = {
      */
     nudge: (text: string, action: string) => ReactNode;
 };
-export declare function useModelOptions({ storageKey, vendors, checkUrl, freeUrl, check, plan, providerAccess, compareHref, served, format, chipLabel, labels, }: {
+export declare function useModelOptions({ storageKey, vendors, checkUrl, freeUrl, check, plan, providerAccess, compareHref, served, format, describe, chipLabel, labels, }: {
     /** Where the choice is kept in this browser, e.g. "solon.model.v1". */
     storageKey: string;
     /** The vendors a key may be for: the product's allowlist (`BYOK_VENDORS` from `@bitbaum/ai-kit/byok`). */
@@ -93,6 +93,8 @@ export declare function useModelOptions({ storageKey, vendors, checkUrl, freeUrl
     /** The model that wrote the last answer, so "automatic" still names who answered. */
     served?: string | null;
     format?: (id: string) => string;
+    /** What the product knows about a model, shown beside it in the list. */
+    describe?: (vendor: string, model: string) => ModelFacts | undefined;
     chipLabel?: string;
     labels?: Partial<ModelSheetLabels>;
 }): ModelOptions;

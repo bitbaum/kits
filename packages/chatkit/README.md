@@ -1400,6 +1400,16 @@ thread or any ancestor to keep room under the latest turn for what you put
 below it, e.g. `--ck-follow-gap: 10rem` for a composer and a receipt. While
 the reader has sent nothing, the page does not move at all.
 
+### Which model answers
+
+`useModelOptions` is the whole of it for a chat; `ModelSheet` is the sheet
+alone, and `ModelPicker` the same choice without a frame, for a page about
+models. Give `describe(vendor, model)` what your product knows about a model
+(`{ name, note, facts }`) and it is shown beside it in the list. Leave out what
+you do not know. If your product keeps the key and never returns it, pass
+`keyKept`: the reader can change the model without pasting the key again, and
+`check` and `onSave` receive key `""` for the one you have.
+
 ### Keys saved in a connected app
 
 Pass `providerAccess` to `ModelSheet` or `useModelOptions` to show provider access

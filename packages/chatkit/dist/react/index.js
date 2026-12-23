@@ -18,7 +18,7 @@ export { useSpeech } from "./use-speech.js";
 export { useVoiceMode } from "./use-voice-mode.js";
 export { VoiceMode, DEFAULT_VOICE_MODE_LABELS } from "./VoiceMode.js";
 export { Sheet, prefersSheet } from "./Sheet.js";
-export { ModelSheet, ModelChip, DEFAULT_MODEL_SHEET_LABELS } from "./ModelSheet.js";
+export { ModelSheet, ModelPicker, ModelChip, DEFAULT_MODEL_SHEET_LABELS } from "./ModelSheet.js";
 export { ProviderAppLimit } from "./ProviderAppLimit.js";
 export { ProviderConnections } from "./ProviderConnections.js";
 export { useModelOptions, modelChoiceStore, modelChoiceFields, ModelNudge, } from "./use-model-options.js";
