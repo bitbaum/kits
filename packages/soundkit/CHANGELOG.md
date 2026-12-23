@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 — 2026-12-23
+
+- New: `createBeat`, drums over a piece. Nine grooves (drum and bass, jungle,
+  breakbeat, house, techno, hip hop, trip hop, dub, heartbeat) with a bass on the
+  root and fifth of the piece's key, every sound synthesised; it follows a
+  measured beat when the groove can keep it. `hit` and `record` make a loop of
+  what a person plays, each stroke on its nearest step.
+- New: `readTouch` / `applyTouch`: "add drum and bass beats, slower, with a
+  little echo", understood without a model. A language model can fill the same
+  `Touch`.
+- New: effects on a deck (`setEffect`: drive, echo, space) and `setVinyl`, pitch
+  that goes with the speed.
+- Changed: a deck's speed goes from 0.7 to 1.3 (was 0.9–1.1).
+
 ## 0.3.0 — 2026-12-23
 
 - New: `makeSet(catalogue, "something melancholic for a rainy night, no singing,
