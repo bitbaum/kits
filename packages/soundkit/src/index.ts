@@ -194,6 +194,7 @@ export {
   KNOBS,
   PLAIN,
   INSTRUMENTS,
+  NAMES,
   KITS,
   LIMITS,
   type Project,

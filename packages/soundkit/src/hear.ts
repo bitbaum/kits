@@ -200,8 +200,6 @@ export function hear(
   // the tempo: how well the onsets agree with themselves a beat later, near a walking pace
   let period = fps / 1.5;
   let top = -1;
-  let zero = 1e-9;
-  for (let f = 0; f < frames; f++) zero += (sharp[f] as number) ** 2;
   for (let lag = Math.floor(fps * 0.3); lag <= Math.ceil(fps * 1.35); lag++) {
     let a = 0;
     for (let f = lag; f < frames; f++) a += (sharp[f] as number) * (sharp[f - lag] as number);

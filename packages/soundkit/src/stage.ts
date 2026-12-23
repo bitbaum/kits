@@ -580,7 +580,7 @@ export function openStage(
   tape.delayTime.value = 0.015;
   const air = ctx.createBiquadFilter();
   air.type = "highshelf";
-  air.frequency.value = 5200;
+  air.frequency.value = 3800;
   const wow = ctx.createGain();
   wobble(ctx, [
     [0.44, 1],
@@ -709,7 +709,7 @@ export function openStage(
     const now = ctx.currentTime;
     warm.curve = curve("drive", m.drive * 0.45);
     dull.frequency.setTargetAtTime(tones(Math.min(0, m.tone)).low, now, 0.02);
-    air.gain.setTargetAtTime(Math.max(0, 6 + m.tone * 24), now, 0.02);
+    air.gain.setTargetAtTime(Math.max(0, 7.5 + m.tone * 24), now, 0.02);
     wow.gain.setTargetAtTime(m.wow * 0.003, now, 0.02);
     level.gain.setTargetAtTime(m.gain * 1.05, now, 0.02);
     const late3 = Math.min(1.9, beat() * 0.75);
