@@ -11,6 +11,12 @@ export { Health, type HealthProps } from './Health.js';
 export { Money, type MoneyProps } from './Money.js';
 export { SpendSafety, type SpendSafetyProps } from './SpendSafety.js';
 export { InvitationLanding, type InvitationLandingProps } from './InvitationLanding.js';
+export {
+  backOfficePage,
+  invitationPage,
+  type BackOfficePageConfig,
+  type InvitationPageConfig,
+} from './page.js';
 export { CopyLink } from './CopyLink.js';
 export {
   DefaultLink,

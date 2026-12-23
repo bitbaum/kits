@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 — 2026-12-23
+
+- **`backOfficePage`** (`@bitbaum/adminkit/react`): the whole back office from one catch-all route. The product hands over who is looking and a function per screen; the package checks who may open what, loads only the screen asked for and puts it in the frame. `null` means "answer 404". Before, every product wrote the same eight files, which is why two had one.
+- **`invitationPage`**: the page an invitation opens, in its three states, from `peek` and the signed-in account.
+- **`accessForms`** (`@bitbaum/adminkit`): reads the People screen's forms and calls accountkit's `invite`, `revoke` and `remove` with the role checked, so the product's server actions are one line each.
+- **`screenOf`**: a catch-all route's segments to a screen id.
+- `Inbox` works without `reply` for a product that cannot answer from it: items can then only be closed.
+
 ## 0.5.0 — 2026-12-18
 
 - **`SpendSafety`** (`@bitbaum/adminkit/react`): the screen for `@bitbaum/adminkit/spend`. The answer first in one sentence (danger when a path can cost money), then every path with its verdict and its switches (names, never values), and, when given, the daily caps, what paying customers fund, and what costs nothing. Words in German and English (`spend` in the catalogue); amounts come written by the product. Money tiles there are one a row on a phone (`adk-tiles-money`), three from 40rem. In the demo and the browser checks at 320 and 390px.

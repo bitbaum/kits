@@ -20,10 +20,10 @@ export type InboxProps = ScreenProps &
   DateProps & {
     /** In the order to show: open ones first. */
     items: readonly InboxItem[];
-    /** Sends the reply and closes the item. Reads `id` and `body`. */
-    reply: FormAction;
-    /** Closes an item without a reply, or opens it again. Reads `id` and `done` (`1` or `0`). */
-    setDone: FormAction;
+    /** Sends the reply and closes the item. Reads `id` and `body`. Without it no item has a reply field. */
+    reply?: FormAction;
+    /** Closes an item without a reply, or opens it again. Reads `id` and `done` (`1` or `0`). Without it the button is not there. */
+    setDone?: FormAction;
     /** What the last send did, said once at the top. */
     notice?: 'sent' | 'failed';
     /**
@@ -60,7 +60,9 @@ export function Inbox(props: InboxProps) {
         required
       />
     ));
-  const firstOpen = items.find((item) => !item.done && !item.reply && item.replyTo)?.id;
+  const firstOpen = props.reply
+    ? items.find((item) => !item.done && !item.reply && item.replyTo)?.id
+    : undefined;
   return (
     <section className="adk-screen" lang={lang} data-adk="inbox">
       {props.notice === 'sent' && (
@@ -108,7 +110,8 @@ export function Inbox(props: InboxProps) {
                 </details>
               ) : (
                 !item.done &&
-                item.replyTo && (
+                item.replyTo &&
+                props.reply && (
                   <form action={props.reply} className="adk-form">
                     <input type="hidden" name={FIELDS.id} value={item.id} />
                     <p className="adk-secondary adk-user">
@@ -128,13 +131,22 @@ export function Inbox(props: InboxProps) {
                   </form>
                 )
               )}
-              <form action={props.setDone} className="adk-form-quiet">
-                <input type="hidden" name={FIELDS.id} value={item.id} />
-                <input type="hidden" name={FIELDS.done} value={item.done ? '0' : '1'} />
-                <button type="submit" className={item.done ? 'adk-button' : 'adk-link'}>
-                  {item.done ? i.reopen : i.markDone}
-                </button>
-              </form>
+              {item.act && (
+                <p>
+                  <Link href={officeHref(props.base ?? '', item.act.href)} className="adk-button">
+                    {item.act.label}
+                  </Link>
+                </p>
+              )}
+              {props.setDone && (
+                <form action={props.setDone} className="adk-form-quiet">
+                  <input type="hidden" name={FIELDS.id} value={item.id} />
+                  <input type="hidden" name={FIELDS.done} value={item.done ? '0' : '1'} />
+                  <button type="submit" className={item.done ? 'adk-button' : 'adk-link'}>
+                    {item.done ? i.reopen : i.markDone}
+                  </button>
+                </form>
+              )}
             </li>
           ))}
         </ul>
