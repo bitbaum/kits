@@ -218,6 +218,18 @@ in an order that follows the arc and joins well. It is a word list, not a
 language model: instant, offline, testable, and honest about words it does not
 know (`wish.unknown`). An app with a model lets the model write the `Wish`.
 
+## What somebody likes
+
+```ts
+const taste = tasteStore(localStorage);
+taste.played(track.id, { heard: 180, of: 200, day: dayNumber(new Date()) }); // when a piece ends or is left
+const r = recommender(catalogue.tracks); // needs tags; better with `sound`
+r.offers({ taste: taste.all(), liked, hidden, adventure: 0.35 }); // [{ track, because: "like", of }]
+r.offers({ taste: taste.all(), with: playlistTracks }); // what this list is missing
+```
+
+It learns from one listener, on their device; `taste.forget()` empties it.
+
 `playlistStore` keeps playlists on the device; `setToParams` and
 `setFromParams` put one in a link. `artistsOf` lists everyone who wrote or plays.
 
