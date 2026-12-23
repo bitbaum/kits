@@ -319,6 +319,27 @@
 .adk-form > .adk-button {
   margin-top: 0.75rem;
 }
+.adk-set {
+  margin-top: 1.25rem;
+}
+.adk-set > p {
+  margin-top: 0.25rem;
+}
+.adk-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 16rem;
+  min-height: var(--adk-target);
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--adk-line-strong);
+  border-radius: var(--adk-radius);
+  background: var(--adk-bg);
+  color: inherit;
+  font: inherit;
+  font-size: max(1rem, 16px);
+}
 .adk-form-quiet {
   margin-top: 0.5rem;
 }

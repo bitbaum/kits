@@ -24,6 +24,28 @@ pnpm add @bitbaum/adminkit
 | `@bitbaum/adminkit/metrics/react` | The metrics screens over that engine, server-rendered: the board with its lenses, the KPI tiles, MRR movements, cohorts, the P&L, the lender and investor pack, definitions and plan against actual. Inline styles on `--mk-*` variables, each with a fallback, so a product themes them by setting the variables |
 | `@bitbaum/adminkit/styles.css` | The look: classes `adk-*`, variables `--adk-*` |
 
+## The money policy
+
+One rule in every product (the owner, 2026-12-23): somebody's own key pays for
+itself, a subscriber's models are paid out of what they paid, and everybody
+else gets free models and an offer. A loss is possible only when the owner
+sets one, with a ceiling and a last day.
+
+```ts
+import { aiRoute, policyFromForm, readPolicy, writePolicy } from '@bitbaum/adminkit/spend';
+
+const policy = readPolicy(await setting('AI_MONEY_POLICY')); // NO_LOSS when unset or damaged
+const { route, roomMicro, offer } = aiRoute(policy, {
+  ownKey, signedIn, paidMicro, spentMicro, lossSpentMicro,
+});
+```
+
+- Hold the most a call can cost before making it, and only if it fits in
+  `roomMicro`: a check without a hold lets two calls take the same room.
+- What cannot be counted is not billed: with no ledger or no payment data,
+  serve `free`.
+- `AiMoney` is the screen where the owner sets it. Only an admin may save.
+
 ## Prepared work
 
 ```ts
@@ -172,6 +194,7 @@ take `formatDate` (default: `formatDay`, in `Europe/Zurich`).
 | `Health` | `checks: HealthCheck[] \| null`, `notes?`, `support?` | |
 | `Money` | `figures: MoneyFigure[] \| null`, `ways?`, `links?` | |
 | `SpendSafety` | `safety` (from `spendSafety`), `paths` (names by id), `caps?`, `capsNote?`, `funded?` (`null`: unreadable), `free?` | |
+| `AiMoney` | `policy` (from `readPolicy`), `money`, `currency`, `month` (`null`: unreadable), `plans?`, `problem?`, `saved?` | `save` |
 | `InvitationLanding` | `state: 'dead' \| 'signed-out' \| 'signed-in'` with `homeHref` / `role`, `signInHref` / `role`, `account` | `accept` |
 
 - **Overview** shows five actions and «See all»; the first one has the
@@ -195,6 +218,9 @@ take `formatDate` (default: `formatDay`, in `Europe/Zurich`).
   can carry `act`. `support` (version, recent errors, links) is folded.
 - **Money**: `figures` in the product's words, `null` when they could not be
   read; `ways` to pay, each on or with what is `missing` and where to fix it.
+- **AiMoney**: the owner's four numbers (`@bitbaum/adminkit/spend`, «The money
+  policy»). `save` reads the form with `policyFromForm`, stores
+  `writePolicy(policy)` and comes back with `saved` or `problem`.
 - **InvitationLanding**: opening the page changes nothing; a button accepts.
   The token stays with the product (bound into `accept`).
 
