@@ -23,7 +23,7 @@ version, changelog and history — only the address of the source moved.
 | `@bitbaum/sciencekit` | new here, 0.1.0 | `packages/sciencekit` |
 | `@bitbaum/searchkit` | 0.2.3 | `packages/searchkit` |
 | `@bitbaum/sitekit` | 0.7.0 | `packages/sitekit` |
-| `@bitbaum/soundkit` | new here, 0.1.0 | `packages/soundkit` |
+| `@bitbaum/soundkit` | 0.3.0 | `packages/soundkit` |
 | `@bitbaum/speechkit` | 1.0.1 | `packages/speechkit` |
 | `@bitbaum/threadkit` | 0.1.2 | `packages/threadkit` |
 | `@bitbaum/voicekit` | new here, 0.1.0; private until a first npm publish | `packages/voicekit` |

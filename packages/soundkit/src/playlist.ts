@@ -1,0 +1,212 @@
+/**
+ * Playlists: made from words, by hand, or both; kept on the listener's device;
+ * small enough to travel in a link.
+ */
+import type { Catalogue, Track } from "./catalogue.js";
+import { answerWish, readWish, type Arc, type Lexicon, type Wish } from "./ask.js";
+import { mixCost } from "./mix.js";
+import { drawSeed, seeded } from "./order.js";
+import { energyOf } from "./sound.js";
+import type { StorageLike } from "./player.js";
+
+export type Playlist = {
+  id: string;
+  name: string;
+  /** Track ids, in order. */
+  ids: string[];
+  /** The words it was made from, when it was. */
+  ask?: string;
+  /** ISO time. */
+  made: string;
+};
+
+/** How awake a set should be `at` 0–1 of the way through: 0 is its stillest piece, 1 its most stirring. */
+function arcAt(arc: Exclude<Arc, "steady">, at: number): number {
+  if (arc === "rise") return at;
+  if (arc === "fall") return 1 - at;
+  return 0.5 - 0.5 * Math.cos(at * 4 * Math.PI);
+}
+
+/**
+ * Put pieces in an order worth listening to: each follows the last well (key,
+ * vibe, sound), and the whole set follows its arc. `length` seconds, when
+ * given, is when to stop. Deterministic.
+ */
+export function orderSet(
+  tracks: readonly Track[],
+  o: { arc?: Arc; seconds?: number; from?: string; seed?: number } = {},
+): Track[] {
+  const left = tracks.slice();
+  if (!left.length) return [];
+  const arc = o.arc ?? "steady";
+  const e = left.map(energyOf);
+  const low = Math.min(...e);
+  const high = Math.max(...e);
+  const level = e.reduce((s, x) => s + x, 0) / e.length;
+  const total = o.seconds ?? left.reduce((s, t) => s + t.seconds, 0);
+  const seed = o.seed ?? 1;
+  const out: Track[] = [];
+  let at = 0;
+  while (left.length && (at < total || !out.length)) {
+    const last = out[out.length - 1];
+    const way = Math.min(1, at / total);
+    const want = arc === "steady" ? level : low + (high - low) * arcAt(arc, way);
+    let best = 0;
+    let cost = Infinity;
+    left.forEach((t, i) => {
+      if (!last && o.from && t.id !== o.from) return;
+      const c =
+        (last ? mixCost(last, t) : 0) +
+        (arc === "steady" ? 0.3 : 2) * Math.abs(energyOf(t) - want) +
+        (last && last.composer === t.composer ? 0.35 : 0) +
+        0.45 * (i / Math.max(8, left.length)) + // the better answers first, all else equal
+        0.08 * seeded(seed + out.length * 131 + i * 7);
+      if (c < cost) [best, cost] = [i, c];
+    });
+    const [t] = left.splice(best, 1);
+    out.push(t as Track);
+    at += (t as Track).seconds;
+  }
+  return out;
+}
+
+export type MadeSet = { tracks: Track[]; wish: Wish; relaxed: string[] };
+
+/** "Something melancholic for a rainy night, no singing, an hour" → a set, in order. `day` and `take` vary it. */
+export function makeSet(
+  cat: Catalogue,
+  words: string,
+  o: {
+    minutes?: number;
+    day?: number;
+    take?: number;
+    lexicon?: Lexicon;
+    wish?: Wish;
+    hidden?: readonly string[];
+  } = {},
+): MadeSet {
+  const wish = o.wish ?? readWish(words, cat, o.lexicon);
+  const seconds = (wish.minutes ?? o.minutes ?? 45) * 60;
+  const { tracks, relaxed } = answerWish(cat, wish);
+  const usable = tracks.filter((t) => !o.hidden?.includes(t.id));
+  // half as much again as is needed, so that the order has a choice, but not so much that the feeling thins out
+  let sum = 0;
+  const pool = usable.filter((t) => {
+    const take = sum < seconds * 1.5;
+    sum += t.seconds;
+    return take;
+  });
+  return {
+    tracks: orderSet(pool, { arc: wish.arc, seconds, seed: drawSeed(o.day ?? 0, o.take ?? 0) }),
+    wish,
+    relaxed,
+  };
+}
+
+/** The playlists on this device. Every change is written at once; storage that is off just forgets. */
+export function playlistStore(storage: StorageLike | null | undefined, key = "soundkit:playlists") {
+  let lists: Playlist[] = [];
+  try {
+    const raw: unknown = JSON.parse(storage?.getItem(key) ?? "[]");
+    if (Array.isArray(raw))
+      lists = raw.filter(
+        (p): p is Playlist =>
+          !!p &&
+          typeof p === "object" &&
+          typeof (p as Playlist).id === "string" &&
+          typeof (p as Playlist).name === "string" &&
+          Array.isArray((p as Playlist).ids) &&
+          (p as Playlist).ids.every((i) => typeof i === "string"),
+      );
+  } catch {
+    /* unreadable: start empty */
+  }
+  const write = () => {
+    try {
+      storage?.setItem(key, JSON.stringify(lists));
+    } catch {
+      /* full or off */
+    }
+  };
+  return {
+    all: () => lists.slice(),
+    get: (id: string) => lists.find((p) => p.id === id),
+    save(
+      p: { id?: string; name: string; ids: readonly string[]; ask?: string },
+      now = new Date(),
+    ): Playlist {
+      const id = p.id ?? `${now.getTime().toString(36)}${lists.length}`;
+      const old = lists.find((x) => x.id === id);
+      const next: Playlist = {
+        id,
+        name: p.name.trim().slice(0, 80) || "Untitled",
+        ids: [...new Set(p.ids)],
+        ...(p.ask ? { ask: p.ask } : {}),
+        made: old?.made ?? now.toISOString(),
+      };
+      lists = old ? lists.map((x) => (x.id === id ? next : x)) : [next, ...lists];
+      write();
+      return next;
+    },
+    remove(id: string) {
+      lists = lists.filter((p) => p.id !== id);
+      write();
+    },
+  };
+}
+
+/** Move the item at `from` to `to`. */
+export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
+  const out = list.slice();
+  const [x] = out.splice(from, 1);
+  if (x !== undefined) out.splice(Math.max(0, Math.min(out.length, to)), 0, x);
+  return out;
+}
+
+/** A playlist for a link: `?set=…&name=…`. Ids are plain words, so the link can be read. */
+export function setToParams(p: Pick<Playlist, "name" | "ids">): URLSearchParams {
+  return new URLSearchParams({ set: p.ids.join("."), name: p.name });
+}
+/** The set in a link, with ids this catalogue does not have left out; null when there is none. */
+export function setFromParams(
+  params: { get(name: string): string | null },
+  cat: Catalogue,
+): Pick<Playlist, "name" | "ids"> | null {
+  const has = new Set(cat.tracks.map((t) => t.id));
+  const ids = [...new Set((params.get("set") ?? "").split("."))].filter((i) => has.has(i));
+  return ids.length ? { ids, name: (params.get("name") ?? "").slice(0, 80) } : null;
+}
+
+export type Artist = {
+  /** URL-safe. */
+  id: string;
+  name: string;
+  /** Pieces they wrote, and pieces they play that someone else wrote. */
+  wrote: Track[];
+  plays: Track[];
+};
+
+export function slug(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Everyone in the catalogue who wrote or plays something, by name. Traditions ("Traditional …") are not people. */
+export function artistsOf(cat: Catalogue): Artist[] {
+  const all = new Map<string, Artist>();
+  const at = (name: string) => {
+    const id = slug(name);
+    let a = all.get(id);
+    if (!a) all.set(id, (a = { id, name, wrote: [], plays: [] }));
+    return a;
+  };
+  for (const t of cat.tracks) {
+    if (!/^traditional\b/i.test(t.composer)) at(t.composer).wrote.push(t);
+    if (t.performer && t.performer !== t.composer) at(t.performer).plays.push(t);
+  }
+  return [...all.values()].sort((a, b) => a.name.localeCompare(b.name, "en"));
+}

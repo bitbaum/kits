@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.3.0 — 2026-12-23
+
+- New: `makeSet(catalogue, "something melancholic for a rainy night, no singing,
+  an hour")`: a set in order, from plain words, with no model and no network.
+  `readWish` and `answerWish` are its two halves; a language model can fill in
+  the same `Wish`.
+- New: measurements. `withSound` joins an analysis file to the catalogue;
+  `likeness`, `similarTracks` and `planMix` then also hear what is alike, and a
+  seam is judged by the key a piece ends in and the key the next begins in.
+- New: `transition`: a composed piece is left to end, then a breath of quiet;
+  ambient pieces in near keys drift together for up to 14 seconds; clashing keys,
+  great jumps and two voices are never laid over each other.
+- New: `player.setList` plays a set in its order, across page loads, then goes
+  on by chance; `player.previous`.
+- New: `playlistStore`, sets in a link, `artistsOf`, `mixer.setList`.
+- Changed: `blendSeconds` is 0 where a breath is better.
+
+## 0.2.0 — 2026-12-23
+
+- New: vibes. A catalogue may declare `vibes` (`VIBES` offers ten that fit any
+  art) and a track any number of them, apart from its one mood.
+- New: filters by vibe, instrument and length; the search also reads the work,
+  region, era, genres and vibes. `usedValues` lists the new ones.
+- New: a track's `key`, `similarTracks`, and mixing: `planMix`, `blendSeconds`,
+  `createMixer` (two decks, a crossfader, tone and speed, and a mode that mixes
+  by itself), `webAudioDeck`.
+- Fixed: a fade waited for an animation frame, which browsers withhold from a
+  hidden tab, so a piece that began in the background stayed silent until the
+  page was looked at. Fades now run on `steadyFrame`.
+
 ## 0.1.0 — 2026-12-20
 
 - First version, extracted from the Tlonix site's player (`js/music.js` in the

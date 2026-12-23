@@ -6,7 +6,8 @@
  * that refuses NonCommercial and NoDerivatives, a seed of the day so a draw is
  * the same for everyone today, a queue that does not repeat until everything
  * has played, filters through listkit, the credits file generated from the
- * catalogue, and a framework-free controller for one audio element.
+ * catalogue, a framework-free controller for one audio element, and two decks
+ * that blend one piece into the next, by hand or by themselves.
  *
  * What it leaves to the app: buttons, words, layout, and the odds (the hour,
  * the weather, the page on screen).
@@ -28,6 +29,7 @@ export {
   byline,
   REGIONS,
   ERAS,
+  VIBES,
   type Catalogue,
   type Track,
   type Problem,
@@ -51,6 +53,9 @@ export {
 } from "./queue.js";
 export {
   FACETS,
+  LENGTHS,
+  lengthOf,
+  instrumentsOf,
   musicSpec,
   cleanSelection,
   isNarrowed,
@@ -61,6 +66,53 @@ export {
   usedValues,
   type Selection,
 } from "./filters.js";
+export { parseKey, camelot, keyDistance, type Key } from "./keys.js";
+export {
+  likeness,
+  similarTracks,
+  mixCost,
+  planMix,
+  blendSeconds,
+  handBlendSeconds,
+  transition,
+  equalPower,
+  type MixPlanOptions,
+  type Transition,
+} from "./mix.js";
+export {
+  createMixer,
+  webAudioDeck,
+  type Mixer,
+  type MixerOptions,
+  type MixerEvent,
+  type DeckState,
+  type DeckOutput,
+} from "./mixer.js";
+export { withSound, soundDistance, energyOf, waveOf, type Sound, type Sounds } from "./sound.js";
+export {
+  readWish,
+  answerWish,
+  wishScore,
+  isEmptyWish,
+  LEXICON,
+  type Wish,
+  type Arc,
+  type Lexicon,
+} from "./ask.js";
+export {
+  orderSet,
+  makeSet,
+  playlistStore,
+  moveItem,
+  setToParams,
+  setFromParams,
+  artistsOf,
+  slug,
+  type Playlist,
+  type MadeSet,
+  type Artist,
+} from "./playlist.js";
+export { steadyFrame } from "./frame.js";
 export { creditBlock, creditsText, type CreditsOptions } from "./credits.js";
 export {
   createPlayer,

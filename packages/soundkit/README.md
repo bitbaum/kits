@@ -25,7 +25,7 @@ const player = createPlayer({
   weight: (t) => (isNight() && t.mood === "Night" ? 2.6 : 1), // the odds are the app's
 });
 player.subscribe(() => paint(player.track(), player.playing()));
-player.setSelection({ mood: ["Night"], region: ["East Asia"], instrumental: ["1"] });
+player.setSelection({ vibe: ["Passionate"], mood: ["Night"], region: ["East Asia"], instrumental: ["1"] });
 await player.play(); // the first press draws a piece for this moment and fades in
 ```
 
@@ -40,15 +40,18 @@ await player.play(); // the first press draws a piece for this moment and fades 
 | **Nothing repeats until the pool has played** (`draw`). The pool is what the listener allows minus what they hid; a narrowing that matches nothing falls back to everything. | Each page player got one of these wrong on its own: a filter that silenced the player, a cycle that restarted on every filter change. |
 | **Two meanings of "next"** (`next`): drawn by weighted chance, or — after a hand-picked piece — the next in the order the listener sees, until `surprise`. | Picking a piece is a statement; drawing over it is rude. |
 | **The listener's verdicts** (`hide`, `like`): a hidden piece is never drawn again for them; a liked one is drawn twice as often. Kept in `local` storage. | The feedback path: a listener who dislikes a piece should not have to hear it again, and the catalogue's curator can ask what was hidden. |
-| **Filters are listkit facets** (`musicSpec`, `selectTracks`, `selectionCounts`, `toggle`, `cleanSelection`): mood, genre, region and era (any of the chosen), and `instrumental`. | One filter model in the fleet: empty selection = everything, counts taken with the facet's own selection lifted, stored values from an older catalogue dropped. |
+| **Filters are listkit facets** (`musicSpec`, `selectTracks`, `selectionCounts`, `toggle`, `cleanSelection`): vibe, mood, genre, region, era, instrument and length (any of the chosen), and `instrumental`. | One filter model in the fleet: empty selection = everything, counts taken with the facet's own selection lifted, stored values from an older catalogue dropped. |
+| **A vibe is not a mood** (`vibes`, `VIBES`). A mood says when a piece fits (Night, Rain); a vibe says what it is like (Passionate, Psychedelic). A piece has one mood and any number of vibes. `VIBES` is ten words that fit a book or a film as well as a madrigal, so one choice can cross between shelves; a catalogue may declare its own, or none. | Gesualdo at night and Gesualdo in the morning are the same Gesualdo. |
 | **Credits are generated** (`creditsText`, `creditBlock`). A note beginning "Performed", "Played", "Sung" or "Licence:" replaces the generated line of that kind. | Hand-kept credits drift from the files beside them; a credit worded by hand on the day the licence was read survives. |
 | **A fade, not a click**: 1.2 s in to 0.7, 1.2 s out (`fadeMs`, `volume`). The position is saved every 4 s and on every change. | Sound that starts at full volume makes people close the tab. |
+| **Fades run in a hidden tab too** (`steadyFrame`). | Browsers stop `requestAnimationFrame` in the background, so the next piece used to start silent there until someone looked. |
 
 ## The catalogue
 
 ```jsonc
 {
   "moods": ["Night", "Morning", "Rain", "Deep"],
+  "vibes": ["Passionate", "Psychedelic", "Tender", "Vast"],
   "genres": ["Classical", "Piano", "World", "Ambient"],
   "regions": ["Europe", "East Asia", "Anywhere"],
   "eras": ["Romantic", "Traditional", "Contemporary"],
@@ -68,6 +71,8 @@ await player.play(); // the first press draws a piece for this moment and fades 
       "region": "East Asia",
       "era": "Traditional",
       "instruments": ["shakuhachi"],
+      "vibes": ["Tender", "Vast"],
+      "key": "D minor",
       "vocals": false,
       "recorded": 2014,
       "loudness": { "lufs": -20, "truePeak": -1.5 }
@@ -94,6 +99,61 @@ The queue functions (`initialQueue`, `draw`, `next`, `pick`, `begin`,
 `surprise`, `hide`, `like`) are pure and usable without a player: a desktop
 agent asked for "something calm" calls `selectTracks(catalogue, { mood:
 ["Night", "Deep"], instrumental: ["1"] })` and `draw` with today's day.
+
+## Two decks
+
+```ts
+const ctx = new AudioContext();
+const audio = [new Audio(), new Audio()] as const;
+const mixer = createMixer({
+  audio,
+  out: [webAudioDeck(ctx, audio[0], ctx.destination), webAudioDeck(ctx, audio[1], ctx.destination)],
+  src: (t) => `/audio/${t.id}.mp3`,
+});
+mixer.setPool(selectTracks(catalogue, { vibe: ["Dreamlike"] }));
+mixer.setAuto(true); // it mixes by itself …
+mixer.setFader(0.4); // … until a hand is on the fader
+```
+
+By hand: `load`, `play`, `pause`, `seek`, `setFader`, `setTone` (cut the highs
+or the lows), `setRate` (speed, within 10 %), `blend`. By itself: `setAuto`.
+The set is `planMix`: always on to the piece that follows best by key
+(`keyDistance` on the wheel of fifths, `camelot` for the DJ's name of it), vibe,
+genre, instruments and age, never twice, composers alternating.
+`transition` lets a composed piece end, takes a breath of quiet and begins the
+next, as in a concert; ambient pieces drift into each other for up to 14 seconds
+when their keys are near. Two voices are never laid over one another. A piece loaded by hand goes before the
+set; `setList` plays a playlist in its own order. `similarTracks` is "more like this".
+
+It does not match beats. Most listening music has none to match; tempo and
+beat grids, stems and recording a set are later steps. The decks need Web Audio
+because iOS ignores an audio element's own `volume`.
+
+## A set from words
+
+```ts
+const { tracks, wish, relaxed } = makeSet(cat, "sad piano for a rainy night, 40 minutes", { day });
+mixer.setList(tracks);
+```
+
+`readWish` turns words into what must be so (an instrument, a region, no
+singing), what it should feel like (weighted vibes and moods), what is refused,
+how long, and how it should move (`rise`, `fall`, `wave`). `answerWish` finds the
+pieces and says which demands it had to drop (`relaxed`). `orderSet` puts them
+in an order that follows the arc and joins well. It is a word list, not a
+language model: instant, offline, testable, and honest about words it does not
+know (`wish.unknown`). An app with a model lets the model write the `Wish`.
+
+`playlistStore` keeps playlists on the device; `setToParams` and
+`setFromParams` put one in a link. `artistsOf` lists everyone who wrote or plays.
+
+## Measurements
+
+A catalogue says what a person knows about a recording. `withSound(cat, sounds)`
+adds what a machine measured (`Sound`: motion, brightness, range, timbre, the
+keys it begins and ends in, a beat when there is one, an outline to draw). The
+Tlonix site's `tools/music/analyse.mjs` writes that file with ffmpeg and plain
+arithmetic. Everything works without it, a little less well.
 
 ## What it leaves to the app
 
