@@ -87,6 +87,16 @@ export type Player = {
   pause(): void;
   toggle(): void;
   next(keepPlaying?: boolean): void;
+  /** Back to the start of the piece, or, in its first seconds, to the piece before. */
+  previous(): void;
+  /**
+   * Play these in this order (a playlist, a set), then go on by chance as
+   * before. An empty list ends it. The set outlives a page load; picking a
+   * piece that is not in it, narrowing, or `surprise` ends it.
+   */
+  setList(ids: readonly string[], play?: boolean): void;
+  /** The set being played, in order; empty when there is none. */
+  list(): string[];
   pick(id: string): void;
   surprise(): void;
   setSelection(sel: Selection): void;
@@ -103,6 +113,7 @@ type Saved = {
   t?: number;
   started?: boolean;
   playing?: boolean;
+  list?: string[];
 } & Partial<Q.QueueState>;
 
 function read<T>(s: StorageLike | null | undefined, key: string): T | null {
@@ -147,6 +158,10 @@ export function createPlayer(o: PlayerOptions): Player {
   });
   let sel = cleanSelection(cat, prefs?.selection);
   let resumeAt = q.fresh ? 0 : Math.max(0, visit?.t ?? 0);
+  let list = (Array.isArray(visit?.list) ? visit.list : []).filter((id) =>
+    cat.tracks.some((t) => t.id === id),
+  );
+  const trail: string[] = []; // what was on before, for `previous`
   let started = !q.fresh && !!visit?.started;
   const was = !q.fresh && !!visit?.playing;
   let fadeId = 0;
@@ -177,6 +192,7 @@ export function createPlayer(o: PlayerOptions): Player {
       step: q.step,
       played: q.played,
       why: q.why,
+      list,
     });
     write(o.local, `${key}:prefs`, { selection: sel, hidden: q.hidden, liked: q.liked });
   }
@@ -231,8 +247,21 @@ export function createPlayer(o: PlayerOptions): Player {
     fade(0, () => audio.pause());
   }
 
+  /** The next of the set that has not been sent away, or null at its end. */
+  function nextOfList(): string | null {
+    const at = list.indexOf(q.current);
+    return list.slice(at + 1).find((id) => !q.hidden.includes(id)) ?? null;
+  }
+
   function next(keepPlaying = !audio.paused) {
-    q = Q.next({ ...q, fresh: false }, cat.tracks, opts());
+    trail.push(q.current);
+    const id = list.length ? nextOfList() : null;
+    if (id) q = Q.pick(q, id);
+    else if (list.length) {
+      list = [];
+      q = Q.surprise(q);
+    }
+    if (!id) q = Q.next({ ...q, fresh: false }, cat.tracks, opts());
     load();
     if (keepPlaying) void play();
     else emit("change");
@@ -241,6 +270,8 @@ export function createPlayer(o: PlayerOptions): Player {
 
   function pick(id: string) {
     if (!byId.has(id)) return;
+    if (id !== q.current) trail.push(q.current);
+    if (!list.includes(id)) list = [];
     q = Q.pick(q, id);
     load();
     void play();
@@ -264,8 +295,31 @@ export function createPlayer(o: PlayerOptions): Player {
     pause,
     toggle: () => (audio.paused ? void play() : pause()),
     next,
+    previous() {
+      const before = position() > 4 ? undefined : trail.pop();
+      if (!before) return api.seek(0);
+      q = Q.pick(q, before);
+      const on = !audio.paused;
+      load();
+      if (on) void play();
+      else emit("change");
+      save();
+    },
     pick,
+    list: () => list.slice(),
+    setList(ids, start = true) {
+      list = [...new Set(ids)].filter((id) => byId.has(id));
+      const first = list.find((id) => !q.hidden.includes(id));
+      if (first && start) {
+        if (first !== q.current) return pick(first);
+        q = Q.pick(q, first);
+        if (audio.paused) void play();
+      }
+      emit("change");
+      save();
+    },
     surprise() {
+      list = [];
       q = Q.surprise(q);
       if (!audio.paused) next(true);
       else {
@@ -275,6 +329,7 @@ export function createPlayer(o: PlayerOptions): Player {
     },
     setSelection(s) {
       sel = cleanSelection(cat, s);
+      list = [];
       q = Q.surprise(q);
       // the piece on now stays if it belongs; otherwise the next is drawn from the new set
       if (!allow()(track())) {

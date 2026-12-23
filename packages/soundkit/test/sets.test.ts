@@ -5,6 +5,7 @@ import {
   answerWish,
   isEmptyWish,
   makeSet,
+  createPlayer,
   orderSet,
   playlistStore,
   moveItem,
@@ -209,4 +210,65 @@ test("artists: writers and players, not traditions", () => {
   );
   assert.equal(all.find((a) => a.id === "haydn")?.wrote.length, 2);
   assert.ok(!all.some((a) => a.name.startsWith("Traditional")));
+});
+
+test("player: a set plays in its order, survives a page load, and gives way", async () => {
+  const mem = new Map<string, string>();
+  const session = {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => void mem.set(k, v),
+  };
+  const make = () => {
+    const on: Record<string, (() => void)[]> = {};
+    const audio = {
+      src: "",
+      currentTime: 0,
+      duration: 300,
+      paused: true,
+      readyState: 4,
+      volume: 1,
+      play() {
+        this.paused = false;
+      },
+      pause() {
+        this.paused = true;
+      },
+      addEventListener: (e: string, f: () => void) => void (on[e] ??= []).push(f),
+    };
+    const p = createPlayer({
+      catalogue: base,
+      audio,
+      src: (t) => t.id,
+      session,
+      frame: () => 0,
+      clock: () => 0,
+    });
+    return { p, audio, end: () => on["ended"]?.forEach((f) => f()) };
+  };
+  const { p, audio, end } = make();
+  p.setList(["qin", "moro", "gone", "dirge"]);
+  assert.deepEqual(p.list(), ["qin", "moro", "dirge"]);
+  assert.equal(p.track().id, "qin");
+  assert.equal(p.playing(), true);
+  end();
+  assert.equal(p.track().id, "moro");
+  p.previous();
+  assert.equal(p.track().id, "qin");
+  audio.currentTime = 60;
+  p.previous();
+  assert.deepEqual([p.track().id, audio.currentTime], ["qin", 0], "first back to its own start");
+  p.save();
+  const again = make().p;
+  assert.deepEqual([again.track().id, again.list().length], ["qin", 3]);
+  p.hide("moro");
+  p.next();
+  assert.equal(p.track().id, "dirge", "a piece sent away is passed over");
+  p.next();
+  assert.deepEqual(p.list(), [], "at its end the set is over and the day goes on");
+  p.setList(["qin", "dirge"]);
+  p.pick("aria");
+  assert.deepEqual(p.list(), []);
+  p.setList(["qin", "dirge"], false);
+  p.surprise();
+  assert.deepEqual(p.list(), []);
 });

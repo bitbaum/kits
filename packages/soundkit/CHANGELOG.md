@@ -12,6 +12,8 @@
 - New: `transition`: a composed piece is left to end, then a breath of quiet;
   ambient pieces in near keys drift together for up to 14 seconds; clashing keys,
   great jumps and two voices are never laid over each other.
+- New: `player.setList` plays a set in its order, across page loads, then goes
+  on by chance; `player.previous`.
 - New: `playlistStore`, sets in a link, `artistsOf`, `mixer.setList`.
 - Changed: `blendSeconds` is 0 where a breath is better.
 
