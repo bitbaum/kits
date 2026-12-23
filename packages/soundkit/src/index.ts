@@ -119,6 +119,20 @@ export {
   type DeckState,
   type DeckOutput,
 } from "./mixer.js";
+export {
+  compose,
+  checkScore,
+  playScore,
+  renderScore,
+  scoreSeconds,
+  toWav,
+  FEELINGS,
+  VOICES,
+  type ComposeOptions,
+  type Note,
+  type Score,
+  type Voice,
+} from "./compose.js";
 export { withSound, soundDistance, energyOf, waveOf, type Sound, type Sounds } from "./sound.js";
 export {
   readWish,

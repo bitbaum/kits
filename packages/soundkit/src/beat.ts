@@ -433,7 +433,7 @@ export function createBeat(o: BeatOptions): Beat {
 }
 
 /** The sounds: oscillators and one second of noise. */
-function drumKit(ctx: BaseAudioContext, to: AudioNode) {
+export function drumKit(ctx: BaseAudioContext, to: AudioNode) {
   const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = seeded(i + 1) * 2 - 1;

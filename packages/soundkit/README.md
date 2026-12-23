@@ -66,6 +66,19 @@ license. The bass uses only root and fifth, which are in a key whether it is
 major or minor. A rubato piece has no beat to follow: the groove then keeps its
 own tempo, and `tapTempo` and `restart` let a person set tempo and downbeat.
 
+## New music
+
+```ts
+const score = compose("Melancholic", { seed: 3 }); // the same two words and number are the same piece
+const file = toWav(await renderScore(score, { progress: (p) => show(p) }));
+```
+
+Rules and a seed, no model and no samples: it runs on the listener's machine,
+and nobody else has a right in what comes out. A model can write or change the
+`Score`; run `checkScore` on it before playing. A piece of two and a half
+minutes takes 12 to 15 seconds to render on a busy laptop, 40 with
+drums; `playScore` plays it at once instead.
+
 ## The catalogue
 
 ```jsonc
