@@ -110,6 +110,9 @@ export {
 export {
   createMixer,
   webAudioDeck,
+  webStrip,
+  type Strip,
+  type Band,
   driveCurve,
   EFFECTS,
   type Effect,
@@ -323,3 +326,13 @@ export {
   type StretchLike,
   type StretchOrder,
 } from "./deck.js";
+export {
+  createDesk,
+  WAYS_OVER,
+  type Desk,
+  type DeskNow,
+  type DeskOptions,
+  type DeskEvent,
+  type Going,
+  type WayOver,
+} from "./desk.js";

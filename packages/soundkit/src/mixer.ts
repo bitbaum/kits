@@ -381,7 +381,42 @@ export function createMixer(o: MixerOptions): Mixer {
  * An element can feed one graph only, once, so make its deck once and keep it.
  */
 export function webAudioDeck(ctx: AudioContext, el: HTMLMediaElement, to: AudioNode): DeckOutput {
-  const source = ctx.createMediaElementSource(el);
+  return webStrip(ctx, ctx.createMediaElementSource(el), to);
+}
+
+export type Band = "low" | "mid" | "high";
+/** A deck's channel on a desk: what `webAudioDeck` has, an equaliser, and a way to the headphones. */
+export type Strip = Required<DeckOutput> & {
+  /** -1 takes the band away, 0 leaves it as recorded, 1 lifts it a little. */
+  eq(band: Band, v: number): void;
+  /** Heard in the headphones whatever the faders say. Needs `listenTo`. */
+  listen(on: boolean): void;
+};
+
+/**
+ * The same way out for any source of sound: a deck that plays a decoded
+ * recording through a stretcher, a microphone, a drum machine. With `listenTo`
+ * the sound is also sent there from before the fader, to be heard ahead in
+ * headphones.
+ */
+export function webStrip(
+  ctx: AudioContext,
+  source: AudioNode,
+  to: AudioNode,
+  listenTo?: AudioNode,
+): Strip {
+  const band = (type: BiquadFilterType, hz: number) => {
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = hz;
+    if (type === "peaking") f.Q.value = 0.7;
+    return f;
+  };
+  const eq = {
+    low: band("lowshelf", 220),
+    mid: band("peaking", 1000),
+    high: band("highshelf", 4200),
+  };
   const low = ctx.createBiquadFilter();
   const high = ctx.createBiquadFilter();
   const gain = ctx.createGain();
@@ -391,7 +426,13 @@ export function webAudioDeck(ctx: AudioContext, el: HTMLMediaElement, to: AudioN
   high.frequency.value = 20;
   gain.gain.value = 0;
   const drive = ctx.createWaveShaper(); // without a curve it passes everything through
-  source.connect(low).connect(high).connect(drive).connect(gain).connect(to);
+  source.connect(eq.low).connect(eq.mid).connect(eq.high).connect(low);
+  low.connect(high).connect(drive).connect(gain).connect(to);
+  const ahead = listenTo ? ctx.createGain() : null;
+  if (ahead && listenTo) {
+    ahead.gain.value = 0;
+    drive.connect(ahead).connect(listenTo);
+  }
   let echo: { send: AudioParam; time: AudioParam } | null = null;
   let space: AudioParam | null = null;
   let echoTime = 0.4;
@@ -428,6 +469,9 @@ export function webAudioDeck(ctx: AudioContext, el: HTMLMediaElement, to: AudioN
   const glide = (p: AudioParam, v: number) => p.setTargetAtTime(v, ctx.currentTime, 0.02);
   return {
     gain: (v) => glide(gain.gain, v),
+    // a band turned all the way down is gone (-36 dB), turned up it is lifted by 6 dB: the way of DJ desks
+    eq: (b, v) => glide(eq[b].gain, v < 0 ? Math.max(-1, v) * 36 : Math.min(1, v) * 6),
+    listen: (on) => void (ahead && glide(ahead.gain, on ? 1 : 0)),
     tone(v) {
       glide(low.frequency, v < 0 ? 20000 * Math.pow(0.01, -v) : 20000); // down to 200 Hz
       glide(high.frequency, v > 0 ? 20 * Math.pow(200, v) : 20); // up to 4 kHz

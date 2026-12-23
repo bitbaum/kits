@@ -9,6 +9,7 @@
  * stretcher is told, and when.
  */
 import {
+  barOf,
   beatAt,
   inLoop,
   jump as jumpBy,
@@ -78,6 +79,8 @@ export type DeckOptions = {
 
 export type Deck = {
   state(): DeckNow;
+  /** Where in the recording it is, or will be, at a moment of the clock. */
+  positionAt(time: number): number;
   /** A new recording is on the stretcher: its length and, if it has one, its grid. */
   loaded(seconds: number, grid: Grid | null, at?: { cue?: number; hot?: (number | null)[] }): void;
   unload(): void;
@@ -127,21 +130,41 @@ export function createDeck(o: DeckOptions): Deck {
   let previewing = false;
   let hot: (number | null)[] = Array.from({ length: HOT_CUES }, () => null);
   let loop: DeckNow["loop"] = null;
-  // where the recording was (anchor) at a moment of the clock (at): it runs on from there
-  let anchor = 0;
-  let at = 0;
+  let partner: { deck: Deck; bars: boolean } | null = null;
+  // A stretch of playing: where the recording is (anchor) at a moment of the clock (at), and how
+  // it runs on from there. The stretcher is told a little ahead, so there is the stretch that is
+  // heard now and, for that little while, the one that comes.
+  type Run = { at: number; anchor: number; speed: number; playing: boolean; loop: DeckNow["loop"] };
+  let run: Run = { at: 0, anchor: 0, speed: 1, playing: false, loop: null };
+  let coming: Run | null = null;
 
   const speed = () => rate * (1 + bending * BEND);
   const semitones = () => transpose + (keylock ? 0 : 12 * Math.log2(speed()));
-  function position(): number {
-    if (!playing) return anchor;
-    const run = anchor + Math.max(0, o.now() - at) * speed();
-    return loop ? inLoop(run, loop) : Math.min(run, seconds);
+  function positionAt(time: number): number {
+    const r = coming && time >= coming.at ? coming : run;
+    if (!r.playing) return r.anchor;
+    const to = r.anchor + Math.max(0, time - r.at) * r.speed;
+    return r.loop ? inLoop(to, r.loop) : Math.min(to, seconds);
   }
-  /** Tell the stretcher everything as it is now, from `from` in the recording. */
-  function tell(from = position()) {
-    anchor = clamp(from, 0, seconds);
-    at = o.now() + (playing ? ahead : 0);
+  const position = () => positionAt(o.now());
+  /** The moment at which what is told now is heard. */
+  const soon = () => o.now() + (playing ? ahead : 0);
+  /** Where it will be at that moment: what a change that keeps the place must start from. */
+  const there = () => positionAt(soon());
+  /** Tell the stretcher everything as it is now; it goes on from where it is, or from `from`. */
+  function tell(from?: number) {
+    const now = o.now();
+    if (coming && now >= coming.at) {
+      run = coming;
+      coming = null;
+    }
+    const at = soon();
+    const anchor = clamp(from ?? positionAt(at), 0, seconds);
+    const r: Run = { at, anchor, speed: speed(), playing, loop };
+    if (at <= now) {
+      run = r;
+      coming = null;
+    } else coming = r;
     o.stretch.schedule({
       output: at,
       active: playing,
@@ -156,6 +179,7 @@ export function createDeck(o: DeckOptions): Deck {
   const land = (t: number) => (quantize && grid ? snap(grid, t) : t);
 
   const deck: Deck = {
+    positionAt,
     state() {
       const p = position();
       const beat = grid ? beatAt(grid, p) : 0;
@@ -184,6 +208,7 @@ export function createDeck(o: DeckOptions): Deck {
       previewing = false;
       loop = null;
       synced = false;
+      partner = null;
       bending = 0;
       // the cue waits on the first one of the piece: that is where one starts it from
       cuePoint = was?.cue ?? (g && g.beats.length ? secondsAt(g, g.downs[0] ?? 0) : 0);
@@ -196,20 +221,33 @@ export function createDeck(o: DeckOptions): Deck {
       playing = false;
       loop = null;
       synced = false;
+      partner = null;
       tell(0);
     },
     play() {
       if (!seconds || playing) return;
-      const from = position() >= seconds - 0.05 ? cuePoint : position();
+      let from = position() >= seconds - 0.05 ? cuePoint : position();
       playing = true;
+      // in step with a deck that runs: it starts on that one's beat, whenever the hand came down
+      const with_ = partner?.deck.grid();
+      if (partner && with_ && grid && partner.deck.state().playing) {
+        let by = phaseShift(
+          { grid: with_, seconds: partner.deck.positionAt(soon()) },
+          { grid, seconds: from },
+          partner.bars,
+        );
+        // before the beginning there is nothing: then it is the same place one beat (or bar) on
+        const step = (partner.bars ? barOf(grid) : 1) * (60 / (tempoAt(grid, from) || 120));
+        while (from + by < 0) by += step;
+        from += by;
+      }
       tell(from);
     },
     pause() {
       if (!playing) return;
-      const p = position();
       playing = false;
       previewing = false;
-      tell(p);
+      tell();
     },
     toggle() {
       if (playing) deck.pause();
@@ -256,7 +294,7 @@ export function createDeck(o: DeckOptions): Deck {
     },
     loop(beats) {
       if (!seconds) return;
-      const p = position();
+      const p = there();
       if (loop && (beats === undefined || beats === loop.beats)) {
         loop = null;
         tell(p);
@@ -275,13 +313,13 @@ export function createDeck(o: DeckOptions): Deck {
         ? secondsAt(grid, beatAt(grid, loop.from) + n)
         : loop.from + (loop.to - loop.from) * by;
       if (to > seconds) return;
-      const p = position();
+      const p = there();
       loop = { from: loop.from, to, beats: n };
       tell(inLoop(p, loop));
     },
     jump(beats) {
       if (!seconds) return;
-      const p = position();
+      const p = there();
       const to = grid ? jumpBy(grid, p, beats) : p + beats * 0.5;
       if (loop && (to < loop.from || to >= loop.to)) loop = null;
       tell(clamp(to, 0, seconds));
@@ -289,6 +327,7 @@ export function createDeck(o: DeckOptions): Deck {
     setRate(r) {
       rate = clamp(r, SLOWEST, FASTEST);
       synced = false;
+      partner = null;
       tell();
     },
     setKeylock(on) {
@@ -305,7 +344,7 @@ export function createDeck(o: DeckOptions): Deck {
     },
     bend(direction) {
       if (bending === direction) return;
-      const p = position();
+      const p = there();
       bending = direction;
       tell(p);
     },
@@ -313,20 +352,28 @@ export function createDeck(o: DeckOptions): Deck {
       const theirs = other.grid();
       const them = other.state();
       if (!grid || !theirs || !seconds || !them.loaded) return false;
-      const p = position();
+      const when = soon();
+      const p = positionAt(when);
       const r = syncRate(tempoAt(grid, p), them.bpm, SYNC_MOST);
       if (r === null || r < SLOWEST || r > FASTEST) return false;
       rate = r;
       synced = true;
-      // only a running deck gives beats to fall on; a waiting one starts on its own cue
-      const by = them.playing
-        ? phaseShift({ grid: theirs, seconds: them.position }, { grid, seconds: p }, bars)
-        : 0;
+      partner = { deck: other, bars };
+      // only two running decks have beats to bring together; a waiting one falls in when it starts
+      const by =
+        them.playing && playing
+          ? phaseShift(
+              { grid: theirs, seconds: other.positionAt(when) },
+              { grid, seconds: p },
+              bars,
+            )
+          : 0;
       tell(p + by);
       return true;
     },
     unsync() {
       synced = false;
+      partner = null;
       o.onChange?.();
     },
   };

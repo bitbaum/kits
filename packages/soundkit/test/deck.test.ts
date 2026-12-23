@@ -4,16 +4,16 @@ import { createDeck, evenGrid, type StretchOrder } from "@bitbaum/soundkit";
 
 const near = (a: number, b: number, by = 1e-6) =>
   assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`);
-function rig(bpm = 120, first = 0) {
-  let clock = 0;
+function rig(bpm = 120, first = 0, ahead = 0, clockOf?: { t: number }) {
+  const c = clockOf ?? { t: 0 };
   const told: StretchOrder[] = [];
-  const deck = createDeck({ stretch: { schedule: (o) => told.push(o) }, now: () => clock });
+  const deck = createDeck({ stretch: { schedule: (o) => told.push(o) }, now: () => c.t, ahead });
   deck.loaded(200, evenGrid(bpm, 200, first));
   return {
     deck,
     told,
     last: () => told.at(-1) as StretchOrder,
-    wait: (s: number) => void (clock += s),
+    wait: (s: number) => void (c.t += s),
   };
 }
 
@@ -117,10 +117,12 @@ test("deck: jumps keep the place in the beat; pushing and holding back move it",
 });
 
 test("deck: falls into step with the other deck", () => {
-  const a = rig(120);
-  const b = rig(126, 0.2);
+  const c = { t: 0 };
+  const a = rig(120, 0, 0, c);
+  const b = rig(126, 0.2, 0, c);
   a.deck.play();
   a.wait(10.1); // a fifth of a beat past a beat
+  b.deck.play();
   b.deck.seek(0.2 + 60 / 126); // exactly on its beat 1
   assert.ok(b.deck.sync(a.deck));
   near(b.deck.state().rate, 120 / 126);
@@ -131,4 +133,37 @@ test("deck: falls into step with the other deck", () => {
   assert.ok(!b.deck.state().synced, "a hand on the speed takes it out of step");
   const far = rig(84);
   assert.equal(rig(120).deck.sync(far.deck), false, "too far apart to still be itself");
+});
+
+test("deck: the stretcher is told a little ahead, and nothing is heard twice or skipped", () => {
+  const { deck, last, wait } = rig(120, 0, 0.1);
+  deck.play();
+  assert.deepEqual([last().output, last().input], [0.1, 0]);
+  wait(10);
+  near(deck.state().position, 9.9);
+  deck.setRate(1.1);
+  // heard from 10.1 on: by then the recording is at 10.0, and goes on from there
+  near(last().output as number, 10.1);
+  near(last().input as number, 10);
+  near(deck.state().position, 9.9);
+  wait(1.1);
+  near(deck.state().position, 10 + 1.1);
+  deck.pause();
+  near(last().input as number, 11.1);
+  assert.equal(last().output, 11.1);
+});
+
+test("deck: a waiting deck in step starts on the other one's beat, whenever the hand comes down", () => {
+  const c = { t: 0 };
+  const a = rig(120, 0, 0.1, c);
+  const b = rig(120, 0, 0.1, c);
+  a.deck.play();
+  a.wait(7.33);
+  assert.ok(b.deck.sync(a.deck));
+  a.wait(3); // the hand comes down at any moment: a is 0.44 of a beat past a beat when b is heard
+  b.deck.play();
+  const beat = (x: number) => (((x / 0.5) % 1) + 1) % 1;
+  near(beat(b.told.at(-1)?.input as number), beat(a.deck.positionAt(c.t + 0.1)), 1e-6);
+  a.wait(5);
+  near(beat(b.deck.state().position), beat(a.deck.state().position), 1e-6);
 });
