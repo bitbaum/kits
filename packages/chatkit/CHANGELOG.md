@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.53.0 — 2026-12-23 — a message that was refused says why
+
+- **Messenger**: when `transport.send` throws a `MessengerError` (or any error with `userMessage`), its sentence is shown under the message, as the transport's contract always said. Until now every refusal read "Not sent.", so "You are sending too fast" or "The two of you can no longer write to each other" never reached the person. Any other error still reads `labels.notSent`, and Try again clears the reason.
+- `MessengerMessage.failure?: string`, set by the screen, never by a server.
+- For a consumer: nothing breaks.
+
 ## 0.52.0
 
 - Add reusable provider-access controls for the model picker and settings pages. Apps supply the current per-app grant, the approval callback, and an optional usage link.

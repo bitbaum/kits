@@ -111,6 +111,9 @@ export type MessengerMessage = Message & {
     /** Set by the screen, never by a server: a message of the viewer's that is
      *  on its way, or did not arrive. */
     delivery?: "sending" | "failed";
+    /** Why it did not arrive, in the transport's own words (`userMessage`), if
+     *  it had any. Set by the screen, like `delivery`. */
+    failure?: string;
 };
 /** One person's receipt for a message: when their device had it, when they read it. */
 export type MessengerReceipt = {

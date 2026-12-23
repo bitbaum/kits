@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { newId } from "../conversations.js";
-import { AGENT_PATIENCE_MS, reviveConversation, reactionOf, reviveMessage, toDate, tombstoneOf, withReaction, } from "../messenger.js";
+import { AGENT_PATIENCE_MS, reviveConversation, reactionOf, reviveMessage, toDate, tombstoneOf, withReaction, failureText, } from "../messenger.js";
 import { initialMessengerState, messengerReducer, newestFromOthers, readMarkToSend, } from "../messenger-state.js";
 /** How long "is typing" stays without being renewed. */
 const TYPING_TTL_MS = 6_000;
@@ -385,7 +385,7 @@ export function useMessenger(options) {
         const clientId = message.clientId ?? message.id;
         dispatch({
             type: "message",
-            message: { ...message, clientId, delivery: "sending" },
+            message: { ...message, clientId, delivery: "sending", failure: undefined },
             seen: true,
             agents: agentList(),
         });
@@ -408,9 +408,14 @@ export function useMessenger(options) {
                 agents: agentList(),
             });
         })
-            .catch(() => {
+            .catch((error) => {
             if (mounted.current) {
-                dispatch({ type: "send-failed", conversationId: message.threadId, clientId });
+                dispatch({
+                    type: "send-failed",
+                    conversationId: message.threadId,
+                    clientId,
+                    failure: failureText(error, "") || undefined,
+                });
             }
         });
     }, [agentList]);
