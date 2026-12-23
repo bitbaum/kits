@@ -66,6 +66,48 @@ const ORDINALS: Record<string, string> = {
   seventh: "7",
   eighth: "8",
   ninth: "9",
+  erste: "1",
+  zweite: "2",
+  dritte: "3",
+  vierte: "4",
+  funfte: "5",
+  sechste: "6",
+  siebte: "7",
+  achte: "8",
+  neunte: "9",
+  ersten: "1",
+  zweiten: "2",
+  dritten: "3",
+  vierten: "4",
+  funften: "5",
+  sechsten: "6",
+  siebten: "7",
+  achten: "8",
+  neunten: "9",
+  premiere: "1",
+  deuxieme: "2",
+  troisieme: "3",
+  quatrieme: "4",
+  cinquieme: "5",
+  sixieme: "6",
+  septieme: "7",
+  huitieme: "8",
+  neuvieme: "9",
+  primera: "1",
+  segunda: "2",
+  tercera: "3",
+  cuarta: "4",
+  quinta: "5",
+  sexta: "6",
+  septima: "7",
+  octava: "8",
+  novena: "9",
+  primeira: "1",
+  terceira: "3",
+  quarta: "4",
+  setima: "7",
+  oitava: "8",
+  nona: "9",
   "1st": "1",
   "2nd": "2",
   "3rd": "3",
@@ -77,8 +119,41 @@ const ORDINALS: Record<string, string> = {
   "9th": "9",
 };
 const JOINS = / (?:with|and|plus|x|meets|over|mit|und|avec|et|con|y|com|e) /;
+/** Kinds of work, in the languages people ask in. Someone who says "the fifth sonata" may mean the symphony. */
+/** Names a piece has in other languages, as the catalogue says it. */
+const SAID: Record<string, string> = {
+  mondscheinsonate: "moonlight",
+  mondschein: "moonlight",
+  luar: "moonlight",
+  schwan: "swan",
+  cygne: "swan",
+  cisne: "swan",
+  hiver: "winter",
+  invierno: "winter",
+  inverno: "winter",
+  kanon: "canon",
+  turkischer: "turkish",
+  turque: "turkish",
+  turca: "turkish",
+  marsch: "march",
+  marche: "march",
+  marcha: "march",
+  nocturno: "nocturne",
+  noturno: "nocturne",
+  regentropfen: "raindrop",
+};
+const WORKS: Record<string, string> = Object.fromEntries(
+  (
+    [
+      ["symphony", "symphony symphonie sinfonie sinfonia"],
+      ["sonata", "sonata sonate"],
+      ["concerto", "concerto konzert concierto"],
+      ["quartet", "quartet quartett quatuor cuarteto quarteto"],
+    ] as const
+  ).flatMap(([k, l]) => l.split(" ").map((w) => [w, k])),
+);
 const FILLER = new Set(
-  "a an the of in on to for and or with my me us our i we want would like please make create do give produce remix rework version edit cover flip turn into sound sounds sounding like style styled manner way la le les der die das ein eine von zu im wie mach mache aus stil de du des un une et en el los las una y con como estilo haz hazme do da dos das um uma e com faz no number nr n op track song piece music tune something some it its this that as if by from".split(
+  "a an the of in on to for and or with my me us our i we want would like please make create do give produce remix rework version edit cover flip turn into sound sounds sounding like style styled manner way la le les der die das ein eine von zu im wie mach mache aus stil de du des un une et en el los las una y con como estilo haz hazme do da dos das um uma e com faz no number nr n op track song piece music tune something some it its this that as if by from together both mash mashup mix combine einen einem eines dem den von vom zum zur bitte zusammen mische einmal ma mon mes du au aux fais ensemble avec comme maniere facon un hazme juntas juntos del al remezcla remezclar remixar juntas como".split(
     " ",
   ),
 );
@@ -118,7 +193,7 @@ export function readIdea(
   const asked = s
     .split(" ")
     .filter((w) => w && !FILLER.has(w))
-    .map((w) => ORDINALS[w] ?? w);
+    .map((w) => ORDINALS[w] ?? WORKS[w] ?? SAID[w] ?? w);
   if (!asked.length) return { style, tracks: [], second: null, unsure: false, rest: "" };
   // "this with that": both halves must name a piece clearly, or it is one title with a joining word in it
   const halves = s.split(JOINS);
@@ -138,8 +213,9 @@ export function readIdea(
         t.id.replace(/-/g, " "),
       ].join(" "),
     ).replace(/['#-]/g, " ");
-    return new Set(l.split(/\s+/).map((w) => ORDINALS[w] ?? w));
+    return new Set(l.split(/\s+/).map((w) => ORDINALS[w] ?? WORKS[w] ?? w));
   });
+  const titles = tracks.map((t) => new Set(plain(t.title).split(" ")));
   const rare = (w: string) =>
     Math.log(1 + tracks.length / (1 + words.filter((l) => l.has(w)).length));
   const near = (w: string, l: Set<string>) => {
@@ -152,6 +228,17 @@ export function readIdea(
     }
     return 0;
   };
+  const forms = new Set(Object.values(WORKS));
+  const kind = (w: string) => forms.has(w);
+  const number = asked.find((w) => /^\d$/.test(w));
+  const numbered = tracks.map(
+    (t) =>
+      new Set(
+        [...plain(`${t.title} ; ${t.work}`).matchAll(/(\p{L}+) (?:(?:no|nr) )?(\d)(?= |$)/gu)]
+          .filter((m) => kind(WORKS[m[1] as string] ?? ""))
+          .map((m) => m[2] as string),
+      ),
+  );
   const scored = tracks
     .map((t, i) => {
       let score = 0;
@@ -159,8 +246,13 @@ export function readIdea(
       for (const w of asked) {
         const n = near(w, words[i] as Set<string>);
         score += n * rare(w);
+        // a word of the title says more than the same word among the instruments
+        if (n === 1 && (titles[i] as Set<string>).has(w)) score += 0.15 * rare(w);
         if (n) hit++;
+        else if (kind(w) && numbered[i]?.has(number ?? "")) score += 0.5 * rare(w);
       }
+      // "the fifth": the one that is number five of its kind, not the fifth of a set
+      if (number && hit && numbered[i]?.has(number)) score += 0.6 * rare(number);
       return { t, score, hit };
     })
     .filter((x) => x.score > 0)
@@ -171,7 +263,11 @@ export function readIdea(
     style,
     tracks: scored.slice(0, 5).map((x) => x.t),
     second: null,
-    unsure: !best || best.score < all * 0.55,
+    // asked for a sonata and only the symphony is here: play it, but say so
+    unsure:
+      !best ||
+      best.score < all * 0.55 ||
+      asked.some((w) => kind(w) && !(words[tracks.indexOf(best.t)] as Set<string>).has(w)),
     rest: asked.join(" "),
   };
 }
