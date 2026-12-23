@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.14.0 — 2026-12-23
+
+For a product whose repository is private, first Libhaven, whose public
+roadmap page showed goals a machine had guessed: the fleet map can only read
+the files of a public repository.
+
+- **`readDevelopment(folder, { slug, name })`** (`@bitbaum/bip-kit/node`): the
+  product's own `ROADMAP.md` and `CHANGELOG.md` as the profile
+  `DevelopmentPage` draws.
+- **`parseRoadmapMarkdown`, `parseChangelogMarkdown`,
+  `developmentFromMarkdown`**: the parser behind it, moved here from Loki.
+- **`DevelopmentPage` without `profileHref` shows no profile link**, instead
+  of one that leads nowhere.
+
 ## 0.13.0 — 2026-12-19
 
 For a product site that is static HTML, first the Tlonix site, whose log

@@ -31,7 +31,8 @@ export function DevelopmentPage({
   profile: DevelopmentProfile | null;
   section: "roadmap" | "changelog";
   homeHref?: string;
-  profileHref: string;
+  /** The product's public profile. Left out, no link is drawn. */
+  profileHref?: string;
   roadmapHref?: string;
   changelogHref?: string;
   labels?: Partial<typeof developmentLabels>;
@@ -59,7 +60,7 @@ export function DevelopmentPage({
           >
             {labels.changelog}
           </a>
-          <a href={safeHref(profileHref) ?? "#"}>{labels.profile}</a>
+          {profileHref && <a href={safeHref(profileHref) ?? "#"}>{labels.profile}</a>}
         </nav>
       </header>
       {!profile ? (

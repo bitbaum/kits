@@ -51,6 +51,17 @@ export type {
 } from "./feed.js";
 export { developmentProfileFromMap, loadDevelopmentProfile } from "./development.js";
 export type { DevelopmentProfile } from "./development.js";
+export {
+  developmentFromMarkdown,
+  parseChangelogMarkdown,
+  parseRoadmapMarkdown,
+} from "./development-markdown.js";
+export type {
+  ChangelogItem,
+  ChangelogRecord,
+  ChangelogSection,
+  RoadmapRecord,
+} from "./development-markdown.js";
 export { linkDevelopment, readRefs, phaseOf, changeAnchor } from "./development-links.js";
 export type {
   LinkedDevelopment,

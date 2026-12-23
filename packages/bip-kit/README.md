@@ -25,6 +25,21 @@ Unavailable data says unavailable; an empty history says empty. Private fields
 are excluded from the projection. Labels and navigation URLs are overridable
 for localisation; operator-authored canonical record text is left unchanged.
 
+### A private repository
+
+The map reads `ROADMAP.md` and `CHANGELOG.md` from public repositories only. A
+product whose repository is private reads the files it ships with:
+
+```tsx
+import { readDevelopment } from "bip-kit/node";
+
+const profile = readDevelopment(process.cwd(), { slug: "acme", name: "Acme" });
+return <DevelopmentPage profile={profile} section="roadmap" />;
+```
+
+In Next.js add both files to `outputFileTracingIncludes`. Changelog entries
+need a date in their heading (`## 2026-12-23`); one without is not published.
+
 ### Linking the roadmap and the changelog
 
 Put the same `{#id}` on a roadmap milestone and on the changelog line that

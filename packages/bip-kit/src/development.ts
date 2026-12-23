@@ -1,4 +1,8 @@
-/** Public development records are projections of a remote producer, never local fallback copy. */
+/**
+ * Public development records: a projection of the remote fleet map, or, for a
+ * private repository, of the product's own files (`development-markdown.ts`).
+ * One or the other, never one as the fallback of the other.
+ */
 export interface DevelopmentProfile {
   slug: string;
   name: string;
