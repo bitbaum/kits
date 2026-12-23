@@ -14,6 +14,12 @@ export type Sound = {
   range: number;
   /** The colour of the sound: numbers with mean 0 and spread 1 over the catalogue. */
   timbre: number[];
+  /**
+   * What a music model heard, as a few whole numbers (-127 to 127) on axes that
+   * are the same for the whole catalogue. When both pieces have it, it decides
+   * how alike they are: it knows a genre and an instrument, `timbre` does not.
+   */
+  ear?: number[];
   /** The key it begins in and the key it ends in, when clear: what a seam is judged by. */
   keyIn?: string;
   keyOut?: string;
@@ -47,6 +53,13 @@ export function soundDistance(a: Track, b: Track): number | null {
   const x = a.sound;
   const y = b.sound;
   if (!x || !y) return null;
+  if (x.ear?.length && x.ear.length === y.ear?.length) {
+    let far = 0;
+    for (let i = 0; i < x.ear.length; i++)
+      far += ((x.ear[i] as number) - (y.ear[i] as number)) ** 2;
+    // two random pieces are about 140 apart; so scaled, "far" stays as rare as it is below
+    return Math.min(1, Math.sqrt(far) / 320);
+  }
   const n = Math.min(x.timbre.length, y.timbre.length);
   let sum = 0;
   for (let i = 0; i < n; i++) sum += ((x.timbre[i] as number) - (y.timbre[i] as number)) ** 2;

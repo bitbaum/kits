@@ -236,7 +236,7 @@ It learns from one listener, on their device; `taste.forget()` empties it.
 ## Measurements
 
 A catalogue says what a person knows about a recording. `withSound(cat, sounds)`
-adds what a machine measured (`Sound`: motion, brightness, range, timbre, the
+adds what a machine measured (`Sound`: motion, brightness, range, timbre, `ear`, the
 keys it begins and ends in, a beat when there is one, an outline to draw). The
 Tlonix site's `tools/music/analyse.mjs` writes that file with ffmpeg and plain
 arithmetic. Everything works without it, a little less well.

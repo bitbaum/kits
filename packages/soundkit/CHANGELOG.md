@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 — 2026-12-23
+
+- New: `Sound.ear`, what a music model heard, as a few whole numbers. When two
+  pieces have it, it decides how alike they sound (`soundDistance`), and so what
+  follows, what fits a playlist and what is offered. On 138 recordings, the ten
+  nearest name the genre of a piece with 0.95 instead of 0.63 (0.5 is chance)
+  and its feeling with 0.69 instead of 0.56. Without it nothing changes.
+
 ## 0.7.0 — 2026-12-23
 
 - New: `tasteStore` remembers on the device what was heard to the end, left
