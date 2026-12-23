@@ -3,6 +3,7 @@ import { mountAppFixture } from "./app.js";
 import { mountFieldFixture } from "./field.js";
 import { mountMessengerFixture } from "./messenger.js";
 import { mountVoiceFixture } from "./voice.js";
+import { mountModelFixture } from "./model.js";
 // The visual check: every part of the chat on one page, in light and dark.
 // `pnpm run demo` builds demo/dist/; open demo/index.html. Screenshot it at
 // 390px and at desktop width before calling a change to chatkit done.
@@ -408,3 +409,4 @@ mountAppFixture();
 mountFieldFixture();
 mountMessengerFixture();
 mountVoiceFixture();
+mountModelFixture();

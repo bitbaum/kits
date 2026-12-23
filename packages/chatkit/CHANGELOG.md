@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.56.0 — 2026-12-23 — choosing a model without a drop-down
+
+Owner, 2026-12-23, on Virgil in Tlonix: picking a provider from a drop-down and then hunting for the key was the worst part, and nothing could be compared.
+
+- **`ModelSheet`: the companies are all in sight**, as one choice; then "Get a key from …", then the field. The models a key can use are a list with the strongest first, and a search once there are more than eight.
+- **`describe(vendor, model)`** (also on `useModelOptions`): what the product knows about a model, shown beside it: a name, a note, facts such as its price. The package invents none.
+- **`ModelPicker`**: the same contents without the sheet, for a product's own page about models.
+- **`keyKept`**: for a product that stores the key and never hands it back. The model can then be changed without pasting the key again; `check` and `onSave` get key "" for "the one you have".
+- **A key one company accepted is no longer sent to the next one** when the reader changes the company.
+- `test/browser-model.mjs`: the whole way in a real browser, at three widths, with a keyboard.
+- For a consumer: every prop works as before. Four new labels (`getKeyFrom`, `keyKept`, `search`, `noMatch`) have English defaults: translate them. A product that set `getKey` and not `getKeyFrom` keeps its own words. The `<select>`s and their ids `ck-model-vendor` and `ck-model-model` are gone.
+
 ## 0.55.0 — 2026-12-23 — a long answer is read from its beginning
 
 Found in Libhaven's adviser, whose answer is a few books with a reason for each: the thread followed to the end, so the reader saw the last book first.

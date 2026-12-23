@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Sheet } from "./Sheet.js";
 import { ProviderConnections, type ProviderConnectionsProps } from "./ProviderConnections.js";
 
@@ -51,6 +51,20 @@ export type ModelCheck = {
   reachable?: boolean;
 };
 
+/**
+ * What a product knows about a model: shown beside it in the list, so it can be
+ * compared where it is chosen. The package knows none of this and invents
+ * nothing: a fact the product does not have is left out.
+ */
+export type ModelFacts = {
+  /** What people call it, e.g. "Claude Sonnet 5". The id stays readable below it. */
+  name?: string;
+  /** One line about it. */
+  note?: string;
+  /** Short facts, each already in words: "$2 in, $10 out", "1M context". */
+  facts?: readonly string[];
+};
+
 export type ModelSheetLabels = {
   title: string;
   lead: string;
@@ -59,6 +73,14 @@ export type ModelSheetLabels = {
   freeNow: string;
   vendor: string;
   getKey: string;
+  /** The first step with the company's name in it: "{vendor}" is replaced. */
+  getKeyFrom: string;
+  /** Said under the key field while the product already holds one (`keyKept`). */
+  keyKept: string;
+  /** The search over a long list of models. */
+  search: string;
+  /** Said when the search finds none. */
+  noMatch: string;
   key: string;
   keyPlaceholder: string;
   pasteHint: string;
@@ -126,6 +148,10 @@ export const DEFAULT_MODEL_SHEET_LABELS: ModelSheetLabels = {
   freeNow: "Without a key, these free models answer, in this order:",
   vendor: "Provider",
   getKey: "Get a key",
+  getKeyFrom: "Get a key from {vendor}",
+  keyKept: "Your key is saved. Paste another one to replace it.",
+  search: "Search the models",
+  noMatch: "No model with that name.",
   key: "API key",
   keyPlaceholder: "sk-…",
   pasteHint: "Paste a key. It is checked at once, and the models it can use are listed.",
@@ -162,6 +188,8 @@ type Result = {
 const IDLE: Result = { state: "idle", models: [], suggested: null, message: "", reachable: true };
 /** Long enough to finish pasting, short enough to feel immediate. */
 const CHECK_AFTER_MS = 600;
+/** From here on a list is quicker to search than to read. */
+const SEARCH_FROM = 8;
 
 /**
  * The button in a chat's header. Everybody gets it, not only somebody who has
@@ -210,25 +238,9 @@ export function ModelChip({
   );
 }
 
-export function ModelSheet({
-  open,
-  onClose,
-  vendors,
-  current,
-  check,
-  onSave,
-  onClear,
-  freeModels,
-  freePick,
-  onFreePick,
-  compareHref,
-  plan,
-  providerAccess,
-  format = (id: string) => id,
-  labels: overrides,
-}: {
-  open: boolean;
-  onClose: () => void;
+export type ModelPickerProps = {
+  /** False while it is out of sight (a closed sheet): a saved key is checked when it opens. */
+  open?: boolean;
   /** The vendors a key may be for: the product's allowlist. */
   vendors: readonly ModelVendor[];
   current: ModelChoice | null;
@@ -253,8 +265,43 @@ export function ModelSheet({
   providerAccess?: ProviderConnectionsProps;
   /** How a free model's id is shown (e.g. without its vendor prefix). */
   format?: (id: string) => string;
+  /** What the product knows about a model: its name, a note, its price. Never invented here. */
+  describe?: (vendor: string, model: string) => ModelFacts | undefined;
+  /**
+   * The product keeps the key and never hands it back (`current.key` is empty).
+   * Then the field may stay empty: `check` and `onSave` are called with key ""
+   * for that company, meaning "the one you have", so the model can be changed
+   * without pasting the key again.
+   */
+  keyKept?: boolean;
+  /** Starts the ids of the fields, for two of these on one page. */
+  idPrefix?: string;
   labels?: Partial<ModelSheetLabels>;
-}) {
+};
+
+/**
+ * The choice itself, without a frame: `ModelSheet` puts it in a sheet, a
+ * product's own page about models puts it on the page.
+ */
+export function ModelPicker({
+  open = true,
+  vendors,
+  current,
+  check,
+  onSave,
+  onClear,
+  freeModels,
+  freePick,
+  onFreePick,
+  compareHref,
+  plan,
+  providerAccess,
+  format = (id: string) => id,
+  describe,
+  keyKept = false,
+  idPrefix = "ck-model",
+  labels: overrides,
+}: ModelPickerProps) {
   const t = { ...DEFAULT_MODEL_SHEET_LABELS, ...overrides };
   const [vendorId, setVendorId] = useState(current?.vendor ?? vendors[0]?.id ?? "");
   const [key, setKey] = useState(current?.key ?? "");
@@ -263,13 +310,19 @@ export function ModelSheet({
   const [saved, setSaved] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const seq = useRef(0);
+  const [find, setFind] = useState("");
   const vendor = vendors.find((v) => v.id === vendorId);
+  /** The product holds the key for the company on screen; the field may stay empty. */
+  const kept = keyKept && Boolean(current) && current?.vendor === vendorId;
+  const mayUse = (company: string, k: string) =>
+    k.trim().length >= 8 || (!k.trim() && keyKept && current?.vendor === company);
 
   /** Check a key, debounced from the event that changed it; the newest check wins. */
   function schedule(nextVendor: string, nextKey: string, delay = CHECK_AFTER_MS) {
     clearTimeout(timer.current);
     setSaved(false);
-    if (nextKey.trim().length < 8) {
+    seq.current++; // an answer about another company or key is no longer wanted
+    if (!mayUse(nextVendor, nextKey)) {
       setResult(IDLE);
       return;
     }
@@ -303,255 +356,341 @@ export function ModelSheet({
   }, [open]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  /** Another company: its own steps, and nothing left over from the last one. */
+  function chooseVendor(id: string) {
+    setVendorId(id);
+    setModel(current?.vendor === id ? current.model : "");
+    setFind("");
+    // A key one company accepted is that company's: it is never sent to another.
+    // One that was refused may only have been tried at the wrong door.
+    const theirs = result.state === "ok" || (Boolean(current?.key) && key === current?.key);
+    const next = current?.vendor === id ? current.key : theirs ? "" : key;
+    setKey(next);
+    schedule(id, next);
+  }
+
+  const wanted = find.trim().toLowerCase();
+  const shown = result.models.filter(
+    (m) => !wanted || `${m} ${describe?.(vendorId, m)?.name ?? ""}`.toLowerCase().includes(wanted),
+  );
+  const getKey =
+    overrides?.getKeyFrom || !overrides?.getKey
+      ? t.getKeyFrom.replace("{vendor}", vendor?.label ?? "")
+      : t.getKey;
+
   const listed = result.state === "ok" && result.models.length > 0;
 
   function use() {
-    if (!vendor || !key.trim() || !model.trim()) return;
+    if (!vendor || !mayUse(vendor.id, key) || !model.trim()) return;
     onSave({ vendor: vendor.id, key: key.trim(), model: model.trim() });
     setSaved(true);
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={t.title} closeLabel={t.close}>
-      <div className="ck-model-sheet" data-model-sheet>
-        <p className="ck-model-lead">{t.lead}</p>
+    <div className="ck-model-sheet" data-model-sheet>
+      <p className="ck-model-lead">{t.lead}</p>
 
-        {current && (
-          <p className="ck-model-current">
-            <span className="ck-model-tag">{t.connected}</span>
-            <span className="ck-model-id">
-              {t.connectedWith} {current.model}
-            </span>
-          </p>
-        )}
+      {current && (
+        <p className="ck-model-current">
+          <span className="ck-model-tag">{t.connected}</span>
+          <span className="ck-model-id">
+            {t.connectedWith} {current.model}
+          </span>
+        </p>
+      )}
 
-        {!current && freeModels && freeModels.length > 0 && onFreePick && (
-          <fieldset className="ck-model-free ck-model-pick" data-model-free>
-            <legend className="ck-model-label">{t.pickTitle}</legend>
-            <p>{t.pickHint}</p>
-            <div role="radiogroup" aria-label={t.pickTitle}>
-              {["", ...freeModels].map((name) => {
-                const on =
-                  (freePick ?? "") === name ||
-                  (name === "" && !freeModels.includes(freePick ?? ""));
-                return (
-                  <button
-                    key={name || "auto"}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    data-model-pick={name || "auto"}
-                    className="ck-model-option"
-                    onClick={() => onFreePick(name)}
-                  >
-                    <span aria-hidden="true" className="ck-model-radio" />
-                    <span className="ck-model-option-text">
-                      <span className="ck-model-id">{name ? format(name) : t.auto}</span>
-                      {!name && <span className="ck-model-hint">{t.autoHint}</span>}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            {t.freeNote && <p className="ck-model-hint">{t.freeNote}</p>}
-            {compareHref && (
-              <a className="ck-model-link" href={compareHref}>
-                {t.compare}
-              </a>
-            )}
-          </fieldset>
-        )}
-
-        {!current && freeModels && freeModels.length > 0 && !onFreePick && (
-          <div className="ck-model-free" data-model-free>
-            <p>{t.freeNow}</p>
-            <ol>
-              {freeModels.map((name) => (
-                <li key={name} className="ck-model-id">
-                  {name}
-                </li>
-              ))}
-            </ol>
-            {t.freeNote && <p className="ck-model-hint">{t.freeNote}</p>}
-          </div>
-        )}
-
-        {plan && !current && (
-          <div className="ck-model-plan" data-model-plan={plan.active ? "active" : "offer"}>
-            <h3 className="ck-model-label">{t.planTitle}</h3>
-            <p>{plan.active ? t.planActive : t.planBody}</p>
-            {!plan.active && plan.href && (
-              <a className="ck-model-use ck-model-plan-go" href={plan.href}>
-                {t.planAction}
-              </a>
-            )}
-            {!plan.active && !plan.href && plan.onOpen && (
-              <button type="button" className="ck-model-use ck-model-plan-go" onClick={plan.onOpen}>
-                {t.planAction}
-              </button>
-            )}
-          </div>
-        )}
-
-        {providerAccess && <ProviderConnections {...providerAccess} />}
-
-        {t.ownTitle && <h3 className="ck-model-label ck-model-own-title">{t.ownTitle}</h3>}
-
-        <div className="ck-model-fields">
-          <div>
-            <label htmlFor="ck-model-vendor" className="ck-model-label">
-              {t.vendor}
-            </label>
-            <select
-              id="ck-model-vendor"
-              className="ck-model-input"
-              value={vendorId}
-              onChange={(e) => {
-                setVendorId(e.target.value);
-                setModel("");
-                schedule(e.target.value, key);
-              }}
-            >
-              {vendors.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.label}
-                </option>
-              ))}
-            </select>
-            {vendor?.keyUrl && (
-              <a
-                className="ck-model-link"
-                href={vendor.keyUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-              >
-                {t.getKey} ↗
-              </a>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="ck-model-key" className="ck-model-label">
-              {t.key}
-            </label>
-            <input
-              id="ck-model-key"
-              className="ck-model-input ck-model-mono"
-              type="password"
-              autoComplete="off"
-              spellCheck={false}
-              value={key}
-              placeholder={vendor?.keyHint || t.keyPlaceholder}
-              onChange={(e) => {
-                setKey(e.target.value);
-                schedule(vendorId, e.target.value);
-              }}
-            />
-            <p className="ck-model-hint" role="status">
-              {result.state === "checking"
-                ? t.checking
-                : result.state === "idle"
-                  ? t.pasteHint
-                  : null}
-            </p>
-          </div>
-
-          {result.state === "ok" && (
-            <div>
-              <label htmlFor="ck-model-model" className="ck-model-label">
-                {t.model}
-              </label>
-              {listed ? (
-                <select
-                  id="ck-model-model"
-                  className="ck-model-input ck-model-mono"
-                  value={model}
-                  onChange={(e) => {
-                    setModel(e.target.value);
-                    setSaved(false);
-                  }}
+      {!current && freeModels && freeModels.length > 0 && onFreePick && (
+        <fieldset className="ck-model-free ck-model-pick" data-model-free>
+          <legend className="ck-model-label">{t.pickTitle}</legend>
+          <p>{t.pickHint}</p>
+          <div role="radiogroup" aria-label={t.pickTitle}>
+            {["", ...freeModels].map((name) => {
+              const on =
+                (freePick ?? "") === name || (name === "" && !freeModels.includes(freePick ?? ""));
+              return (
+                <button
+                  key={name || "auto"}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  data-model-pick={name || "auto"}
+                  className="ck-model-option"
+                  onClick={() => onFreePick(name)}
                 >
-                  {result.models.map((m) => (
-                    <option key={m} value={m}>
-                      {m === result.suggested ? `${m} — ${t.strongest}` : m}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                // The vendor answered and listed nothing: the reader types the id.
+                  <span aria-hidden="true" className="ck-model-radio" />
+                  <span className="ck-model-option-text">
+                    <span className="ck-model-id">{name ? format(name) : t.auto}</span>
+                    {!name && <span className="ck-model-hint">{t.autoHint}</span>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {t.freeNote && <p className="ck-model-hint">{t.freeNote}</p>}
+          {compareHref && (
+            <a className="ck-model-link" href={compareHref}>
+              {t.compare}
+            </a>
+          )}
+        </fieldset>
+      )}
+
+      {!current && freeModels && freeModels.length > 0 && !onFreePick && (
+        <div className="ck-model-free" data-model-free>
+          <p>{t.freeNow}</p>
+          <ol>
+            {freeModels.map((name) => (
+              <li key={name} className="ck-model-id">
+                {name}
+              </li>
+            ))}
+          </ol>
+          {t.freeNote && <p className="ck-model-hint">{t.freeNote}</p>}
+        </div>
+      )}
+
+      {plan && !current && (
+        <div className="ck-model-plan" data-model-plan={plan.active ? "active" : "offer"}>
+          <h3 className="ck-model-label">{t.planTitle}</h3>
+          <p>{plan.active ? t.planActive : t.planBody}</p>
+          {!plan.active && plan.href && (
+            <a className="ck-model-use ck-model-plan-go" href={plan.href}>
+              {t.planAction}
+            </a>
+          )}
+          {!plan.active && !plan.href && plan.onOpen && (
+            <button type="button" className="ck-model-use ck-model-plan-go" onClick={plan.onOpen}>
+              {t.planAction}
+            </button>
+          )}
+        </div>
+      )}
+
+      {providerAccess && <ProviderConnections {...providerAccess} />}
+
+      {t.ownTitle && <h3 className="ck-model-label ck-model-own-title">{t.ownTitle}</h3>}
+
+      <div className="ck-model-fields">
+        <fieldset className="ck-model-group">
+          <legend className="ck-model-label">{t.vendor}</legend>
+          <div className="ck-model-vendors">
+            {vendors.map((v) => (
+              <label key={v.id} className="ck-model-vendor">
                 <input
-                  id="ck-model-model"
-                  className="ck-model-input ck-model-mono"
-                  value={model}
-                  spellCheck={false}
-                  placeholder={vendor?.modelExample}
-                  onChange={(e) => {
-                    setModel(e.target.value);
+                  type="radio"
+                  name={`${idPrefix}-vendor`}
+                  value={v.id}
+                  checked={v.id === vendorId}
+                  onChange={() => chooseVendor(v.id)}
+                />
+                <span>{v.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        {vendor?.keyUrl && (
+          <a
+            className="ck-model-link ck-model-get-key"
+            href={vendor.keyUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            {getKey} ↗
+          </a>
+        )}
+
+        <div>
+          <label htmlFor={`${idPrefix}-key`} className="ck-model-label">
+            {t.key}
+          </label>
+          <input
+            id={`${idPrefix}-key`}
+            className="ck-model-input ck-model-mono"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={key}
+            placeholder={vendor?.keyHint || t.keyPlaceholder}
+            onChange={(e) => {
+              setKey(e.target.value);
+              schedule(vendorId, e.target.value);
+            }}
+          />
+          <p className="ck-model-hint" role="status">
+            {result.state === "checking"
+              ? t.checking
+              : result.state === "idle"
+                ? kept
+                  ? t.keyKept
+                  : t.pasteHint
+                : null}
+          </p>
+        </div>
+
+        {listed && (
+          <fieldset className="ck-model-group" data-model-list>
+            <legend className="ck-model-label">{t.model}</legend>
+            {result.models.length > SEARCH_FROM && (
+              <input
+                type="search"
+                className="ck-model-input"
+                value={find}
+                spellCheck={false}
+                autoComplete="off"
+                aria-label={t.search}
+                placeholder={t.search}
+                onChange={(e) => setFind(e.target.value)}
+              />
+            )}
+            <div className="ck-model-list">
+              {shown.map((m) => (
+                <ModelRow
+                  key={m}
+                  id={m}
+                  name={`${idPrefix}-model`}
+                  checked={m === model}
+                  strongest={m === result.suggested ? t.strongest : null}
+                  about={describe?.(vendorId, m)}
+                  onChoose={() => {
+                    setModel(m);
                     setSaved(false);
                   }}
                 />
-              )}
+              ))}
+              {shown.length === 0 && <p className="ck-model-hint">{t.noMatch}</p>}
             </div>
-          )}
-        </div>
-
-        <div className="ck-model-actions">
-          {result.state === "ok" && (
-            <button type="button" className="ck-model-use" onClick={use} disabled={!model.trim()}>
-              {t.use}
-            </button>
-          )}
-          {current && (
-            <button
-              type="button"
-              className="ck-model-remove"
-              onClick={() => {
-                onClear();
-                setKey("");
-                setModel("");
-                setResult(IDLE);
+          </fieldset>
+        )}
+        {result.state === "ok" && !listed && (
+          // The vendor answered and listed nothing: the reader types the id.
+          <div>
+            <label htmlFor={`${idPrefix}-model`} className="ck-model-label">
+              {t.model}
+            </label>
+            <input
+              id={`${idPrefix}-model`}
+              className="ck-model-input ck-model-mono"
+              value={model}
+              spellCheck={false}
+              placeholder={vendor?.modelExample}
+              onChange={(e) => {
+                setModel(e.target.value);
                 setSaved(false);
               }}
-            >
-              {t.remove}
-            </button>
-          )}
-        </div>
-
-        {saved && (
-          <p role="status" className="ck-model-saved ck-model-id">
-            {t.connected} · {model}
-          </p>
-        )}
-        {result.state === "error" && (
-          <div role="alert" className="ck-model-error">
-            {/* Our sentence first, in the reader's language; then the vendor's own words, marked as theirs. */}
-            <p>{result.reachable ? t.failed : t.unreachable}</p>
-            {result.reachable && result.message && (
-              <p className="ck-model-vendor-said">
-                {t.vendorSaid} <q>{result.message}</q>
-              </p>
-            )}
-          </div>
-        )}
-
-        {(t.safetyBody || t.whyBody) && (
-          <div className="ck-model-notes">
-            {t.safetyBody && (
-              <>
-                {t.safetyTitle && <h3>{t.safetyTitle}</h3>}
-                <p>{t.safetyBody}</p>
-              </>
-            )}
-            {t.whyBody && (
-              <>
-                {t.whyTitle && <h3>{t.whyTitle}</h3>}
-                <p>{t.whyBody}</p>
-              </>
-            )}
+            />
           </div>
         )}
       </div>
+
+      <div className="ck-model-actions">
+        {result.state === "ok" && (
+          <button type="button" className="ck-model-use" onClick={use} disabled={!model.trim()}>
+            {t.use}
+          </button>
+        )}
+        {current && (
+          <button
+            type="button"
+            className="ck-model-remove"
+            onClick={() => {
+              onClear();
+              setKey("");
+              setModel("");
+              setResult(IDLE);
+              setSaved(false);
+            }}
+          >
+            {t.remove}
+          </button>
+        )}
+      </div>
+
+      {saved && (
+        <p role="status" className="ck-model-saved ck-model-id">
+          {t.connected} · {model}
+        </p>
+      )}
+      {result.state === "error" && (
+        <div role="alert" className="ck-model-error">
+          {/* Our sentence first, in the reader's language; then the vendor's own words, marked as theirs. */}
+          <p>{result.reachable ? t.failed : t.unreachable}</p>
+          {result.reachable && result.message && (
+            <p className="ck-model-vendor-said">
+              {t.vendorSaid} <q>{result.message}</q>
+            </p>
+          )}
+        </div>
+      )}
+
+      {(t.safetyBody || t.whyBody) && (
+        <div className="ck-model-notes">
+          {t.safetyBody && (
+            <>
+              {t.safetyTitle && <h3>{t.safetyTitle}</h3>}
+              <p>{t.safetyBody}</p>
+            </>
+          )}
+          {t.whyBody && (
+            <>
+              {t.whyTitle && <h3>{t.whyTitle}</h3>}
+              <p>{t.whyBody}</p>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** One model in the list: its name, what the product knows about it, and the choice. */
+function ModelRow({
+  id,
+  name,
+  checked,
+  strongest,
+  about,
+  onChoose,
+}: {
+  id: string;
+  name: string;
+  checked: boolean;
+  strongest: ReactNode;
+  about: ModelFacts | undefined;
+  onChoose: () => void;
+}) {
+  return (
+    <label className="ck-model-row">
+      <input type="radio" name={name} value={id} checked={checked} onChange={onChoose} />
+      <span className="ck-model-row-text">
+        <span className="ck-model-row-name">
+          {about?.name ? <b>{about.name}</b> : <span className="ck-model-id">{id}</span>}
+          {strongest && <i className="ck-model-best">{strongest}</i>}
+        </span>
+        {about?.name && <span className="ck-model-id">{id}</span>}
+        {about?.note && <span>{about.note}</span>}
+        {about?.facts && about.facts.length > 0 && (
+          <span className="ck-model-facts">
+            {about.facts.map((fact) => (
+              <span key={fact}>{fact}</span>
+            ))}
+          </span>
+        )}
+      </span>
+    </label>
+  );
+}
+
+/** The choice in a sheet, opened from a chat's header. */
+export function ModelSheet({
+  open,
+  onClose,
+  ...props
+}: ModelPickerProps & { open: boolean; onClose: () => void }) {
+  const t = { ...DEFAULT_MODEL_SHEET_LABELS, ...props.labels };
+  return (
+    <Sheet open={open} onClose={onClose} title={t.title} closeLabel={t.close}>
+      <ModelPicker {...props} open={open} />
     </Sheet>
   );
 }

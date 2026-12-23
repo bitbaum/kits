@@ -46,6 +46,19 @@ export type ModelCheck = {
     /** False when the vendor could not be reached at all: not the key's fault. */
     reachable?: boolean;
 };
+/**
+ * What a product knows about a model: shown beside it in the list, so it can be
+ * compared where it is chosen. The package knows none of this and invents
+ * nothing: a fact the product does not have is left out.
+ */
+export type ModelFacts = {
+    /** What people call it, e.g. "Claude Sonnet 5". The id stays readable below it. */
+    name?: string;
+    /** One line about it. */
+    note?: string;
+    /** Short facts, each already in words: "$2 in, $10 out", "1M context". */
+    facts?: readonly string[];
+};
 export type ModelSheetLabels = {
     title: string;
     lead: string;
@@ -54,6 +67,14 @@ export type ModelSheetLabels = {
     freeNow: string;
     vendor: string;
     getKey: string;
+    /** The first step with the company's name in it: "{vendor}" is replaced. */
+    getKeyFrom: string;
+    /** Said under the key field while the product already holds one (`keyKept`). */
+    keyKept: string;
+    /** The search over a long list of models. */
+    search: string;
+    /** Said when the search finds none. */
+    noMatch: string;
     key: string;
     keyPlaceholder: string;
     pasteHint: string;
@@ -133,9 +154,9 @@ export declare function ModelChip({ model, label, onOpen, picked, served, format
     answeredBy?: string;
     className?: string;
 }): import("react").JSX.Element;
-export declare function ModelSheet({ open, onClose, vendors, current, check, onSave, onClear, freeModels, freePick, onFreePick, compareHref, plan, providerAccess, format, labels: overrides, }: {
-    open: boolean;
-    onClose: () => void;
+export type ModelPickerProps = {
+    /** False while it is out of sight (a closed sheet): a saved key is checked when it opens. */
+    open?: boolean;
     /** The vendors a key may be for: the product's allowlist. */
     vendors: readonly ModelVendor[];
     current: ModelChoice | null;
@@ -160,6 +181,27 @@ export declare function ModelSheet({ open, onClose, vendors, current, check, onS
     providerAccess?: ProviderConnectionsProps;
     /** How a free model's id is shown (e.g. without its vendor prefix). */
     format?: (id: string) => string;
+    /** What the product knows about a model: its name, a note, its price. Never invented here. */
+    describe?: (vendor: string, model: string) => ModelFacts | undefined;
+    /**
+     * The product keeps the key and never hands it back (`current.key` is empty).
+     * Then the field may stay empty: `check` and `onSave` are called with key ""
+     * for that company, meaning "the one you have", so the model can be changed
+     * without pasting the key again.
+     */
+    keyKept?: boolean;
+    /** Starts the ids of the fields, for two of these on one page. */
+    idPrefix?: string;
     labels?: Partial<ModelSheetLabels>;
+};
+/**
+ * The choice itself, without a frame: `ModelSheet` puts it in a sheet, a
+ * product's own page about models puts it on the page.
+ */
+export declare function ModelPicker({ open, vendors, current, check, onSave, onClear, freeModels, freePick, onFreePick, compareHref, plan, providerAccess, format, describe, keyKept, idPrefix, labels: overrides, }: ModelPickerProps): import("react").JSX.Element;
+/** The choice in a sheet, opened from a chat's header. */
+export declare function ModelSheet({ open, onClose, ...props }: ModelPickerProps & {
+    open: boolean;
+    onClose: () => void;
 }): import("react").JSX.Element;
 //# sourceMappingURL=ModelSheet.d.ts.map
