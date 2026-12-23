@@ -448,6 +448,12 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* Seven figures, two of them with a sentence: three a row from 40rem. */
+@media (min-width: 40rem) {
+  .adk-tiles-numbers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .adk-tile {
   display: flex;
   flex-direction: column;

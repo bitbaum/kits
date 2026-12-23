@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 — 2026-12-23
+
+- **The Numbers screen** (`@bitbaum/adminkit/numbers`, `@bitbaum/adminkit/numbers/react`): who signs up, who uses the product and what for, from rows the product keeps anyway. `usageReport` takes people and what they did per day and gives accounts, new ones, people active today, in 7 and in 30 days (each against the period before), how many got started, how many came back, the days and weeks for the charts, what people do, how they came, and the newest people. The owner and the team are left out (`team`). `Numbers` draws it with `@bitbaum/chartkit` (an optional peer: only this entry needs it, with its stylesheet); `who={false}` leaves the list of people out, for a product whose privacy text says so. `numbersScreen(product)` adds it to the navigation, for admins only. Before, five products showed two weekly counts each.
+
 ## 0.7.0 — 2026-12-23
 
 - **The money policy** (`@bitbaum/adminkit/spend`): who pays for the models and how much the owner may lose, in four numbers. `keepPercent` of every payment is kept, so a subscriber never costs money (never under `FLOOR_PERCENT`); `lossMicro` is the most that may be lost on people who do not pay in thirty days, `perPersonMicro` per person, `until` a date after which it is 0 again. `NO_LOSS` until somebody sets it, and whenever a stored policy cannot be read. `aiRoute` says which models answer a person (`own-key`, `paid`, `subsidised`, `free`) and what they are offered (`account`, `subscribe`, `own-key`); `paidBudget` and `lossBudget` are the two limits a meter holds against.

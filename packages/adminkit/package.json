@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/adminkit",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "The back office every product installs: a frame, five screens in one order (Overview, Inbox, People, Health, Money) and the contract for work that is prepared, not announced. The product passes data and functions; the package touches no database, mail or auth.",
   "license": "MIT",
   "author": "Mao Nakamoto",
@@ -61,13 +61,21 @@
       "types": "./dist/spend/index.d.ts",
       "default": "./dist/spend/index.js"
     },
+    "./numbers": {
+      "types": "./dist/numbers/index.d.ts",
+      "default": "./dist/numbers/index.js"
+    },
+    "./numbers/react": {
+      "types": "./dist/numbers/react/index.d.ts",
+      "default": "./dist/numbers/react/index.js"
+    },
     "./styles.css": "./styles.css"
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/types/tsconfig.json",
-    "test": "node --test test/*.test.js test/metrics/*.test.js test/spend/*.test.js",
+    "test": "node --test test/*.test.js test/metrics/*.test.js test/spend/*.test.js test/numbers/*.test.js",
     "demo": "esbuild demo/demo.tsx --bundle --jsx=automatic --format=iife --define:process.env.NODE_ENV='\"production\"' --outfile=demo/dist/demo.js --log-level=warning",
     "test:browser": "pnpm run demo && node test/browser.mjs",
     "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build && pnpm test && pnpm run test:browser",
@@ -76,10 +84,12 @@
     "format:check": "prettier --check ."
   },
   "peerDependencies": {
+    "@bitbaum/chartkit": ">=0.10.0",
     "react": ">=18"
   },
   "devDependencies": {
     "@bitbaum/accountkit": "workspace:^",
+    "@bitbaum/chartkit": "workspace:^",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.4.1",
     "@types/react": "^19.0.0",
@@ -93,5 +103,10 @@
     "react-dom": "^19.0.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.69.0"
+  },
+  "peerDependenciesMeta": {
+    "@bitbaum/chartkit": {
+      "optional": true
+    }
   }
 }

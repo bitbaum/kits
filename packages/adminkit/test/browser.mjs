@@ -67,7 +67,7 @@ try {
       );
 
       const cases = await page.locator('[data-demo]').count();
-      check(cases === 15, `every screen is on the page, filled and empty (${cases}): ${where}`);
+      check(cases === 17, `every screen is on the page, filled and empty (${cases}): ${where}`);
       const langs = await page.evaluate(() => [
         ...new Set([...document.querySelectorAll('.adk, .adk-screen')].map((el) => el.lang)),
       ]);
@@ -90,6 +90,8 @@ try {
       const outside = await page.evaluate(() =>
         [...document.querySelectorAll('.adk *')]
           .filter((el) => !el.closest('.adk-nav-row'))
+          // A chart's table for screen readers: clipped to a pixel, never seen.
+          .filter((el) => !el.closest('.ck-sr'))
           .filter((el) => {
             const box = el.getBoundingClientRect();
             return box.width > 0 && (box.right > window.innerWidth + 0.5 || box.left < -0.5);
@@ -111,6 +113,8 @@ try {
             '.adk p, .adk span, .adk dt, .adk dd, .adk a, .adk button, .adk summary, .adk h1, .adk h2, .adk label, .adk legend',
           ),
         ]
+          // chartkit's hover labels wait outside their mark; chartkit tests them.
+          .filter((el) => !el.closest('[class^="ck-"]'))
           .filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0)
           .filter((el) => getComputedStyle(el).display !== 'inline')
           .map(
@@ -160,10 +164,10 @@ try {
           };
         }),
       );
-      check(navs.length === 12, `twelve frames, twelve navigations (${navs.length}): ${where}`);
+      check(navs.length === 14, `fourteen frames, fourteen navigations (${navs.length}): ${where}`);
       check(
-        navs.every((n) => n.links === 6),
-        `six screens in each navigation: ${where}`,
+        navs.every((n) => n.links === 7),
+        `seven screens in each navigation: ${where}`,
       );
       check(
         navs.every((n) => n.rows === 1),
@@ -175,7 +179,7 @@ try {
       );
       check(
         navs.every((n) => n.scrolls && n.overflowX === 'auto'),
-        `six screens do not fit a phone, so the row scrolls: ${where}`,
+        `seven screens do not fit a phone, so the row scrolls: ${where}`,
       );
       check(
         navs.every((n) => n.currentVisible),
