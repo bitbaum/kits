@@ -671,6 +671,9 @@ importers:
       '@bitbaum/listkit':
         specifier: workspace:^
         version: link:../listkit
+      '@bitbaum/searchkit':
+        specifier: workspace:^
+        version: link:../searchkit
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1

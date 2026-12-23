@@ -1,0 +1,151 @@
+/**
+ * The beat grid of a recording: where one is in it, counted in beats.
+ *
+ * Everything a deck does in time is said in beats: jump four, loop eight, start
+ * on the one, run as fast as the other deck. Recordings of people playing
+ * breathe, so the grid is the beats that were heard (`Heard.beats`), never a
+ * tempo multiplied out. Between two beats time runs evenly; before the first
+ * and after the last it runs at the tempo of the nearest few.
+ */
+import type { Heard } from "./hear.js";
+
+export type Grid = {
+  /** The seconds the beats fall on, rising. */
+  beats: readonly number[];
+  /** Which beats begin a bar. */
+  downs: readonly number[];
+  bpm: number;
+};
+
+export const gridOf = (h: Pick<Heard, "beats" | "downs" | "bpm">): Grid => ({
+  beats: h.beats,
+  downs: h.downs,
+  bpm: h.bpm,
+});
+
+/** A grid for something made by a machine: even, from `first` on. */
+export function evenGrid(bpm: number, seconds: number, first = 0, metre = 4): Grid {
+  const beats: number[] = [];
+  for (let t = first; t < seconds; t += 60 / bpm) beats.push(t);
+  return { beats, downs: beats.map((_, i) => i).filter((i) => i % metre === 0), bpm };
+}
+
+/** Seconds to a beat at the edge of the grid, from up to four beats there. */
+function edge(g: Grid, end: boolean): number {
+  const n = g.beats.length;
+  if (n < 2) return 60 / (g.bpm || 120);
+  const k = Math.min(4, n - 1);
+  const [a, b] = end ? [n - 1 - k, n - 1] : [0, k];
+  return ((g.beats[b] as number) - (g.beats[a] as number)) / k;
+}
+
+/** Where `seconds` is, in beats: 12.5 is halfway between beat 12 and beat 13. Before the first beat it is negative. */
+export function beatAt(g: Grid, seconds: number): number {
+  const b = g.beats;
+  const n = b.length;
+  if (!n) return (seconds * (g.bpm || 120)) / 60;
+  const first = b[0] as number;
+  const last = b[n - 1] as number;
+  if (seconds <= first) return (seconds - first) / edge(g, false);
+  if (seconds >= last) return n - 1 + (seconds - last) / edge(g, true);
+  let lo = 0;
+  let hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if ((b[mid] as number) <= seconds) lo = mid;
+    else hi = mid;
+  }
+  return lo + (seconds - (b[lo] as number)) / ((b[hi] as number) - (b[lo] as number));
+}
+
+/** The second a beat falls on; the opposite of `beatAt`. */
+export function secondsAt(g: Grid, beat: number): number {
+  const b = g.beats;
+  const n = b.length;
+  if (!n) return (beat * 60) / (g.bpm || 120);
+  if (beat <= 0) return (b[0] as number) + beat * edge(g, false);
+  if (beat >= n - 1) return (b[n - 1] as number) + (beat - (n - 1)) * edge(g, true);
+  const i = Math.floor(beat);
+  return (b[i] as number) + (beat - i) * ((b[i + 1] as number) - (b[i] as number));
+}
+
+/** How fast it goes around `seconds`, in beats a minute, over the `over` beats around it. */
+export function tempoAt(g: Grid, seconds: number, over = 8): number {
+  const at = beatAt(g, seconds);
+  const from = Math.round(at - over / 2);
+  const span = secondsAt(g, from + over) - secondsAt(g, from);
+  return span > 0 ? (60 * over) / span : g.bpm;
+}
+
+/** The nearest beat to `seconds`; with `every` 4 the nearest beginning of a bar, counted from the first one. */
+export function snap(g: Grid, seconds: number, every = 1): number {
+  const at = beatAt(g, seconds);
+  if (every <= 1) return secondsAt(g, Math.round(at / every) * every);
+  const one = g.downs[0] ?? 0;
+  return secondsAt(g, one + Math.round((at - one) / every) * every);
+}
+
+/** `by` beats on (or back), keeping one's place within the beat: what a beat jump does. */
+export const jump = (g: Grid, seconds: number, by: number): number =>
+  Math.max(0, secondsAt(g, beatAt(g, seconds) + by));
+
+/** A loop of `beats` beginning on the beat one is in (a loop shorter than a beat begins where one is). */
+export function loopAt(g: Grid, seconds: number, beats: number): { from: number; to: number } {
+  const at = beatAt(g, seconds);
+  // a hand is a little late: just before a beat means that beat
+  const from = beats < 1 ? at : Math.floor(at + 0.12);
+  return { from: secondsAt(g, from), to: secondsAt(g, from + beats) };
+}
+
+/** Where a looping deck is, given where it would be without the loop. */
+export function inLoop(seconds: number, loop: { from: number; to: number }): number {
+  const length = loop.to - loop.from;
+  if (length <= 0 || seconds < loop.to) return seconds;
+  return loop.from + ((seconds - loop.from) % length);
+}
+
+/**
+ * The speed at which a deck at `own` beats a minute keeps time with one at
+ * `other`. Half and double time count as in time, so a piece at 70 is put
+ * beside one at 140 untouched; the nearest of the three is taken. `null` when
+ * even that is further than `most` (0.25 = a quarter faster or slower), because a
+ * recording bent that far is no longer itself.
+ */
+export function syncRate(own: number, other: number, most = 0.25): number | null {
+  if (!(own > 0) || !(other > 0)) return null;
+  let best = other / own;
+  for (const times of [0.5, 2]) {
+    const r = (other * times) / own;
+    if (Math.abs(Math.log(r)) < Math.abs(Math.log(best))) best = r;
+  }
+  return Math.abs(best - 1) <= most ? best : null;
+}
+
+/**
+ * By how many seconds (of its own recording) deck `b` has to move so that its
+ * beats fall with deck `a`'s: at most half a beat either way. With `bars`,
+ * its ones fall on `a`'s ones.
+ */
+export function phaseShift(
+  a: { grid: Grid; seconds: number },
+  b: { grid: Grid; seconds: number },
+  bars = false,
+): number {
+  const frac = (x: number, n: number) => ((x % n) + n) % n;
+  const within = (p: { grid: Grid; seconds: number }, n: number) => {
+    const at = beatAt(p.grid, p.seconds);
+    return n === 1 ? frac(at, 1) : frac(at - (p.grid.downs[0] ?? 0), n);
+  };
+  const n = bars ? barOf(a.grid) : 1;
+  let by = within(a, n) - within(b, bars ? barOf(b.grid) : 1);
+  if (by > n / 2) by -= n;
+  if (by < -n / 2) by += n;
+  const at = beatAt(b.grid, b.seconds);
+  return secondsAt(b.grid, at + by) - b.seconds;
+}
+
+/** Beats to a bar, from the distance between the first two ones. */
+export function barOf(g: Grid): number {
+  const [a, b] = g.downs;
+  return a !== undefined && b !== undefined && b > a ? b - a : 4;
+}
