@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   bestOrder,
+  makeSet,
   opinions,
   placeFor,
   playlistStore,
@@ -160,4 +161,29 @@ test("playlists: rename, add, copy, move, and everything can be taken back", () 
   assert.equal(playlistStore(st).all().length, 3);
   while (s.undo());
   assert.equal(s.all().length, 0);
+});
+
+test("another take of a set brings other pieces, and taste moves them up", () => {
+  const cat = {
+    moods: ["Night"],
+    vibes: ["Dark", "Tender", "Playful"],
+    genres: ["Sacred", "Piano", "World"],
+    regions: ["Europe"],
+    eras: ["Romantic"],
+    tracks,
+  };
+  const ids = (take: number, odds?: (t: Track) => number) =>
+    makeSet(cat, "dark", { minutes: 10, take, day: 3, ...(odds ? { odds } : {}) })
+      .tracks.map((t) => t.id)
+      .sort();
+  assert.deepEqual(ids(0), ids(0));
+  assert.ok(new Set([0, 1, 2, 3].map((n) => ids(n).join())).size >= 3);
+  assert.ok(
+    ids(1).every((id) => family(id) === "0"),
+    "still what was asked for",
+  );
+  const last = tracks.filter((t) => family(t.id) === "0").at(-1) as Track;
+  const often = (o?: (t: Track) => number) =>
+    [0, 1, 2, 3, 4, 5, 6, 7].filter((n) => ids(n, o).includes(last.id)).length;
+  assert.ok(often((t) => (t === last ? 3.3 : 0.5)) > often(), `${often()}`);
 });

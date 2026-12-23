@@ -98,18 +98,32 @@ export function makeSet(
     wish?: Wish;
     hidden?: readonly string[];
     cost?: (a: Track, b: Track) => number;
+    /** How much more, or less, than 1 this listener likes a piece (`recommender().odds`). */
+    odds?: (t: Track) => number;
   } = {},
 ): MadeSet {
   const wish = o.wish ?? readWish(words, cat, o.lexicon);
   const seconds = (wish.minutes ?? o.minutes ?? 45) * 60;
   const { tracks, relaxed } = answerWish(cat, wish);
-  const usable = tracks.filter((t) => !o.hidden?.includes(t.id));
+  const answers = tracks.filter((t) => !o.hidden?.includes(t.id));
+  // the best answers first; what this listener likes moves up, and "another one" really is another
+  const take = o.take ?? 0;
+  const dice = drawSeed(o.day ?? 0, take);
+  const place = new Map(
+    answers.map((t, i) => [
+      t,
+      i / Math.max(12, answers.length) -
+        0.35 * Math.log(Math.max(0.05, o.odds?.(t) ?? 1)) +
+        (take ? 0.9 * seeded(dice + i * 104729) : 0),
+    ]),
+  );
+  const usable = answers.sort((x, y) => (place.get(x) as number) - (place.get(y) as number));
   // half as much again as is needed, so that the order has a choice, but not so much that the feeling thins out
   let sum = 0;
   const pool = usable.filter((t) => {
-    const take = sum < seconds * 1.5;
+    const room = sum < seconds * 1.5;
     sum += t.seconds;
-    return take;
+    return room;
   });
   return {
     tracks: orderSet(pool, {

@@ -10,6 +10,8 @@
   list in the order in which its pieces follow each other best.
 - `playlistStore` can `rename`, `add` at a place, `copy`, `move`, `undo` and
   `reload`.
+- `makeSet` takes `odds`, so that a set from words leans to the listener's taste;
+  another `take` brings other pieces, not only another order.
 
 ## 0.6.1 — 2026-12-23
 
