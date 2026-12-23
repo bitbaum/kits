@@ -12,13 +12,21 @@
 import type { Track } from "./catalogue.js";
 import { steadyFrame } from "./frame.js";
 import { equalPower, handBlendSeconds, planMix, transition } from "./mix.js";
+import { seeded } from "./order.js";
 import type { AudioLike } from "./player.js";
+
+/** Drive distorts, echo repeats in time, space puts it in a great room. Each 0–1. */
+export const EFFECTS = ["drive", "echo", "space"] as const;
+export type Effect = (typeof EFFECTS)[number];
 
 export type DeckOutput = {
   /** 0–1, already on the constant-power curve. */
   gain(v: number): void;
   /** -1 (only the low end) to 1 (only the high end), 0 is untouched. */
   tone?(v: number): void;
+  effect?(name: Effect, amount: number): void;
+  /** The echo falls on this tempo. */
+  tempo?(bpm: number): void;
 };
 
 export type DeckState = {
@@ -28,6 +36,9 @@ export type DeckState = {
   duration: number;
   tone: number;
   rate: number;
+  /** Pitch goes with the speed, as on a record. */
+  vinyl: boolean;
+  effects: Readonly<Record<Effect, number>>;
 };
 
 export type MixerEvent = "change" | "time" | "error";
@@ -60,8 +71,12 @@ export type Mixer = {
   seek(i: 0 | 1, seconds: number): void;
   setFader(x: number): void;
   setTone(i: 0 | 1, v: number): void;
-  /** Speed, 0.9–1.1. */
+  /** Speed, 0.7–1.3. */
   setRate(i: 0 | 1, v: number): void;
+  setVinyl(i: 0 | 1, on: boolean): void;
+  setEffect(i: 0 | 1, name: Effect, amount: number): void;
+  /** What the echoes keep time with. */
+  setTempo(bpm: number): void;
   /** A set in its own order (a playlist): auto-mix plays exactly this, then stops planning. */
   setList(tracks: readonly Track[]): void;
   /** The pieces to mix from. The set is planned from the piece on air. */
@@ -82,6 +97,11 @@ export function createMixer(o: MixerOptions): Mixer {
   const cued: [boolean, boolean] = [false, false]; // put there by hand and not yet on air: it goes before the set
   const tone: [number, number] = [0, 0];
   const rate: [number, number] = [1, 1];
+  const vinyl: [boolean, boolean] = [false, false];
+  const effects = [0, 1].map(() => ({ drive: 0, echo: 0, space: 0 })) as [
+    Record<Effect, number>,
+    Record<Effect, number>,
+  ];
   let x = 0;
   let auto = false;
   let pool: Track[] = [];
@@ -142,7 +162,12 @@ export function createMixer(o: MixerOptions): Mixer {
   }
   function applyRate(i: 0 | 1) {
     // loading a file resets playbackRate to defaultPlaybackRate, so both are set
-    const a = o.audio[i] as AudioLike & { playbackRate?: number; defaultPlaybackRate?: number };
+    const a = o.audio[i] as AudioLike & {
+      playbackRate?: number;
+      defaultPlaybackRate?: number;
+      preservesPitch?: boolean;
+    };
+    a.preservesPitch = !vinyl[i];
     a.defaultPlaybackRate = rate[i];
     a.playbackRate = rate[i];
   }
@@ -247,6 +272,8 @@ export function createMixer(o: MixerOptions): Mixer {
       duration: length(i),
       tone: tone[i],
       rate: rate[i],
+      vinyl: vinyl[i],
+      effects: { ...effects[i] },
     }),
     fader: () => x,
     onAir: air,
@@ -292,9 +319,23 @@ export function createMixer(o: MixerOptions): Mixer {
       emit("change");
     },
     setRate(i, v) {
-      rate[i] = clamp(v, 0.9, 1.1);
+      rate[i] = clamp(v, 0.7, 1.3);
       applyRate(i);
       emit("change");
+    },
+    setVinyl(i, on) {
+      vinyl[i] = on;
+      applyRate(i);
+      emit("change");
+    },
+    setEffect(i, name, v) {
+      effects[i][name] = clamp(v, 0, 1);
+      o.out[i].effect?.(name, effects[i][name]);
+      emit("change");
+    },
+    setTempo(bpm) {
+      o.out[0].tempo?.(bpm);
+      o.out[1].tempo?.(bpm);
     },
     setList(p) {
       pool = p.slice();
@@ -334,7 +375,9 @@ export function createMixer(o: MixerOptions): Mixer {
 }
 
 /**
- * A deck's way out on a page: element → low cut and high cut → gain → `to`.
+ * A deck's way out on a page: element → low cut and high cut → drive → gain → `to`,
+ * with an echo and a room beside it. Both hang after the gain, so their tails
+ * ring on when the deck is faded out; neither is built until it is asked for.
  * An element can feed one graph only, once, so make its deck once and keep it.
  */
 export function webAudioDeck(ctx: AudioContext, el: HTMLMediaElement, to: AudioNode): DeckOutput {
@@ -347,7 +390,40 @@ export function webAudioDeck(ctx: AudioContext, el: HTMLMediaElement, to: AudioN
   low.frequency.value = 20000;
   high.frequency.value = 20;
   gain.gain.value = 0;
-  source.connect(low).connect(high).connect(gain).connect(to);
+  const drive = ctx.createWaveShaper(); // without a curve it passes everything through
+  source.connect(low).connect(high).connect(drive).connect(gain).connect(to);
+  let echo: { send: AudioParam; time: AudioParam } | null = null;
+  let space: AudioParam | null = null;
+  let echoTime = 0.4;
+  function makeEcho() {
+    const send = ctx.createGain();
+    const delay = ctx.createDelay(1.6);
+    const back = ctx.createGain();
+    const soft = ctx.createBiquadFilter(); // each repeat a little duller, as in a real place
+    send.gain.value = 0;
+    delay.delayTime.value = echoTime;
+    back.gain.value = 0.5;
+    soft.type = "lowpass";
+    soft.frequency.value = 2600;
+    gain.connect(send).connect(delay).connect(soft).connect(to);
+    soft.connect(back).connect(delay);
+    return { send: send.gain, time: delay.delayTime };
+  }
+  function makeSpace() {
+    const send = ctx.createGain();
+    const room = ctx.createConvolver();
+    const seconds = 3.2;
+    const buffer = ctx.createBuffer(2, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = buffer.getChannelData(c);
+      for (let i = 0; i < d.length; i++)
+        d[i] = (seeded(i * 2 + c + 1) * 2 - 1) * Math.pow(1 - i / d.length, 3.2);
+    }
+    room.buffer = buffer;
+    send.gain.value = 0;
+    gain.connect(send).connect(room).connect(to);
+    return send.gain;
+  }
   // a short glide, so a moved control is heard as movement and not as clicks
   const glide = (p: AudioParam, v: number) => p.setTargetAtTime(v, ctx.currentTime, 0.02);
   return {
@@ -356,5 +432,31 @@ export function webAudioDeck(ctx: AudioContext, el: HTMLMediaElement, to: AudioN
       glide(low.frequency, v < 0 ? 20000 * Math.pow(0.01, -v) : 20000); // down to 200 Hz
       glide(high.frequency, v > 0 ? 20 * Math.pow(200, v) : 20); // up to 4 kHz
     },
+    effect(name, amount) {
+      if (name === "drive") {
+        drive.curve = amount > 0 ? driveCurve(amount) : null;
+        drive.oversample = amount > 0 ? "2x" : "none";
+      } else if (name === "echo") {
+        if (!echo && amount > 0) echo = makeEcho();
+        if (echo) glide(echo.send, amount * 0.7);
+      } else {
+        if (!space && amount > 0) space = makeSpace();
+        if (space) glide(space, amount * 0.9);
+      }
+    },
+    tempo(bpm) {
+      echoTime = Math.min(1.5, 45 / bpm);
+      if (echo) glide(echo.time, echoTime);
+    },
   };
+}
+
+/** A soft bend of the wave: louder parts are pressed flat, which adds overtones. Evened out, so more drive is not simply more loud. */
+export function driveCurve(amount: number): Float32Array<ArrayBuffer> {
+  const n = 1025;
+  const k = 1 + Math.min(1, Math.max(0, amount)) * 24;
+  const c = new Float32Array(new ArrayBuffer(n * 4));
+  const even = 1 / (Math.tanh(k) * (1 + amount * 0.9));
+  for (let i = 0; i < n; i++) c[i] = Math.tanh(k * ((i / (n - 1)) * 2 - 1)) * even;
+  return c;
 }

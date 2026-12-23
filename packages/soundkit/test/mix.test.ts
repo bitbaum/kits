@@ -286,8 +286,8 @@ test("mixer: speed and tone are kept in range", () => {
   m.load(0, cat.tracks[0] as Track);
   m.setRate(0, 3);
   m.setTone(0, -9);
-  assert.equal(m.deck(0).rate, 1.1);
-  assert.equal((audio[0] as { playbackRate?: number }).playbackRate, 1.1);
+  assert.equal(m.deck(0).rate, 1.3);
+  assert.equal((audio[0] as { playbackRate?: number }).playbackRate, 1.3);
   assert.equal(m.deck(0).tone, -1);
 });
 

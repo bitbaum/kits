@@ -46,6 +46,26 @@ await player.play(); // the first press draws a piece for this moment and fades 
 | **A fade, not a click**: 1.2 s in to 0.7, 1.2 s out (`fadeMs`, `volume`). The position is saved every 4 s and on every change. | Sound that starts at full volume makes people close the tab. |
 | **Fades run in a hidden tab too** (`steadyFrame`). | Browsers stop `requestAnimationFrame` in the background, so the next piece used to start silent there until someone looked. |
 
+## Drums and effects
+
+```ts
+const music = ctx.createGain(); // both decks go through it, so it can make room for each kick
+music.connect(ctx.destination);
+const mixer = createMixer({ audio, out: audio.map((a) => webAudioDeck(ctx, a, music)), src });
+const beat = createBeat({ ctx, to: ctx.destination, duck: music.gain });
+
+const { touch, unknown } = readTouch("add drum and bass beats, with a little echo");
+applyTouch(touch, { mixer, deck: mixer.onAir(), beat });
+
+beat.record(true); // from now on what is played goes round
+beat.hit("kick"); // from a key, a pad, a MIDI note: the app's choice
+```
+
+The drums are oscillators and noise, so there is no sample to download or to
+license. The bass uses only root and fifth, which are in a key whether it is
+major or minor. A rubato piece has no beat to follow: the groove then keeps its
+own tempo, and `tapTempo` and `restart` let a person set tempo and downbeat.
+
 ## The catalogue
 
 ```jsonc

@@ -1,0 +1,235 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  createBeat,
+  createMixer,
+  applyTouch,
+  readTouch,
+  driveCurve,
+  grooveBass,
+  grooveFor,
+  grooveHit,
+  nearestStep,
+  stepAt,
+  tapTempo,
+  tempoFor,
+  DRUMS,
+  GROOVES,
+  STEPS,
+  type AudioLike,
+  type Groove,
+  type Track,
+} from "@bitbaum/soundkit";
+
+const g = (n: string) => GROOVES[n] as Groove;
+
+/** An audio context that writes down what was started and when. */
+function fakeCtx() {
+  const started: { kind: string; at: number; hz?: number }[] = [];
+  const param = () => ({
+    value: 0,
+    setValueAtTime(v: number) {
+      this.value = v;
+    },
+    linearRampToValueAtTime() {},
+    exponentialRampToValueAtTime() {},
+    setTargetAtTime() {},
+  });
+  const node = (kind: string) => {
+    const n = {
+      kind,
+      type: "",
+      gain: param(),
+      frequency: param(),
+      Q: param(),
+      connect: (to: unknown) => to,
+      start(at: number) {
+        started.push({ kind, at, hz: n.frequency.value });
+      },
+      stop() {},
+    };
+    return n;
+  };
+  const ctx = {
+    currentTime: 0,
+    sampleRate: 100,
+    createGain: () => node("gain"),
+    createOscillator: () => node("osc"),
+    createBiquadFilter: () => node("filter"),
+    createBufferSource: () => node("noise"),
+    createBuffer: (_c: number, n: number) => ({ getChannelData: () => new Float32Array(n) }),
+  };
+  return { ctx: ctx as unknown as BaseAudioContext & { currentTime: number }, started };
+}
+function machine() {
+  const { ctx, started } = fakeCtx();
+  let tick = () => {};
+  const beat = createBeat({
+    ctx,
+    to: {} as AudioNode,
+    ahead: () => 0.1,
+    every: (fn) => {
+      tick = fn;
+      return () => (tick = () => {});
+    },
+  });
+  const run = (seconds: number) => {
+    for (let i = 0; i < Math.round(seconds * 50); i++) {
+      (ctx as { currentTime: number }).currentTime += 0.02;
+      tick();
+    }
+  };
+  return { beat, ctx, started, run };
+}
+
+test("grooves: every line is one bar or two, and of known signs", () => {
+  for (const [name, x] of Object.entries(GROOVES)) {
+    for (const [d, line] of Object.entries(x.drums)) {
+      assert.ok([16, 32].includes(line.length), `${name} ${d}: ${line.length}`);
+      assert.match(line, /^[xo.-]+$/, `${name} ${d}`);
+      assert.ok((DRUMS as readonly string[]).includes(d));
+    }
+    assert.ok([16, 32].includes(x.bass.length), `${name} bass: ${x.bass.length}`);
+    assert.match(x.bass, /^[058_.]+$/, name);
+    assert.ok(x.bpm >= x.range[0] && x.bpm <= x.range[1], name);
+  }
+  assert.equal(grooveHit(g("house"), "kick", 20), 1);
+  assert.deepEqual(grooveBass(g("drum and bass"), 0), { semitones: 0, steps: 6 });
+  assert.equal(grooveBass(g("drum and bass"), 1), null);
+});
+
+test("time: swing moves every second step, and a hand finds its step again", () => {
+  assert.equal(stepAt(4, 120), 0.5);
+  assert.ok(stepAt(1, 120, 0.6) > stepAt(1, 120));
+  for (const swing of [0.5, 0.6])
+    for (let s = 0; s < STEPS; s++)
+      for (const off of [-0.03, 0, 0.03])
+        assert.equal(nearestStep(stepAt(s, 90, swing) + off, 90, swing), s);
+  assert.equal(nearestStep(stepAt(STEPS, 90) - 0.01, 90), 0, "just before the one is the one");
+});
+
+test("tempo: a piece's own beat when the groove can keep it, else the groove's", () => {
+  assert.deepEqual(tempoFor(g("drum and bass"), 83), { bpm: 166, follows: true });
+  assert.deepEqual(tempoFor(g("drum and bass"), 60), { bpm: 174, follows: false });
+  assert.deepEqual(tempoFor(g("drum and bass")), { bpm: 174, follows: false });
+  assert.deepEqual(tempoFor(g("trip hop"), 129), { bpm: 64.5, follows: true });
+  assert.equal(grooveFor(null), "trip hop");
+  assert.equal(tapTempo([0, 0.5, 1.01, 1.5, 2]), 120);
+  assert.equal(tapTempo([0, 0.5]), null);
+});
+
+test("the loop runs on the audio clock: a steady kick, four to the bar", () => {
+  const { beat, started, run } = machine();
+  beat.setGroove("house");
+  beat.setBpm(120);
+  beat.setBass(false);
+  beat.start();
+  run(8.2);
+  const kicks = started.filter((s) => s.kind === "osc" && s.hz === 160).map((s) => s.at);
+  assert.equal(kicks.length, 17);
+  kicks.slice(1).forEach((t, i) => assert.ok(Math.abs(t - (kicks[i] as number) - 0.5) < 1e-9));
+  beat.stop();
+  const n = started.length;
+  run(2);
+  assert.equal(started.length, n);
+  assert.equal(beat.step(), -1);
+});
+
+test("after a long sleep it goes on, without a burst of what was missed", () => {
+  const { beat, ctx, started, run } = machine();
+  beat.setGroove("techno");
+  beat.start();
+  run(1);
+  const n = started.length;
+  (ctx as { currentTime: number }).currentTime += 600;
+  run(0.1);
+  assert.ok(started.length - n < 12, String(started.length - n));
+});
+
+test("played by hand: put on the nearest step, heard once now and then every round", () => {
+  const { beat, started, run } = machine();
+  beat.setBpm(120); // a round is 4 seconds
+  beat.record(true);
+  run(0.55); // the loop began at 0.05
+  beat.hit("snare"); // 0.5 into it: step 4
+  assert.equal(beat.mine().snare?.[4], 1);
+  const noises = () => started.filter((s) => s.kind === "noise").length;
+  assert.equal(noises(), 1);
+  run(3);
+  assert.equal(noises(), 1);
+  run(1.2);
+  assert.equal(noises(), 2, "again in the next round");
+  beat.undo();
+  assert.equal(beat.hasMine(), false);
+  run(4);
+  assert.equal(noises(), 2);
+});
+
+test("struck a moment early, the step does not sound twice", () => {
+  const { beat, started, run } = machine();
+  beat.setBpm(60); // a sixteenth is 0.25
+  beat.record(true);
+  run(0.94); // 0.89 in: step 4 is at 1.0, and not planned yet
+  beat.hit("snare");
+  assert.equal(beat.mine().snare?.[4], 1);
+  run(1);
+  assert.equal(started.filter((s) => s.kind === "noise").length, 1);
+});
+
+test("words: grooves, effects, how much, and no", () => {
+  const read = (s: string) => readTouch(s).touch;
+  assert.deepEqual(read("add drum and bass beats"), { beat: "drum and bass" });
+  assert.deepEqual(read("Let's add beats to this song"), { beat: true });
+  assert.deepEqual(read("house at 126 bpm with echo"), {
+    bpm: 126,
+    beat: "house",
+    effects: { echo: 0.6 },
+  });
+  assert.deepEqual(read("distort it a little"), { effects: { drive: 0.3 } });
+  assert.deepEqual(read("no beat, more space"), { beat: false, effects: { space: 0.6 } });
+  assert.deepEqual(read("without bass"), { bass: false });
+  assert.equal(read("slowed").vinyl, true);
+  assert.deepEqual(readTouch("add bagpipes").unknown, ["bagpipes"]);
+  assert.deepEqual(readTouch("schlagzeug dazu", { schlagzeug: { beat: true } }), {
+    touch: { beat: true },
+    unknown: ["dazu"],
+  });
+});
+
+test("a touch is carried out on the deck and its drums, and taken back", () => {
+  const audio = (): AudioLike =>
+    ({
+      src: "",
+      preload: "",
+      volume: 1,
+      currentTime: 0,
+      duration: 100,
+      paused: true,
+      play: async () => {},
+      pause() {},
+      addEventListener() {},
+    }) as unknown as AudioLike;
+  const heard: [string, number][] = [];
+  const out = { gain() {}, tone() {}, effect: (n: string, v: number) => void heard.push([n, v]) };
+  const mixer = createMixer({ audio: [audio(), audio()], out: [out, out], src: (t) => t.id });
+  const { beat } = machine();
+  mixer.load(0, { id: "a", sound: { bpm: 83, motion: 0.2 }, key: "D minor" } as unknown as Track);
+  applyTouch(readTouch("slowed drum and bass, distorted").touch, { mixer, deck: 0, beat });
+  assert.equal(beat.playing(), true);
+  assert.equal(beat.bpm(), 174, "83 slowed by three semitones no longer fits");
+  assert.deepEqual(heard, [["drive", 0.6]]);
+  assert.equal(mixer.deck(0).effects.drive, 0.6);
+  assert.ok(Math.abs(mixer.deck(0).rate - 0.8409) < 1e-3);
+  applyTouch({ reset: true }, { mixer, deck: 0, beat });
+  assert.equal(beat.playing(), false);
+  assert.deepEqual(mixer.deck(0).effects, { drive: 0, echo: 0, space: 0 });
+  assert.equal(mixer.deck(0).rate, 1);
+});
+
+test("drive never goes past full scale and keeps its middle", () => {
+  for (const a of [0.1, 0.5, 1]) {
+    const c = driveCurve(a);
+    assert.equal(c[512], 0);
+    assert.ok(Math.max(...c) <= 1);
+  }
+});
