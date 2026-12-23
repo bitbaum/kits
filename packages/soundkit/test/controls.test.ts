@@ -102,3 +102,25 @@ test("controls: with shift held, a pad may do something else", () => {
   m.take(note(1, 0));
   assert.equal((m.take(note(36)) as { control: string }).control, "a.hot1");
 });
+
+test("controls: two hands on a laptop, deck A left and deck B right, in mirrored shapes", () => {
+  assert.deepEqual(keyMove("Digit1", true, false), { control: "a.play", shift: false, down: true });
+  assert.deepEqual(keyMove("Digit0", true, false), { control: "b.play", shift: false, down: true });
+  assert.equal(keyMove("KeyQ", true, false)?.control, "a.cue");
+  assert.equal(keyMove("KeyP", true, false)?.control, "b.cue");
+  assert.equal(keyMove("KeyW", true, true)?.set, true, "shift and a cue key sets that cue");
+  assert.equal(keyMove("ArrowRight", true, false)?.control, "toB");
+  assert.equal(keyMove("ArrowRight", true, true)?.control, "stepB");
+  assert.equal(keyMove("F5", true, false), null);
+  assert.equal(keyFor("a.loop"), "A");
+  assert.equal(keyFor("toA"), "←");
+  assert.equal(keyFor("b.slower"), ",");
+  // every key does something that exists, and no control has two keys
+  const seen = new Set<string>();
+  for (const k of Object.values(KEYS)) {
+    assert.ok(isControl(k.plain));
+    assert.ok(!seen.has(k.plain), k.plain);
+    seen.add(k.plain);
+  }
+  assert.equal(Object.keys(KEYS).length, 35);
+});

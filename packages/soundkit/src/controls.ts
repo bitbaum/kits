@@ -48,6 +48,8 @@ const DECK = {
   mid: "balance",
   high: "balance",
   filter: "balance",
+  filterDown: "press",
+  filterUp: "press",
   speed: "balance",
   echo: "level",
   space: "level",
@@ -56,8 +58,12 @@ const DECK = {
 } as const satisfies Record<string, ControlKind>;
 const DESK = {
   fader: "level",
-  toA: "hold",
-  toB: "hold",
+  /** Go over to that deck in time, over a few bars: the one press a set is played with. */
+  toA: "press",
+  toB: "press",
+  /** The fader a step that way. */
+  stepA: "press",
+  stepB: "press",
   blend: "press",
   auto: "press",
   record: "press",
@@ -274,4 +280,127 @@ export function midiMap(storage: Store | null, key = "soundkit:midi"): MidiMap {
       return () => listeners.delete(fn);
     },
   };
+}
+
+// ---- the computer's keyboard
+
+/**
+ * A desk for two hands on a laptop: the left hand has deck A, the right hand
+ * deck B, in the same shapes mirrored, as DJ programs for laptops lay it out.
+ * Keys are named by where they are (`KeyboardEvent.code`), so the shapes hold
+ * on every keyboard layout. With Shift a cue key sets its cue, a loop key
+ * leaves the loop, an arrow moves the fader by a step.
+ */
+export type KeyMap = Readonly<Record<string, { plain: Control; shift?: Control | "set" }>>;
+
+const hand = (d: "a" | "b", k: readonly string[]): KeyMap => {
+  const c = (name: DeckControl): Control => `${d}.${name}`;
+  const [play, sync, back, on, cue, h1, h2, h3, h4, loop, half, double, slower, faster, down, up] =
+    k as [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
+  return {
+    [play]: { plain: c("play") },
+    [sync]: { plain: c("sync"), shift: c("keylock") },
+    [back]: { plain: c("back") },
+    [on]: { plain: c("on") },
+    [cue]: { plain: c("cue"), shift: c("listen") },
+    [h1]: { plain: c("hot1"), shift: "set" },
+    [h2]: { plain: c("hot2"), shift: "set" },
+    [h3]: { plain: c("hot3"), shift: "set" },
+    [h4]: { plain: c("hot4"), shift: "set" },
+    [loop]: { plain: c("loop") },
+    [half]: { plain: c("loopHalf") },
+    [double]: { plain: c("loopDouble") },
+    [slower]: { plain: c("slower") },
+    [faster]: { plain: c("faster") },
+    [down]: { plain: c("filterDown") },
+    [up]: { plain: c("filterUp") },
+  };
+};
+
+export const KEYS: KeyMap = Object.freeze({
+  // deck A: 1 2 3 4 / Q W E R T / A S D / Z X C V
+  ...hand("a", [
+    "Digit1",
+    "Digit2",
+    "Digit3",
+    "Digit4",
+    "KeyQ",
+    "KeyW",
+    "KeyE",
+    "KeyR",
+    "KeyT",
+    "KeyA",
+    "KeyS",
+    "KeyD",
+    "KeyZ",
+    "KeyX",
+    "KeyC",
+    "KeyV",
+  ]),
+  // deck B, mirrored: 0 9 8 7 / P O I U Y / L K J / . , M N
+  ...hand("b", [
+    "Digit0",
+    "Digit9",
+    "Digit7",
+    "Digit8",
+    "KeyP",
+    "KeyO",
+    "KeyI",
+    "KeyU",
+    "KeyY",
+    "KeyL",
+    "KeyJ",
+    "KeyK",
+    "Comma",
+    "Period",
+    "KeyN",
+    "KeyM",
+  ]),
+  ArrowLeft: { plain: "toA", shift: "stepA" },
+  ArrowRight: { plain: "toB", shift: "stepB" },
+  Enter: { plain: "blend", shift: "auto" },
+});
+
+/** What a key does: `set` asks for the cue of that key to be put where the deck is. */
+export function keyMove(
+  code: string,
+  down: boolean,
+  shift: boolean,
+  keys: KeyMap = KEYS,
+): (Move & { set?: boolean }) | null {
+  const k = keys[code];
+  if (!k) return null;
+  if (shift && k.shift === "set") return { control: k.plain, shift, down, set: true };
+  return { control: (shift && k.shift) || k.plain, shift, down };
+}
+
+/** The key that moves a control, to write on it: "Q", "1", "←". */
+export function keyFor(control: Control, keys: KeyMap = KEYS): string | null {
+  for (const [code, k] of Object.entries(keys))
+    if (k.plain === control)
+      return code
+        .replace(/^Key|^Digit/, "")
+        .replace("ArrowLeft", "←")
+        .replace("ArrowRight", "→")
+        .replace("Comma", ",")
+        .replace("Period", ".")
+        .replace("Enter", "↵");
+  return null;
 }
