@@ -143,6 +143,45 @@ export const GROOVES: Record<string, Groove> = {
     bass: "0_______________________________",
     duck: 0.2,
   },
+  downtempo: {
+    bpm: 86,
+    range: [70, 100],
+    swing: 0.56,
+    drums: {
+      kick: "x......-x.o.....x.....o.x.o...-.",
+      snare: "....x..-....x.......x..-.-..x...",
+      hat: "x.o.x.oox.o.x.o.",
+      open: "..............................o.",
+    },
+    bass: "0_______....5_8_0_______..8_5___",
+    duck: 0.35,
+  },
+  "two step": {
+    bpm: 132,
+    range: [122, 140],
+    swing: 0.6,
+    drums: {
+      kick: "x.........x.....x......-..x.....",
+      snare: "....x..-....x..-....x.......x.-.",
+      rim: ".......o......-..-.....o.o......",
+      hat: "..o...o...o.-.o.",
+    },
+    bass: "0_________..5___0_______..8_....",
+    duck: 0.45,
+  },
+  electro: {
+    bpm: 108,
+    range: [84, 130],
+    swing: 0.5,
+    drums: {
+      kick: "x.....x...x.....x..x..x...x.....",
+      snare: "....x.......x.......x.......x..-",
+      hat: "x.xox.x.x.xox.xo",
+      open: "..............o.",
+    },
+    bass: "0_0_..0_8_0_..5_0_0_..0_8_5_..0_",
+    duck: 0.3,
+  },
 };
 
 const LOUD: Record<string, number> = { x: 1, o: 0.6, "-": 0.28 };

@@ -4,6 +4,7 @@
  */
 import type { Catalogue, Track } from "./catalogue.js";
 import { answerWish, readWish, type Arc, type Lexicon, type Wish } from "./ask.js";
+import { smoothOrder } from "./match.js";
 import { mixCost } from "./mix.js";
 import { drawSeed, seeded } from "./order.js";
 import { energyOf } from "./sound.js";
@@ -34,10 +35,18 @@ function arcAt(arc: Exclude<Arc, "steady">, at: number): number {
  */
 export function orderSet(
   tracks: readonly Track[],
-  o: { arc?: Arc; seconds?: number; from?: string; seed?: number } = {},
+  o: {
+    arc?: Arc;
+    seconds?: number;
+    from?: string;
+    seed?: number;
+    /** How badly one follows another: `matcher(tracks).cost`. Default `mixCost`. */
+    cost?: (a: Track, b: Track) => number;
+  } = {},
 ): Track[] {
   const left = tracks.slice();
   if (!left.length) return [];
+  const seam = o.cost ?? mixCost;
   const arc = o.arc ?? "steady";
   const e = left.map(energyOf);
   const low = Math.min(...e);
@@ -56,7 +65,7 @@ export function orderSet(
     left.forEach((t, i) => {
       if (!last && o.from && t.id !== o.from) return;
       const c =
-        (last ? mixCost(last, t) : 0) +
+        (last ? seam(last, t) : 0) +
         (arc === "steady" ? 0.3 : 2) * Math.abs(energyOf(t) - want) +
         (last && last.composer === t.composer ? 0.35 : 0) +
         0.45 * (i / Math.max(8, left.length)) + // the better answers first, all else equal
@@ -67,7 +76,12 @@ export function orderSet(
     out.push(t as Track);
     at += (t as Track).seconds;
   }
-  return out;
+  // choosing one after another leaves the hard seams to the end: change places until none is better
+  return smoothOrder(
+    out,
+    seam,
+    arc === "steady" ? undefined : (way) => low + (high - low) * arcAt(arc, way),
+  );
 }
 
 export type MadeSet = { tracks: Track[]; wish: Wish; relaxed: string[] };
@@ -83,6 +97,7 @@ export function makeSet(
     lexicon?: Lexicon;
     wish?: Wish;
     hidden?: readonly string[];
+    cost?: (a: Track, b: Track) => number;
   } = {},
 ): MadeSet {
   const wish = o.wish ?? readWish(words, cat, o.lexicon);
@@ -97,7 +112,12 @@ export function makeSet(
     return take;
   });
   return {
-    tracks: orderSet(pool, { arc: wish.arc, seconds, seed: drawSeed(o.day ?? 0, o.take ?? 0) }),
+    tracks: orderSet(pool, {
+      arc: wish.arc,
+      seconds,
+      seed: drawSeed(o.day ?? 0, o.take ?? 0),
+      ...(o.cost ? { cost: o.cost } : {}),
+    }),
     wish,
     relaxed,
   };

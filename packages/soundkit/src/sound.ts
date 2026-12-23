@@ -17,6 +17,12 @@ export type Sound = {
   /** The key it begins in and the key it ends in, when clear: what a seam is judged by. */
   keyIn?: string;
   keyOut?: string;
+  /** Its first and its last 20 seconds as twelve notes, C to B, each 0–99: what a seam is heard by. */
+  notesIn?: number[];
+  notesOut?: number[];
+  /** How loud it begins and ends, in dB against its usual level. */
+  enters?: number;
+  leaves?: number;
   /** Beats per minute, only when there is a steady beat. */
   bpm?: number;
   /** Seconds at which the music has properly begun, and at which it starts to leave. */
