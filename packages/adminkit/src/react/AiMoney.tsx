@@ -5,6 +5,7 @@ import {
   paidBudget,
   type MoneyPolicy,
   type PolicyField,
+  type TypedPolicy,
 } from '../spend/policy.js';
 import { fill } from '../words.js';
 import {
@@ -32,6 +33,8 @@ export type AiMoneyProps = ScreenProps &
     save: FormAction;
     /** The field `policyFromForm` refused, after a save that did not go through. */
     problem?: PolicyField | null;
+    /** What was typed in that save (`typedPolicy`), so it is still in the fields. */
+    typed?: TypedPolicy;
     /** The last save went through. */
     saved?: boolean;
     floorPercent?: number;
@@ -42,11 +45,13 @@ const plain = (micro: number) => String(Math.round(micro / 10_000) / 100);
 
 /**
  * WHAT THE MODELS MAY COST, AND WHO PAYS: the most that can be lost, in one
- * sentence; the last thirty days; what each kind of person gets; and the four
- * numbers the owner sets. Renders on the server; stores nothing itself.
+ * sentence; the four numbers the owner sets; then the last thirty days and
+ * what the numbers mean per plan and per kind of person. The form is `#adk-policy`
+ * and a field `#adk-keep` and so on: come back there after a save. Renders on
+ * the server; stores nothing itself.
  */
 export function AiMoney(props: AiMoneyProps) {
-  const { policy, money, currency, month, plans = [], save, problem, saved, now } = props;
+  const { policy, money, currency, month, plans = [], save, problem, typed, saved, now } = props;
   const floor = props.floorPercent ?? FLOOR_PERCENT;
   const { lang, w } = wordsFor(props);
   const a = w.aiMoney;
@@ -74,6 +79,37 @@ export function AiMoney(props: AiMoneyProps) {
           ? fill(a.canLose, { amount: money(loss), date: day(`${policy.until}T12:00:00Z`) })
           : a.noLoss}
       </p>
+      <form id="adk-policy" action={save} className="adk-form adk-block" data-adk-policy>
+        <h2 className="adk-kicker">{a.set}</h2>
+        {saved && !problem && <p role="status">{a.saved}</p>}
+        {fields.map((f) => (
+          <div key={f.id} className="adk-set">
+            <label htmlFor={`adk-${f.id}`} className="adk-strong">
+              {fill(a.fields[f.id].label, { currency })}
+            </label>
+            <input
+              id={`adk-${f.id}`}
+              name={POLICY_FIELDS[f.id]}
+              type={f.type}
+              inputMode={f.type === 'text' ? 'decimal' : undefined}
+              defaultValue={typed?.[f.id] ?? f.value}
+              aria-invalid={problem === f.id ? true : undefined}
+              aria-describedby={`adk-${f.id}-hint`}
+              className="adk-input"
+            />
+            <p
+              id={`adk-${f.id}-hint`}
+              className={problem === f.id ? 'adk-danger' : 'adk-secondary'}
+              role={problem === f.id ? 'alert' : undefined}
+            >
+              {f.hint}
+            </p>
+          </div>
+        ))}
+        <button type="submit" className="adk-button adk-primary">
+          {a.save}
+        </button>
+      </form>
       <div className="adk-block" data-adk-month={month ? 'read' : 'unreadable'}>
         <h2 className="adk-kicker">{a.month}</h2>
         {month ? (
@@ -102,6 +138,28 @@ export function AiMoney(props: AiMoneyProps) {
           <p className="adk-secondary">{a.unreadable}</p>
         )}
       </div>
+      {plans.length > 0 && (
+        <div className="adk-block" data-adk-plans>
+          <h2 className="adk-kicker">{a.plans}</h2>
+          <ul className="adk-rows">
+            {plans.map((plan) => {
+              const most = paidBudget(policy, plan.priceMicro, plan.ceilingMicro);
+              return (
+                <li key={plan.name} className="adk-rowstack">
+                  <p className="adk-strong adk-user">{plan.name}</p>
+                  <p className="adk-secondary">
+                    {fill(a.plan, {
+                      price: money(plan.priceMicro),
+                      models: money(most),
+                      kept: money(plan.priceMicro - most),
+                    })}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       <div className="adk-block" data-adk-who>
         <h2 className="adk-kicker">{a.who}</h2>
         <ul className="adk-rows">
@@ -134,59 +192,6 @@ export function AiMoney(props: AiMoneyProps) {
           ))}
         </ul>
       </div>
-      {plans.length > 0 && (
-        <div className="adk-block" data-adk-plans>
-          <h2 className="adk-kicker">{a.plans}</h2>
-          <ul className="adk-rows">
-            {plans.map((plan) => {
-              const most = paidBudget(policy, plan.priceMicro, plan.ceilingMicro);
-              return (
-                <li key={plan.name} className="adk-rowstack">
-                  <p className="adk-strong adk-user">{plan.name}</p>
-                  <p className="adk-secondary">
-                    {fill(a.plan, {
-                      price: money(plan.priceMicro),
-                      models: money(most),
-                      kept: money(plan.priceMicro - most),
-                    })}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-      <form action={save} className="adk-form adk-block" data-adk-policy>
-        <h2 className="adk-kicker">{a.set}</h2>
-        {saved && !problem && <p role="status">{a.saved}</p>}
-        {fields.map((f) => (
-          <div key={f.id} className="adk-set">
-            <label htmlFor={`adk-${f.id}`} className="adk-strong">
-              {fill(a.fields[f.id].label, { currency })}
-            </label>
-            <input
-              id={`adk-${f.id}`}
-              name={POLICY_FIELDS[f.id]}
-              type={f.type}
-              inputMode={f.type === 'text' ? 'decimal' : undefined}
-              defaultValue={f.value}
-              aria-invalid={problem === f.id ? true : undefined}
-              aria-describedby={`adk-${f.id}-hint`}
-              className="adk-input"
-            />
-            <p
-              id={`adk-${f.id}-hint`}
-              className={problem === f.id ? 'adk-danger' : 'adk-secondary'}
-              role={problem === f.id ? 'alert' : undefined}
-            >
-              {f.hint}
-            </p>
-          </div>
-        ))}
-        <button type="submit" className="adk-button adk-primary">
-          {a.save}
-        </button>
-      </form>
     </section>
   );
 }

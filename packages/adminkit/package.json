@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/adminkit",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "The back office every product installs: a frame, five screens in one order (Overview, Inbox, People, Health, Money) and the contract for work that is prepared, not announced. The product passes data and functions; the package touches no database, mail or auth.",
   "license": "MIT",
   "author": "Mao Nakamoto",

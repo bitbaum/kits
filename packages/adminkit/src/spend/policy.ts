@@ -139,6 +139,33 @@ export function policyFromForm(
   return { ok: true, policy };
 }
 
+/** What the owner typed, as typed, for a form that has to be corrected. */
+export type TypedPolicy = Partial<Record<PolicyField, string>>;
+
+/** The query to come back with when `field` was refused: nobody types four numbers twice. */
+export function policyQuery(form: FormData, field: PolicyField): string {
+  const query = new URLSearchParams({ problem: field });
+  for (const id of Object.keys(POLICY_FIELDS) as PolicyField[]) {
+    const typed = form.get(POLICY_FIELDS[id]);
+    if (typeof typed === 'string') query.set(id, typed.trim().slice(0, 24));
+  }
+  return query.toString();
+}
+
+/** `policyQuery` read back from the page's search params; nothing unless a field was refused. */
+export function typedPolicy(params: Readonly<Record<string, string | string[] | undefined>>): {
+  problem: PolicyField | null;
+  typed: TypedPolicy;
+} {
+  if (!isPolicyField(params.problem)) return { problem: null, typed: {} };
+  const typed: TypedPolicy = {};
+  for (const id of Object.keys(POLICY_FIELDS) as PolicyField[]) {
+    const value = params[id];
+    if (typeof value === 'string') typed[id] = value.slice(0, 24);
+  }
+  return { problem: params.problem, typed };
+}
+
 /** The most the owner can lose in thirty days, as of `now`: 0 without a budget or after its last day (UTC). */
 export function lossBudget(p: MoneyPolicy, now: Date = new Date()): number {
   if (p.lossMicro <= 0 || !p.until) return 0;
