@@ -474,9 +474,9 @@ await complete({
     },
   ],
 });
-// Groq's text models are skipped. The free vision that remains is
-// OpenRouter's `:free` Gemma id in `visionModels` (probed live with a real
-// image); with no key for it, vision is unavailable and complete() says so
+// Groq's text models are skipped. What sees for free is Groq's
+// `qwen/qwen3.8-27b`, then OpenRouter's `:free` Gemma id (each has read a real
+// image live); with a key for neither, complete() says so
 // (NoVisionLinkError) rather than sending the picture to a blind model.
 ```
 

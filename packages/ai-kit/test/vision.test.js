@@ -31,15 +31,17 @@ const withPicture = [{ role: "user", content: [{ type: "text", text: "what is th
 const textOnly = [{ role: "user", content: "what is this" }];
 
 test("a declared-blind model answers 'no', not 'unknown'", () => {
-  // Groq leads the default chain with four text models. If this ever reads
+  // Groq leads the default chain with two text models. If this ever reads
   // "unknown", every screenshot in the fleet goes to a model that cannot read
   // it FIRST, which is the bug this module was written for.
   assert.equal(modelSeesImages(groq, "openai/gpt-oss-120b"), "no");
-  assert.equal(groq.visionModels.length, 0, "an empty list is a claim; absent is not");
+  assert.equal(modelSeesImages(groq, "openai/gpt-oss-20b"), "no");
 });
 
 test("a model in visionModels answers 'yes'", () => {
   assert.equal(modelSeesImages(openrouter, "google/gemma-4-26b-a4b-it:free"), "yes");
+  // Two vendors that see: one refusing key or spent quota is not the end.
+  assert.equal(modelSeesImages(groq, "qwen/qwen3.8-27b"), "yes");
 });
 
 test("a model the provider never declared is UNKNOWN, never 'no'", () => {
@@ -78,9 +80,10 @@ test("seeingLinks drops the blind and keeps the unclassified, in order", () => {
     sighted.every((l) => linkSeesImages(l) !== "no"),
     "no declared-blind link may survive the filter",
   );
-  assert.ok(
-    !sighted.some((l) => l.provider.id === "groq"),
-    "Groq serves no vision model on this account — see src/chain.ts",
+  assert.deepEqual(
+    sighted.filter((l) => l.provider.id === "groq").map((l) => l.model),
+    ["qwen/qwen3.8-27b"],
+    "of Groq's models only this one reads pictures — see src/chain.ts",
   );
 
   // Order is the meter-draining order and must not be re-sorted by capability.
@@ -102,8 +105,10 @@ test("visionProviders is stricter than seeingLinks — it includes only proven s
       );
     }
   }
-  assert.ok(
-    !providers.some((p) => p.id === "groq"),
+  assert.deepEqual(providers.find((p) => p.id === "groq").models, ["qwen/qwen3.8-27b"]);
+  assert.deepEqual(
+    visionProviders([{ ...groq, visionModels: [] }], {}),
+    [],
     "a provider with no sighted model is dropped, not kept empty",
   );
 });
@@ -141,7 +146,7 @@ test("messagesCarryImages sees a picture, and is false for ordinary text", () =>
 });
 
 test("complete() refuses a picture up front when the whole chain is blind", async () => {
-  // The important half: it must NOT walk four Groq links and report "every
+  // The important half: it must NOT walk blind links and report "every
   // vendor failed". That error sends someone debugging an outage that is not
   // happening, while the real answer — no key for a vendor that can see — is
   // knowable before any request leaves the process.
@@ -151,7 +156,7 @@ test("complete() refuses a picture up front when the whole chain is blind", asyn
       complete({
         messages: withPicture,
         env: { GROQ_API_KEY: "k" },
-        providers: CHAIN,
+        providers: [{ ...groq, visionModels: [] }],
         fetchImpl: async () => {
           called = true;
           throw new Error("no request should have been made");
@@ -203,5 +208,5 @@ test("a picture reaches the sighted link and skips the blind ones", async () => 
   });
 
   assert.equal(result.text, "red");
-  assert.deepEqual(tried, ["google/gemma-4-26b-a4b-it:free"], `tried: ${tried.join(", ")}`);
+  assert.deepEqual(tried, ["qwen/qwen3.8-27b"], `tried: ${tried.join(", ")}`);
 });
