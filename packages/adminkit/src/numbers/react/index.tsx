@@ -157,8 +157,11 @@ export function Numbers({
               <li key={row.what} className="adk-rowstack">
                 <p className="adk-strong">{row.what}</p>
                 <p className="adk-secondary">
-                  {fill(w.didRow, { people: number(row.people), n: number(row.times.now) })} ·{' '}
-                  {fill(w.didBefore, { n: number(row.times.before) })}
+                  {fill(row.people > 0 ? w.didRow : w.didTimes, {
+                    people: number(row.people),
+                    n: number(row.times.now),
+                  })}{' '}
+                  · {fill(w.didBefore, { n: number(row.times.before) })}
                 </p>
               </li>
             ))}

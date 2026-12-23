@@ -115,6 +115,13 @@ test('who={false} names nobody', () => {
   for (const said of ['Ada', 'ada@', 'bo@', 'Cy']) assert.ok(!without.includes(said), said);
 });
 
+test('acts nobody signed for are counted without «0 people»', () => {
+  const use = [{ actor: null, day: day(1), what: 'Asked', times: 4 }];
+  const shown = html({ report: usageReport({ people: facts.people, use }, now) });
+  assert.ok(shown.includes('4 times'));
+  assert.ok(!shown.includes('0 people'));
+});
+
 test('nobody yet, and not readable, are two different sentences', () => {
   const empty = html({ report: usageReport({ people: [], use: [] }, now) });
   assert.ok(empty.includes(NUMBERS_WORDS.en.nobody));
