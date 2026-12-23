@@ -338,7 +338,7 @@
   background: var(--adk-bg);
   color: inherit;
   font: inherit;
-  font-size: 1rem;
+  font-size: max(1rem, 16px);
 }
 .adk-form-quiet {
   margin-top: 0.5rem;

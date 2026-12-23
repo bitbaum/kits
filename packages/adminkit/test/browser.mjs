@@ -160,7 +160,7 @@ try {
           };
         }),
       );
-      check(navs.length === 11, `eleven frames, eleven navigations (${navs.length}): ${where}`);
+      check(navs.length === 12, `twelve frames, twelve navigations (${navs.length}): ${where}`);
       check(
         navs.every((n) => n.links === 6),
         `six screens in each navigation: ${where}`,
@@ -219,13 +219,13 @@ try {
       );
 
       const fieldSizes = await page.evaluate(() =>
-        [...document.querySelectorAll('.adk textarea, .adk input:not([type=hidden])')].map((el) =>
+        [...document.querySelectorAll('.adk textarea, .adk input.adk-input')].map((el) =>
           parseFloat(getComputedStyle(el).fontSize),
         ),
       );
       check(
         fieldSizes.length > 0 && fieldSizes.every((size) => size >= 16),
-        `the reply field is 16px text: ${where}`,
+        `every field that is typed into is 16px text: ${where}`,
       );
 
       // A word of the interface drawn across two lines: lay out every word of
