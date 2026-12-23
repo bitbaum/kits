@@ -144,6 +144,28 @@ const cat = withSound(base, {
   dirge: sound(1),
 });
 
+test("sound: what a music model heard decides what is alike, when both pieces have it", () => {
+  const ear = (track: Track, ...e: number[]): Track => ({
+    ...track,
+    sound: { ...(track.sound as Sound), ear: e },
+  });
+  const [a, b, c] = cat.tracks as [Track, Track, Track];
+  assert.ok(
+    (soundDistance(b, c) as number) < (soundDistance(a, c) as number),
+    "by our own numbers",
+  );
+  const [x, y, z] = [ear(a, 90, 10), ear(b, -80, 40), ear(c, 85, 0)];
+  assert.ok((soundDistance(x, z) as number) < (soundDistance(y, z) as number), "by ear");
+  assert.equal(soundDistance(x, x), 0);
+  assert.equal(soundDistance(ear(a, 127, 127, 127, 127), ear(b, -127, -127, -127, -127)), 1);
+  assert.equal(soundDistance(x, b), soundDistance(a, b), "one of them unheard: our own numbers");
+  assert.equal(
+    soundDistance(x, ear(b, 1, 2, 3)),
+    soundDistance(a, b),
+    "other axes: not comparable",
+  );
+});
+
 test("sound: joined to the catalogue, and heard in what is alike", () => {
   const [a, b, c] = cat.tracks as [Track, Track, Track];
   assert.equal(base.tracks[0]?.sound, undefined, "the catalogue given is not changed");
