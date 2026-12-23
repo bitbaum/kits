@@ -207,7 +207,7 @@ export function messengerReducer(state, action) {
                 threads: withThread(state, action.conversationId, (t) => ({
                     ...t,
                     messages: t.messages.map((m) => m.clientId === action.clientId && m.id === action.clientId
-                        ? { ...m, delivery: "failed" }
+                        ? { ...m, delivery: "failed", failure: action.failure }
                         : m),
                 })),
                 // Nobody was asked: an agent named in a message that never left is

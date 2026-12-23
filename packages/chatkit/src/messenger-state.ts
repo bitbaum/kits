@@ -78,7 +78,7 @@ export type MessengerAction =
       seen: boolean;
       agents?: readonly MessengerAgent[];
     }
-  | { type: "send-failed"; conversationId: string; clientId: string }
+  | { type: "send-failed"; conversationId: string; clientId: string; failure?: string }
   | { type: "message-removed"; conversationId: string; messageId: string }
   | {
       type: "reactions";
@@ -317,7 +317,7 @@ export function messengerReducer(state: MessengerState, action: MessengerAction)
           ...t,
           messages: t.messages.map((m) =>
             m.clientId === action.clientId && m.id === action.clientId
-              ? { ...m, delivery: "failed" as const }
+              ? { ...m, delivery: "failed" as const, failure: action.failure }
               : m,
           ),
         })),

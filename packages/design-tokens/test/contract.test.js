@@ -156,3 +156,12 @@ test('.dark overrides tokens rather than introducing new ones', () => {
     `token(s) defined only under .dark, so they are undefined in light mode:\n  ${darkOnly.join('\n  ')}`,
   );
 });
+
+test('each line colour has the short name components write', () => {
+  const preset = require('../tailwind-preset.js');
+  const { colors } = preset.theme.extend;
+  // `border-subtle` looks up colors.subtle; without it the class is dropped
+  // and the line falls back to the text colour.
+  assert.equal(colors.subtle, colors.border.subtle);
+  assert.equal(colors.default, colors.border.DEFAULT);
+});

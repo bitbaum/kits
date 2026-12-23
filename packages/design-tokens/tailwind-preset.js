@@ -49,8 +49,11 @@ module.exports = {
           strong: withAlpha('--border-strong'),
           interactive: withAlpha('--border-interactive'),
         },
-        // Lets components write `border-default` alongside `border-subtle`.
+        // Lets components write `border-default`, `border-subtle` and
+        // `divide-subtle`. Without a name here Tailwind drops the class without
+        // a word and the line is drawn in the text colour: a black rule.
         default: withAlpha('--border-default'),
+        subtle: withAlpha('--border-subtle'),
         accent: {
           DEFAULT: 'var(--public-accent)',
           hover: 'var(--accent-hover)',

@@ -5,6 +5,13 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.9.2 — 2026-12-23
+
+- **`border-subtle` and `divide-subtle` are real classes.** The preset named
+  only `border-default`, so Tailwind dropped the other two without a word and
+  the line was drawn in the text colour. A product that wrote them sees those
+  lines turn faint, as meant.
+
 ## 1.9.1 — 2026-12-18
 
 - Publishes 1.9.0 (the brand contract) and 1.8.0. Neither reached npm: the

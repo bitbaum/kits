@@ -441,6 +441,13 @@ test("a send that fails keeps the message, marked, and nobody is awaited", () =>
   s = messengerReducer(s, { type: "send-failed", conversationId: "c1", clientId: "tmp-1" });
   assert.equal(s.threads.c1.messages[0].delivery, "failed");
   assert.deepEqual(s.awaited.c1, []);
+  s = messengerReducer(s, {
+    type: "send-failed",
+    conversationId: "c1",
+    clientId: "tmp-1",
+    failure: "You are sending too fast.",
+  });
+  assert.equal(s.threads.c1.messages[0].failure, "You are sending too fast.");
 });
 
 test("a message elsewhere raises that row's count and moves it to the top; looking at it does not", () => {

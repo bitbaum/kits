@@ -596,7 +596,7 @@ export function MessageThread({
                         {message.delivery === "failed" && (
                           <div className="ck-msgr-failed-row" role="alert">
                             <IconAlert />
-                            <span>{labels.notSent}</span>
+                            <span>{message.failure ?? labels.notSent}</span>
                             {onRetry && (
                               <button type="button" onClick={() => onRetry(message)}>
                                 {labels.retrySend}

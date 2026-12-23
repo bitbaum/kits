@@ -903,6 +903,17 @@ try {
       (await count(page, "Is anyone there?")) === 1,
       "send: Try again sends the same message, not a second one",
     );
+    await page.goto(`${base}?open=maya&fail=refused`);
+    await page.waitForSelector(".ck-msgr-bubble");
+    await page.fill(".ck-input", "One more");
+    await page.tap(".ck-send");
+    await page.waitForSelector(".ck-msgr-failed-row");
+    check(
+      /You are sending too fast\./.test(
+        (await page.locator(".ck-msgr-failed-row").textContent()) ?? "",
+      ),
+      "send: a refusal is shown in the server's own words",
+    );
     m = await layout(page);
     check(
       m.small.length === 0,
