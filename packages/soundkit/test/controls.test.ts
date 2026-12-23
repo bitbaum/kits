@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   CONTROLS,
+  KEYS,
+  keyFor,
+  keyMove,
   isControl,
   midiMap,
   midiSteps,
