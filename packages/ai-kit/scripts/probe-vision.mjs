@@ -68,7 +68,8 @@ async function probe(provider, model, key) {
       signal: controller.signal,
       body: JSON.stringify({
         model,
-        max_tokens: 32,
+        // Room to think first: a reasoning model cut off at 32 answers nothing.
+        max_tokens: 1024,
         messages: [
           {
             role: "user",

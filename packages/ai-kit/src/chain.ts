@@ -276,19 +276,15 @@ export function freeChain(prefix = "AI"): Provider[] {
       // turn that reached it (seen in substrata's Ask timing log); removed. The
       // catalogue that day: gpt-oss-120b, gpt-oss-20b, qwen3.8-27b.
       models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"],
-      // NONE of them can read a picture, and this empty list is a statement,
-      // not an oversight — it is what stops a screenshot being sent to the
-      // four links that lead this chain.
+      // One of the three reads pictures. Groq documents `qwen/qwen3.8-27b` as
+      // multimodal (console.groq.com/docs/vision: three images a request, 2,048
+      // tokens each); the gpt-oss pair are text models, and naming only the one
+      // is what keeps a screenshot away from them.
       //
-      // Evidence, live rather than assumed: loki pinned
-      // `meta-llama/llama-4-scout-17b-16e-instruct` for screenshot analysis,
-      // the id was DECOMMISSIONED, and re-probing on 2026-08-13 established
-      // that Groq then offered no vision model at all on this account
-      // (bitbaum/loki `src/config/vision-models.ts`, which kept an empty Groq
-      // seat for exactly that reason). gpt-oss and qwen3 are text models.
-      //
-      // Restore an id here the day Groq serves one and a probe proves it.
-      visionModels: [],
+      // This list was empty until 2026-12-23, from a probe made before that
+      // model was here. The empty list was a CLAIM, so the one link that could
+      // see was skipped, and every picture went to a single OpenRouter model.
+      visionModels: ["qwen/qwen3.8-27b"],
       // Deliberately NOT raised alongside the model count, and that is the
       // whole point of the split documented at the top of this file: requests
       // and TPM ration per MODEL, the daily TOKEN pool does not. Four links
@@ -333,10 +329,6 @@ export function freeChain(prefix = "AI"): Provider[] {
         "nvidia/nemotron-3.5-lightning:free",
         "google/gemma-4-26b-a4b-it:free",
         "cohere/north-mini-code:free",
-        "google/gemma-4-31b-it:free",
-        "nvidia/nemotron-3.5-super-vl:free",
-        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-        "particle-ai/particle-1:free",
         "openrouter/free",
       ],
       // One entry, and it is the strongest evidence in this file: loki probed
@@ -357,13 +349,7 @@ export function freeChain(prefix = "AI"): Provider[] {
       //
       // `google/gemma-4-31b-it:free` is NOT here because it is not in `models`
       // above. It answered 429 on loki's probe day — unproven either way.
-      visionModels: [
-        "google/gemma-4-26b-a4b-it:free",
-        "google/gemma-4-31b-it:free",
-        "nvidia/nemotron-3.5-super-vl:free",
-        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-        "particle-ai/particle-1:free",
-      ],
+      visionModels: ["google/gemma-4-26b-a4b-it:free"],
       // OpenRouter meters its free tier in REQUESTS per day, not tokens, and the
       // cap depends on the account's credit balance — so this is a translation,
       // not a published figure. Set at the low end on purpose.
