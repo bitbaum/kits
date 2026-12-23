@@ -7,6 +7,7 @@
  * beside each option are taken with that facet's own selection lifted.
  */
 import { emptyQuery, facetCounts, matches, type ListSpec, type ListQuery } from "@bitbaum/listkit";
+import { createSearch, type Searcher } from "@bitbaum/searchkit";
 import type { Catalogue, Track } from "./catalogue.js";
 
 /** Facet keys, stable: they are stored in a listener's preferences and may appear in a URL. */
@@ -111,6 +112,42 @@ export function isNarrowed(sel: Selection): boolean {
 /** The tracks a selection lets through, in catalogue order. Optional free text matches title, composer, performer, instruments. */
 export function selectTracks(cat: Catalogue, sel: Selection, text = ""): Track[] {
   return matches(cat.tracks, musicSpec(cat), query(cat, sel, text));
+}
+
+const searchers = new WeakMap<Catalogue, Searcher<Track>>();
+
+/**
+ * The tracks a person meant by what they typed, the best first. Unlike
+ * `selectTracks`' text, this is searchkit's search: it forgives a slip of the
+ * finger ("gymnopdie"), takes the beginning of a word while it is typed
+ * ("noct"), and reads "Gymnopedie" as "Gymnopédie". A title counts for more
+ * than a composer, a composer for more than a player or an instrument. With a
+ * selection, only among what it lets through; with nothing typed, the
+ * selection in catalogue order.
+ */
+export function findTracks(cat: Catalogue, text: string, sel: Selection = {}): Track[] {
+  const typed = text.trim();
+  if (!typed) return selectTracks(cat, sel);
+  let searcher = searchers.get(cat);
+  if (!searcher) {
+    searcher = createSearch(cat.tracks, {
+      fields: [
+        { name: "title", get: (t) => t.title },
+        { name: "work", get: (t) => t.work },
+        { name: "composer", get: (t) => t.composer },
+        { name: "performer", get: (t) => t.performer },
+        { name: "instruments", get: (t) => t.instruments },
+        { name: "genres", get: (t) => t.genres },
+        { name: "vibes", get: (t) => t.vibes },
+      ],
+    });
+    searchers.set(cat, searcher);
+  }
+  const among = Object.keys(sel).length ? new Set(selectTracks(cat, sel).map((t) => t.id)) : null;
+  return searcher
+    .search(typed)
+    .map((hit) => hit.item)
+    .filter((t) => !among || among.has(t.id));
 }
 
 /** A predicate for one track, for `draw`'s `allow`. */

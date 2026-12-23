@@ -25,6 +25,10 @@ A desk to mix on by hand: with the keyboard, a pointer or a MIDI controller.
 - New: `gridOf`, `evenGrid`, `beatAt`, `secondsAt`, `tempoAt`, `snap`, `jump`,
   `loopAt`, `syncRate`, `phaseShift`: the arithmetic of beats, for recordings
   whose tempo is not constant too.
+- New: `findTracks(catalogue, typed, selection?)` finds what was meant, the
+  best first, with `@bitbaum/searchkit`: a slip of the finger, the beginning of
+  a word while it is typed, "Gymnopedie" for "Gymnopédie". A title counts for
+  more than a composer, a composer for more than a player or an instrument.
 - New: `webStrip` is a deck's channel for any source of sound, with an
   equaliser of three bands that can take a band away entirely, and a way to
   headphones from before the fader. `webAudioDeck` is now built on it.

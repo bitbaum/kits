@@ -10,6 +10,7 @@ import {
   creditsText,
   creditBlock,
   selectTracks,
+  findTracks,
   selectionCounts,
   cleanSelection,
   toggle,
@@ -199,4 +200,39 @@ test("credits: generated from the catalogue, hand-worded notes take the place of
       "  From the album Y",
     ].join("\n"),
   );
+});
+
+test("search: finds what was meant, the best first, and only among what the filters allow", () => {
+  const found: Catalogue = {
+    ...cat,
+    tracks: [
+      track("gymnopedie-1", { title: "Gymnopédie No. 1", composer: "Erik Satie" }),
+      track("nocturne-2", { title: "Nocturne in E-flat major", composer: "Frédéric Chopin" }),
+      track("satie-homage", {
+        title: "Homage",
+        composer: "Somebody",
+        performer: "The Satie Players",
+        mood: "Deep",
+      }),
+      track("kora", {
+        title: "Solo kora",
+        composer: "Traditional",
+        instruments: ["Kora"],
+        genres: ["World"],
+      }),
+    ],
+  };
+  const ids = (text: string, sel = {}) => findTracks(found, text, sel).map((t) => t.id);
+  assert.deepEqual(ids("gymnopedie"), ["gymnopedie-1"], "without the accent");
+  assert.deepEqual(ids("gymnopdie"), ["gymnopedie-1"], "with a slip of the finger");
+  assert.deepEqual(ids("noct"), ["nocturne-2"], "while it is still being typed");
+  assert.deepEqual(
+    ids("satie"),
+    ["gymnopedie-1", "satie-homage"],
+    "the composer before a player of that name",
+  );
+  assert.deepEqual(ids("kora"), ["kora"]);
+  assert.deepEqual(ids("satie", { mood: ["Deep"] }), ["satie-homage"]);
+  assert.deepEqual(ids("  "), ["gymnopedie-1", "nocturne-2", "satie-homage", "kora"]);
+  assert.deepEqual(ids("zzzz"), []);
 });

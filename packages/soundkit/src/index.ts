@@ -60,6 +60,7 @@ export {
   cleanSelection,
   isNarrowed,
   selectTracks,
+  findTracks,
   allowedBy,
   selectionCounts,
   toggle,
