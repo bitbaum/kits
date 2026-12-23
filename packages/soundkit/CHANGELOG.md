@@ -9,8 +9,9 @@
 - New: measurements. `withSound` joins an analysis file to the catalogue;
   `likeness`, `similarTracks` and `planMix` then also hear what is alike, and a
   seam is judged by the key a piece ends in and the key the next begins in.
-- New: `transition`: near keys blend for up to 14 seconds; clashing keys and
-  great jumps get a breath instead: the piece ends, a moment of quiet, the next.
+- New: `transition`: a composed piece is left to end, then a breath of quiet;
+  ambient pieces in near keys drift together for up to 14 seconds; clashing keys,
+  great jumps and two voices are never laid over each other.
 - New: `playlistStore`, sets in a link, `artistsOf`, `mixer.setList`.
 - Changed: `blendSeconds` is 0 where a breath is better.
 

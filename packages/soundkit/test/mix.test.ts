@@ -9,6 +9,7 @@ import {
   planMix,
   blendSeconds,
   equalPower,
+  handBlendSeconds,
   transition,
   createMixer,
   steadyFrame,
@@ -120,10 +121,22 @@ test("mix: alike pieces, a set without repeats, longer overlaps for nearer keys"
     ["a", "c", "b"],
     "composers alternate",
   );
-  assert.equal(blendSeconds(moro, storm), 14);
-  assert.deepEqual(transition(moro, calm), { kind: "breath", seconds: 1.5, because: "far-keys" });
-  assert.equal(blendSeconds(moro, calm), 0);
-  assert.equal(blendSeconds(track("s", { seconds: 20 }), track("t")), 5, "a quarter at most");
+  // composed music ends, and is left to end
+  assert.equal(transition(moro, storm).because, "ending");
+  assert.equal(blendSeconds(moro, storm), 0);
+  const now = (id: string, more: Partial<Track> = {}) =>
+    track(id, { era: "Contemporary", ...more });
+  const [a1, a2] = [now("a", { key: "A minor" }), now("b", { key: "C major" })];
+  assert.deepEqual(transition(a1, a2), { kind: "blend", seconds: 14, because: "near-keys" });
+  assert.equal(blendSeconds(a1, storm), 6, "a composed opening is only brushed");
+  assert.equal(transition(a1, now("c", { key: "F# major" })).because, "far-keys");
+  assert.equal(
+    transition(now("v", { vocals: true }), now("w", { vocals: true })).because,
+    "two-voices",
+  );
+  assert.equal(blendSeconds(now("s", { seconds: 16 }), now("t")), 4, "a quarter at most");
+  assert.equal(handBlendSeconds(moro, storm), 8);
+  assert.equal(handBlendSeconds(moro, calm), 4);
   const [a, b] = equalPower(0.5);
   assert.ok(Math.abs(a * a + b * b - 1) < 1e-9);
 });
@@ -182,7 +195,8 @@ function rig(refuse: string[] = []) {
 
 test("mixer: auto-mix blends before the end, at constant power, and goes on", async () => {
   const { m, audio, gain, step, settle } = rig();
-  m.setPool(cat.tracks);
+  // made today, for listening: these may drift into one another
+  m.setPool(cat.tracks.map((t) => ({ ...t, era: "Contemporary", vocals: false })));
   m.setAuto(true);
   await settle();
   assert.equal(m.deck(0).track?.id, "moro");
@@ -211,7 +225,7 @@ test("mixer: auto-mix blends before the end, at constant power, and goes on", as
   assert.equal(m.blending(), false);
   audio[1].paused = true;
   audio[1].fire("ended");
-  await step(1000);
+  await step(600);
   assert.equal(m.deck(0).playing, false, "still quiet");
   await step(600);
   await step(600);

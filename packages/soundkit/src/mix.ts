@@ -103,30 +103,41 @@ export type Transition = {
   /** Length of the overlap, or of the quiet. */
   seconds: number;
   /** Why, for an app to put into words. */
-  because: "near-keys" | "same-air" | "far-keys" | "jump" | "unmeasured";
+  because: "ending" | "two-voices" | "far-keys" | "jump" | "near-keys" | "same-air" | "unmeasured";
 };
 
+/** A composed piece ends on purpose. What is made today for listening (era "Contemporary") mostly drifts away. */
+const hasEnding = (t: Track) => t.era !== "Contemporary";
+
 /**
- * How one piece should give way to the next. Music that shares its harmony, or
- * is the same slow air, may overlap for a long time. Where keys clash, or a lute
- * meets an orchestra, two at once is a mess and a held breath is better: that is
- * how a concert does it.
+ * How one piece should give way to the next. An ambient piece may drift into
+ * its neighbour for as long as their keys can stand each other. A nocturne has
+ * a last bar, and nothing may be played over it: it ends, there is a breath,
+ * and the next begins, as in a concert. Two voices at once are never music.
  */
 export function transition(a: Track, b: Track): Transition {
-  const most = Math.min(a.seconds / 4, b.seconds / 4);
   const d = distance(a, b);
   const far = soundDistance(a, b);
-  const jump = Math.abs(energyOf(a) - energyOf(b));
-  if (d !== null && d >= 4) return { kind: "breath", seconds: 1.5, because: "far-keys" };
-  if (far !== null && (far > 0.55 || jump > 0.45))
-    return { kind: "breath", seconds: 2, because: "jump" };
-  if (d === null) {
-    if (far !== null && far < 0.3)
-      return { kind: "blend", seconds: Math.min(10, most), because: "same-air" };
-    return { kind: "blend", seconds: Math.min(5, most), because: "unmeasured" };
-  }
-  const seconds = d <= 1 ? 14 : d === 2 ? 10 : 7;
-  return { kind: "blend", seconds: Math.min(seconds, most), because: "near-keys" };
+  const jump = (far !== null && far > 0.55) || Math.abs(energyOf(a) - energyOf(b)) > 0.45;
+  if (hasEnding(a)) return { kind: "breath", seconds: jump ? 2.5 : 1.5, because: "ending" };
+  if (a.vocals && b.vocals) return { kind: "breath", seconds: 1.5, because: "two-voices" };
+  if (d !== null && d >= 4) return { kind: "breath", seconds: 1, because: "far-keys" };
+  if (jump) return { kind: "breath", seconds: 1, because: "jump" };
+  // over an opening that somebody composed, only the last of the tail
+  const most = Math.min(a.seconds / 4, b.seconds / 4, hasEnding(b) ? 6 : Infinity);
+  const [seconds, because] =
+    d !== null
+      ? ([d <= 1 ? 14 : d === 2 ? 10 : 7, "near-keys"] as const)
+      : far !== null && far < 0.3
+        ? ([10, "same-air"] as const)
+        : ([5, "unmeasured"] as const);
+  return { kind: "blend", seconds: Math.min(seconds, most), because };
+}
+
+/** For a blend asked for by hand, in the middle of a piece: always an overlap, short when the keys clash. */
+export function handBlendSeconds(a: Track, b: Track): number {
+  const d = distance(a, b);
+  return Math.min(d !== null && d >= 4 ? 4 : 8, a.seconds / 4, b.seconds / 4);
 }
 
 /** How long two pieces may sound together: 0 when `transition` asks for a breath. */

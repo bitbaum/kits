@@ -11,7 +11,7 @@
  */
 import type { Track } from "./catalogue.js";
 import { steadyFrame } from "./frame.js";
-import { equalPower, planMix, transition } from "./mix.js";
+import { equalPower, handBlendSeconds, planMix, transition } from "./mix.js";
 import type { AudioLike } from "./player.js";
 
 export type DeckOutput = {
@@ -104,14 +104,6 @@ export function createMixer(o: MixerOptions): Mixer {
     o.out[0].gain(g[0] * level);
     o.out[1].gain(g[1] * level);
   }
-  const overlap = () => applyFader();
-  /** Out in the first half, silence, then the next at full: it was held at its beginning meanwhile. */
-  function breath(from: 0 | 1, k: number) {
-    const to = other(from);
-    o.out[from].gain(k < 0.5 ? level * Math.cos(k * Math.PI) : 0);
-    o.out[to].gain(k < 0.8 ? 0 : level);
-    if (k < 0.8) o.audio[to].currentTime = 0;
-  }
   /** Hold the quiet, unless somebody does something meanwhile. */
   function rest(seconds: number, then: () => void) {
     const id = ++run;
@@ -170,7 +162,7 @@ export function createMixer(o: MixerOptions): Mixer {
   /** What a blend would bring in on deck `to`. */
   const incoming = (to: 0 | 1): Track | null =>
     cued[to] || !o.audio[to].paused ? tracks[to] : (set[0] ?? null);
-  function blend() {
+  function blend(planned?: number) {
     if (moving) return;
     const from = air();
     const to = other(from);
@@ -181,10 +173,8 @@ export function createMixer(o: MixerOptions): Mixer {
     if (b !== tracks[to]) load(to, b);
     set = set.filter((t) => t.id !== b.id);
     cued[to] = false;
-    const how = a && !o.audio[from].paused ? transition(a, b) : null;
-    // asked for by hand in the middle of a piece, a breath is a quick fade out and then the next
-    const seconds = how?.kind === "blend" ? how.seconds : how ? 2.5 : 0.5;
-    const curve = how?.kind === "breath" ? breath : overlap;
+    // into silence the next simply begins
+    const seconds = a && !o.audio[from].paused ? (planned ?? handBlendSeconds(a, b)) : 0.3;
     const x0 = x;
     const id = ++run;
     moving = true;
@@ -202,14 +192,13 @@ export function createMixer(o: MixerOptions): Mixer {
         if (id !== run) return;
         const k = clamp((n - t0) / (seconds * 1000), 0, 1);
         x = x0 + (to - x0) * k;
-        curve(from, k);
+        applyFader();
         if (k < 1) {
           emit("time");
           frame(tick);
           return;
         }
         moving = false;
-        applyFader();
         o.audio[from].pause();
         if (auto && !set.length) replan();
         emit("change");
@@ -232,7 +221,7 @@ export function createMixer(o: MixerOptions): Mixer {
       const here = tracks[i];
       const nextUp = incoming(other(i));
       const how = here && nextUp ? transition(here, nextUp) : null;
-      if (how?.kind === "breath") rest(how.seconds, blend);
+      if (how?.kind === "breath") rest(how.seconds, () => blend());
       else blend();
     });
     a.addEventListener("timeupdate", () => {
@@ -245,7 +234,7 @@ export function createMixer(o: MixerOptions): Mixer {
       // a blend begins so that it is over when the music leaves; a breath waits for the end itself
       if (how.kind === "breath") return;
       const leaves = Math.min(length(i), here.sound?.to ?? Infinity);
-      if (leaves - a.currentTime <= how.seconds * rate[i]) blend();
+      if (leaves - a.currentTime <= how.seconds * rate[i]) blend(how.seconds);
     });
   });
   applyFader();
@@ -336,7 +325,7 @@ export function createMixer(o: MixerOptions): Mixer {
       }
       emit("change");
     },
-    blend,
+    blend: () => blend(),
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);

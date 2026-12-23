@@ -120,8 +120,9 @@ or the lows), `setRate` (speed, within 10 %), `blend`. By itself: `setAuto`.
 The set is `planMix`: always on to the piece that follows best by key
 (`keyDistance` on the wheel of fifths, `camelot` for the DJ's name of it), vibe,
 genre, instruments and age, never twice, composers alternating.
-`transition` lets near keys overlap for up to 14 seconds, and puts a breath of
-quiet between pieces that would clash. A piece loaded by hand goes before the
+`transition` lets a composed piece end, takes a breath of quiet and begins the
+next, as in a concert; ambient pieces drift into each other for up to 14 seconds
+when their keys are near. Two voices are never laid over one another. A piece loaded by hand goes before the
 set; `setList` plays a playlist in its own order. `similarTracks` is "more like this".
 
 It does not match beats. Most listening music has none to match; tempo and

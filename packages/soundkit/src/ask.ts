@@ -75,6 +75,8 @@ export const LEXICON: Lexicon = {
     nostalgic: { Melancholic: 0.8, Tender: 0.5 },
     tender: { Tender: 1 },
     gentle: { Tender: 1 },
+    gently: { Tender: 1 },
+    softly: { Tender: 1 },
     warm: { Tender: 1 },
     cosy: { Tender: 1 },
     cozy: { Tender: 1 },
@@ -118,6 +120,7 @@ export const LEXICON: Lexicon = {
     midnight: { Night: 1, Deep: 0.6 },
     sleep: { Night: 1, Serene: 1 },
     sleepy: { Night: 1, Serene: 1 },
+    asleep: { Night: 1, Serene: 1 },
     rain: { Rain: 1 },
     rainy: { Rain: 1 },
     autumn: { Rain: 0.7, Melancholic: 0.4 },
@@ -188,6 +191,7 @@ export const LEXICON: Lexicon = {
   skip: (
     "a an and the of to for with in on at by it is be i i'm im me my we us you your some something anything music piece pieces " +
     "song songs playlist set mix sound sounds sounding tracks track play put make give want would like feel feeling feels mood vibe " +
+    "help please maybe slowly " +
     "very really bit little more most kind sort that this but or so just please while when from into through day today now then time " +
     "can could need let lets go going get am are was as if not too also old good nice beautiful great long short start end ending"
   ).split(" "),
@@ -226,14 +230,19 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
     );
   }
   const arcs: [RegExp, Arc][] = [
-    [/\b(build(s|ing)? up|rising|wake me up|waking up|getting stronger)\b/g, "rise"],
-    [/\b(wind(ing)? down|calm(ing)? down|falling asleep|fading|slow(ing)? down)\b/g, "fall"],
+    [/\b(build(s|ing)? up|rising|wake( me)?( up)?|waking( me)?( up)?|getting stronger)\b/g, "rise"],
+    [
+      /\b(wind(ing)?( me)? down|calm(ing)?( me)? down|(fall(ing)?|go(ing)?|get(ting)?) (asleep|to sleep)|fading|slow(ing)? down)\b/g,
+      "fall",
+    ],
     [/\b(ups and downs|waves|journey)\b/g, "wave"],
   ];
   for (const [re, arc] of arcs)
     if (re.test(s)) {
       wish.arc ??= arc;
-      if (arc === "fall") wish.feel["Serene"] = 0.6;
+      if (arc === "fall")
+        Object.assign(wish.feel, /sleep/.test(s) ? { Serene: 1, Night: 1 } : { Serene: 1 });
+      if (arc === "rise" && /\bwak/.test(s)) wish.feel["Morning"] = 1;
       s = s.replace(re, " ");
     }
   if (
@@ -392,7 +401,7 @@ export function answerWish(cat: Catalogue, w: Wish): { tracks: Track[]; relaxed:
   const best = Math.max(0, ...scored.map((x) => x.s));
   return {
     tracks: scored
-      .filter((x) => x.s >= best * 0.45)
+      .filter((x) => x.s >= best * 0.6)
       .sort((a, b) => b.s - a.s || a.i - b.i)
       .map((x) => x.t),
     relaxed,

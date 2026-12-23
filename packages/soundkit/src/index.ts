@@ -73,6 +73,7 @@ export {
   mixCost,
   planMix,
   blendSeconds,
+  handBlendSeconds,
   transition,
   equalPower,
   type MixPlanOptions,

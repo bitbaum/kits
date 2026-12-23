@@ -59,7 +59,7 @@ export function orderSet(
         (last ? mixCost(last, t) : 0) +
         (arc === "steady" ? 0.3 : 2) * Math.abs(energyOf(t) - want) +
         (last && last.composer === t.composer ? 0.35 : 0) +
-        0.04 * i * (1 / Math.max(8, left.length)) + // the better answers first, all else equal
+        0.45 * (i / Math.max(8, left.length)) + // the better answers first, all else equal
         0.08 * seeded(seed + out.length * 131 + i * 7);
       if (c < cost) [best, cost] = [i, c];
     });
