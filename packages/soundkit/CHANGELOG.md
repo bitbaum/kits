@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 — 2026-12-23
+
+- `readIdea` hears more: two pieces joined with "together", ordinals, kinds of
+  work and filler words in German, French, Spanish and Portuguese, and "the
+  fifth sonata" when only a fifth symphony is here (taken, and `unsure`).
+- `renderProject` makes a long piece in up to four stretches at the same time
+  (`atOnce`), handed over without a click.
+
 ## 0.6.0 — 2026-12-23
 
 - New: a studio. `readIdea("remix the fifth sonata as faded tape", tracks)` finds

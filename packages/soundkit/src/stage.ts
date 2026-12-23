@@ -325,12 +325,27 @@ type Rooms = {
   sides: readonly AudioNode[];
 };
 
-function wobble(ctx: BaseAudioContext, parts: readonly (readonly [number, number])[]): AudioNode {
+/** `begun`: how long they have been turning already, so a piece rendered in parts wavers as one. */
+function wobble(
+  ctx: BaseAudioContext,
+  parts: readonly (readonly [number, number])[],
+  begun: number,
+): AudioNode {
   const out = ctx.createGain();
   for (const [hz, by] of parts) {
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.frequency.value = hz;
+    if (begun) {
+      const turn = 2 * Math.PI * ((hz * begun) % 1);
+      o.setPeriodicWave(
+        ctx.createPeriodicWave(
+          Float32Array.from([0, Math.sin(turn)]),
+          Float32Array.from([0, Math.cos(turn)]),
+          { disableNormalization: true },
+        ),
+      );
+    }
     g.gain.value = by;
     o.connect(g).connect(out);
     o.start();
@@ -547,16 +562,17 @@ export type Stage = {
   out: AudioNode;
 };
 
-/** `hears`: only these tracks, for a file of one part. */
+/** `hears`: only these tracks, for a file of one part. `begun`: seconds of the piece that are past. */
 export function openStage(
   ctx: BaseAudioContext,
   to: AudioNode,
   first: Project,
   firstSounds: Sounds,
-  o: { live?: boolean; hears?: readonly string[] } = {},
+  o: { live?: boolean; hears?: readonly string[]; begun?: number } = {},
 ): Stage {
   let p = first;
   let sounds = firstSounds;
+  const begun = o.begun ?? 0;
   const beat = () => 60 / p.bpm;
 
   // the master: rooms and strips meet, are glued, warmed, and held under the ceiling
@@ -582,10 +598,14 @@ export function openStage(
   air.type = "highshelf";
   air.frequency.value = 3800;
   const wow = ctx.createGain();
-  wobble(ctx, [
-    [0.44, 1],
-    [5.1, 0.05],
-  ]).connect(wow);
+  wobble(
+    ctx,
+    [
+      [0.44, 1],
+      [5.1, 0.05],
+    ],
+    begun,
+  ).connect(wow);
   wow.connect(tape.delayTime);
   const level = ctx.createGain();
   const under = ctx.createGain();
@@ -640,12 +660,16 @@ export function openStage(
   const rooms: Rooms = {
     echo: echoIn,
     space: spaceIn,
-    motor: wobble(ctx, [
-      [0.53, 1],
-      [0.91, 0.45],
-      [6.3, 0.05],
-    ]),
-    sides: [wobble(ctx, [[0.41, 1]]), wobble(ctx, [[0.57, 1]])],
+    motor: wobble(
+      ctx,
+      [
+        [0.53, 1],
+        [0.91, 0.45],
+        [6.3, 0.05],
+      ],
+      begun,
+    ),
+    sides: [wobble(ctx, [[0.41, 1]], begun), wobble(ctx, [[0.57, 1]], begun)],
   };
   let whole: AnalyserNode | null = null;
   if (o.live) {
@@ -941,7 +965,53 @@ export function openStage(
 
 const TAIL = 4; // seconds for the rooms to ring out
 
-/** The whole piece, or some of its tracks, as sound. Needs a browser's `OfflineAudioContext`. */
+const STEP = 8; // beats put in at a time
+
+/** From one beat to another, begun early enough that rooms and glue are as they would be. */
+async function stretch(
+  p: Project,
+  sounds: Sounds,
+  rate: number,
+  from: number,
+  to: number,
+  tracks: readonly string[] | undefined,
+  told: (part: number) => void,
+): Promise<{ b: AudioBuffer; skip: number }> {
+  const s = 60 / p.bpm;
+  const longest = Math.max(
+    0,
+    ...p.tracks.flatMap((t) =>
+      t.clips.flatMap((c) => (c.kind === "notes" ? c.notes.map((n) => n.beats) : [])),
+    ),
+  );
+  const early = Math.max(0, from - Math.ceil((6 / s + longest) / STEP) * STEP);
+  const end = to >= p.beats ? projectSeconds(p) + TAIL : to * s;
+  const ctx = new OfflineAudioContext(2, Math.ceil((end - early * s) * rate) + SEAM, rate);
+  const origin = -early * s;
+  const stage = openStage(ctx, ctx.destination, p, sounds, {
+    begun: early * s,
+    ...(tracks ? { hears: tracks } : {}),
+  });
+  stage.put(early, early + STEP * 2, origin, true);
+  // a little past the end, for the seam
+  const last = Math.min(p.beats, to + (to < p.beats ? 1 : 0));
+  for (let b = early + STEP * 2; b < last; b += STEP)
+    void ctx.suspend((b - STEP) * s + origin).then(() => {
+      told((b - early) / (last - early));
+      stage.put(b, Math.min(p.beats, b + STEP), origin);
+      void ctx.resume();
+    });
+  const b = await ctx.startRendering();
+  told(1);
+  return { b, skip: Math.round((from - early) * s * rate) };
+}
+const SEAM = 512; // samples in which one stretch hands over to the next
+
+/**
+ * The whole piece, or some of its tracks, as sound. Needs a browser's
+ * `OfflineAudioContext`. A long piece is made in up to `atOnce` stretches at
+ * the same time (each begins early, so its rooms are already full).
+ */
 export async function renderProject(
   p: Project,
   sounds: Sounds,
@@ -950,20 +1020,46 @@ export async function renderProject(
     progress?: (part: number) => void;
     tracks?: readonly string[];
     level?: number | null;
+    atOnce?: number;
   } = {},
 ): Promise<AudioBuffer> {
   const rate = o.sampleRate ?? 44100;
-  const ctx = new OfflineAudioContext(2, Math.ceil((projectSeconds(p) + TAIL) * rate), rate);
-  const stage = openStage(ctx, ctx.destination, p, sounds, o.tracks ? { hears: o.tracks } : {});
-  const step = 8;
-  stage.put(0, step * 2, 0, true);
-  for (let b = step * 2; b < p.beats; b += step)
-    void ctx.suspend(((b - step) * 60) / p.bpm).then(() => {
-      o.progress?.(b / p.beats);
-      stage.put(b, Math.min(p.beats, b + step), 0);
-      void ctx.resume();
+  const s = 60 / p.bpm;
+  const cores = typeof navigator === "undefined" ? 2 : navigator.hardwareConcurrency || 2;
+  const most = o.atOnce ?? Math.max(1, Math.min(4, Math.floor(cores / 2)));
+  const n = Math.max(1, Math.min(most, Math.floor(projectSeconds(p) / 25)));
+  const cuts = [
+    ...new Set(Array.from({ length: n }, (_, i) => Math.round((p.beats * i) / n / STEP) * STEP)),
+  ];
+  const done = cuts.map(() => 0);
+  const parts = await Promise.all(
+    cuts.map((from, i) =>
+      stretch(p, sounds, rate, from, cuts[i + 1] ?? p.beats, o.tracks, (v) => {
+        done[i] = v;
+        o.progress?.(done.reduce((a, x) => a + x, 0) / done.length);
+      }),
+    ),
+  );
+  let b = (parts[0] as { b: AudioBuffer }).b;
+  if (parts.length > 1) {
+    b = new AudioBuffer({
+      numberOfChannels: 2,
+      length: Math.ceil((projectSeconds(p) + TAIL) * rate),
+      sampleRate: rate,
     });
-  const b = await ctx.startRendering();
+    for (const k of [0, 1]) {
+      const out = b.getChannelData(k);
+      parts.forEach((x, i) => {
+        const at = Math.round((cuts[i] as number) * s * rate);
+        const y = x.b.getChannelData(k).subarray(x.skip);
+        const most1 = Math.min(y.length, out.length - at);
+        for (let j = 0; j < most1; j++) {
+          const v = i && j < SEAM ? j / SEAM : 1;
+          out[at + j] = (out[at + j] as number) * (1 - v) + (y[j] as number) * v;
+        }
+      });
+    }
+  }
   if (o.level !== null) even([b.getChannelData(0), b.getChannelData(1)], o.level ?? -14, 0.93);
   return b;
 }
