@@ -311,3 +311,15 @@ export {
   type Bindings,
   type Steps,
 } from "./controls.js";
+export {
+  createDeck,
+  HOT_CUES,
+  SLOWEST,
+  FASTEST,
+  SYNC_MOST,
+  type Deck,
+  type DeckNow,
+  type DeckOptions,
+  type StretchLike,
+  type StretchOrder,
+} from "./deck.js";
