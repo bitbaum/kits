@@ -26,8 +26,12 @@ export declare function useClipboard(resetMs?: number): {
  * to bring the end of the thread into view, plus `--ck-follow-gap` (a length
  * on the thread's wrapper, default 0) so what the host puts under the thread
  * stays in view too. The jump button may move either way: the reader asked.
+ *
+ * `fromQuestion`: following stops where the reader's last question reaches the
+ * top. An answer longer than the screen is then read from its beginning, and
+ * the way down is offered instead of taken.
  */
-export declare function useStickToBottom(changes: DependencyList, grew: number): {
+export declare function useStickToBottom(changes: DependencyList, grew: number, fromQuestion?: boolean): {
     scrollRef: RefObject<HTMLDivElement | null>;
     endRef: RefObject<HTMLDivElement | null>;
     following: boolean;

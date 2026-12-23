@@ -61,6 +61,20 @@ function followGap(thread: HTMLElement | null): number {
 }
 
 /**
+ * How far to scroll for the reader's last question to stand at the top, under
+ * whatever the thread leaves room for there (a floating header). Infinity
+ * before there is one.
+ */
+function questionTop(owner: HTMLElement, thread: HTMLElement | null): number {
+  const question = [...(thread?.querySelectorAll(".ck-turn-user") ?? [])].at(-1);
+  if (!thread || !question) return Number.POSITIVE_INFINITY;
+  const page = owner === document.scrollingElement;
+  const top = page ? 0 : owner.getBoundingClientRect().top + owner.clientTop;
+  const room = parseFloat(getComputedStyle(thread).paddingTop) || 0;
+  return owner.scrollTop + question.getBoundingClientRect().top - top - room;
+}
+
+/**
  * Follow the thread until the reader scrolls up. The scroll owner may be the
  * thread, a bounded ancestor, or the document (a conversation embedded in a
  * case page). Never scroll other ancestors as a side effect of following.
@@ -78,8 +92,12 @@ function followGap(thread: HTMLElement | null): number {
  * to bring the end of the thread into view, plus `--ck-follow-gap` (a length
  * on the thread's wrapper, default 0) so what the host puts under the thread
  * stays in view too. The jump button may move either way: the reader asked.
+ *
+ * `fromQuestion`: following stops where the reader's last question reaches the
+ * top. An answer longer than the screen is then read from its beginning, and
+ * the way down is offered instead of taken.
  */
-export function useStickToBottom(changes: DependencyList, grew: number) {
+export function useStickToBottom(changes: DependencyList, grew: number, fromQuestion = false) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const [following, setFollowing] = useState(true);
@@ -117,37 +135,60 @@ export function useStickToBottom(changes: DependencyList, grew: number) {
   }, [follow]);
   // `asked`: the reader pressed the jump button, so the page may move either
   // way. Following on its own only ever brings a new turn INTO view.
-  const pin = useCallback((smooth = false, asked = false) => {
-    const el = owner.current,
-      end = endRef.current;
-    if (!el || !end) return;
-    const page = el === document.scrollingElement;
-    if (page && turns.current === 0) return;
-    const bottom = end.getBoundingClientRect().bottom;
-    if (page) {
-      // A page that scrolls is the host's page: the composer, a receipt and
-      // more page sit under the thread. Following never scrolls it UP: on
-      // bitbaum /hire/ (2026-11-12) the first message pulled the end of the
-      // thread down to the foot of the screen and pushed the composer the
-      // reader was typing in below the fold. `--ck-follow-gap` keeps room
-      // under the latest turn for what follows it.
-      const target = el.scrollTop + bottom - window.innerHeight + followGap(scrollRef.current);
-      if (!asked && target <= el.scrollTop) return;
-      el.scrollTo({ top: target, behavior: smooth ? "smooth" : "instant" });
-    } else {
-      // A thread-owned scroller includes its padding below the end marker.
-      const target =
-        el === scrollRef.current
-          ? el.scrollHeight
-          : el.scrollTop + bottom - el.getBoundingClientRect().top - el.clientTop - el.clientHeight;
-      el.scrollTo({ top: target, behavior: smooth ? "smooth" : "instant" });
-    }
-    previousTop.current = el.scrollTop;
-  }, []);
+  const pin = useCallback(
+    (smooth = false, asked = false) => {
+      const el = owner.current,
+        end = endRef.current;
+      if (!el || !end) return;
+      const question =
+        fromQuestion && !asked ? questionTop(el, scrollRef.current) : Number.POSITIVE_INFINITY;
+      if (el.scrollTop >= question - 1) {
+        // Already there, or read past it: the rest of the answer moves nothing.
+        setFollowing(isFollowing(el));
+        return;
+      }
+      const page = el === document.scrollingElement;
+      if (page && turns.current === 0) return;
+      const bottom = end.getBoundingClientRect().bottom;
+      if (page) {
+        // A page that scrolls is the host's page: the composer, a receipt and
+        // more page sit under the thread. Following never scrolls it UP: on
+        // bitbaum /hire/ (2026-11-12) the first message pulled the end of the
+        // thread down to the foot of the screen and pushed the composer the
+        // reader was typing in below the fold. `--ck-follow-gap` keeps room
+        // under the latest turn for what follows it.
+        const target = Math.min(
+          question,
+          el.scrollTop + bottom - window.innerHeight + followGap(scrollRef.current),
+        );
+        if (!asked && target <= el.scrollTop) return;
+        el.scrollTo({ top: target, behavior: smooth ? "smooth" : "instant" });
+      } else {
+        // A thread-owned scroller includes its padding below the end marker.
+        const target =
+          el === scrollRef.current
+            ? el.scrollHeight
+            : el.scrollTop +
+              bottom -
+              el.getBoundingClientRect().top -
+              el.clientTop -
+              el.clientHeight;
+        el.scrollTo({
+          top: Math.min(question, target),
+          behavior: smooth ? "smooth" : "instant",
+        });
+      }
+      previousTop.current = el.scrollTop;
+      if (Number.isFinite(question)) setFollowing(isFollowing(el));
+    },
+    [fromQuestion],
+  );
   const jumpToBottom = useCallback(() => {
-    follow(true);
+    // From the question, following would take the reader back up to it while
+    // the page is still on its way down. Reaching the bottom resumes it.
+    if (!fromQuestion) follow(true);
     pin(true, true);
-  }, [follow, pin]);
+  }, [follow, pin, fromQuestion]);
 
   // Resolve on every render: an initially empty panel may become scrollable.
   useLayoutEffect(() => {

@@ -453,6 +453,7 @@ export function ChatThread({
   renderLink = defaultRenderLink,
   renderFooter,
   renderBefore,
+  readFromQuestion,
   showSpeakers,
   speaker,
   share,
@@ -508,6 +509,12 @@ export function ChatThread({
     m: ChatMessageData,
     info: { index: number; messages: readonly ChatMessageData[] },
   ) => ReactNode;
+  /**
+   * A long answer stays at its beginning: following stops once the question
+   * stands at the top, and the button offers the way down. For answers one
+   * reads (a few suggestions with their reasons), not a feed one watches.
+   */
+  readFromQuestion?: boolean;
   /** Default: shown when more than one speaker appears in the thread. */
   showSpeakers?: boolean;
   /** Shown instead of the thread before the first message (starters). */
@@ -520,6 +527,7 @@ export function ChatThread({
   const { scrollRef, endRef, following, pageScroll, onScroll, jumpToBottom } = useStickToBottom(
     [messages.length, live?.text, live?.status, live?.steps?.length, stopped],
     messages.filter((message) => message.role === "user").length,
+    readFromQuestion,
   );
 
   if (loading) {

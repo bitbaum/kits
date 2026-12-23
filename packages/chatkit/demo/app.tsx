@@ -1,7 +1,7 @@
 // ChatApp, the whole app, with a fake transport and the device store: the
 // reference to look at at 390px and 1440px (demo/app.html). Synthetic
 // answers only; nothing leaves the page. test/browser-app.mjs drives it.
-import { StrictMode, createRef, useState } from "react";
+import { StrictMode, createRef, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ChatApp,
@@ -35,6 +35,11 @@ const lab = params.get("lab") === "1";
 // `?embed=1`: the chat in a box inside a longer page (`fill="parent"`), with
 // the Full screen button (`expandable`). test/browser-app.mjs opens and closes it.
 const embed = params.get("embed") === "1";
+// `?from-question=1`: a long answer stays at its beginning.
+const fromQuestion = params.get("from-question") === "1";
+// `?late-q=words`: the address gets its `?q=` only after the chat is on the
+// page, as a router that moves without a page load does it.
+const lateLink = params.get("late-q");
 type LabWindow = Window & {
   ckChat?: ChatAppHandle | null;
   ckCalls?: { text: string; files: number; chatId: string }[];
@@ -58,6 +63,15 @@ const transport: ChatTransport = async (turn) => {
   }
   update({ status: "Reading what you sent" });
   await wait(delay * 4, signal);
+  if (text.startsWith("long")) {
+    let long = "";
+    for (let i = 1; i <= 40; i++) {
+      await wait(delay, signal);
+      long += `Paragraph ${i} of a long answer.\n\n`;
+      update({ text: long });
+    }
+    return long;
+  }
   const files = attachments.length
     ? ` You attached ${attachments.map((a) => a.name).join(", ")}.`
     : "";
@@ -79,6 +93,9 @@ const handle = createRef<ChatAppHandle>();
 const initial = params.get("initial");
 
 function DemoApp() {
+  useLayoutEffect(() => {
+    if (lateLink) history.replaceState(null, "", `?lab=1&q=${encodeURIComponent(lateLink)}`);
+  }, []);
   // "Your things": a product's own row in the attach sheet, staged by the app
   // and shown on the sent message as a chip.
   const [held, setHeld] = useState<MessageChip[]>([]);
@@ -123,6 +140,7 @@ function DemoApp() {
         return chips;
       }}
       thread={{
+        readFromQuestion: fromQuestion,
         share: { title: "Demo" },
         renderFooter: (m, info) =>
           m.failed ? null : (
