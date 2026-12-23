@@ -10,6 +10,7 @@ export { People, type PeopleProps } from './People.js';
 export { Health, type HealthProps } from './Health.js';
 export { Money, type MoneyProps } from './Money.js';
 export { SpendSafety, type SpendSafetyProps } from './SpendSafety.js';
+export { AiMoney, type AiMoneyProps } from './AiMoney.js';
 export { InvitationLanding, type InvitationLandingProps } from './InvitationLanding.js';
 export {
   backOfficePage,
