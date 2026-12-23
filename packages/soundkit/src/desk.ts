@@ -8,7 +8,7 @@
  *
  * Nothing here makes sound: decks and channels are handed in.
  */
-import { CONTROLS, type Control, type DeckControl, type Move } from "./controls.js";
+import { CONTROLS, type Control, type ControlMove, type DeckControl } from "./controls.js";
 import type { Deck } from "./deck.js";
 import { barOf } from "./grid.js";
 import { equalPower } from "./mix.js";
@@ -49,7 +49,7 @@ export type Desk = {
   state(): DeskNow;
   value(control: Control): number;
   /** Anything a hand does. `set` on a hot cue puts it where the deck is. */
-  move(m: Move & { set?: boolean }): void;
+  move(m: ControlMove & { set?: boolean }): void;
   /** Put a fader or knob somewhere, or a switch on (1) or off (0). */
   set(control: Control, value: number): void;
   /** Go over to a deck in time. False if there is nothing on it to go to. */

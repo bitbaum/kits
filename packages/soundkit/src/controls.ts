@@ -87,7 +87,7 @@ export const isControl = (x: unknown): x is Control =>
   typeof x === "string" && Object.hasOwn(CONTROLS, x);
 
 /** What a moved control says: pressed or let go, a new place, or steps turned. */
-export type Move = { control: Control; shift: boolean } & (
+export type ControlMove = { control: Control; shift: boolean } & (
   { down: boolean } | { value: number } | { steps: number }
 );
 
@@ -163,7 +163,7 @@ export type MidiMap = {
   forget(control: Control): void;
   clear(): void;
   /** A message from the controller: what it moves, if anything. While learning, it is bound and `null` comes back. */
-  take(m: MidiMessage): Move | null;
+  take(m: MidiMessage): ControlMove | null;
   /** Tell it where the screen's control is, so a fader does not make it leap (see `take`). */
   placed(control: Control, value: number): void;
   subscribe(fn: () => void): () => void;
@@ -384,11 +384,12 @@ export function keyMove(
   down: boolean,
   shift: boolean,
   keys: KeyMap = KEYS,
-): (Move & { set?: boolean }) | null {
+): (ControlMove & { set?: boolean }) | null {
   const k = keys[code];
   if (!k) return null;
   if (shift && k.shift === "set") return { control: k.plain, shift, down, set: true };
-  return { control: (shift && k.shift) || k.plain, shift, down };
+  const other = shift && k.shift !== "set" ? k.shift : undefined;
+  return { control: other ?? k.plain, shift, down };
 }
 
 /** The key that moves a control, to write on it: "Q", "1", "←". */

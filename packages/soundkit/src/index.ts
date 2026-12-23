@@ -307,7 +307,7 @@ export {
   type Control,
   type ControlKind,
   type DeckControl,
-  type Move,
+  type ControlMove,
   type MidiMessage,
   type MidiMap,
   type Binding,
