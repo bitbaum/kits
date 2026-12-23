@@ -218,6 +218,50 @@ in an order that follows the arc and joins well. It is a word list, not a
 language model: instant, offline, testable, and honest about words it does not
 know (`wish.unknown`). An app with a model lets the model write the `Wish`.
 
+## A desk to play by hand
+
+`createMixer` mixes by itself. `createDesk` is for a person: two decks that
+start on beats, loop, keep cues and fall into step, played with the keyboard, a
+pointer or any MIDI controller.
+
+```ts
+import Stretch from "signalsmith-stretch"; // MIT; plays a buffer at any speed and pitch
+import {
+  createDeck,
+  createDesk,
+  webStrip,
+  gridOf,
+  keyMove,
+  midiMap,
+  readMidi,
+} from "@bitbaum/soundkit";
+
+const nodes = [await Stretch(ctx), await Stretch(ctx)];
+const ahead = await nodes[0].latency();
+const now = () => ctx.currentTime;
+const decks = nodes.map((stretch) => createDeck({ stretch, now, ahead }));
+const desk = createDesk({
+  decks,
+  strips: nodes.map((n) => webStrip(ctx, n, ctx.destination)),
+  now,
+});
+
+await nodes[0].addBuffers([left, right]); // the decoded recording
+decks[0].loaded(seconds, gridOf(heard)); // `heard` from hear(): where its beats are
+
+addEventListener("keydown", (e) => {
+  const move = keyMove(e.code, true, e.shiftKey); // 1 plays A, 0 plays B, → goes over to B
+  if (move && !e.repeat) desk.move(move);
+});
+const midi = midiMap(localStorage);
+input.onmidimessage = (e) => {
+  const message = readMidi(e.data);
+  const move = message && midi.take(message); // midi.learn("a.play"), then touch a pad
+  if (move) desk.move(move);
+};
+// while desk.state().going, call desk.tick() on every frame
+```
+
 ## What somebody likes
 
 ```ts

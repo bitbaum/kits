@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.9.0 — 2026-12-23
+
+A desk to mix on by hand: with the keyboard, a pointer or a MIDI controller.
+
+- New: `createDeck` plays a recording the way a DJ plays one. It starts on a
+  beat, jumps by beats, holds a loop and halves or doubles it, keeps a cue and
+  eight places to come back to, runs faster or slower with or without changing
+  the pitch, and falls into step with another deck (`sync`): a waiting deck in
+  step starts on the other one's beat whenever the hand comes down. It makes no
+  sound itself; it tells a stretcher (`StretchLike`, for instance Signalsmith
+  Stretch in an AudioWorklet) what to play and when, a little ahead, so that
+  nothing is heard twice or skipped.
+- New: `createDesk` is two decks, a channel each and the fader between them,
+  with one door (`move`) for every hand. `go(to)` goes over to the other deck
+  in time, over a number of bars, in one of `WAYS_OVER`: a fade, the basses
+  swapped half way, a filter, the old one left in its echo, a cut. While it
+  records, everything done is written down with its time (`log`).
+- New: `CONTROLS` names everything on the desk once. `KEYS` and `keyMove` are a
+  keyboard for two hands, deck A under the left and deck B under the right, by
+  where the keys are and not what is printed on them. `midiMap` learns any
+  controller by touching it, tells faders from endless knobs, has a shift
+  layer and does not let a fader make the screen's control leap.
+- New: `gridOf`, `evenGrid`, `beatAt`, `secondsAt`, `tempoAt`, `snap`, `jump`,
+  `loopAt`, `syncRate`, `phaseShift`: the arithmetic of beats, for recordings
+  whose tempo is not constant too.
+- New: `webStrip` is a deck's channel for any source of sound, with an
+  equaliser of three bands that can take a band away entirely, and a way to
+  headphones from before the fader. `webAudioDeck` is now built on it.
+
 ## 0.8.0 — 2026-12-23
 
 - New: `Sound.ear`, what a music model heard, as a few whole numbers. When two
