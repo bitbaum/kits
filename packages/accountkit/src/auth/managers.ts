@@ -25,6 +25,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { DEFAULT_ROLE, ROLES, isStaff, type Role } from "./roles.js";
 
+export { isNamedOwner, ownerNamed, type OwnerCandidate } from "./owner.js";
+
 /** One parameterised statement, its rows back. `pg`: `(text, params) => pool.query(text, [...params]).then((r) => r.rows)`. */
 export type Run = (
   text: string,

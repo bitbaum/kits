@@ -119,6 +119,43 @@ export default async function Page({ params, searchParams }: PageProps<'/[locale
 }
 ```
 
+## The short way: one route
+
+`backOfficePage` puts all of it together: who may open what, the one screen
+asked for, the frame. A product writes its data and three one-line actions.
+
+```tsx
+// app/manage/[[...screen]]/page.tsx
+export default async function Manage({ params }: PageProps<'/manage/[[...screen]]'>) {
+  const page = await backOfficePage({
+    office,
+    screen: screenOf((await params).screen),
+    who: await caller(), // accountkit's managerOf(session.user)
+    base: '/manage',
+    Link,
+    overview: async () => ({ actions: await prepared([mail, requests]) }),
+    inbox: async () => ({ items: await requestsReceived() }),
+    people: async () => ({ managers: await managers(), pending: await pendingInvites(),
+                           events: await recentEvents(), invite, revoke, remove }),
+    health: async () => ({ checks: await checks() }),
+    money: async () => ({ figures: null }),
+  });
+  return page ?? notFound(); // null is every kind of "no"
+}
+
+// app/manage/actions.ts, with "use server": each reads the caller again
+export async function remove(form: FormData) {
+  await accessForms(managersApi, await caller()).remove(form);
+  revalidatePath('/manage/people');
+}
+```
+
+Only the screen asked for is loaded, and nothing is loaded before the answer
+to "may they?" is yes. The page an invitation opens is `invitationPage`; give
+it its own route (`/manage/join`), outside the gate. The first admin is
+accountkit's `isNamedOwner`. `BackOfficeFrame` and the single screens below
+stay for a product that wants a route per screen.
+
 ## What each screen takes
 
 Every screen takes `product`, `lang` (`'de' | 'en'`, default `en`) and

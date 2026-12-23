@@ -19,6 +19,8 @@ export type InboxItem = {
   /** The reply already written, for the person to read, adjust and send. */
   draft?: string;
   done: boolean;
+  /** Where it is dealt with, when that is not here: the conversation, the order. */
+  act?: Act;
   /** The reply that was sent, kept with the item. */
   reply?: { text: string; at: string };
 };

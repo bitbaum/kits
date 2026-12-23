@@ -128,7 +128,7 @@ test("the module needs neither React nor Next nor Drizzle", () => {
     "utf8",
   );
   const imports = [...built.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(imports.sort(), ["./roles.js", "node:crypto"]);
+  assert.deepEqual(imports.sort(), ["./owner.js", "./roles.js", "node:crypto"]);
 });
 
 test("requireManager: one call that says who may, and a typed refusal for who may not", () => {

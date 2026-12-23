@@ -4,6 +4,15 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.37.0 — 2026-12-23
+
+- New in `@bitbaum/accountkit/auth/managers`: `isNamedOwner(user, env)` and
+  `ownerNamed(env)`, the way a deployment names its first admin
+  (`OWNER_ACTOR_IDS`, `OWNER_EMAILS`; an address counts only once it is
+  confirmed). Pass it to `createManagers` as `isBootstrapAdmin`, which asks it
+  only while no admin exists. Heidi's rule, moved here so the other products
+  do not each write it.
+
 ## 0.36.0 — 2026-12-19
 
 ### 2026-12-19: a passwordless product (`passwords: false`), and sessions keep no user agent

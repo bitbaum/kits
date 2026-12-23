@@ -87,3 +87,14 @@ export function screensFor(office: BackOffice, role: unknown): Screen[] {
 export function mayOpen(office: BackOffice, id: string, role: unknown): boolean {
   return screensFor(office, role).some((s) => s.id === id);
 }
+
+/**
+ * The screen a catch-all route (`manage/[[...screen]]`) was asked for: no
+ * segment is the Overview, one is its id, anything longer is no screen (null).
+ * `/manage/overview` is not a second address for the Overview.
+ */
+export function screenOf(segments: readonly string[] | undefined): string | null {
+  if (!segments || segments.length === 0) return 'overview';
+  const [id] = segments;
+  return segments.length === 1 && id && id !== 'overview' ? id : null;
+}
