@@ -6,6 +6,10 @@ dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
 
+## 1.39.1 — 2026-12-23
+
+- **Pictures reach Groq.** `freeChain()` declared every Groq model blind, so each picture went to the one OpenRouter model and failed with it (Libhaven's shelf photos, live). `qwen/qwen3.8-27b`, already in the chain, reads images; it is now named in `visionModels`. `check:vision` lets a reasoning model think before it answers.
+
 ## 1.39.0
 
 - Add the server-side `@bitbaum/ai-kit/connections` API for app approvals, shared monthly USD limits, and usage reservations. A host provides authenticated identities, a credential vault, and a durable ledger.
