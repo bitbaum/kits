@@ -20,6 +20,7 @@ export const DEFAULT_AUTH_LABELS = {
     withPasskey: "Sign in with a passkey",
     withLink: "Email me a sign-in link instead",
     signUpWithLink: "Email me a link instead",
+    sendLink: "Email me a sign-in link",
     orEmail: "or with email",
     email: "Email",
     password: "Password",

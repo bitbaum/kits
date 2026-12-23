@@ -118,6 +118,7 @@ export function createAuthInstance(options) {
     const { site, mail } = options;
     const methods = signInMethods(env, mail.configured, {
         emailConfirmation: options.emailConfirmation,
+        passwords: options.passwords,
     });
     const providers = oidcClients(env).map(oidcProvider);
     const github = productGithubApp(env, options.githubSignIn);
@@ -208,6 +209,16 @@ export function createAuthInstance(options) {
             encryptOAuthTokens: true,
         },
         databaseHooks: {
+            session: {
+                create: {
+                    // Who someone is, never what they browse with: a session keeps no
+                    // user agent and no IP address (better-auth stores the user agent by
+                    // default; the IP is also off in `advanced.ipAddress`).
+                    before: async (data) => ({
+                        data: { ...data, userAgent: null, ipAddress: null },
+                    }),
+                },
+            },
             user: {
                 create: {
                     // Runs once the person's row exists (after the sign-up's own
@@ -319,7 +330,7 @@ export function createAuthInstance(options) {
             },
         },
         emailAndPassword: {
-            enabled: true,
+            enabled: methods.password,
             ...(legacyPasswords || legacyFormat
                 ? {
                     password: {

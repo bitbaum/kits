@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 — 2026-12-23
+
+- **The Numbers screen** (`@bitbaum/adminkit/numbers`, `@bitbaum/adminkit/numbers/react`): who signs up, who uses the product and what for, from rows the product keeps anyway. `usageReport` takes people and what they did per day and gives accounts, new ones, people active today, in 7 and in 30 days (each against the period before), how many got started, how many came back, the days and weeks for the charts, what people do, how they came, and the newest people. The owner and the team are left out (`team`). `Numbers` draws it with `@bitbaum/chartkit` (an optional peer: only this entry needs it, with its stylesheet); `who={false}` leaves the list of people out, for a product whose privacy text says so. `numbersScreen(product)` adds it to the navigation, for admins only. Before, five products showed two weekly counts each.
+
 ## 0.7.1 — 2026-12-23
 
 - **`AiMoney`**: the four numbers come right after the first sentence, not under everything else. A refused form keeps what was typed (`policyQuery` in the action, `typedPolicy` on the page, `typed` on the screen), and the form and its fields have anchors (`#adk-policy`, `#adk-person`) to come back to, clear of a sticky header. 0.7.0 emptied the fields, and its answer could be off the screen.

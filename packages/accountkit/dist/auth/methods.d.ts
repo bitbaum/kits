@@ -118,6 +118,12 @@ export interface SignInMethodOptions {
      * own GitHub app then shows as "Continue with GitHub" (`methods.github`).
      */
     githubSignIn?: boolean;
+    /**
+     * Pass the same `passwords` the server was created with. `false`: a
+     * passwordless deployment (passkey, sign-in link, OIDC), so `password` and
+     * `passwordReset` are false and the forms ask for no password.
+     */
+    passwords?: boolean;
 }
 /** The names in a /api/providers answer, or null when it is not one. */
 export declare function parseSigninProviders(body: unknown): string[] | null;

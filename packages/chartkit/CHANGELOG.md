@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.1
+
+The last period label of a `ColumnChart` stays inside the plot. It was meant to
+be held at the right edge, but `safe center` falls back to the side the text
+direction starts from, not to the flex direction's: on a phone the last label
+ran past the screen and the page scrolled sideways. Found by adminkit's browser
+check at 320px, which keeps it.
+
 ## 0.10.0
 
 Measured against Datawrapper, Observable Plot and the FT's and the Economist's

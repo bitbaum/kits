@@ -28,6 +28,8 @@ import {
   SpendSafety,
 } from '../src/react/index.js';
 import { spendSafety } from '../src/spend/index.js';
+import { dayOf, numbersScreen, usageReport } from '../src/numbers/index.js';
+import { Numbers } from '../src/numbers/react/index.js';
 
 const lang: Lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'de';
 const de = lang === 'de';
@@ -35,7 +37,7 @@ const product = 'Beispiel';
 const base = '/demo/index.html';
 const office = defineBackOffice({
   product,
-  screens: [{ id: 'quality', title: { de: 'Qualität', en: 'Quality' } }],
+  screens: [numbersScreen(product), { id: 'quality', title: { de: 'Qualität', en: 'Quality' } }],
 });
 const noop = async () => undefined;
 
@@ -197,6 +199,35 @@ function Case({ name, current, children }: { name: string; current: string; chil
 }
 
 const shared = { product, lang, base };
+
+// A product growing over three months: the same every time it is opened.
+const now = new Date();
+const back = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60_000);
+const people = Array.from({ length: 46 }, (_, i) => ({
+  id: `p${i}`,
+  joined: back(Math.floor(88 * (1 - Math.sqrt(i / 46)))),
+  name: i % 4 === 0 ? null : `Anna-Katharina Oberwinterthurer ${i}`,
+  email: `pflegedienstleitung.sonnenhalde.${i}@alterszentrum-oberwinterthur.example`,
+  via: [de ? 'Per Mail' : 'Email link', 'Google', 'OrangeCat'][i % 3],
+}));
+const usage = usageReport(
+  {
+    people,
+    use: people.flatMap((p, i) =>
+      Array.from({ length: 90 }, (_, d) => d)
+        .filter((d) => back(d) >= p.joined && (d * 7919 + i * 104729) % 97 < (i % 5 === 0 ? 4 : 22))
+        .map((d) => ({
+          actor: p.id,
+          day: dayOf(back(d)),
+          what: (de ? ['Frage gestellt', 'Lektion gemacht'] : ['Asked a question', 'Did a lesson'])[
+            d % 2
+          ],
+          times: 1 + (i % 3),
+        })),
+    ),
+  },
+  now,
+);
 
 createRoot(document.getElementById('root')!).render(
   <>
@@ -373,6 +404,12 @@ createRoot(document.getElementById('root')!).render(
             : 'Guests and free accounts: free models only, never a paid one.',
         ]}
       />
+    </Case>
+    <Case name="numbers" current="numbers">
+      <Numbers report={usage} base={base} lang={lang} />
+    </Case>
+    <Case name="numbers-empty" current="numbers">
+      <Numbers report={usageReport({ people: [], use: [] }, now)} base={base} lang={lang} />
     </Case>
     <Case name="money-empty" current="money">
       <Money {...shared} figures={null} ways={[]} />

@@ -456,6 +456,22 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* The charts stand on the back office's page, so they take its colours: a
+   product that maps --adk-* has mapped them too, in the light and in the dark. */
+[data-adk='numbers'] {
+  --ck-ink: var(--adk-fg);
+  --ck-ink-muted: var(--adk-fg-3);
+  --ck-line: var(--adk-line);
+  --ck-bg: var(--adk-bg);
+  --ck-series-1: var(--adk-fg);
+  --ck-font: var(--adk-font);
+}
+/* Seven figures, two of them with a sentence: three a row from 40rem. */
+@media (min-width: 40rem) {
+  .adk-tiles-numbers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .adk-tile {
   display: flex;
   flex-direction: column;

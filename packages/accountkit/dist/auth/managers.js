@@ -24,6 +24,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { DEFAULT_ROLE, ROLES, isStaff } from "./roles.js";
+export { isNamedOwner, ownerNamed } from "./owner.js";
 export const MANAGER_ROLES = ROLES.filter((role) => isStaff(role));
 export const isManagerRole = (value) => isStaff(value);
 const ADMIN = "admin";

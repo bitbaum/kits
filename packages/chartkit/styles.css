@@ -455,8 +455,9 @@
 }
 /* A period's cell. Its label is printed whole, centred on the column, and
    runs over its neighbours when they have stepped back; the first is held at
-   the left edge and the last at the right (`safe` keeps an overflowing
-   label on the side it starts from, and row-reverse makes that the right). */
+   the left edge and the last at the right (`safe` falls back to `start`,
+   which is the side the text direction starts from, whatever the flex
+   direction: so the last cell, and only the cell, reads right to left). */
 .ck-col-xtick {
   display: flex;
   justify-content: center;
@@ -471,8 +472,11 @@
   justify-content: safe center;
 }
 .ck-col-xtick:last-child {
-  flex-direction: row-reverse;
+  direction: rtl;
   justify-content: safe center;
+}
+.ck-col-xtick:last-child > .ck-col-xlabel {
+  direction: ltr;
 }
 .ck-col-xlabel {
   flex: none;

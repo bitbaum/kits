@@ -22,7 +22,9 @@ pnpm add @bitbaum/adminkit
 | `@bitbaum/adminkit/metrics`       | The figures an owner, lender and investor ask for, computed from the product's facts: pure functions, no React ([METRICS.md](METRICS.md))                                                                                                                                                                         |
 | `@bitbaum/adminkit/spend`         | Can anything cost the owner money today? Each way the product can run up a bill gets a verdict from its settings (names, never values), the budget paying customers fund, and the alarm as prepared work for the Inbox. Pure functions, no React                                                                  |
 | `@bitbaum/adminkit/metrics/react` | The metrics screens over that engine, server-rendered: the board with its lenses, the KPI tiles, MRR movements, cohorts, the P&L, the lender and investor pack, definitions and plan against actual. Inline styles on `--mk-*` variables, each with a fallback, so a product themes them by setting the variables |
-| `@bitbaum/adminkit/styles.css`    | The look: classes `adk-*`, variables `--adk-*`                                                                                                                                                                                                                                                                    |
+| `@bitbaum/adminkit/numbers` | Who signs up, who uses the product, what for, who comes back: `usageReport` over people and what they did per day. Pure functions, no React, no tracking |
+| `@bitbaum/adminkit/numbers/react` | `Numbers`, the screen over it. Needs `@bitbaum/chartkit` and its stylesheet |
+| `@bitbaum/adminkit/styles.css` | The look: classes `adk-*`, variables `--adk-*` |
 
 ## The money policy
 
@@ -194,6 +196,38 @@ to "may they?" is yes. The page an invitation opens is `invitationPage`; give
 it its own route (`/manage/join`), outside the gate. The first admin is
 accountkit's `isNamedOwner`. `BackOfficeFrame` and the single screens below
 stay for a product that wants a route per screen.
+
+## The Numbers screen
+
+Every product with accounts has it. The adapter is two queries over tables the
+product has: its accounts, and one row per person, day and kind of act.
+
+```tsx
+import { numbersScreen, usageReport } from '@bitbaum/adminkit/numbers';
+import { Numbers } from '@bitbaum/adminkit/numbers/react';
+import '@bitbaum/chartkit/styles.css';
+
+const office = defineBackOffice({ product: 'Heidi', screens: [numbersScreen('Heidi')] });
+
+// in backOfficePage({ … })
+own: {
+  numbers: async () => {
+    const facts = await usageFacts().catch(() => null); // { people, use, team }
+    return <Numbers report={facts && usageReport(facts, new Date())} base="/manage" Link={Link} />;
+  },
+},
+```
+
+- On accountkit's tables, `people` and `team` are its `accountUsage(run)`
+  (`@bitbaum/accountkit/auth/usage`); the product adds only `use`, from its own
+  tables. With no `use`, the screen says who was signed in lately, from
+  `lastSeen`, and compares nothing with earlier weeks: sessions do not keep them.
+- `team`: the ids of the owner and everybody on the People screen. Left out
+  everywhere, or their own testing is the busiest customer.
+- `who={false}` when the product's privacy text says the people who run it see
+  how many there are and not who. Then the query leaves names out too.
+- An act without an account is `{ actor: null }`: it counts as an act, not as a
+  person. Nothing is tracked for this screen; what is not kept is not shown.
 
 ## What each screen takes
 

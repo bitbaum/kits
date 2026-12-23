@@ -4,6 +4,15 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.38.0 — 2026-12-23
+
+- New: `@bitbaum/accountkit/auth/usage`. `accountUsage(run)` reads everybody
+  with an account for the back office's Numbers screen
+  (`@bitbaum/adminkit/numbers`): when they joined, how they sign in, when they
+  were last here (from the sessions that are kept anyway; nothing new is
+  stored), and which ids are the team. `who: false` never asks the database for
+  a name or an address, for a product whose privacy text says so.
+
 ## 0.37.0 — 2026-12-23
 
 - New in `@bitbaum/accountkit/auth/managers`: `isNamedOwner(user, env)` and
