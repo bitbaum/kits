@@ -20,6 +20,14 @@ export type UseDictationOptions = {
      *  server's words are in the server's language, not the page's. Turn on only
      *  when the server's text is localized. */
     showServerDetail?: boolean;
+    /**
+     * End a recording by itself once the person has spoken and then been quiet
+     * for this long. Off by default: the take lasts until they press done. Read
+     * while the take runs, so it can be off for as long as a key is held. 1500
+     * suits a short wish; give a long thought more. A room too loud to tell, or a
+     * browser without Web Audio, leaves it to the person as before.
+     */
+    endAfterPauseMs?: number | null;
     maxRecordingMs?: number;
     /** Largest recording `transcribeFile` will upload. */
     maxAudioFileBytes?: number;

@@ -74,6 +74,42 @@ const liveTracks = (page) =>
   page.evaluate(() => window.__tracks.filter((t) => t.readyState === "live").length);
 
 try {
+  // ── a take that ends by itself ──────────────────────────────────────────
+  // The microphone here is a tone the page switches on and off, so "spoke, then
+  // paused" is exact.
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 800 } });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      window.__tracks = [];
+      navigator.mediaDevices.getUserMedia = async () => {
+        const ctx = new AudioContext();
+        const tone = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const out = ctx.createMediaStreamDestination();
+        gain.gain.value = 0;
+        tone.connect(gain).connect(out);
+        tone.start();
+        window.__loud = (on) => (gain.gain.value = on ? 0.3 : 0);
+        window.__tracks.push(...out.stream.getTracks());
+        return out.stream;
+      };
+    });
+    await page.goto(`${base}?pause=800&hold=answer`);
+    await page.click("#open-voice");
+    await page.waitForFunction(() => window.__loud);
+    await page.waitForTimeout(1500);
+    check((await phase(page)) === "listening", "nobody spoke yet: it goes on listening");
+    await page.evaluate(() => window.__loud(true));
+    await page.waitForTimeout(1500);
+    check((await phase(page)) === "listening", "it does not end while somebody speaks");
+    await page.evaluate(() => window.__loud(false));
+    await until(page, "thinking", 3000);
+    check(true, "spoke, then paused: the turn is sent without a press");
+    check((await liveTracks(page)) === 0, "and the microphone is closed");
+    await context.close();
+  }
+
   // ── the loop ────────────────────────────────────────────────────────────
   {
     const { context, page } = await open("voiceMs=1200&hold=answer");

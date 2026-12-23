@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MAX_AUDIO_FILE_BYTES, MAX_RECORDING_MS, PERMISSION_WAIT_MS, RECORDING_MIME_CANDIDATES, START_TIMEOUT_MS, audioFileName, deadRecogniserStillTrusted, dictationLeg, fallbackCanRescue, heardFromResults, liveWords, microphoneAllowedByPolicy, problemFor, problemForTranscription, retryableProblem, problemForRecording, reasonFromBody, reasonOf, TranscriptionError, } from "../dictation.js";
+import { finishedSpeaking, hearLevel, levelOf, PAUSE_START } from "../pause.js";
 function recogniser() {
     if (typeof window === "undefined")
         return undefined;
@@ -34,6 +35,38 @@ function rememberDead(key) {
     catch {
         /* private mode — the person simply waits again next time */
     }
+}
+/** Calls `ended` once somebody spoke into `stream` and then paused. Never throws. */
+function onPause(stream, pauseMs, ended) {
+    if (pauseMs() === undefined || typeof AudioContext === "undefined")
+        return null;
+    let context;
+    let analyser;
+    try {
+        context = new AudioContext();
+        analyser = context.createAnalyser();
+        context.createMediaStreamSource(stream).connect(analyser);
+        void context.resume().catch(() => { });
+    }
+    catch {
+        return null;
+    }
+    const samples = new Float32Array(analyser.fftSize);
+    let heard = PAUSE_START;
+    const timer = setInterval(() => {
+        // Not running yet: all it would hear is a silence that is not there.
+        if (context.state !== "running")
+            return;
+        analyser.getFloatTimeDomainData(samples);
+        heard = hearLevel(heard, levelOf(samples), performance.now());
+        const ms = pauseMs();
+        if (typeof ms === "number" && finishedSpeaking(heard, ms))
+            ended();
+    }, 50);
+    return () => {
+        clearInterval(timer);
+        void context.close().catch(() => { });
+    };
 }
 async function awaitingPermission() {
     try {
@@ -113,6 +146,8 @@ export function useDictation(opts) {
     const cancelledRef = useRef(false);
     /** True from the request for a microphone until the browser answers it. */
     const openingRef = useRef(false);
+    /** Listens for the pause that ends a take; stops listening when called. */
+    const stopHearing = useRef(null);
     const capTimer = useRef(null);
     const locale = useCallback(() => {
         const l = optsRef.current.lang ??
@@ -178,6 +213,8 @@ export function useDictation(opts) {
     }, [locale]);
     const releaseMic = useCallback(() => {
         stopPreview();
+        stopHearing.current?.();
+        stopHearing.current = null;
         streamRef.current?.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
         if (capTimer.current) {
@@ -285,6 +322,10 @@ export function useDictation(opts) {
         };
         recorderRef.current = rec;
         rec.start();
+        stopHearing.current = onPause(stream, () => optsRef.current.endAfterPauseMs, () => {
+            if (recorderRef.current === rec && rec.state === "recording")
+                rec.stop();
+        });
         setLiveText("");
         startPreview();
         setStatus("listening");

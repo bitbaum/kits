@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.54.0 — 2026-12-23 — a recording can end when the person has finished
+
+Owner, 2026-12-23, on Virgil in Tlonix: speak, and it gets done. Until now every recording lasted until a second press.
+
+- **`useDictation` `endAfterPauseMs`** (and so `VoiceMode`'s `dictation`): the take ends once somebody spoke and was then quiet for that long. Off unless given. It is read while the take runs, so an app can hold it off (`null`) while a key is held down.
+- It leans against cutting people off: nothing ends before speech was heard, a knock is not speech, and a room too loud to tell leaves the take to the person.
+- `hearLevel`, `finishedSpeaking`, `levelOf`, `PAUSE_START`: the rules, pure.
+- `test/pause.test.js`: 8 new tests; `browser-voice`: 4 new checks with a microphone that can be switched on and off.
+- For a consumer: nothing changes unless the option is passed.
+
 ## 0.53.0 — 2026-12-23 — a message that was refused says why
 
 - **Messenger**: when `transport.send` throws a `MessengerError` (or any error with `userMessage`), its sentence is shown under the message, as the transport's contract always said. Until now every refusal read "Not sent.", so "You are sending too fast" or "The two of you can no longer write to each other" never reached the person. Any other error still reads `labels.notSent`, and Try again clears the reason.
