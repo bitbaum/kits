@@ -14,6 +14,7 @@ import type { Catalogue, Track } from "./catalogue.js";
 import { cleanSelection, allowedBy, selectTracks, type Selection } from "./filters.js";
 import { dayNumber } from "./order.js";
 import * as Q from "./queue.js";
+import { steadyFrame } from "./frame.js";
 
 export type AudioLike = {
   src: string;
@@ -56,7 +57,7 @@ export type PlayerOptions = {
   fadeMs?: number;
   /** Volume after the fade in. Default 0.7. */
   volume?: number;
-  /** Animation frame scheduler. Default requestAnimationFrame, else a 16 ms timeout. */
+  /** Animation frame scheduler. Default `steadyFrame`, which also runs in a hidden tab. */
   frame?: (cb: (now: number) => void) => unknown;
   /** Milliseconds clock for fades. Default performance.now(). */
   clock?: () => number;
@@ -127,15 +128,8 @@ export function createPlayer(o: PlayerOptions): Player {
   const fadeMs = o.fadeMs ?? 1200;
   const level = o.volume ?? 0.7;
   const now = o.now ?? (() => new Date());
-  const g = globalThis as unknown as {
-    requestAnimationFrame?: (cb: (n: number) => void) => unknown;
-    performance?: { now(): number };
-  };
-  const frame =
-    o.frame ??
-    g.requestAnimationFrame?.bind(globalThis) ??
-    ((cb: (n: number) => void) => setTimeout(() => cb(clock()), 16));
-  const clock = o.clock ?? (() => (g.performance ? g.performance.now() : Date.now()));
+  const clock = o.clock ?? (() => performance.now());
+  const frame = o.frame ?? steadyFrame(clock);
   if (!cat.tracks.length) throw new Error("soundkit: a player needs at least one track");
 
   const listeners = new Set<(e: PlayerEvent) => void>();

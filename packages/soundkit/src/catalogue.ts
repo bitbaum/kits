@@ -10,6 +10,7 @@
  * typo cannot hide a track from every filter.
  */
 import { hostable, type Licence } from "./licence.js";
+import { parseKey } from "./keys.js";
 
 export type Track = {
   /** Stable, URL-safe: the file stem ("satie-gymnopedie-1"). Saved positions and likes refer to it. */
@@ -31,6 +32,11 @@ export type Track = {
   seconds: number;
   /** One of the catalogue's moods. */
   mood: string;
+  /**
+   * What it does to a listener ("Passionate", "Psychedelic"): any of the
+   * catalogue's vibes. A mood says when a piece fits; a vibe says what it is like.
+   */
+  vibes?: string[];
   /** One or more of the catalogue's genres. */
   genres: string[];
   /** One of the catalogue's regions: where the music comes from, not where it was recorded. */
@@ -41,6 +47,8 @@ export type Track = {
   instruments?: string[];
   /** Is anyone singing? Lets a listener ask for instrumental music only. */
   vocals: boolean;
+  /** The key it mostly sounds in, sharps or flats ("C# minor", "Eb major"): what a mix blends by. Leave out when unsure. */
+  key?: string;
   /** Year of the recording, when known. */
   recorded?: number;
   /** Measured on the hosted file (EBU R128). Absent means "not normalised". */
@@ -51,6 +59,8 @@ export type Track = {
 
 export type Catalogue = {
   moods: string[];
+  /** Optional: a catalogue without vibes offers no vibe filter. */
+  vibes?: string[];
   genres: string[];
   regions: string[];
   eras: string[];
@@ -80,6 +90,24 @@ export const REGIONS = [
   "Anywhere",
 ] as const;
 
+/**
+ * Vibes shared by every kind of art: the same ten words fit a madrigal, a novel
+ * and a film, so one choice can cross from one shelf to the next. A catalogue
+ * may declare its own instead.
+ */
+export const VIBES = [
+  "Passionate",
+  "Psychedelic",
+  "Dreamlike",
+  "Melancholic",
+  "Tender",
+  "Serene",
+  "Sacred",
+  "Vast",
+  "Dark",
+  "Playful",
+] as const;
+
 /** Eras by when the music was made. Traditional music is "Traditional"; electronic and ambient is "Contemporary". */
 export const ERAS = [
   "Medieval",
@@ -105,6 +133,7 @@ export function checkCatalogue(cat: Catalogue): Problem[] {
   const seen = new Set<string>();
   const vocab = {
     mood: new Set(cat.moods),
+    vibes: new Set(cat.vibes ?? []),
     genres: new Set(cat.genres),
     region: new Set(cat.regions),
     era: new Set(cat.eras),
@@ -114,6 +143,7 @@ export function checkCatalogue(cat: Catalogue): Problem[] {
     genres: cat.genres,
     regions: cat.regions,
     eras: cat.eras,
+    ...(cat.vibes ? { vibes: cat.vibes } : {}),
   })) {
     if (!Array.isArray(list) || list.length === 0)
       out.push({ id: "(catalogue)", field: name, message: "declare at least one" });
@@ -136,6 +166,10 @@ export function checkCatalogue(cat: Catalogue): Problem[] {
     if (!vocab.region.has(t.region))
       bad("region", `"${t.region}" is not one of the catalogue's regions`);
     if (!vocab.era.has(t.era)) bad("era", `"${t.era}" is not one of the catalogue's eras`);
+    for (const v of t.vibes ?? [])
+      if (!vocab.vibes.has(v)) bad("vibes", `"${v}" is not one of the catalogue's vibes`);
+    if (t.key !== undefined && !parseKey(t.key))
+      bad("key", `"${t.key}" is not a key ("C# minor", "Eb major")`);
     if (!Array.isArray(t.genres) || t.genres.length === 0) bad("genres", "at least one");
     else
       for (const g of t.genres)

@@ -1,7 +1,7 @@
 /**
  * Narrowing a catalogue, through listkit's facets.
  *
- * A listener's "only Night, only from East Asia, no singing" is a list query
+ * A listener's "only Passionate, only Night, only from East Asia, no singing" is a list query
  * like any other, so it uses the fleet's one filter model: the empty
  * selection means "everything", several moods are a union, and the counts
  * beside each option are taken with that facet's own selection lifted.
@@ -11,27 +11,64 @@ import type { Catalogue, Track } from "./catalogue.js";
 
 /** Facet keys, stable: they are stored in a listener's preferences and may appear in a URL. */
 export const FACETS = {
+  vibe: "vibe",
   mood: "mood",
   genre: "genre",
   region: "region",
   era: "era",
+  instrument: "instrument",
+  length: "length",
   instrumental: "instrumental",
 } as const;
+
+/** How long a piece is: under three minutes, three to six, longer. */
+export const LENGTHS = ["short", "medium", "long"] as const;
+export function lengthOf(t: Track): (typeof LENGTHS)[number] {
+  return t.seconds < 180 ? "short" : t.seconds <= 360 ? "medium" : "long";
+}
+
+/** Every instrument some track names, the most used first, then by name. */
+export function instrumentsOf(cat: Catalogue): string[] {
+  const n = new Map<string, number>();
+  for (const t of cat.tracks)
+    for (const i of new Set(t.instruments ?? [])) n.set(i, (n.get(i) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "en")).map(([i]) => i);
+}
 
 /** A selection: facet key → chosen values. `{}` is "everything". */
 export type Selection = Partial<Record<(typeof FACETS)[keyof typeof FACETS], string[]>>;
 
-/** The listkit spec for a catalogue: mood, genre, region and era (any of the chosen), and "instrumental only". */
+/** The listkit spec for a catalogue: vibe, mood, genre, region, era, instrument and length (any of the chosen), and "instrumental only". */
 export function musicSpec(cat: Catalogue): ListSpec<Track> {
   return {
     facets: [
+      { key: FACETS.vibe, kind: "many", value: (t) => t.vibes ?? [], options: cat.vibes ?? [] },
       { key: FACETS.mood, kind: "many", value: (t) => t.mood, options: cat.moods },
       { key: FACETS.genre, kind: "many", value: (t) => t.genres, options: cat.genres },
       { key: FACETS.region, kind: "many", value: (t) => t.region, options: cat.regions },
       { key: FACETS.era, kind: "many", value: (t) => t.era, options: cat.eras },
+      {
+        key: FACETS.instrument,
+        kind: "many",
+        value: (t) => t.instruments ?? [],
+        options: instrumentsOf(cat),
+      },
+      { key: FACETS.length, kind: "many", value: lengthOf, options: [...LENGTHS] },
       { key: FACETS.instrumental, kind: "flag", value: (t) => !t.vocals },
     ],
-    search: { text: (t) => [t.title, t.composer, t.performer, ...(t.instruments ?? [])] },
+    search: {
+      text: (t) => [
+        t.title,
+        t.work,
+        t.composer,
+        t.performer,
+        t.region,
+        t.era,
+        ...t.genres,
+        ...(t.vibes ?? []),
+        ...(t.instruments ?? []),
+      ],
+    },
     sorts: [{ key: "catalogue", by: [] }],
     defaultSort: "catalogue",
     defaultPageSize: 10_000,
@@ -47,10 +84,13 @@ function query(cat: Catalogue, sel: Selection, q = ""): ListQuery {
 /** Drop values the catalogue does not declare (a stored selection from an older catalogue). */
 export function cleanSelection(cat: Catalogue, sel: Selection | null | undefined): Selection {
   const known: Record<string, readonly string[]> = {
+    vibe: cat.vibes ?? [],
     mood: cat.moods,
     genre: cat.genres,
     region: cat.regions,
     era: cat.eras,
+    instrument: instrumentsOf(cat),
+    length: LENGTHS,
     instrumental: ["1"],
   };
   const out: Selection = {};
@@ -106,19 +146,25 @@ export function toggle(sel: Selection, key: keyof Selection, value: string): Sel
 
 /** Which values of the catalogue's vocabularies are actually used by some track (offer only those). */
 export function usedValues(cat: Catalogue): {
+  vibes: string[];
   moods: string[];
   genres: string[];
   regions: string[];
   eras: string[];
+  instruments: string[];
+  lengths: string[];
 } {
   const has = (f: (t: Track) => string[]) => {
     const s = new Set(cat.tracks.flatMap(f));
     return (list: string[]) => list.filter((v) => s.has(v));
   };
   return {
+    vibes: has((t) => t.vibes ?? [])(cat.vibes ?? []),
     moods: has((t) => [t.mood])(cat.moods),
     genres: has((t) => t.genres)(cat.genres),
     regions: has((t) => [t.region])(cat.regions),
     eras: has((t) => [t.era])(cat.eras),
+    instruments: instrumentsOf(cat),
+    lengths: has((t) => [lengthOf(t)])([...LENGTHS]),
   };
 }
