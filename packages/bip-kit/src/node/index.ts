@@ -5,3 +5,4 @@
  */
 export { readCollection, readEntry } from "./collection.js";
 export type { CollectionEntry, CollectionOptions } from "./collection.js";
+export { readDevelopment } from "./development.js";
