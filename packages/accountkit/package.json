@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/accountkit",
-  "version": "0.37.0",
+  "version": "0.38.0",
   "description": "One account for every bitbaum product: the account menu, accounts themselves (better-auth: password, magic link, passkeys, 2FA, OIDC) and Sign in with OrangeCat. Styled from @bitbaum/design-tokens.",
   "license": "MIT",
   "author": "Cato",
@@ -70,6 +70,10 @@
     "./auth/managers": {
       "types": "./dist/auth/managers.d.ts",
       "default": "./dist/auth/managers.js"
+    },
+    "./auth/usage": {
+      "types": "./dist/auth/usage.d.ts",
+      "default": "./dist/auth/usage.js"
     },
     "./auth/schema": {
       "types": "./dist/auth/schema.d.ts",

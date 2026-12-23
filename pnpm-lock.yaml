@@ -110,6 +110,9 @@ importers:
       '@bitbaum/accountkit':
         specifier: workspace:^
         version: link:../accountkit
+      '@bitbaum/chartkit':
+        specifier: workspace:^
+        version: link:../chartkit
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.15.0)

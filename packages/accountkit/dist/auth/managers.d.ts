@@ -1,4 +1,5 @@
 import { type Role } from "./roles.js";
+export { isNamedOwner, ownerNamed, type OwnerCandidate } from "./owner.js";
 /** One parameterised statement, its rows back. `pg`: `(text, params) => pool.query(text, [...params]).then((r) => r.rows)`. */
 export type Run = (text: string, params: readonly unknown[]) => Promise<readonly Record<string, unknown>[]>;
 /** The roles that open the back office: the ones `isStaff` accepts. */
