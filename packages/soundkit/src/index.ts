@@ -231,7 +231,7 @@ export {
   renderProject,
   sound,
   type Stage,
-  type Sounds,
+  type Sounds as StudioSounds,
   type Samples,
 } from "./stage.js";
 export {

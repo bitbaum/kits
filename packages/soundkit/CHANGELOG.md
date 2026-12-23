@@ -17,6 +17,7 @@
   the catalogue; `layerOver`: where and how far moved one recording fits over
   another. `makeSet` and `orderSet` take its `cost`, and now improve the whole
   order (`smoothOrder`), not only each next step.
+- New: `toWav(buffer, { title, comment })` writes name and credits into the file.
 - New: `packHeard` / `unpackHeard`: about 20 bytes a beat, to hear once and keep.
 
 ## 0.5.0 — 2026-12-23
@@ -45,7 +46,7 @@
 ## 0.3.0 — 2026-12-23
 
 - New: `makeSet(catalogue, "something melancholic for a rainy night, no singing,
-  an hour")`: a set in order, from plain words, with no model and no network.
+an hour")`: a set in order, from plain words, with no model and no network.
   `readWish` and `answerWish` are its two halves; a language model can fill in
   the same `Wish`.
 - New: measurements. `withSound` joins an analysis file to the catalogue;

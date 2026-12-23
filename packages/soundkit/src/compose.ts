@@ -757,14 +757,37 @@ export async function renderScore(
 /** 16-bit WAV, for a file or an audio element. */
 export function toWav(
   b: Pick<AudioBuffer, "length" | "sampleRate" | "numberOfChannels" | "getChannelData">,
+  about: {
+    title?: string;
+    /** Who has to be named: it travels in the file. */ comment?: string;
+  } = {},
 ): Uint8Array<ArrayBuffer> {
   const ch = b.numberOfChannels;
   const bytes = b.length * ch * 2;
-  const v = new DataView(new ArrayBuffer(44 + bytes));
+  // RIFF INFO: name and comment, zero-ended, each to an even length
+  const info = (
+    [
+      ["INAM", about.title],
+      ["ICMT", about.comment],
+    ] as const
+  ).flatMap(([id, x]) => {
+    if (!x) return [];
+    const t = [...new TextEncoder().encode(x), 0];
+    const size = [0, 8, 16, 24].map((s) => (t.length >> s) & 255);
+    return [...[...id].map((c) => c.charCodeAt(0)), ...size, ...t, ...(t.length % 2 ? [0] : [])];
+  });
+  const more = info.length ? 12 + info.length : 0;
+  const v = new DataView(new ArrayBuffer(44 + bytes + more));
   const text = (at: number, s: string) =>
     [...s].forEach((x, i) => v.setUint8(at + i, x.charCodeAt(0)));
   text(0, "RIFF");
-  v.setUint32(4, 36 + bytes, true);
+  v.setUint32(4, 36 + bytes + more, true);
+  if (more) {
+    text(44 + bytes, "LIST");
+    v.setUint32(48 + bytes, 4 + info.length, true);
+    text(52 + bytes, "INFO");
+    info.forEach((x, i) => v.setUint8(56 + bytes + i, x));
+  }
   text(8, "WAVEfmt ");
   v.setUint32(16, 16, true);
   v.setUint16(20, 1, true);

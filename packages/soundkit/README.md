@@ -25,26 +25,31 @@ const player = createPlayer({
   weight: (t) => (isNight() && t.mood === "Night" ? 2.6 : 1), // the odds are the app's
 });
 player.subscribe(() => paint(player.track(), player.playing()));
-player.setSelection({ vibe: ["Passionate"], mood: ["Night"], region: ["East Asia"], instrumental: ["1"] });
+player.setSelection({
+  vibe: ["Passionate"],
+  mood: ["Night"],
+  region: ["East Asia"],
+  instrumental: ["1"],
+});
 await player.play(); // the first press draws a piece for this moment and fades in
 ```
 
 ## What it decides
 
-| Decision | Why |
-| --- | --- |
-| **Hostable means PD, CC0, CC BY or CC BY-SA** (`hostable`). NonCommercial and NoDerivatives are refused, and so is any licence the parser cannot name ("royalty free", "no copyright"). | The products that play music also sell services, so NC is out; every hosted file is re-encoded and faded, so ND is out. |
-| **Public domain must say why** (`licence.basis`). A CC licence must name its version or URL. | A composition and a recording are two rights; "Bach is old" covers one. CC BY 3.0 and 4.0 differ, and a credit must link the right deed. |
-| **The catalogue declares its vocabularies**, and every tag must be one of them (`checkCatalogue` lists every problem at once; `defineCatalogue` throws). `REGIONS` and `ERAS` are offered as defaults. | A filter must never offer a word no track has, and a typo must not hide a track from every filter. A reading site's "Rain" is not a radio station's, so moods and genres are the app's. |
-| **A seed of the day, no `Math.random`** (`dayNumber`, `drawSeed`, `seeded`, `dailyOrder`). | Everyone hears the same draw today and a different one tomorrow: "today's music" is a fact a listener can share, and a test can pin it. |
-| **Nothing repeats until the pool has played** (`draw`). The pool is what the listener allows minus what they hid; a narrowing that matches nothing falls back to everything. | Each page player got one of these wrong on its own: a filter that silenced the player, a cycle that restarted on every filter change. |
-| **Two meanings of "next"** (`next`): drawn by weighted chance, or — after a hand-picked piece — the next in the order the listener sees, until `surprise`. | Picking a piece is a statement; drawing over it is rude. |
-| **The listener's verdicts** (`hide`, `like`): a hidden piece is never drawn again for them; a liked one is drawn twice as often. Kept in `local` storage. | The feedback path: a listener who dislikes a piece should not have to hear it again, and the catalogue's curator can ask what was hidden. |
-| **Filters are listkit facets** (`musicSpec`, `selectTracks`, `selectionCounts`, `toggle`, `cleanSelection`): vibe, mood, genre, region, era, instrument and length (any of the chosen), and `instrumental`. | One filter model in the fleet: empty selection = everything, counts taken with the facet's own selection lifted, stored values from an older catalogue dropped. |
-| **A vibe is not a mood** (`vibes`, `VIBES`). A mood says when a piece fits (Night, Rain); a vibe says what it is like (Passionate, Psychedelic). A piece has one mood and any number of vibes. `VIBES` is ten words that fit a book or a film as well as a madrigal, so one choice can cross between shelves; a catalogue may declare its own, or none. | Gesualdo at night and Gesualdo in the morning are the same Gesualdo. |
-| **Credits are generated** (`creditsText`, `creditBlock`). A note beginning "Performed", "Played", "Sung" or "Licence:" replaces the generated line of that kind. | Hand-kept credits drift from the files beside them; a credit worded by hand on the day the licence was read survives. |
-| **A fade, not a click**: 1.2 s in to 0.7, 1.2 s out (`fadeMs`, `volume`). The position is saved every 4 s and on every change. | Sound that starts at full volume makes people close the tab. |
-| **Fades run in a hidden tab too** (`steadyFrame`). | Browsers stop `requestAnimationFrame` in the background, so the next piece used to start silent there until someone looked. |
+| Decision                                                                                                                                                                                                                                                                                                                                                | Why                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hostable means PD, CC0, CC BY or CC BY-SA** (`hostable`). NonCommercial and NoDerivatives are refused, and so is any licence the parser cannot name ("royalty free", "no copyright").                                                                                                                                                                 | The products that play music also sell services, so NC is out; every hosted file is re-encoded and faded, so ND is out.                                                                 |
+| **Public domain must say why** (`licence.basis`). A CC licence must name its version or URL.                                                                                                                                                                                                                                                            | A composition and a recording are two rights; "Bach is old" covers one. CC BY 3.0 and 4.0 differ, and a credit must link the right deed.                                                |
+| **The catalogue declares its vocabularies**, and every tag must be one of them (`checkCatalogue` lists every problem at once; `defineCatalogue` throws). `REGIONS` and `ERAS` are offered as defaults.                                                                                                                                                  | A filter must never offer a word no track has, and a typo must not hide a track from every filter. A reading site's "Rain" is not a radio station's, so moods and genres are the app's. |
+| **A seed of the day, no `Math.random`** (`dayNumber`, `drawSeed`, `seeded`, `dailyOrder`).                                                                                                                                                                                                                                                              | Everyone hears the same draw today and a different one tomorrow: "today's music" is a fact a listener can share, and a test can pin it.                                                 |
+| **Nothing repeats until the pool has played** (`draw`). The pool is what the listener allows minus what they hid; a narrowing that matches nothing falls back to everything.                                                                                                                                                                            | Each page player got one of these wrong on its own: a filter that silenced the player, a cycle that restarted on every filter change.                                                   |
+| **Two meanings of "next"** (`next`): drawn by weighted chance, or — after a hand-picked piece — the next in the order the listener sees, until `surprise`.                                                                                                                                                                                              | Picking a piece is a statement; drawing over it is rude.                                                                                                                                |
+| **The listener's verdicts** (`hide`, `like`): a hidden piece is never drawn again for them; a liked one is drawn twice as often. Kept in `local` storage.                                                                                                                                                                                               | The feedback path: a listener who dislikes a piece should not have to hear it again, and the catalogue's curator can ask what was hidden.                                               |
+| **Filters are listkit facets** (`musicSpec`, `selectTracks`, `selectionCounts`, `toggle`, `cleanSelection`): vibe, mood, genre, region, era, instrument and length (any of the chosen), and `instrumental`.                                                                                                                                             | One filter model in the fleet: empty selection = everything, counts taken with the facet's own selection lifted, stored values from an older catalogue dropped.                         |
+| **A vibe is not a mood** (`vibes`, `VIBES`). A mood says when a piece fits (Night, Rain); a vibe says what it is like (Passionate, Psychedelic). A piece has one mood and any number of vibes. `VIBES` is ten words that fit a book or a film as well as a madrigal, so one choice can cross between shelves; a catalogue may declare its own, or none. | Gesualdo at night and Gesualdo in the morning are the same Gesualdo.                                                                                                                    |
+| **Credits are generated** (`creditsText`, `creditBlock`). A note beginning "Performed", "Played", "Sung" or "Licence:" replaces the generated line of that kind.                                                                                                                                                                                        | Hand-kept credits drift from the files beside them; a credit worded by hand on the day the licence was read survives.                                                                   |
+| **A fade, not a click**: 1.2 s in to 0.7, 1.2 s out (`fadeMs`, `volume`). The position is saved every 4 s and on every change.                                                                                                                                                                                                                          | Sound that starts at full volume makes people close the tab.                                                                                                                            |
+| **Fades run in a hidden tab too** (`steadyFrame`).                                                                                                                                                                                                                                                                                                      | Browsers stop `requestAnimationFrame` in the background, so the next piece used to start silent there until someone looked.                                                             |
 
 ## Drums and effects
 
@@ -144,9 +149,9 @@ layerOver(heardA, heardA.phrases[0], heardB); // { from, semitones, fit, clash }
       "key": "D minor",
       "vocals": false,
       "recorded": 2014,
-      "loudness": { "lufs": -20, "truePeak": -1.5 }
-    }
-  ]
+      "loudness": { "lufs": -20, "truePeak": -1.5 },
+    },
+  ],
 }
 ```
 

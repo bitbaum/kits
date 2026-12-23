@@ -37,6 +37,7 @@ import {
   packHeard,
   smoothOrder,
   thinned,
+  toWav,
   unpackHeard,
   warp,
   type Heard,
@@ -474,4 +475,24 @@ test("what was played by hand goes into the piece", () => {
   const r = addRecording(p, { source: "own:1", name: "Voice", seconds: 6, at: 4 });
   assert.deepEqual(checkProject(r), []);
   assert.equal(r.tracks.at(-1)!.role, "mine");
+});
+
+test("a saved file carries its name and its credits", () => {
+  const b = {
+    length: 5,
+    sampleRate: 8000,
+    numberOfChannels: 1,
+    getChannelData: () => new Float32Array(5),
+  };
+  const w = toWav(b, { title: "Gymnopédie", comment: "Satie. CC BY 4.0" });
+  const v = new DataView(w.buffer);
+  assert.equal(v.getUint32(4, true), w.length - 8);
+  const s = new TextDecoder().decode(w);
+  assert.ok(
+    s.includes("LIST") &&
+      s.includes("INFO") &&
+      s.includes("Gymnopédie") &&
+      s.includes("Satie. CC BY 4.0"),
+  );
+  assert.equal(toWav(b).length, 54);
 });
