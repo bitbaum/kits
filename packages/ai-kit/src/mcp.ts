@@ -29,6 +29,30 @@ export interface McpTool {
   description?: string;
   /** JSON Schema for the arguments, as the server published it. */
   inputSchema: Record<string, unknown>;
+  /** A name for people, when the server gives one. */
+  title?: string;
+  /**
+   * What the server says a call does. Its word, not a proof: a caller may ask
+   * the person more often because of it, never less than it would without.
+   * A hint the server left out is absent here, so "not said" is not "no".
+   */
+  annotations?: McpToolAnnotations;
+}
+
+export interface McpToolAnnotations {
+  readOnlyHint?: boolean;
+  destructiveHint?: boolean;
+  idempotentHint?: boolean;
+  openWorldHint?: boolean;
+}
+
+const HINTS = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"] as const;
+
+function annotationsOf(raw: unknown): McpToolAnnotations | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const given = raw as Record<string, unknown>;
+  const kept = HINTS.filter((h) => typeof given[h] === "boolean").map((h) => [h, given[h]]);
+  return kept.length ? (Object.fromEntries(kept) as McpToolAnnotations) : undefined;
 }
 
 /** What a tool call came back with. */
@@ -96,6 +120,8 @@ export class McpClient {
       .filter((t): t is McpTool => typeof t.name === "string" && t.name.length > 0)
       .map((t) => ({
         name: t.name,
+        ...(typeof t.title === "string" ? { title: t.title } : {}),
+        ...(annotationsOf(t.annotations) ? { annotations: annotationsOf(t.annotations) } : {}),
         ...(typeof t.description === "string" ? { description: t.description } : {}),
         inputSchema:
           t.inputSchema && typeof t.inputSchema === "object"
