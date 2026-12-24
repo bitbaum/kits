@@ -248,6 +248,7 @@ export {
   commandIn,
   langFrom,
   langOf,
+  bare,
   saidIn,
   type Command,
   type Lang,

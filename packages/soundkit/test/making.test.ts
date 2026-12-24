@@ -260,7 +260,7 @@ es|como una película de terror|picture slower
 es|demasiado rápido|slower
 es|al revés|backwards
 pt|tira a bateria|without
-pt|mais escuro e mais lento|picture slower
+pt|mais escuro e mais lento|darker slower
 pt|só o piano|only
 pt|traz tudo de volta|all
 `;

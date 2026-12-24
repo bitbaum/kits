@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.11.1 — 2026-12-24
+
+The same wish does the same in all five languages. A test holds about 280
+sentences in German, French, Spanish and Portuguese to their English ones.
+
+- Fixed: "zu schnell", "trop vite", "demasiado rápido" and "rápido demais" made
+  a record faster, or did nothing; now they slow it down. The same for too slow,
+  too loud, too dark, too bright and too much echo or bass.
+- Fixed: "louder" and "darker" next to a part ("lauteres Schlagzeug", "batería
+  más fuerte", "piano plus sombre") were painted over it once; now they turn its
+  knob, and turn it further when they are said again.
+- Fixed: words that are a part in one language and not in another: "bajo el
+  agua" is no bass, "mais alto" no viola, "la pièce d'à côté" no recording, and
+  "eco no baixo" puts an echo on the bass instead of taking it off.
+- Fixed: "Schlagzeug aus" turns the drums off, where it had turned them on.
+- New: words are known with their endings ("dunkleres", "saturées",
+  "distorsiónalo", "Nachtmusik"), French ones behind an apostrophe ("plus
+  d'écho"), and numbers in every language ("trois demi-tons plus bas").
+  `bare(text, lang)` does it for a sentence that goes to `readWish`.
+- New: "etwas Dunkleres", "algo más oscuro" and "algo mais lento" ask for
+  another piece on a deck that plays; "sadder" alone is about the one that plays
+  (`Said.mores`).
+- "Distort it" is heard now: it goes nearly twice as far as "dirtier". "Darker
+  like in a cave" does both, "it should sound old" is an old tape, and "fuller"
+  is a bigger room when every part plays already.
+
 ## 0.11.0 — 2026-12-24
 
 A track that can be touched: seen as a record, bent with one point, changed one
