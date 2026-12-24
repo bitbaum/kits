@@ -6,6 +6,10 @@ dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
 
+## 1.40.0 — 2026-12-24
+
+- **A connected server's tools say whether they only read** (`@bitbaum/ai-kit/mcp`). `listTools()` dropped each tool's `title` and `annotations`, so a caller could not tell "see the agenda" from "publish the site" and had to guess by name. Both are passed on now; only real true/false hints, and a missing hint stays missing. For Virgil on Tlonix, which reads by itself and asks the person before anything else.
+
 ## 1.39.1 — 2026-12-23
 
 - **Pictures reach Groq.** `freeChain()` declared every Groq model blind, so each picture went to the one OpenRouter model and failed with it (Libhaven's shelf photos, live). `qwen/qwen3.8-27b`, already in the chain, reads images; it is now named in `visionModels`. `check:vision` lets a reasoning model think before it answers.

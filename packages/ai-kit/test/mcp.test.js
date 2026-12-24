@@ -40,6 +40,8 @@ function fakeServer({ sse = false } = {}) {
             {
               name: "ask_loki",
               description: "Ask Loki",
+              title: "Ask Loki",
+              annotations: { readOnlyHint: true, destructiveHint: "no", note: "x" },
               inputSchema: { type: "object", properties: { message: { type: "string" } } },
             },
             { name: "nameless-but-fine" },
@@ -94,6 +96,9 @@ for (const sse of [false, true]) {
         ["ask_loki", "nameless-but-fine"],
       );
       assert.deepEqual(tools[1].inputSchema, { type: "object", properties: {} });
+      assert.equal(tools[0].title, "Ask Loki");
+      assert.deepEqual(tools[0].annotations, { readOnlyHint: true }, "only real hints");
+      assert.ok(!("annotations" in tools[1]), "not said is not no");
       const defs = toolDefinitionsFrom(tools);
       assert.equal(defs[0].type, "function");
       assert.equal(defs[0].function.name, "ask_loki");
