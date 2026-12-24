@@ -426,6 +426,60 @@ test("a link that never answers is abandoned, and the NEXT link serves", async (
   assert.deepEqual(calls, ["big", "small"]);
 });
 
+/** Headers at once, then blanks for ever: a free model waiting its turn at OpenRouter. */
+function queues(init) {
+  let blanks;
+  const body = new ReadableStream({
+    start(c) {
+      blanks = setInterval(() => c.enqueue(new TextEncoder().encode(" ")), 5);
+      init.signal.addEventListener("abort", () => {
+        clearInterval(blanks);
+        c.error(new Error("This operation was aborted"));
+      });
+    },
+    cancel: () => clearInterval(blanks),
+  });
+  return new Response(body, { status: 200 });
+}
+
+test(
+  "a link that sends headers and then only blanks is abandoned too",
+  { timeout: 2000 },
+  async () => {
+    const result = await complete({
+      chain: chain(),
+      env: ENV,
+      timeoutMs: 40,
+      messages: [{ role: "user", content: "hi" }],
+      fetchImpl: async (url, init) =>
+        JSON.parse(init.body).model === "big" ? queues(init) : ok("the next link answered"),
+    });
+    assert.equal(result.text, "the next link answered");
+  },
+);
+
+test("a slow reply is not cut off when the caller set no deadline", async () => {
+  const reply = JSON.stringify({ choices: [{ message: { content: "slow but whole" } }] });
+  const result = await complete({
+    chain: [chain()[0]],
+    env: ENV,
+    messages: [{ role: "user", content: "hi" }],
+    fetchImpl: async () =>
+      new Response(
+        new ReadableStream({
+          start(c) {
+            setTimeout(() => {
+              c.enqueue(new TextEncoder().encode(reply));
+              c.close();
+            }, 60);
+          },
+        }),
+        { status: 200 },
+      ),
+  });
+  assert.equal(result.text, "slow but whole");
+});
+
 test("the timeout is PER LINK — a slow first link does not eat the next one's budget", async () => {
   const calls = [];
   const deadlines = [];
