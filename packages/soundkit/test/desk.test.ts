@@ -18,6 +18,7 @@ function rig() {
     drive: 0,
     listen: false,
     bpm: 0,
+    chop: 0,
   }));
   const strip = (i: number): Strip => ({
     gain: (v) => void (heard[i]!.gain = v),
@@ -26,6 +27,7 @@ function rig() {
     effect: (n, v) => void (heard[i]![n] = v),
     tempo: (b) => void (heard[i]!.bpm = b),
     listen: (on) => void (heard[i]!.listen = on),
+    chop: (c) => void (heard[i]!.chop = c ? c.every : 0),
   });
   const decks = [120, 124].map((bpm) => {
     const d = createDeck({ stretch: { schedule() {} }, now });
@@ -33,11 +35,15 @@ function rig() {
     return d;
   }) as [ReturnType<typeof createDeck>, ReturnType<typeof createDeck>];
   const asked: string[] = [];
+  const over: number[] = [];
+  const spun: [number, number][] = [];
   const desk = createDesk({
     decks,
     strips: [strip(0), strip(1)],
     now,
     onAsk: (w, on) => asked.push(`${w}:${on}`),
+    onOver: (to) => over.push(to),
+    onSpin: (deck, seconds) => spun.push([deck, seconds]),
   });
   const key = (code: string, shift = false) => {
     const down = keyMove(code, true, shift);
@@ -45,7 +51,15 @@ function rig() {
     if (down) desk.move(down);
     if (up) desk.move(up);
   };
-  return { desk, decks, heard, asked, key, wait: (s: number) => void (clock += s) };
+  /** Let time go by as a page does, a frame after the other. */
+  const wait = (s: number) => {
+    const end = clock + s;
+    while (clock < end - 1e-9) {
+      clock = Math.min(end, clock + 0.05);
+      desk.tick();
+    }
+  };
+  return { desk, decks, heard, asked, over, spun, key, wait, now };
 }
 
 test("desk: deck A is heard at the start, and the fader shares the two at even loudness", () => {
@@ -60,75 +74,172 @@ test("desk: deck A is heard at the start, and the fader shares the two at even l
 
 test("desk: a set is played from the keyboard alone", () => {
   const { desk, decks, heard, key, wait } = rig();
-  key("Digit1"); // play A
+  key("KeyA"); // play A
   assert.ok(decks[0].state().playing);
   wait(8.1);
-  key("KeyA"); // a loop of four beats
+  key("KeyZ"); // a loop of four beats
   assert.equal(decks[0].state().loop?.beats, 4);
-  key("KeyS"); // half
+  key("KeyX", true); // half
   assert.equal(decks[0].state().loop?.beats, 2);
-  key("KeyA"); // out
+  key("KeyZ"); // out
   assert.equal(decks[0].state().loop, null);
-  key("KeyW", true); // shift: the first hot cue is put here
+  key("Digit1", true); // shift: the first place to come back to is put here
   assert.notEqual(decks[0].state().hot[0], null);
-  key("Digit3"); // four beats back
-  key("KeyC"); // the filter a step down
-  near(heard[0]!.tone, -0.2);
-  key("KeyV");
+  key("KeyD"); // four beats back
+  key("Digit3"); // a tap: under water, and it stays
+  wait(1);
+  assert.ok(heard[0]!.tone < -0.4);
+  key("Digit3");
   near(heard[0]!.tone, 0);
-  key("Digit2"); // sync: nothing to fall in with while B waits... it still takes B's tempo
+  key("KeyV"); // in step: nothing to fall in with while B waits, it still takes B's tempo
   near(decks[0].state().bpm, 124, 1e-6);
   near(desk.value("a.sync"), 1);
+  key("ArrowRight");
+  near(desk.value("fader"), 0.05);
 });
 
-test("desk: one press goes over to the other deck in time, and the old one stops", () => {
-  const { desk, decks, heard, key, wait } = rig();
-  key("Digit1");
-  wait(10);
-  key("ArrowRight");
+test("desk: one press goes over to the other deck on the next bar, and the old one stops", () => {
+  const { desk, decks, heard, over, key, wait } = rig();
+  key("KeyA");
+  wait(9);
+  key("ArrowRight", true);
   const g = desk.state().going;
-  assert.deepEqual([g?.to, g?.style, g?.bars], [1, "fade", 8]);
+  // a blend of two that have a beat swaps their basses
+  assert.deepEqual([g?.to, g?.style, g?.bars], [1, "bass", 8]);
   near(g?.seconds as number, 16); // eight bars at 120
+  near(g?.startsIn as number, 1, 0.01); // a bar is two seconds: the next begins at ten
   assert.ok(decks[1].state().playing, "B was started");
   near(decks[1].state().bpm, 120, 1e-6);
+  wait(1);
+  near(decks[1].state().position, 0, 0.051);
   wait(8);
-  desk.tick();
-  near(desk.value("fader"), 0.5);
+  near(desk.value("fader"), 0.5, 0.01);
   assert.ok(heard[0]!.gain > 0.7 && heard[1]!.gain > 0.7);
+  near(decks[1].off() ?? 1, 0, 0.01);
   wait(8.1);
-  desk.tick();
   assert.equal(desk.state().going, null);
   near(desk.value("fader"), 1);
   assert.ok(!decks[0].state().playing, "A is free for the next one");
+  assert.deepEqual(over, [1]);
 });
 
-test("desk: the basses are swapped half way, and the knobs are as the hand left them", () => {
+test("desk: a waiting deck joins the one that plays, and both stay heard", () => {
+  const { desk, decks, heard, over, key, wait } = rig();
+  key("KeyA");
+  wait(4.5);
+  assert.ok(desk.join(1, { seconds: 2, from: 31 }));
+  wait(1.5);
+  near(decks[1].state().position, 31, 0.051);
+  wait(6);
+  near(desk.value("fader"), 0.5);
+  assert.ok(decks[0].state().playing && decks[1].state().playing);
+  near(heard[0]!.gain, heard[1]!.gain);
+  assert.equal(desk.state().going, null);
+  assert.deepEqual(over, [], "nobody has left");
+  // with nothing playing there is nobody to join: it is heard at once
+  const alone = rig();
+  alone.desk.join(1);
+  near(alone.heard[1]!.gain, 1);
+});
+
+test("desk: what makes room lasts while both are heard, and the knobs stay as the hand left them", () => {
   const { desk, heard, key, wait } = rig();
   desk.set("a.low", 0.5);
-  key("Digit1");
+  const as = { low: 0, mid: 0, high: 0, level: 1 };
+  key("KeyA");
+  wait(1);
+  desk.fit([as, { ...as, low: -1, mid: -0.25, level: 0.8 }]);
+  desk.join(1, { seconds: 1 });
+  wait(5);
+  assert.deepEqual([heard[0]!.low, heard[1]!.low, heard[1]!.mid], [0.5, -1, -0.25]);
+  near(heard[1]!.gain, Math.SQRT1_2 * 0.8);
+  // slid to one side by hand, the one that is left is itself again, and back in the middle it is not
+  desk.set("fader", 1);
+  assert.deepEqual([heard[1]!.low, heard[1]!.mid, heard[1]!.gain], [0, 0, 1]);
+  desk.set("fader", 0.5);
+  assert.equal(heard[1]!.low, -1);
+  // the basses change places half way through going over
   desk.go(1, { style: "bass", bars: 4 });
-  wait(2);
-  desk.tick();
-  assert.deepEqual([heard[0]!.low, heard[1]!.low], [0.5, -1]);
-  wait(4);
-  desk.tick();
-  assert.deepEqual([heard[0]!.low, heard[1]!.low], [-0.5, 0]);
   wait(3);
-  desk.tick();
+  assert.deepEqual([heard[0]!.low, heard[1]!.low], [0.5, -1]);
+  wait(2);
+  assert.deepEqual([heard[0]!.low, heard[1]!.low], [-0.5, 0]);
+  wait(4);
   assert.deepEqual([heard[0]!.low, heard[1]!.low, desk.value("a.low")], [0.5, 0, 0.5]);
 });
 
-test("desk: a hand on the fader takes a going-over back; a cut is at once", () => {
+test("desk: a drop comes on the bar; a hand on the fader takes a going-over back", () => {
   const { desk, key, wait } = rig();
-  key("Digit1");
-  key("ArrowRight");
+  key("KeyA");
+  wait(1);
+  desk.go(1, { style: "fade" });
   wait(4);
-  desk.tick();
+  assert.ok(desk.value("fader") > 0.05);
   desk.set("fader", 0.2);
   assert.equal(desk.state().going, null);
+  wait(0.3); // 5.3 seconds in: the next bar begins at six
   desk.go(1, { style: "cut" });
+  wait(0.5);
+  near(desk.value("fader"), 0.2);
+  wait(0.3);
   near(desk.value("fader"), 1);
   assert.equal(desk.state().going, null);
+});
+
+test("desk: a record thrown back stops at once, and the new one drops on the bar", () => {
+  const { desk, decks, spun, over, key, wait } = rig();
+  key("KeyA");
+  wait(4.4);
+  key("KeyL"); // B plays along
+  desk.go(1, { style: "spin" });
+  assert.equal(spun.length, 1);
+  assert.equal(spun[0]![0], 0);
+  assert.ok(spun[0]![1] >= 0.9 && spun[0]![1] < 2.9);
+  assert.ok(!decks[0].state().playing);
+  wait(3);
+  near(desk.value("fader"), 1);
+  assert.deepEqual(over, [1]);
+});
+
+test("desk: a pad that is tapped stays, one that is held goes with the hand", () => {
+  const { desk, decks, heard, wait } = rig();
+  const pad = (n: number, down: boolean) =>
+    desk.move({ control: `a.pad${n}` as "a.pad1", shift: false, down });
+  desk.set("a.echo", 0.1);
+  pad(1, true);
+  wait(1);
+  assert.ok(heard[0]!.echo > 0.6);
+  pad(1, false);
+  near(heard[0]!.echo, 0.1);
+  pad(2, true);
+  wait(0.1);
+  pad(2, false);
+  wait(5);
+  assert.ok(heard[0]!.drive > 0.5 && desk.pads.stays(0, "distort"));
+  pad(2, true);
+  wait(0.1);
+  pad(2, false);
+  near(heard[0]!.drive, 0);
+  // the hand says how much, and the pad remembers it
+  desk.pads.set(0, "distort", 1);
+  near(heard[0]!.drive, 0.95);
+  desk.pads.set(0, "distort", 0);
+  pad(2, true);
+  near(heard[0]!.drive, 0.95);
+  pad(2, false);
+  // chopped in time with the beat, half a beat at a time
+  desk.move({ control: "a.play", shift: false, down: true });
+  desk.pads.set(0, "chop", 0.5);
+  near(heard[0]!.chop, 0.25);
+  // pulled down like a record under a hand, and up again
+  desk.pads.set(0, "slow", 1);
+  wait(1);
+  near(decks[0].state().bpm, 84, 0.01);
+  desk.pads.clear(0);
+  assert.equal(heard[0]!.chop, 0);
+  wait(1);
+  near(decks[0].state().bpm, 120, 0.01);
+  assert.ok(Object.values(desk.pads.on(0)).every((v) => v === 0));
 });
 
 test("desk: what is done is written down while it records", () => {
@@ -136,14 +247,15 @@ test("desk: what is done is written down while it records", () => {
   desk.record(true);
   desk.loaded(0, "satie-gymnopedie-1");
   wait(1);
-  key("Digit1");
+  key("KeyA");
   wait(2);
   desk.set("a.high", -1);
   desk.record(false);
   const log = desk.log();
   assert.deepEqual(log[0], { t: 0, control: "record", value: 1 });
   assert.deepEqual(log[1], { t: 0, deck: 0, load: "satie-gymnopedie-1" });
-  assert.deepEqual(log[2], { t: 1, control: "a.play", value: 1 });
-  assert.deepEqual(log[3], { t: 3, control: "a.high", value: -1 });
+  const said = log.slice(2).map((e) => ({ ...e, t: Math.round(e.t * 100) / 100 }));
+  assert.deepEqual(said[0], { t: 1, control: "a.play", value: 1 });
+  assert.deepEqual(said[1], { t: 3, control: "a.high", value: -1 });
   assert.deepEqual(asked, ["record:true", "record:false"]);
 });

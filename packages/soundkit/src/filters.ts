@@ -46,7 +46,7 @@ export function musicSpec(cat: Catalogue): ListSpec<Track> {
       { key: FACETS.vibe, kind: "many", value: (t) => t.vibes ?? [], options: cat.vibes ?? [] },
       { key: FACETS.mood, kind: "many", value: (t) => t.mood, options: cat.moods },
       { key: FACETS.genre, kind: "many", value: (t) => t.genres, options: cat.genres },
-      { key: FACETS.region, kind: "many", value: (t) => t.region, options: cat.regions },
+      { key: FACETS.region, kind: "many", value: (t) => t.region ?? [], options: cat.regions },
       { key: FACETS.era, kind: "many", value: (t) => t.era, options: cat.eras },
       {
         key: FACETS.instrument,
@@ -55,7 +55,7 @@ export function musicSpec(cat: Catalogue): ListSpec<Track> {
         options: instrumentsOf(cat),
       },
       { key: FACETS.length, kind: "many", value: lengthOf, options: [...LENGTHS] },
-      { key: FACETS.instrumental, kind: "flag", value: (t) => !t.vocals },
+      { key: FACETS.instrumental, kind: "flag", value: (t) => t.vocals === false },
     ],
     search: {
       text: (t) => [
@@ -199,7 +199,7 @@ export function usedValues(cat: Catalogue): {
     vibes: has((t) => t.vibes ?? [])(cat.vibes ?? []),
     moods: has((t) => [t.mood])(cat.moods),
     genres: has((t) => t.genres)(cat.genres),
-    regions: has((t) => [t.region])(cat.regions),
+    regions: has((t) => (t.region ? [t.region] : []))(cat.regions),
     eras: has((t) => [t.era])(cat.eras),
     instruments: instrumentsOf(cat),
     lengths: has((t) => [lengthOf(t)])([...LENGTHS]),

@@ -43,6 +43,15 @@ const DECK = {
   hot6: "press",
   hot7: "press",
   hot8: "press",
+  /** The eight pads (`PADS`, in their order): a tap stays, a hold lasts as long as the hand. */
+  pad1: "hold",
+  pad2: "hold",
+  pad3: "hold",
+  pad4: "hold",
+  pad5: "hold",
+  pad6: "hold",
+  pad7: "hold",
+  pad8: "hold",
   level: "level",
   low: "balance",
   mid: "balance",
@@ -64,7 +73,12 @@ const DESK = {
   /** The fader a step that way. */
   stepA: "press",
   stepB: "press",
+  /** Go over to the deck that is not on air, in one of five ways. */
   blend: "press",
+  drop: "press",
+  echoOut: "press",
+  sweep: "press",
+  spinBack: "press",
   auto: "press",
   record: "press",
   loudness: "level",
@@ -286,110 +300,91 @@ export function midiMap(storage: Store | null, key = "soundkit:midi"): MidiMap {
 
 /**
  * A desk for two hands on a laptop: the left hand has deck A, the right hand
- * deck B, in the same shapes mirrored, as DJ programs for laptops lay it out.
+ * deck B. Each has its eight pads as two rows of four, as they lie on a DJ's
+ * controller, and below them the play key and the few that move the record. The
+ * arrows slide from one deck to the other, with Shift they go over in time.
  * Keys are named by where they are (`KeyboardEvent.code`), so the shapes hold
- * on every keyboard layout. With Shift a cue key sets its cue, a loop key
- * leaves the loop, an arrow moves the fader by a step.
+ * on every keyboard layout. Shift and a key of the upper row is a place to come
+ * back to: the first press puts it there, the next jumps to it.
  */
-export type KeyMap = Readonly<Record<string, { plain: Control; shift?: Control | "set" }>>;
+export type KeyMap = Readonly<Record<string, { plain: Control; shift?: Control }>>;
 
-const hand = (d: "a" | "b", k: readonly string[]): KeyMap => {
-  const c = (name: DeckControl): Control => `${d}.${name}`;
-  const [play, sync, back, on, cue, h1, h2, h3, h4, loop, half, double, slower, faster, down, up] =
-    k as [
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-    ];
-  return {
-    [play]: { plain: c("play") },
-    [sync]: { plain: c("sync"), shift: c("keylock") },
-    [back]: { plain: c("back") },
-    [on]: { plain: c("on") },
-    [cue]: { plain: c("cue"), shift: c("listen") },
-    [h1]: { plain: c("hot1"), shift: "set" },
-    [h2]: { plain: c("hot2"), shift: "set" },
-    [h3]: { plain: c("hot3"), shift: "set" },
-    [h4]: { plain: c("hot4"), shift: "set" },
-    [loop]: { plain: c("loop") },
-    [half]: { plain: c("loopHalf") },
-    [double]: { plain: c("loopDouble") },
-    [slower]: { plain: c("slower") },
-    [faster]: { plain: c("faster") },
-    [down]: { plain: c("filterDown") },
-    [up]: { plain: c("filterUp") },
-  };
-};
+const hand = (
+  d: "a" | "b",
+  k: {
+    pads: readonly string[];
+    play: string;
+    cue: string;
+    back: string;
+    on: string;
+    loop: string;
+    slower: string;
+    faster: string;
+    sync: string;
+  },
+): KeyMap => ({
+  ...Object.fromEntries(
+    k.pads.map((code, i) => [
+      code,
+      {
+        plain: `${d}.pad${i + 1}` as Control,
+        ...(i < 4 ? { shift: `${d}.hot${i + 1}` as Control } : {}),
+      },
+    ]),
+  ),
+  [k.play]: { plain: `${d}.play` },
+  [k.cue]: { plain: `${d}.cue`, shift: `${d}.listen` },
+  [k.back]: { plain: `${d}.back` },
+  [k.on]: { plain: `${d}.on` },
+  [k.loop]: { plain: `${d}.loop` },
+  [k.slower]: { plain: `${d}.slower`, shift: `${d}.loopHalf` },
+  [k.faster]: { plain: `${d}.faster`, shift: `${d}.loopDouble` },
+  [k.sync]: { plain: `${d}.sync`, shift: `${d}.keylock` },
+});
 
 export const KEYS: KeyMap = Object.freeze({
-  // deck A: 1 2 3 4 / Q W E R T / A S D / Z X C V
-  ...hand("a", [
-    "Digit1",
-    "Digit2",
-    "Digit3",
-    "Digit4",
-    "KeyQ",
-    "KeyW",
-    "KeyE",
-    "KeyR",
-    "KeyT",
-    "KeyA",
-    "KeyS",
-    "KeyD",
-    "KeyZ",
-    "KeyX",
-    "KeyC",
-    "KeyV",
-  ]),
-  // deck B, mirrored: 0 9 8 7 / P O I U Y / L K J / . , M N
-  ...hand("b", [
-    "Digit0",
-    "Digit9",
-    "Digit7",
-    "Digit8",
-    "KeyP",
-    "KeyO",
-    "KeyI",
-    "KeyU",
-    "KeyY",
-    "KeyL",
-    "KeyJ",
-    "KeyK",
-    "Comma",
-    "Period",
-    "KeyN",
-    "KeyM",
-  ]),
-  ArrowLeft: { plain: "toA", shift: "stepA" },
-  ArrowRight: { plain: "toB", shift: "stepB" },
+  // deck A: 1 2 3 4 / Q W E R / A S D F / Z X C V
+  ...hand("a", {
+    pads: ["Digit1", "Digit2", "Digit3", "Digit4", "KeyQ", "KeyW", "KeyE", "KeyR"],
+    play: "KeyA",
+    cue: "KeyS",
+    back: "KeyD",
+    on: "KeyF",
+    loop: "KeyZ",
+    slower: "KeyX",
+    faster: "KeyC",
+    sync: "KeyV",
+  }),
+  // deck B: 7 8 9 0 / U I O P / L K H J / M , . N
+  ...hand("b", {
+    pads: ["Digit7", "Digit8", "Digit9", "Digit0", "KeyU", "KeyI", "KeyO", "KeyP"],
+    play: "KeyL",
+    cue: "KeyK",
+    back: "KeyH",
+    on: "KeyJ",
+    loop: "KeyM",
+    slower: "Comma",
+    faster: "Period",
+    sync: "KeyN",
+  }),
+  ArrowLeft: { plain: "stepA", shift: "toA" },
+  ArrowRight: { plain: "stepB", shift: "toB" },
   Enter: { plain: "blend", shift: "auto" },
 });
 
-/** What a key does: `set` asks for the cue of that key to be put where the deck is. */
+/** What a key does. */
 export function keyMove(
   code: string,
   down: boolean,
   shift: boolean,
   keys: KeyMap = KEYS,
-): (ControlMove & { set?: boolean }) | null {
+): ControlMove | null {
   const k = keys[code];
   if (!k) return null;
-  if (shift && k.shift === "set") return { control: k.plain, shift, down, set: true };
-  const other = shift && k.shift !== "set" ? k.shift : undefined;
-  return { control: other ?? k.plain, shift, down };
+  // Shift has chosen the other control, so it says nothing more
+  return shift && k.shift
+    ? { control: k.shift, shift: false, down }
+    : { control: k.plain, shift, down };
 }
 
 /** The key that moves a control, to write on it: "Q", "1", "←". */

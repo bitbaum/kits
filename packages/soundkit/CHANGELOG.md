@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.10.0 — 2026-12-24
+
+What fits on top of what, by which criteria, and what to change so that it does.
+
+- New: `fitOver(playing, heard)` compares two recordings second by second: do
+  their notes rub, do their beats run together, is there room for both basses
+  and voices. It says how they stand as recorded and what to do about it: how
+  many semitones to move the new one, how fast to run it, where to start it,
+  what to turn down on either side. `desk.fit(made)` turns it down, and leaves
+  the hand's own knobs alone.
+- New: `partnersFor(tracks, playing)` answers "what goes with this?" for a whole
+  catalogue at once, in five kinds: a `beat` for a piece without one, a `tune`
+  over one that has it, the same `step`, something `alike`, a `turn` nobody
+  expects. `partnerOf` says the same about one piece.
+- New: `readSay` reads one sentence for a deck: is another piece meant
+  ("something slow with a beat", "Satie", "something slower") or a change to
+  what is on it ("under water, with a little echo", "make this song darker")?
+  `answerFind` finds the pieces, `applyTouchToDeck` carries the change out. An
+  app brings the words of other languages, also the small ones ("ohne", "un
+  peu"), as `TouchWords`, `asks` and `points`.
+- New: `desk.pads`, eight things to do to a record with one press: `echo`,
+  `distort`, `water`, `room`, `radio`, `chop`, `stutter`, `slow`. A tap stays, a
+  hold lasts as long as the hand.
+- New: `desk.join` brings a waiting deck in beside the one that plays, on its
+  next bar. `desk.go` waits for the bar too, and has two more ways over:
+  `blend`, the best slow one for these two, and `spin`, the old record thrown
+  backwards. `onOver` says when the other deck is free.
+- New: decks stay in step by themselves (`deck.follow`, called by `desk.tick`),
+  start on a given moment (`start`), repeat a short piece while it is held
+  (`roll`) and can be pulled down like a record (`drag`). `beat.align` keeps
+  the drums in step with what plays.
+- New: `pulseOf` tells a machine's beat from a person's and gives its tempo to
+  a hundredth. `hear` uses it, and `Heard` and `Sound` have `steady`, `tonal`,
+  `punch`, `low` and `notes`. What was called steady before was not: a nocturne
+  got 0.8, and techno was sometimes heard at half its speed. **Measure a
+  catalogue again.**
+- Changed: `packHeard` writes less for a machine's beat. Files written by
+  earlier versions are read as before; earlier versions cannot read new ones.
+- Changed: `KEYS` is laid out like a DJ's controller: eight pads to a hand, the
+  play key and what moves the record below them. The arrows slide the fader,
+  with Shift they go over. Shift and a key of the upper row is a place to come
+  back to, put there by the first press; `KeyMap` has no `"set"` any more.
+- Changed: `region` and `vocals` of a `Track` may be left out when no page says.
+  A piece without `vocals` is not offered as instrumental.
+- `readWish` knows a word in another form ("verträumtes", "oscura").
+
 ## 0.9.0 — 2026-12-23
 
 A desk to mix on by hand: with the keyboard, a pointer or a MIDI controller.

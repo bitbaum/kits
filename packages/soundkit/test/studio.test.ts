@@ -137,6 +137,9 @@ function heardOf(metre: 3 | 4, seed: number, bpm: number): Heard {
     chroma,
     low: chroma.map((c) => c.indexOf(1)),
     loud: chroma.map(() => 0.7),
+    bass: chroma.map(() => 0.2),
+    tonal: 0.9,
+    punch: 0.4,
     key: { root: 0, minor: false },
     phrases: [0, 5, 11, 20].map((b) => ({ from: b * metre, beats: metre * 4, score: 1 })),
   };

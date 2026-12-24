@@ -391,6 +391,12 @@ export type Strip = Required<DeckOutput> & {
   eq(band: Band, v: number): void;
   /** Heard in the headphones whatever the faders say. Needs `listenTo`. */
   listen(on: boolean): void;
+  /**
+   * Cut the sound open and shut in time: every so many seconds it is let
+   * through, from a moment of the clock on; `closed` is the share of each that
+   * is silent. It gives a held chord a pulse. `null` leaves it open.
+   */
+  chop(o: { every: number; at: number; closed: number } | null): void;
 };
 
 /**
@@ -426,8 +432,10 @@ export function webStrip(
   high.frequency.value = 20;
   gain.gain.value = 0;
   const drive = ctx.createWaveShaper(); // without a curve it passes everything through
+  const shutter = ctx.createGain(); // open, until something chops
   source.connect(eq.low).connect(eq.mid).connect(eq.high).connect(low);
-  low.connect(high).connect(drive).connect(gain).connect(to);
+  low.connect(high).connect(drive).connect(shutter).connect(gain).connect(to);
+  let chopping: AudioBufferSourceNode | null = null;
   const ahead = listenTo ? ctx.createGain() : null;
   if (ahead && listenTo) {
     ahead.gain.value = 0;
@@ -472,6 +480,27 @@ export function webStrip(
     // a band turned all the way down is gone (-36 dB), turned up it is lifted by 6 dB: the way of DJ desks
     eq: (b, v) => glide(eq[b].gain, v < 0 ? Math.max(-1, v) * 36 : Math.min(1, v) * 6),
     listen: (on) => void (ahead && glide(ahead.gain, on ? 1 : 0)),
+    chop(c) {
+      chopping?.stop();
+      chopping?.disconnect();
+      chopping = null;
+      if (!c) return;
+      // one round of the shutter as sound, played in a loop into the gain: it cannot fall out of time
+      const n = Math.max(64, Math.round(c.every * ctx.sampleRate));
+      const buffer = ctx.createBuffer(1, n, ctx.sampleRate);
+      const d = buffer.getChannelData(0);
+      const open = Math.round(n * (1 - c.closed));
+      const soft = Math.min(open, Math.round(0.006 * ctx.sampleRate));
+      for (let i = 0; i < n; i++)
+        d[i] =
+          i < soft ? i / soft - 1 : i < open - soft ? 0 : i < open ? (open - i) / soft - 1 : -1;
+      const s = ctx.createBufferSource();
+      s.buffer = buffer;
+      s.loop = true;
+      s.connect(shutter.gain);
+      s.start(Math.max(c.at, ctx.currentTime));
+      chopping = s;
+    },
     tone(v) {
       glide(low.frequency, v < 0 ? 20000 * Math.pow(0.01, -v) : 20000); // down to 200 Hz
       glide(high.frequency, v > 0 ? 20 * Math.pow(200, v) : 20); // up to 4 kHz

@@ -40,14 +40,14 @@ export type Track = {
   vibes?: string[];
   /** One or more of the catalogue's genres. */
   genres: string[];
-  /** One of the catalogue's regions: where the music comes from, not where it was recorded. */
-  region: string;
+  /** One of the catalogue's regions: where the music comes from, not where it was recorded. Leave out when no page says: a guess would be read as a fact. */
+  region?: string;
   /** One of the catalogue's eras: when the music was made. */
   era: string;
   /** Lower-case instrument names ("shakuhachi", "piano", "string quartet", "choir"). */
   instruments?: string[];
-  /** Is anyone singing? Lets a listener ask for instrumental music only. */
-  vocals: boolean;
+  /** Is anyone singing? Lets a listener ask for instrumental music only. Leave out when unsure: then it is not offered as instrumental. */
+  vocals?: boolean;
   /** The key it mostly sounds in, sharps or flats ("C# minor", "Eb major"): what a mix blends by. Leave out when unsure. */
   key?: string;
   /** What it measures like, when `withSound` has joined the measurements. */
@@ -164,9 +164,10 @@ export function checkCatalogue(cat: Catalogue): Problem[] {
       bad("source", "the page the licence was read on, https");
     if (!(Number.isFinite(t.seconds) && t.seconds > 0)) bad("seconds", "a positive length");
     if (t.checked !== undefined && !DATE.test(t.checked)) bad("checked", "YYYY-MM-DD");
-    if (typeof t.vocals !== "boolean") bad("vocals", "true or false");
+    if (t.vocals !== undefined && typeof t.vocals !== "boolean")
+      bad("vocals", "true, false, or left out when unsure");
     if (!vocab.mood.has(t.mood)) bad("mood", `"${t.mood}" is not one of the catalogue's moods`);
-    if (!vocab.region.has(t.region))
+    if (t.region !== undefined && !vocab.region.has(t.region))
       bad("region", `"${t.region}" is not one of the catalogue's regions`);
     if (!vocab.era.has(t.era)) bad("era", `"${t.era}" is not one of the catalogue's eras`);
     for (const v of t.vibes ?? [])

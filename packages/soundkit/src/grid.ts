@@ -15,19 +15,22 @@ export type Grid = {
   /** Which beats begin a bar. */
   downs: readonly number[];
   bpm: number;
+  /** 0–1: is it a machine's? From 0.6 on another recording can be locked to it. */
+  steady?: number;
 };
 
-export const gridOf = (h: Pick<Heard, "beats" | "downs" | "bpm">): Grid => ({
+export const gridOf = (h: Pick<Heard, "beats" | "downs" | "bpm"> & { steady?: number }): Grid => ({
   beats: h.beats,
   downs: h.downs,
   bpm: h.bpm,
+  ...(h.steady === undefined ? {} : { steady: h.steady }),
 });
 
 /** A grid for something made by a machine: even, from `first` on. */
 export function evenGrid(bpm: number, seconds: number, first = 0, metre = 4): Grid {
   const beats: number[] = [];
   for (let t = first; t < seconds; t += 60 / bpm) beats.push(t);
-  return { beats, downs: beats.map((_, i) => i).filter((i) => i % metre === 0), bpm };
+  return { beats, downs: beats.map((_, i) => i).filter((i) => i % metre === 0), bpm, steady: 1 };
 }
 
 /** Seconds to a beat at the edge of the grid, from up to four beats there. */
@@ -121,6 +124,38 @@ export function syncRate(own: number, other: number, most = 0.25): number | null
   return Math.abs(best - 1) <= most ? best : null;
 }
 
+/** Beats since the last beginning of a bar. */
+function inBar(g: Grid, beat: number): number {
+  let lo = 0;
+  let hi = g.downs.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((g.downs[mid] as number) <= beat + 1e-6) lo = mid + 1;
+    else hi = mid;
+  }
+  return beat - (g.downs[lo - 1] ?? (g.downs[0] ?? 0) - barOf(g));
+}
+
+/**
+ * How many beats off its place deck `b` is, beside deck `a`: 0 when they fall
+ * together, above 0 when it is behind and has to move on. `times` is how many of
+ * its beats go by during one of `a`'s: a half when it runs at half time (70
+ * beside 140), two at double. With `bars` its ones are to fall on `a`'s ones.
+ */
+export function phaseOff(
+  a: { grid: Grid; seconds: number },
+  b: { grid: Grid; seconds: number },
+  bars = false,
+  times = 1,
+): number {
+  const x = beatAt(a.grid, a.seconds);
+  const y = beatAt(b.grid, b.seconds);
+  const round = bars ? Math.min(barOf(b.grid), barOf(a.grid) * times) : Math.min(1, times);
+  const off = (bars ? inBar(a.grid, x) : x) * times - (bars ? inBar(b.grid, y) : y);
+  const within = ((off % round) + round) % round;
+  return within > round / 2 ? within - round : within;
+}
+
 /**
  * By how many seconds (of its own recording) deck `b` has to move so that its
  * beats fall with deck `a`'s: at most half a beat either way. With `bars`,
@@ -130,18 +165,26 @@ export function phaseShift(
   a: { grid: Grid; seconds: number },
   b: { grid: Grid; seconds: number },
   bars = false,
+  times = 1,
 ): number {
-  const frac = (x: number, n: number) => ((x % n) + n) % n;
-  const within = (p: { grid: Grid; seconds: number }, n: number) => {
-    const at = beatAt(p.grid, p.seconds);
-    return n === 1 ? frac(at, 1) : frac(at - (p.grid.downs[0] ?? 0), n);
-  };
-  const n = bars ? barOf(a.grid) : 1;
-  let by = within(a, n) - within(b, bars ? barOf(b.grid) : 1);
-  if (by > n / 2) by -= n;
-  if (by < -n / 2) by += n;
-  const at = beatAt(b.grid, b.seconds);
-  return secondsAt(b.grid, at + by) - b.seconds;
+  const by = phaseOff(a, b, bars, times);
+  return secondsAt(b.grid, beatAt(b.grid, b.seconds) + by) - b.seconds;
+}
+
+/** The second on which the next bar begins, at least `least` seconds on. */
+export function nextBar(g: Grid, seconds: number, least = 0): number {
+  const from = seconds + least;
+  for (const d of g.downs) {
+    const t = secondsAt(g, d);
+    if (t >= from - 1e-6) return t;
+  }
+  return from;
+}
+
+/** How many beats of a recording at `own` go by during one at `other`: a half, one or two. */
+export function timesOf(own: number, other: number): number {
+  const r = own / (other || 1);
+  return r < Math.SQRT1_2 ? 0.5 : r > Math.SQRT2 ? 2 : 1;
 }
 
 /** Beats to a bar, from the distance between the first two ones. */

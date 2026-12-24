@@ -167,3 +167,102 @@ test("deck: a waiting deck in step starts on the other one's beat, whenever the 
   a.wait(5);
   near(beat(b.deck.state().position), beat(a.deck.state().position), 1e-6);
 });
+
+test("deck: begins at a moment of the clock, and a change before that does not hurry it", () => {
+  const { deck, last, wait } = rig(120, 0, 0.1);
+  wait(10);
+  deck.start({ at: 12.5, from: 4 });
+  assert.deepEqual([last().output, last().input, last().active], [12.5, 4, true]);
+  assert.ok(deck.state().playing);
+  wait(1);
+  near(deck.state().position, 4);
+  deck.setTranspose(2);
+  assert.deepEqual([last().output, last().input, last().semitones], [12.5, 4, 2]);
+  wait(3.5);
+  near(deck.state().position, 6);
+  // one that is stopped while it waits never begins
+  deck.pause();
+  deck.start({ at: 20, from: 0 });
+  deck.pause();
+  wait(10);
+  near(deck.state().position, 0);
+  assert.equal(last().active, false);
+});
+
+test("deck: half and double time are in step on every beat they share", () => {
+  for (const [a, b] of [
+    [140, 70],
+    [70, 140],
+    [86, 174],
+  ] as const) {
+    const c = { t: 0 };
+    const one = rig(a, 0, 0, c).deck;
+    const two = rig(b, 0.13, 0, c).deck;
+    one.play();
+    c.t += 7.3;
+    two.play();
+    c.t += 2.1;
+    assert.ok(two.sync(one));
+    near(two.off() as number, 0, 1e-6);
+    for (let i = 0; i < 20; i++) {
+      c.t += 1.7;
+      near(two.off() as number, 0, 0.02);
+    }
+  }
+});
+
+test("deck: follows somebody whose time breathes, by a hair at a time", () => {
+  const breathing = { beats: [] as number[], downs: [] as number[], bpm: 100 };
+  for (let t = 0, i = 0; t < 190; i++) {
+    breathing.beats.push(t);
+    if (i % 4 === 0) breathing.downs.push(i);
+    t += 0.6 * (1 + 0.05 * Math.sin(i / 11));
+  }
+  const drift = (follows: boolean) => {
+    const c = { t: 0 };
+    const { deck: person } = rig(100, 0, 0.1, c);
+    person.loaded(190, breathing);
+    const machine = rig(104, 0, 0.1, c);
+    person.play();
+    c.t += 4;
+    machine.deck.play();
+    assert.ok(machine.deck.sync(person, true));
+    let most = 0;
+    let bent = 0;
+    const speeds: number[] = [];
+    for (let i = 0; i < 480; i++) {
+      c.t += 0.25;
+      if (follows) machine.deck.follow();
+      if (i > 8) most = Math.max(most, Math.abs(machine.deck.off() as number));
+      speeds.push(machine.deck.state().rate);
+    }
+    for (let i = 1; i < speeds.length; i++)
+      bent = Math.max(bent, Math.abs((speeds[i] as number) - (speeds[i - 1] as number)));
+    return { most, bent };
+  };
+  assert.ok(drift(false).most > 0.3, "left alone it is soon beside the beat");
+  const { most, bent } = drift(true);
+  assert.ok(most < 0.12, `never far off: ${most}`);
+  assert.ok(bent < 0.03, `never a jerk: ${bent}`);
+});
+
+test("deck: a roll repeats a piece, and then it is where it would have been", () => {
+  const { deck, last, wait } = rig(120, 0, 0.1);
+  const plain = rig(120, 0, 0.1);
+  deck.play();
+  plain.deck.play();
+  wait(10.6);
+  deck.roll(0.5);
+  near((last().loopEnd as number) - (last().loopStart as number), 0.25);
+  wait(1);
+  const at = deck.state().position;
+  assert.ok(at >= 10 && at < 11, `held at ${at}`);
+  deck.roll(0.25);
+  near((last().loopEnd as number) - (last().loopStart as number), 0.125);
+  wait(1);
+  deck.roll(0);
+  assert.equal(deck.state().loop, null);
+  wait(1);
+  plain.wait(13.6);
+  near(deck.state().position, plain.deck.state().position, 1e-6);
+});
