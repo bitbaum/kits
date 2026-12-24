@@ -27,6 +27,7 @@ import {
 import { ChainExhaustedError, type ChainAttemptFailure } from "./attempt.js";
 import { LinkFailure, linkId } from "./complete.js";
 import { emitUsage, usageEventFor } from "./usage-log.js";
+import { freeDaySpent, learnFreeDay } from "./free-day.js";
 import { namesModel } from "./limits.js";
 import type { HealthTracker } from "./health.js";
 
@@ -134,6 +135,20 @@ export async function walkChain<T>(
       continue;
     }
 
+    // Known from an earlier call: asking again would only cost another request
+    // (./free-day). Reported like the refusal it stands for, so a caller that
+    // tells a full day from an outage still can.
+    if (freeDaySpent(link, key)) {
+      const known = new LinkFailure(
+        link,
+        `${linkId(link)}: 429 daily — today's free requests are used up, not asked again`,
+        { status: 429, kind: "daily" },
+      );
+      failures.push({ link, message: known.message });
+      options.onLinkFailure?.(link, known);
+      continue;
+    }
+
     const app = spendApp(link, options.app, env);
     const tag = options.feature ? { feature: options.feature } : {};
     if (paidStopped && isPaidProvider(link.provider)) continue;
@@ -195,6 +210,7 @@ export async function walkChain<T>(
         env,
       );
       failures.push({ link, message: failure.message });
+      if (failure.status === 429) learnFreeDay(link, key, failure.message);
       options.onLinkFailure?.(link, failure);
 
       // …unless the refusal names THIS model. Groq meters its day per model:

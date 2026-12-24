@@ -121,6 +121,7 @@ export {
 } from "./stream.js";
 
 export { walkChain, walkLinks, type WalkOptions } from "./walk.js";
+export { countsFreeRequests, freeDaySpent, resetFreeDay } from "./free-day.js";
 // Paid AI is off unless a feature opts in, and capped when it does (./spend).
 export {
   isPaidProvider,
