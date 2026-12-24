@@ -169,6 +169,20 @@ export const GROOVES: Record<string, Groove> = {
     bass: "0_________..5___0_______..8_....",
     duck: 0.45,
   },
+  // half as fast as it counts: the snare falls once a bar, and the bass has the room
+  dubstep: {
+    bpm: 140,
+    range: [130, 150],
+    swing: 0.54,
+    drums: {
+      kick: "x.....x.....-...x..x......x.....",
+      snare: "........x...............x.....-.",
+      hat: "x..o..x..o..x.o.x..o..x..o..xooo",
+      rim: ".....-........o......-..o.......",
+    },
+    bass: "0_______0__0__5_0_____8___5___0_",
+    duck: 0.45,
+  },
   electro: {
     bpm: 108,
     range: [84, 130],

@@ -9,6 +9,10 @@
  */
 export type Key = { /** 0 = C, 1 = C sharp … 11 = B. */ tonic: number; minor: boolean };
 
+/** The steps of the two scales from their first note. */
+export const MAJOR = [0, 2, 4, 5, 7, 9, 11] as const;
+export const MINOR = [0, 2, 3, 5, 7, 8, 10] as const;
+
 const LETTER: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 /** "C# minor", "Eb major", "F♯ minor", "D flat major", "Am" and "G" are understood; anything else is null. */
@@ -28,6 +32,37 @@ export function parseKey(name: string): Key | null {
 function wheel(k: Key): number {
   const major = k.minor ? (k.tonic + 3) % 12 : k.tonic;
   return (major * 7) % 12;
+}
+
+const SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const FLAT = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+
+/**
+ * What a note is called in a key: G sharp in E major, A flat in F minor. Notes
+ * count from C = 0, and MIDI's numbers are understood. A key is written with
+ * the fewer signs, so this is also how the key itself is spelled.
+ */
+export function noteName(note: number, k: Key): string {
+  const sharps = wheel(k) < (k.minor ? 6 : 7);
+  return (sharps ? SHARP : FLAT)[((note % 12) + 12) % 12] as string;
+}
+
+/** A key as it is written in print: "C# major" is "Db major". What is no key comes back as it is. */
+export function writtenKey(name: string): string {
+  const k = parseKey(name);
+  return k ? `${noteName(k.tonic, k)} ${k.minor ? "minor" : "major"}` : name;
+}
+
+/** Whether a note is one of the seven of a key. */
+export function inKey(note: number, k: Key): boolean {
+  const step = (((note - k.tonic) % 12) + 12) % 12;
+  return ([...(k.minor ? MINOR : MAJOR)] as number[]).includes(step);
+}
+
+/** The nearest note of the key, so that a hand which knows no key cannot play a wrong one. */
+export function intoKey(note: number, k: Key): number {
+  const n = Math.round(note);
+  return [n, n - 1, n + 1].find((x) => inKey(x, k)) as number;
 }
 
 /** The DJ's name for a key: "8B" is C major, "8A" is A minor. */

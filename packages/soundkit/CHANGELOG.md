@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.11.0 — 2026-12-24
+
+A track that can be touched: seen as a record, bent with one point, changed one
+part at a time, and by saying so in five languages.
+
+- New: `soundingIn` gives what a part sounds between two beats with its loops
+  rolled out, `fullness` how full a track is from beginning to end: what a
+  screen needs to draw it as a record. `withHit` and `withNote` put a drum or a
+  note where a hand pressed, in every section that plays the same, or take it
+  away.
+- New: one point bends a whole track (`bent`, `bendOf`): left is dark, right is
+  bright, up is a dream, down is dirt. It lies on top of the knobs
+  (`Project.bend`), changes none of them, and keeps the track as loud as it was.
+- New: one part in another take. `nextTake` says which manner and which turn is
+  next for the drums, the bass, the chords, the tune, the noise, the held sound
+  or the recording, `mannersFor` which manners suit a part, and `retaken` puts
+  that part into the track and leaves every other as it is. What a hand has set
+  on it stays. `remix` and `projectFrom` take a `Retake`.
+- New: dubstep, a fourteenth manner, with a groove of its own and a bass that
+  wobbles in time (`wobble`).
+- New: `saidIn(lang)` has the everyday words for sound in English, German,
+  French, Spanish and Portuguese, for `readTouch`, `readSay` and `readWish`: no
+  app has to bring them any more. `langOf` tells which of them a sentence is in,
+  whatever language the page has.
+- `readSay` knows a title when it is typed exactly (`find.title`), "another one"
+  and "what fits?" (`find.any`), "make it dreamy" and "like Boards of Canada" on
+  a record that plays, and which thing a "not", a "little" or an "off" belongs
+  to. A record can waver (`Touch.wow`), and `touchOf` gives a manner as something
+  to do to a record.
+- `changeByWords` understands what `readTouch` does ("as if it came from under
+  the sea"), feelings ("sadder"), a part as another manner has it ("drums like
+  jungle"), "another bass", "add bells", "with rain", "drums and bass off",
+  "everything but the piano" and "something else"; one drum by itself ("no
+  hi-hats", "add claps"), a key ("in D minor"), a break, a drop, "heavier",
+  "simpler" and "backwards". It says so in `again` and `other`, and names what
+  it did not know in `unknown`.
+- Changed: `did` of `changeByWords` is now one object for each thing done, with
+  the parts it was done to: `{ what: "without", parts: ["hat"] }`.
+- New: `commandIn` tells a button that is said instead of pressed: "stop",
+  "undo that, please", "speichern".
+- New: `readSay` says whether a piece is wanted beside this one ("mix it with
+  Satie", "what goes with this?") or in its place ("something else"), in
+  `find.where`.
+- New: `noteName`, `writtenKey`, `inKey` and `intoKey`: a note as its key writes
+  it, a key as it is printed, and the nearest note that fits.
+- Fixed: "mais escuro" was cut in two at "mais", so no Portuguese comparison
+  worked.
+
 ## 0.10.0 — 2026-12-24
 
 What fits on top of what, by which criteria, and what to change so that it does.

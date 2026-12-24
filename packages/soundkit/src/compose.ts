@@ -13,6 +13,7 @@
  */
 import { VIBES } from "./catalogue.js";
 import { drumKit, GROOVES, grooveBass, grooveHit, stepAt, DRUMS, type Groove } from "./beat.js";
+import { MAJOR, MINOR } from "./keys.js";
 import { seeded } from "./order.js";
 
 export type Note = {
@@ -50,11 +51,11 @@ export type Score = {
 };
 
 const SCALES = {
-  major: [0, 2, 4, 5, 7, 9, 11],
+  major: MAJOR,
   lydian: [0, 2, 4, 6, 7, 9, 11],
   mixolydian: [0, 2, 4, 5, 7, 9, 10],
   dorian: [0, 2, 3, 5, 7, 9, 10],
-  minor: [0, 2, 3, 5, 7, 8, 10],
+  minor: MINOR,
   harmonic: [0, 2, 3, 5, 7, 8, 11],
   phrygian: [0, 1, 3, 5, 7, 8, 10],
 } as const;

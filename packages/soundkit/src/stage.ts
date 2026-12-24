@@ -4,6 +4,7 @@
  * and renders a file, so what is saved is what was heard.
  */
 import { DRUMS, type Drum } from "./beat.js";
+import { bentKnobs, bentMaster } from "./bend.js";
 import { cloud, even, warp, type TimeMap } from "./dsp.js";
 import { drumSounds, noiseSound } from "./kit.js";
 import { seeded } from "./order.js";
@@ -270,6 +271,26 @@ export function sound(
       osc("square", hz / 2, 0, f, e.stop);
       break;
     }
+    case "wobble": {
+      const e = env(0.36, 0.006, 1.2, 0.85, 0.07);
+      const f = ctx.createBiquadFilter();
+      f.type = "lowpass";
+      f.Q.value = 7;
+      f.frequency.automationRate = "k-rate";
+      // it opens and shuts a whole number of times in its note, so it is in time at any tempo
+      const turns = Math.max(1, Math.round(len / (loud > 0.86 ? 0.21 : 0.14)));
+      const way = Float32Array.from({ length: Math.min(4096, turns * 24 + 1) }, (_, i) => {
+        const x = (i / Math.min(4095, turns * 24)) * turns;
+        return 130 * Math.pow(16, 0.5 - 0.5 * Math.cos(2 * Math.PI * x));
+      });
+      f.frequency.setValueCurveAtTime(way, t, Math.max(0.05, len));
+      f.connect(e.g);
+      osc("sawtooth", hz, -9, f, e.stop);
+      osc("sawtooth", hz, 9, f, e.stop);
+      osc("square", hz * 2, 3, f, e.stop);
+      osc("sine", hz, 0, e.g, e.stop);
+      break;
+    }
     case "growl": {
       const e = env(0.42, 0.01, 1, 0.8, 0.08);
       const f = low(380, 900, 420, 2, Math.min(0.25, len * 0.4), e.g);
@@ -352,6 +373,10 @@ function wobble(
   }
   return out;
 }
+
+/** A knob where the point that bends the whole takes it. */
+const withBend = (k: Knob | "gain", v: number, more: Partial<Fx>) =>
+  k === "gain" || !more[k] ? v : Math.min(1, v + more[k]);
 
 const tones = (v: number) => ({
   low: v < 0 ? 18000 * Math.pow(0.012, -v) : 18000,
@@ -469,10 +494,11 @@ function strip(ctx: BaseAudioContext, to: AudioNode, rooms: Rooms, live: boolean
     duck,
     meter,
     move,
-    set(t, heard) {
+    set(t, heard, p) {
       const now = ctx.currentTime;
+      const more = bentKnobs(p.bend, t.role);
       pan.pan.value = t.pan;
-      for (const k of KNOBS) if (!t.moves?.[k]?.length) move(k, t.fx[k], now, 0);
+      for (const k of KNOBS) if (!t.moves?.[k]?.length) move(k, withBend(k, t.fx[k], more), now, 0);
       if (!t.moves?.gain?.length || !heard) {
         trim = TRIM[t.role];
         move("gain", heard ? t.gain : 0, now, 0);
@@ -729,13 +755,14 @@ export function openStage(
     const old = p;
     p = next;
     sounds = nextSounds;
-    const m = p.master;
+    const m = bentMaster(p);
     const now = ctx.currentTime;
-    warm.curve = curve("drive", m.drive * 0.45);
-    dull.frequency.setTargetAtTime(tones(Math.min(0, m.tone)).low, now, 0.02);
-    air.gain.setTargetAtTime(Math.max(0, 7.5 + m.tone * 24), now, 0.02);
+    warm.curve = curve("drive", m.drive);
+    dull.frequency.setTargetAtTime(tones(m.tone).low, now, 0.02);
+    thin.frequency.setTargetAtTime(m.thin, now, 0.02);
+    air.gain.setTargetAtTime(m.shelf, now, 0.02);
     wow.gain.setTargetAtTime(m.wow * 0.003, now, 0.02);
-    level.gain.setTargetAtTime(m.gain * 1.05, now, 0.02);
+    level.gain.setTargetAtTime(p.master.gain * 1.05 * m.level, now, 0.02);
     const late3 = Math.min(1.9, beat() * 0.75);
     late.delayTime.setTargetAtTime(late3, now, 0.05);
     other.delayTime.setTargetAtTime(late3, now, 0.05);
@@ -749,6 +776,7 @@ export function openStage(
       if (!s) strips.set(t.id, (s = strip(ctx, sum, rooms, !!o.live)));
       if (
         old === p ||
+        old.bend !== p.bend ||
         old.tracks.find((x) => x.id === t.id) !== t ||
         old.tracks.some((x) => x.solo) ||
         p.tracks.some((x) => x.solo)
@@ -832,21 +860,20 @@ export function openStage(
       const lane = strips.get(t.id);
       if (!lane) continue;
       const on = heard(t);
+      const more = bentKnobs(p.bend, t.role);
       for (const [k, list] of Object.entries(t.moves ?? {}) as [
         Knob | "gain",
         { at: number; to: number }[],
       ][]) {
         if (!list.length || (k === "gain" && !on)) continue;
+        const at = (x: number) => withBend(k, valueAt(list, x) as number, more);
         if (k === "drive" || k === "crush") {
-          lane.move(k, valueAt(list, from) as number, now, 0);
+          lane.move(k, at(from), now, 0);
           continue;
         }
-        if (joining)
-          lane.move(k, valueAt(list, from) as number, Math.max(now, origin + from * s), 0);
-        for (let x = Math.ceil(from * 2) / 2; x < to; x += 0.5) {
-          const v = (valueAt(list, x) as number) * (k === "gain" ? 1 : 1);
-          lane.move(k, v, Math.max(now, origin + x * s), 0.0001);
-        }
+        if (joining) lane.move(k, at(from), Math.max(now, origin + from * s), 0);
+        for (let x = Math.ceil(from * 2) / 2; x < to; x += 0.5)
+          lane.move(k, at(x), Math.max(now, origin + x * s), 0.0001);
       }
       if (!on && !o.live) continue;
       let way: GainNode | null = null;

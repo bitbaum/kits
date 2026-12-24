@@ -12,6 +12,7 @@ import type { Deck } from "./deck.js";
 import type { Desk } from "./desk.js";
 import { EFFECTS, type DeckState, type Effect, type Mixer } from "./mixer.js";
 import { PADS, type Pad } from "./pads.js";
+import { STYLES } from "./styles.js";
 
 export type Touch = {
   /** A groove's name; true = whichever fits; false = no beat. */
@@ -32,12 +33,18 @@ export type Touch = {
   low?: number;
   /** How loud, from where it is: -1 to 1. */
   level?: number;
+  /** An unsteady tape, 0 to 1. A track that is made has one; a record on a deck has not. */
+  wow?: number;
   /** Put the piece back as it was, before anything else here. */
   reset?: boolean;
 };
 
-/** What a word does to the ones after it: "no drums", "a little echo", "very dirty". "yes" ends a "no". */
-export type TouchGrade = "no" | "yes" | "little" | "lots";
+/**
+ * What a word does to the ones after it: "no drums", "a little echo", "very
+ * dirty". Where nothing follows it is about what came before: "drums off",
+ * "distort it a little". "yes" ends a "no"; "skip" says nothing about sound.
+ */
+export type TouchGrade = "no" | "yes" | "little" | "lots" | "skip";
 export type TouchWords = Record<string, Touch | TouchGrade>;
 
 /** Three semitones down or up, as on a record. */
@@ -63,6 +70,10 @@ export const TOUCHES: Record<string, Touch> = {
   pulse: { beat: "heartbeat" },
   beat: { beat: true },
   beats: { beat: true },
+  // a beat that is dropped comes in
+  "drop the beat": { beat: true },
+  "drop a beat": { beat: true },
+  "drop the bass": { bass: true },
   drum: { beat: true },
   drums: { beat: true },
   percussion: { beat: true },
@@ -105,10 +116,20 @@ export const TOUCHES: Record<string, Touch> = {
   chopped: { pads: { chop: 0.6 } },
   chop: { pads: { chop: 0.6 } },
   choppy: { pads: { chop: 0.6 } },
+  "chop up": { pads: { chop: 0.6 } },
+  "cut up": { pads: { chop: 0.6 } },
+  "cut it up": { pads: { chop: 0.6 } },
   stutter: { pads: { stutter: 0.6 } },
   stuttering: { pads: { stutter: 0.6 } },
   higher: { semitones: 1 },
   lower: { semitones: -1 },
+  "too dark": { tone: 0.25 },
+  "too bright": { tone: -0.3 },
+  "too loud": { level: -0.3 },
+  "too quiet": { level: 0.3 },
+  "too fast": { rate: SLOWED, vinyl: true },
+  "too slow": { rate: SPED, vinyl: true },
+  "too much bass": { low: -0.6 },
   louder: { level: 0.3 },
   quieter: { level: -0.3 },
   softer: { level: -0.3, tone: -0.15 },
@@ -126,102 +147,190 @@ export const TOUCHES: Record<string, Touch> = {
   undo: { reset: true },
 };
 
-const SKIP = new Set(
-  (
-    "a an the and with to of in on at it this that song piece music track put add make turn into some please like more give me want " +
-    "i would let lets let's have has under over behind be sound sounds bit but also then under its is effect effects"
-  ).split(" "),
+const small = (s: string) => new Set(s.split(" "));
+const SKIP = small(
+  "a an the and with to of in on at it it's this that song piece music track put make turn into some please like give me want i " +
+    "would let lets let's have has under over behind be sound sounds bit also then its is effect effects take",
 );
-const NO = new Set(["no", "without", "remove", "stop", "less", "off", "drop", "kill"]);
-const LITTLE = new Set(["little", "slightly", "subtle", "gently", "touch"]);
-const LOTS = new Set([
-  "very",
-  "lots",
-  "lot",
-  "heavy",
-  "heavily",
-  "really",
-  "extremely",
-  "much",
-  "massive",
-]);
+export const NO = small("no not without remove stop less off out away drop kill mute");
+const YES = small("but with add more plus");
+const LITTLE = small("little slightly subtle gently touch");
+const LOTS = small("very lots lot heavy heavily really extremely much massive");
+
+/** Letters as people type them: small, no accents, straight apostrophes. */
+export const folded = (s: string): string =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ß/g, "ss")
+    .replace(/œ/g, "oe")
+    .replace(/[’`´]/g, "'");
+
+const lists = new WeakMap<TouchWords, Map<string, Touch | TouchGrade>>();
+/** The words of a table as they are compared. */
+export function listOf(words: TouchWords): Map<string, Touch | TouchGrade> {
+  let l = lists.get(words);
+  if (!l) lists.set(words, (l = new Map(Object.entries(words).map(([k, v]) => [folded(k), v]))));
+  return l;
+}
 
 export type ReadTouch = { touch: Touch; unknown: string[] };
 
 export function readTouch(text: string, words: TouchWords = TOUCHES): ReadTouch {
+  const { touch, unknown } = hearTouch(text, words);
+  return { touch, unknown };
+}
+
+/** The same, with the sounds in the words they were said in, and what was left between them: null where a sound (or a saying) was, "," where a thought ended. */
+export function hearTouch(
+  text: string,
+  words: TouchWords = TOUCHES,
+): ReadTouch & { left: (string | null)[]; heard: string[] } {
   const touch: Touch = {};
   const unknown: string[] = [];
-  let s = text.toLowerCase().normalize("NFC").replace(/[’`]/g, "'");
+  const left: (string | null)[] = [];
+  const heard: string[] = [];
+  let s = text.toLowerCase().normalize("NFC").replace(/[’`´]/g, "'");
   const tempo = /\b(\d{2,3})\s*(bpm|beats (a|per) minute)\b/.exec(s);
   if (tempo) {
     touch.bpm = Math.min(220, Math.max(40, Number(tempo[1])));
     s = s.replace(tempo[0], " , ");
   }
-  const list = Object.fromEntries(
-    Object.entries(words).map(([k, v]) => [k.toLowerCase().normalize("NFC"), v]),
-  );
+  const list = listOf(words);
   // "house-beat" is two words here, unless the list has it as one ("trip-hop")
-  const w = (s.match(/[\p{L}\p{M}\p{N}'&-]+|,/gu) ?? []).flatMap((x) =>
-    x.includes("-") && !Object.hasOwn(list, x) ? x.split("-").filter(Boolean) : [x],
+  const w = (s.match(/[\p{L}\p{M}\p{N}'&-]+|[,.;:!?]/gu) ?? []).flatMap((x) =>
+    x.includes("-") && !list.has(folded(x)) ? x.split("-").filter(Boolean) : [x],
   );
-  let no = false;
-  let much = 1;
-  for (let i = 0; i < w.length; i++) {
-    const one = w[i] as string;
-    let hit = "";
+  const key = w.map(folded);
+
+  // first what each word means, "?" being one that is not known
+  const said: (Touch | TouchGrade | "," | "?")[] = [];
+  for (let i = 0; i < key.length; i++) {
+    const one = key[i] as string;
+    if (/^[,.;:!?]$/.test(one)) {
+      said.push(",");
+      left.push(",");
+      continue;
+    }
+    let means: Touch | TouchGrade | undefined;
+    let long = 1;
     for (const n of [4, 3, 2, 1]) {
-      const phrase = w.slice(i, i + n).join(" ");
-      if (i + n <= w.length && Object.hasOwn(list, phrase)) {
-        hit = phrase;
-        i += n - 1;
+      means = i + n <= key.length ? list.get(key.slice(i, i + n).join(" ")) : undefined;
+      if (means) {
+        long = n;
         break;
       }
     }
     // "un peu d'écho", "l'écho": the word is what follows the apostrophe
-    const tail = one.slice(one.indexOf("'") + 1);
-    if (!hit && tail !== one && Object.hasOwn(list, tail)) hit = tail;
-    const means = hit ? (list[hit] as Touch | TouchGrade) : null;
-    if (means === "no" || means === "yes") no = means === "no";
-    else if (means === "little" || means === "lots") much = means === "little" ? 0.5 : 1.6;
-    else if (means) {
-      add(touch, means, no, much);
-      much = 1;
-    } else if (one === "," || one === "but" || one === "with" || one === "add") no = false;
-    else if (NO.has(one)) no = true;
-    else if (LITTLE.has(one)) much = 0.5;
-    else if (LOTS.has(one)) much = 1.6;
-    else if (!SKIP.has(one)) unknown.push(one);
+    if (!means && one.includes("'")) means = list.get(one.slice(one.indexOf("'") + 1));
+    means ??= YES.has(one)
+      ? "yes"
+      : NO.has(one)
+        ? "no"
+        : LITTLE.has(one)
+          ? "little"
+          : LOTS.has(one)
+            ? "lots"
+            : SKIP.has(one)
+              ? "skip"
+              : undefined;
+    if (!means) unknown.push(w[i] as string);
+    else if (typeof means === "object") heard.push(w.slice(i, i + long).join(" "));
+    said.push(means ?? "?");
+    const spent = typeof means === "object" || (means === "skip" && long > 1);
+    for (const x of key.slice(i, i + long)) left.push(spent ? null : x);
+    i += long - 1;
   }
-  // "distort it a little", "echo, lots": said after what it is about
-  if (much !== 1 && touch.effects && Object.keys(touch.effects).length === 1)
-    for (const e of EFFECTS)
-      if (touch.effects[e]) touch.effects[e] = Math.min(1, touch.effects[e] * much);
-  return { touch, unknown };
+
+  // then what belongs to what, one thought after the other
+  const done: { touch: Touch; no: boolean; much: number }[] = [];
+  for (let at = 0; at < said.length;) {
+    const stop = said.indexOf(",", at);
+    const thought = said.slice(at, stop < 0 ? said.length : stop);
+    at += thought.length + 1;
+    const before = done.length;
+    let no = false;
+    let much = 1;
+    thought.forEach((x, i) => {
+      if (typeof x === "object") {
+        done.push({ touch: x, no, much });
+        much = 1;
+        return;
+      }
+      if (x === "yes") no = false;
+      if (x !== "no" && x !== "little" && x !== "lots") return;
+      const rest = thought.slice(i + 1);
+      const next = rest.indexOf("yes");
+      const about = x === "no" && next >= 0 ? rest.slice(0, next) : rest;
+      const last = done[done.length - 1];
+      const ahead = about.some((y) => typeof y === "object" || y === "?");
+      if (x === "no") {
+        if (ahead) no = true;
+        else if (last && done.length > before) last.no = true;
+      } else {
+        const by = x === "little" ? 0.5 : 1.6;
+        if (ahead) much = by;
+        else if (last) last.much = by;
+      }
+    });
+  }
+  for (const d of done) add(touch, d.touch, d.no, d.much);
+  return { touch, unknown, left, heard };
 }
 
 function add(to: Touch, t: Touch, no: boolean, much: number) {
+  const most = (v: number) => Math.max(-1, Math.min(1, v * much));
   if (t.beat !== undefined) {
     if (no) to.beat = false;
     // a named groove is not undone by the plain word after it: "drum and bass beats"
     else if (typeof t.beat === "string" || typeof to.beat !== "string") to.beat = t.beat;
   }
-  if (t.bass !== undefined) to.bass = t.bass && !no;
+  if (t.bass !== undefined) {
+    to.bass = t.bass && !no;
+    // without the bass is also without that of the recording
+    if (t.bass && no) to.low = -1;
+  }
   for (const e of EFFECTS) {
     const v = t.effects?.[e];
-    if (v !== undefined) to.effects = { ...to.effects, [e]: no ? 0 : Math.min(1, v * much) };
+    if (v !== undefined) to.effects = { ...to.effects, [e]: no ? 0 : most(v) };
   }
-  if (t.tone !== undefined) to.tone = no ? 0 : Math.max(-1, Math.min(1, t.tone * much));
+  if (t.tone !== undefined) to.tone = no ? 0 : most(t.tone);
+  if (t.wow !== undefined) to.wow = no ? 0 : most(t.wow);
   if (t.rate !== undefined) to.rate = no ? 1 : 1 + (t.rate - 1) * much;
   if (t.vinyl !== undefined) to.vinyl = !no;
   for (const p of PADS) {
     const v = t.pads?.[p];
-    if (v !== undefined) to.pads = { ...to.pads, [p]: no ? 0 : Math.min(1, v * much) };
+    if (v !== undefined) to.pads = { ...to.pads, [p]: no ? 0 : most(v) };
   }
   if (t.semitones !== undefined && !no)
     to.semitones = (to.semitones ?? 0) + t.semitones * (much > 1 ? 2 : 1);
-  if (t.low !== undefined) to.low = no ? -1 : t.low;
-  if (t.level !== undefined && !no) to.level = Math.max(-1, Math.min(1, t.level * much));
+  if (t.low !== undefined) to.low = no ? -1 : most(t.low);
+  if (t.level !== undefined && !no) to.level = most(t.level);
   if (t.reset && !no) to.reset = true;
+}
+
+/** One touch on top of another: what the upper one says counts. */
+export const laid = (under: Touch, over: Touch): Touch => ({
+  ...under,
+  ...over,
+  ...(under.effects || over.effects ? { effects: { ...under.effects, ...over.effects } } : {}),
+  ...(under.pads || over.pads ? { pads: { ...under.pads, ...over.pads } } : {}),
+});
+
+/** A manner of making music, laid on what plays: its drums, its bass and its sound. */
+export function touchOf(style: string): Touch | null {
+  const s = Object.hasOwn(STYLES, style) ? STYLES[style] : undefined;
+  if (!s) return null;
+  const { drive = 0, echo = 0, space = 0, tone = 0, wow = 0 } = s.original;
+  return {
+    beat: s.grooves[0] ?? false,
+    bass: !!s.bass && !!s.grooves.length,
+    tone,
+    effects: { drive, echo: Math.max(echo, s.master.echo * 0.4), space },
+    ...(wow > 0.2 ? { wow } : {}),
+    ...(s.chop > 0.9 ? { pads: { stutter: 0.4 } } : {}),
+  };
 }
 
 export const isEmptyTouch = (t: Touch): boolean => Object.keys(t).length === 0;
