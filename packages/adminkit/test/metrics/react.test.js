@@ -80,6 +80,12 @@ test('each view renders from the engine, with figures and no stylesheet of its o
     for (const v of markup.match(/var\(--mk-[a-z0-9-]+\)/g) ?? [])
       assert.fail(`a variable without a fallback: ${v}`);
   }
+  const pack = pages.find((markup) => markup.includes('class="mk-pack"'));
+  assert.match(
+    pack ?? '',
+    /\.mk-pack section\{[^}]*min-width:0;overflow-x:auto\}/,
+    'a wide table scrolls in its section, not the page',
+  );
   assert.match(
     pages[0],
     /CHF.2(&#x27;|’|\.)000/,
