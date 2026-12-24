@@ -271,7 +271,7 @@ test("saying it changes it", () => {
   assert.ok(changeByWords(p, "shorter").project.beats < p.beats);
   assert.ok(of(changeByWords(p, "mehr bass").project, "bass")[0]!.gain > of(p, "bass")[0]!.gain);
   assert.ok(of(changeByWords(p, "sin bateria").project, "drums").every((q) => q.mute));
-  assert.deepEqual(changeByWords(p, "purple elephants").did, []);
+  assert.deepEqual(changeByWords(p, "purple umbrellas").did, []);
   for (const w of ["darker", "dirtier", "higher", "only the bass", "much more space"]) {
     const c = changeByWords(p, w);
     assert.equal(c.did.length, 1, w);

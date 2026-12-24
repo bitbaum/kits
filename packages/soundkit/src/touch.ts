@@ -42,9 +42,10 @@ export type Touch = {
 /**
  * What a word does to the ones after it: "no drums", "a little echo", "very
  * dirty". Where nothing follows it is about what came before: "drums off",
- * "distort it a little". "yes" ends a "no"; "skip" says nothing about sound.
+ * "distort it a little". "yes" ends a "no"; "skip" says nothing about sound,
+ * and "off" only where it comes last: "Schlagzeug aus", but "aus dem Meer".
  */
-export type TouchGrade = "no" | "yes" | "little" | "lots" | "skip";
+export type TouchGrade = "no" | "yes" | "little" | "lots" | "skip" | "off";
 export type TouchWords = Record<string, Touch | TouchGrade>;
 
 /** Three semitones down or up, as on a record. */
@@ -252,7 +253,8 @@ export function hearTouch(
     const before = done.length;
     let no = false;
     let much = 1;
-    thought.forEach((x, i) => {
+    thought.forEach((as, i) => {
+      const x = as === "off" ? (i === thought.length - 1 ? "no" : "skip") : as;
       if (typeof x === "object") {
         done.push({ touch: x, no, much });
         much = 1;

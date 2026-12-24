@@ -19,7 +19,7 @@ import {
   type StudioTrack,
 } from "./project.js";
 import { isLent, nextTake, plain, readIdea, type Lent, type Retake } from "./remix.js";
-import { feltIn, langOf, saidIn, type Lang } from "./said.js";
+import { bare, feltIn, langOf, saidIn, type Lang } from "./said.js";
 import { STYLES } from "./styles.js";
 import { hearTouch, isEmptyTouch, NO, type Touch } from "./touch.js";
 import { soundingIn } from "./wheel.js";
@@ -31,7 +31,7 @@ const PARTS: readonly (readonly [Role, readonly string[]])[] = [
   [
     "drums",
     list(
-      "drums, drum, beat, beats, percussion, rhythm, drum machine, schlagzeug, trommeln, batterie, rythme, bateria, ritmo, tambores, caja de ritmos",
+      "drums, drum, beat, beats, percussion, rhythm, drum machine, schlagzeug, trommel, trommeln, batterie, rythme, tambour, tambours, bateria, ritmo, tambor, tambores, caja de ritmos",
     ),
   ],
   ["bass", list("bass, bassline, low end, basse, bajo, baixo")],
@@ -91,6 +91,12 @@ const KIT: readonly (readonly [readonly Drum[], readonly string[]])[] = [
 ];
 /** Words above that say something else in another language: "das hat", "o tom" (the pitch). */
 const NOT_KIT: Partial<Record<Lang, string>> = { de: "hat", pt: "tom" };
+/** Nor are these a part: "más bajo", "mais alto" (how loud), "bajo el agua", "la pièce d'à côté" (a room). */
+const NOT_PART: Partial<Record<Lang, RegExp>> = {
+  fr: / (?:grande |petite )?piece(?= (?:a cote|voisine) )| (?:grande|petite) piece(?= )/g,
+  es: / mas bajo(?= )| alto(?= )| bajo(?= (?:el|la|los|las|un|una|agua|tierra) )/g,
+  pt: / mais baixo(?= )| alto(?= )/g,
+};
 /** Where a drum comes in that was not there: beats of a bar of four, and how loud. */
 const PLACED: Record<Exclude<Drum, "tom">, readonly (readonly [number, number])[]> = {
   kick: [0, 1, 2, 3].map((at) => [at, at % 2 ? 0.85 : 0.92] as const),
@@ -115,10 +121,12 @@ function placed(drum: Drum, loop: number, metre: number): Hit[] {
 }
 
 const LESS = list(
-  "less, quieter, softer, lower, weniger, leiser, moins, menos, turn down, down, plus doucement, mas bajo, mais baixo",
+  "less, quieter, softer, lower, weniger, leiser, sanfter, moins, menos, turn down, down, plus doucement, plus doux, plus douce, moins fort, moins forte, " +
+    "mas bajo, mas baja, mas suave, menos fuerte, mais baixo, mais baixa, mais suave, menos forte",
 );
 const MORE = list(
-  "more, louder, stronger, bigger, harder, up, mehr, lauter, plus, mas, mais, turn up, plus fort, mas fuerte, mais forte",
+  "more, louder, stronger, bigger, harder, up, mehr, lauter, plus, mas, mais, turn up, plus fort, plus forte, " +
+    "mas fuerte, mas alto, mas alta, mais forte, mais alto, mais alta",
 );
 /** "Too much bass" is less of it, "too slow" faster; "not enough" is more. */
 const TOO =
@@ -191,14 +199,17 @@ const TURNS: readonly (readonly [string, Knob, number, readonly string[]])[] = [
     "darker",
     "tone",
     -0.22,
-    list("darker, dark, duller, warmer, dunkler, plus sombre, mas oscuro, mais escuro"),
+    list(
+      "darker, dark, duller, warmer, dunkler, dunkel, sombre, oscuro, oscura, escuro, escura, plus sombre, plus chaud, plus chaude, plus chaleureux, plus chaleureuse, " +
+        "mas oscuro, mas oscura, mas calido, mas calida, mais escuro, mais escura, mais quente",
+    ),
   ],
   [
     "brighter",
     "tone",
     0.2,
     list(
-      "brighter, bright, clearer, heller, plus clair, plus brillant, mas claro, mas brillante, mais claro, mais brilhante",
+      "brighter, bright, clearer, heller, plus clair, plus claire, plus brillant, plus brillante, mas claro, mas clara, mas brillante, mais claro, mais clara, mais brilhante",
     ),
   ],
   [
@@ -206,7 +217,18 @@ const TURNS: readonly (readonly [string, Knob, number, readonly string[]])[] = [
     "drive",
     0.25,
     list(
-      "dirtier, dirty, distorted, distort, distortion, crunchy, gritty, rougher, schmutziger, verzerrt, distorsion, saturado, sujo",
+      "dirtier, dirty, crunchy, gritty, rougher, schmutziger, schmutzig, dreckiger, dreckig, plus sale, sale, mas sucio, mas sucia, sucio, sucia, mais sujo, mais suja, sujo, suja",
+    ),
+  ],
+  // who says "distort it" wants to hear it
+  [
+    "dirtier",
+    "drive",
+    0.45,
+    list(
+      "distorted, distort, distortion, overdriven, verzerrt, verzerrter, verzerr, verzerre, verzerren, verzerrung, " +
+        "distorsion, distordu, distordue, sature, saturee, saturer, saturation, " +
+        "distorsionado, distorsionada, distorsiona, distorsionar, saturado, saturada, distorcido, distorcida, distorce, distorca, distorcer, distorcao",
     ),
   ],
   ["cleaner", "drive", -0.3, list("cleaner, clean, sauberer, plus propre, mas limpio, mais limpo")],
@@ -215,7 +237,9 @@ const TURNS: readonly (readonly [string, Knob, number, readonly string[]])[] = [
     "space",
     "space",
     0.28,
-    list("space, reverb, spacious, wider, raum, hall, espace, espacio, espaco"),
+    list(
+      "space, reverb, spacious, wider, raum, hall, nachhall, espace, reverbe, reverberation, espacio, reverberacion, espaco, reverberacao",
+    ),
   ],
   ["dry", "space", -0.35, list("dry, drier, closer, intimate, trocken, seco")],
   ["wobble", "wow", 0.3, list("wobble, wobbly, seasick, detuned, leiern, ondulant")],
@@ -238,14 +262,26 @@ const DOUBLE = list(
 );
 /** "120 bpm", "slow it down to 90", or the number alone. */
 const TEMPO = /\b(\d{2,3}) ?(?:bpm|beats)\b|(?:^| (?:to|at|auf|bei|a|para|em)) (\d{2,3}) $/;
-const STEPS_SAID = list(
-  "one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve",
-);
+/** One to twelve, in the five languages. */
+const STEPS_SAID = [
+  "one a an ein eine einen un une uno um uma",
+  "two zwei deux dos dois duas",
+  "three drei trois tres",
+  "four vier quatre cuatro quatro",
+  "five funf cinq cinco",
+  "six sechs seis",
+  "seven sieben sept siete sete",
+  "eight acht huit ocho oito",
+  "nine neun neuf nueve nove",
+  "ten zehn dix diez dez",
+  "eleven elf onze once",
+  "twelve zwolf douze doce doze",
+].map((s) => s.split(" "));
 const SEMITONES =
   / (\d{1,2}|[a-z]+) (?:semitones?|half ?tones?|half ?steps?|halbtone?n?|demi-?tons?|semitonos?|semitons?) /;
 const DOWN =
-  / (?:down|lower|deeper|runter|tiefer|nach unten|plus bas|vers le bas|abajo|mas bajo|para baixo|mais baixo) /;
-const HIGHER = list("pitch up, key up, higher, hoher, plus haut, mas agudo, mais agudo, mas alto");
+  / (?:down|lower|deeper|runter|tiefer|nach unten|plus bas|plus grave|vers le bas|abajo|mas bajo|mas grave|para baixo|abaixo|mais baixo|mais grave) /;
+const HIGHER = list("pitch up, key up, higher, hoher, plus haut, plus aigu, mas agudo, mais agudo");
 const DEEPER = list(
   "pitch down, key down, lower, deeper, tiefer, plus bas, plus grave, mas grave, mais grave",
 );
@@ -303,6 +339,11 @@ const ALONE = new RegExp(
   "giu",
 );
 const OTHERS = new RegExp(`\\b${WHOLE}\\s+${BUT}\\b`, "giu");
+/** "Alles stumm außer dem Klavier". */
+const ALONE_NEXT = new RegExp(
+  `\\b(?:(?:turn|switch|schalte?|mach|stell)\\s+)?${WHOLE}\\s+(?:off|out|away|muted|weg|raus|aus|stumm)\\s+${BUT}\\b`,
+  "giu",
+);
 /** "Alles außer dem Klavier weg": the word that takes them out comes last. */
 const ALONE_LAST = new RegExp(
   `\\b${WHOLE}\\s+${BUT}\\b(?=[^,;.!?\\n]*\\s(?:off|out|away|muted|weg|raus|aus|stumm)\\s*(?:[,;.!?\\n]|$))`,
@@ -316,7 +357,7 @@ const OTHER = list(
 );
 /** "Something else", "another song": not this one played otherwise. */
 const PIECE = list(
-  "something, piece, song, track, tune, etwas, was, stuck, lied, titel, quelque chose, morceau, chanson, titre, algo, cosa, cancion, pieza, tema, coisa, musica, peca, faixa",
+  "something, piece, song, track, tune, etwas, was, stuck, lied, titel, chose, morceau, chanson, titre, algo, cosa, cancion, pieza, tema, coisa, musica, peca, faixa",
 );
 
 /** The manner a groove belongs to: where a sentence names drums, this is whose they are. */
@@ -325,7 +366,16 @@ const homeOf = (groove: string): string | undefined =>
   Object.keys(STYLES).find((s) => STYLES[s]?.grooves.includes(groove));
 /** The manner a sentence names, by its own names; "bass" and "ambient" are parts and rooms before they are manners. */
 const mannerIn = (w: string): string | undefined => readIdea(w, []).style ?? undefined;
-const has = (s: string, l: readonly string[]) => l.some((w) => s.includes(` ${plain(w)} `));
+/** As `plain`, and without what French puts before a vowel or behind a verb: "plus d'écho", "sature-le". */
+const flat = (s: string) =>
+  plain(s)
+    .replace(/(^|[ -])(?:qu|[cdjlmnst])'(?=\p{L})/gu, "$1")
+    .replace(/-(?=(?:les?|la|lui|moi|[ao]s?)(?: |$))/g, " ");
+const has = (s: string, l: readonly string[]) => l.some((w) => s.includes(` ${flat(w)} `));
+/** Words with a verb or a knob of their own. "Plus sombre" is two of them and still only "darker", "a concert hall" is a picture. */
+const SIMPLE = new Set(
+  [...TURNS.flatMap((t) => t[3]), MORE, LESS, SLOWER, FASTER, HIGHER, DEEPER].flat().map(flat),
+);
 
 const SOLFEGE: Record<string, string> = {
   do: "C",
@@ -355,6 +405,16 @@ function keySaid(w: string): Key | null {
 }
 /** The C of a key's notes: D minor and F major have the same ones. */
 const notesOf = (k: Key) => (k.minor ? k.tonic + 3 : k.tonic) % 12;
+
+/** Every word above, so that none of them loses its ending: "einfacher" asks for less, "einfach" says nothing. */
+const OURS = new Set(
+  [
+    ...[...PARTS, ...KIT, ...PLAYED, ...NOISES, ...TURNS].map((x) => x[x.length - 1] as string[]),
+    ...[LESS, MORE, FEW, NONE, ONLY, BACK, ALL, LOT, LITTLE, SLOWER, FASTER, HALF, DOUBLE],
+    ...[HIGHER, DEEPER, HEAVIER, SWUNG, STRAIGHT, BACKWARDS, SIMPLER, FULLER, BREAK],
+    ...[SHORTER, LONGER, AGAIN, OTHER, PIECE],
+  ].flatMap((l) => l.flatMap((w) => flat(w).split(" "))),
+);
 
 /** One thing that was done, for an app to say in its own words. */
 export type Did = {
@@ -611,14 +671,16 @@ export function changeByWords(p: Project, text: string, lang = "en"): Changed {
   const takesOut = [
     ...NO,
     ...Object.keys(said.touches).filter((x) => said.touches[x] === "no"),
-  ].filter((x) => !LESS.includes(plain(x)));
+  ].filter((x) => !LESS.includes(plain(x).split(" ")[0] as string) && said.touches[x] !== "yes");
+  // "no baixo" is on the bass, in Portuguese
+  const none = NONE.filter((x) => said.touches[x] !== "yes");
   const verbOf = (w: string): Verb | null => {
     if (KEEP.test(w) || DROPPED.test(w) || DROP.test(w)) return "with";
     if (has(w, FEW)) return "more";
     if (TOO.test(w)) return "less";
     if (has(w, ONLY)) return "only";
     if (
-      has(w, NONE) ||
+      has(w, none) ||
       has(w, takesOut) ||
       / (off|out|away|weg|raus|aus) $| cut (?:out )?(?:the|all|that|this) /.test(w)
     )
@@ -629,15 +691,20 @@ export function changeByWords(p: Project, text: string, lang = "en"): Changed {
     const s = NOT_KIT[said.lang] ? w.replaceAll(` ${NOT_KIT[said.lang]} `, "  ") : w;
     return KIT.filter(([, n]) => has(s, n)).map(([d]) => d);
   };
-  const partsIn = (w: string) => PARTS.filter(([, n]) => has(w, n)).map(([r]) => r);
-  const wishes = text
+  const partsIn = (w: string) => {
+    const not = NOT_PART[said.lang];
+    const s = not ? w.replace(not, "") : w;
+    return PARTS.filter(([, n]) => has(s, n)).map(([r]) => r);
+  };
+  const wishes = bare(text, said.lang, OURS)
     .replace(/\b(drum|rhythm)( and | & |&|n)(bass|sound)\b/giu, "$1n$3")
     .replace(ALONE, " only ")
+    .replace(ALONE_NEXT, " only ")
     .replace(ALONE_LAST, " only ")
     .replace(OTHERS, " without ")
     .split(/[,;.!?\n]/u)
     .flatMap((x) => x.split(JOINED[said.lang]))
-    .map((raw) => ({ raw, w: ` ${plain(raw)} ` }))
+    .map((raw) => ({ raw, w: ` ${flat(raw)} ` }))
     .filter((x) => x.w.trim())
     .map((x) => ({ ...x, own: verbOf(x.w) }))
     // "only the kick and the bass" is one wish
@@ -646,7 +713,7 @@ export function changeByWords(p: Project, text: string, lang = "en"): Changed {
       const more = last?.own === "only" && !x.own && (partsIn(x.w).length || kitIn(x.w).length);
       if (last && more && !TURNS.some(([, , , n]) => has(x.w, n))) {
         last.raw += ` ${x.raw}`;
-        last.w = ` ${plain(last.raw)} `;
+        last.w = ` ${flat(last.raw)} `;
       } else l.push({ ...x });
       return l;
     }, []);
@@ -663,8 +730,8 @@ export function changeByWords(p: Project, text: string, lang = "en"): Changed {
     const refused = own === "without";
     /** What was not understood here, but for the words that were understood as something else. */
     const missed = (but: readonly string[] = []) => {
-      const known = ` ${[...[PARTS, KIT, PLAYED].flatMap((l) => l.flatMap((x) => x[x.length - 1] as string[])), ...but].map(plain).join(" ")} `;
-      unknown.push(...heard.unknown.filter((x) => !known.includes(` ${plain(x)} `)));
+      const known = ` ${[...[PARTS, KIT, PLAYED].flatMap((l) => l.flatMap((x) => x[x.length - 1] as string[])), ...but].map(flat).join(" ")} `;
+      unknown.push(...heard.unknown.filter((x) => !known.includes(` ${flat(x)} `)));
     };
     const adding = !own || own === "with";
     const turning = TURNS.some(([, , , n]) => has(w, n));
@@ -746,10 +813,7 @@ export function changeByWords(p: Project, text: string, lang = "en"): Changed {
       continue;
     }
     const steps = SEMITONES.exec(w)?.[1] ?? "";
-    const by =
-      Number(steps) ||
-      STEPS_SAID.indexOf(steps) + 1 ||
-      (/^(a|an|ein|eine|einen|un|um)$/.test(steps) ? 1 : 0);
+    const by = Number(steps) || STEPS_SAID.findIndex((l) => l.includes(steps)) + 1;
     if (by) {
       now = transpose(now, Math.min(12, by) * (DOWN.test(w) ? -1 : 1));
       did.push({ what: DOWN.test(w) ? "lower" : "higher", key: now.key });
@@ -817,6 +881,12 @@ export function changeByWords(p: Project, text: string, lang = "en"): Changed {
           did.push({ what: fuller ? "with" : "without", parts: [one] });
           continue;
         }
+        // everything plays already: fuller is a bigger room then
+        if (fuller) {
+          knob(null, "space", 0.25);
+          did.push({ what: "space" });
+          continue;
+        }
       }
       if (!refused && (has(w, BREAK) || DROP.test(w))) {
         const drop = DROP.test(w);
@@ -851,7 +921,10 @@ export function changeByWords(p: Project, text: string, lang = "en"): Changed {
     const whole =
       pictured &&
       !too &&
-      heard.heard.some((x) => x.includes(" ") && !/^(no|kein|sans|sin|sem) /.test(x));
+      heard.heard.some(
+        (x) => x.includes(" ") && !SIMPLE.has(flat(x)) && !/^(no|kein|sans|sin|sem) /.test(x),
+      );
+    const sound = did.length;
     if (!whole)
       for (const [what, k, by, called] of TURNS)
         if (has(w, called)) {
@@ -869,6 +942,24 @@ export function changeByWords(p: Project, text: string, lang = "en"): Changed {
             ...(roles.length ? { parts: roles } : {}),
           });
         }
+    // "darker, like in a cave": the cave as well
+    if (did.length > sound && !too) {
+      const more = hearTouch(
+        heard.heard.filter((x) => !SIMPLE.has(flat(x))).join(", "),
+        said.touches,
+      ).touch;
+      const { tone, effects, pads, wow } = more;
+      const rest: Touch = {
+        ...(tone ? { tone } : {}),
+        ...(effects ? { effects } : {}),
+        ...(pads ? { pads } : {}),
+        ...(wow ? { wow } : {}),
+      };
+      if (!refused && !isEmptyTouch(rest)) {
+        paint(rest, roles);
+        pictureOf(rest, heard.heard.filter((x) => !SIMPLE.has(flat(x))).join(" "), roles);
+      }
+    }
     if (has(w, SHORTER) && now.sections.length > 3) {
       const x = now.sections[Math.floor(now.sections.length / 2)] as Project["sections"][number];
       now = cutBeats(now, x.at, x.at + x.beats);

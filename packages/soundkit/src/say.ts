@@ -13,7 +13,7 @@ import type { Catalogue, Track } from "./catalogue.js";
 import { findTracks, selectTracks } from "./filters.js";
 import { LOCKS } from "./fit.js";
 import { readIdea } from "./remix.js";
-import { feltAs } from "./said.js";
+import { bare, feltAs, type Lang } from "./said.js";
 import {
   folded,
   hearTouch,
@@ -58,6 +58,8 @@ export type Than = "pace" | "bright" | "bass";
 export type SayOptions = {
   /** Is anything on this deck? */
   loaded: boolean;
+  /** What the sentence is in: "etwas Dunkleres" is read as "dunkler". */
+  lang?: Lang;
   lexicon?: Lexicon;
   touches?: TouchWords;
   /**
@@ -70,6 +72,8 @@ export type SayOptions = {
   points?: readonly string[];
   /** Words that want what is there to become something ("make it dreamy", "more dreamy"). English by default. */
   turns?: readonly string[];
+  /** Words that are more of a feeling by themselves: "sadder". None by default. */
+  mores?: readonly string[];
   /** Words that put something with what is there ("add techno"). English by default. */
   adds?: readonly string[];
   /** Words that want a suggestion ("what fits?", "surprise me"). English by default. */
@@ -104,6 +108,10 @@ export const BESIDES: readonly string[] = [
 ];
 export const INSTEADS: readonly string[] = "another other next else instead replace".split(" ");
 
+/** German: "etwas Dunkleres" is something darker, "etwas dunkler" a little darker. */
+const SOMETHING =
+  /(?:^|\s)(?:et)?was\s+(?:\p{L}+\s+){0,2}(?!dieses|alles|eines)\p{L}{3,}es(?!\p{L})/iu;
+
 const small = (words: readonly string[]) => new Set(words.map(folded));
 const wordsOf = (s: string) => folded(s).match(/[\p{L}\p{N}'-]+/gu) ?? [];
 
@@ -129,17 +137,19 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
 
   const lexicon = o.lexicon ?? LEXICON;
   const touches = o.touches ?? TOUCHES;
-  const heard = hearTouch(words, touches);
-  const wish = readWish(words, cat, lexicon);
+  const line = o.lang ? bare(words, o.lang) : words;
+  const heard = hearTouch(line, touches);
+  const wish = readWish(line, cat, lexicon);
   const missed = small(wish.unknown);
   const unknown = heard.unknown.filter((w) => missed.has(folded(w)));
   const nothing: Say = { find: null, change: null, unknown: unknown.length ? unknown : all };
   const sounds = !isEmptyTouch(heard.touch);
   const pair = (list: readonly string[], i: number) => `${list[i]} ${list[i + 1] ?? ""}`;
-  const [asks, points, turns, adds, offers, besides, insteads] = [
+  const [asks, points, turns, mores, adds, offers, besides, insteads] = [
     small(o.asks ?? ASKS),
     small(o.points ?? POINTS),
     small(o.turns ?? TURNS),
+    small(o.mores ?? []),
     small(o.adds ?? ADDS),
     small(o.offers ?? OFFERS),
     small(o.besides ?? BESIDES),
@@ -148,8 +158,13 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
   const hasOne = (list: ReadonlySet<string>) =>
     all.some((w, i) => list.has(w) || list.has(pair(all, i)));
   const isOffer = hasOne(offers);
-  // "mix it with rain" wants a rainy piece, "with rain" wants it to rain
-  const isBeside = o.loaded && hasOne(besides);
+  // "mix it with rain" wants a rainy piece, "with rain" wants it to rain; "the room beside this one" is a sound
+  const sounding = folded(heard.heard.join(" , "));
+  const isBeside =
+    o.loaded &&
+    all.some((w, i) =>
+      [w, pair(all, i)].some((x) => besides.has(x) && !` ${sounding} `.includes(` ${x} `)),
+    );
   const where: Find["where"] = !o.loaded
     ? undefined
     : isBeside || isOffer || hasOne(adds)
@@ -162,19 +177,25 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
 
   // a word inside a sound asks for nothing: "as if it came from the next room"
   const said = heard.left.map((w) => w ?? "");
+  const list = listOf(touches);
   const isAsk =
     isBeside ||
-    said
-      .slice(0, 4)
-      .some(
-        (w, i) =>
-          asks.has(pair(said, i)) ||
-          (asks.has(w) && !points.has(said[i - 1] ?? "") && !points.has(said[i + 1] ?? "")),
-      );
+    // "etwas zum Tanzen", where "zum Tanzen" is a sound
+    all.slice(0, 3).some((_, i) => asks.has(pair(all, i))) ||
+    (o.lang === "de" && SOMETHING.test(words)) ||
+    said.slice(0, 4).some(
+      (w, i) =>
+        asks.has(pair(said, i)) ||
+        (asks.has(w) &&
+          // "algo más lento" asks, "hazlo algo más lento" is a little slower
+          (i === 0 || list.get(w) !== "little") &&
+          !points.has(said[i - 1] ?? "") &&
+          // "algo a 120 bpm": Portuguese "a" points, and is "at" as well
+          (w === "algo" || !points.has(said[i + 1] ?? ""))),
+    );
   // "make this song ...": whatever else was not understood, it is not about another one
   const isThis = said.some((w, i) => asks.has(w) && points.has(said[i - 1] ?? ""));
   // "techno" is a kind of music and a kind of beat: "a techno beat" and "add techno" are about the drums
-  const list = listOf(touches);
   const drums = all
     .flatMap((w) => [w, ...w.split("-")])
     .some((w) => adds.has(w) || (list.get(w) as Touch | undefined)?.beat === true);
@@ -185,7 +206,10 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
 
   if (o.loaded && !isAsk && !named) {
     // "darker and dreamy", "make it dreamy": how it should feel, said of what plays
-    const turned = sounds || isThis || said.some((w) => turns.has(w));
+    const turned =
+      sounds ||
+      isThis ||
+      said.some((w, i) => turns.has(w) || (mores.has(w) && (said[i + 1] ?? ",") === ","));
     const rest = heard.left.map((w) => w ?? "but").join(" ");
     const touch = laid(turned ? feltAs(readWish(rest, cat, lexicon).feel) : {}, heard.touch);
     if (!isEmptyTouch(touch)) return change(touch, unknown);
