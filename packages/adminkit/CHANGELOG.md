@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0 — 2026-12-24
+
+- **Growth** (`@bitbaum/adminkit/growth`): finding the next customer, one organisation and one message at a time. `stateOf` folds a log of what happened (mail sent, called, replied, meeting, pilot, customer) into where a prospect stands; `nextStep` says what is due (four touches at most, any answer stops them); `gradeOf` orders by public signals that tie to the problem; `problemsOf` refuses a draft that is long, has an open slot, markup or more than one link; `results` counts, every rate beside its count; `growthToday` puts it together and `growthProvider` hands the drafts due today to the Overview. Moved here from Heidi, unchanged in behaviour, for the second product that needs it. The product keeps the log, the words and the sending; there is no way to write to many at once.
+
 ## 0.8.0 — 2026-12-23
 
 - **The Numbers screen** (`@bitbaum/adminkit/numbers`, `@bitbaum/adminkit/numbers/react`): who signs up, who uses the product and what for, from rows the product keeps anyway. `usageReport` takes people and what they did per day and gives accounts, new ones, people active today, in 7 and in 30 days (each against the period before), how many got started, how many came back, the days and weeks for the charts, what people do, how they came, and the newest people. The owner and the team are left out (`team`). `Numbers` draws it with `@bitbaum/chartkit` (an optional peer: only this entry needs it, with its stylesheet); `who={false}` leaves the list of people out, for a product whose privacy text says so. `numbersScreen(product)` adds it to the navigation, for admins only. Before, five products showed two weekly counts each.

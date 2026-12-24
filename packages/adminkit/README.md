@@ -24,6 +24,7 @@ pnpm add @bitbaum/adminkit
 | `@bitbaum/adminkit/metrics/react` | The metrics screens over that engine, server-rendered: the board with its lenses, the KPI tiles, MRR movements, cohorts, the P&L, the lender and investor pack, definitions and plan against actual. Inline styles on `--mk-*` variables, each with a fallback, so a product themes them by setting the variables |
 | `@bitbaum/adminkit/numbers` | Who signs up, who uses the product, what for, who comes back: `usageReport` over people and what they did per day. Pure functions, no React, no tracking |
 | `@bitbaum/adminkit/numbers/react` | `Numbers`, the screen over it. Needs `@bitbaum/chartkit` and its stylesheet |
+| `@bitbaum/adminkit/growth` | Who to write to today and what came of it: prospects, a short sequence of drafts a person sends, the funnel. Pure functions, no React |
 | `@bitbaum/adminkit/styles.css` | The look: classes `adk-*`, variables `--adk-*` |
 
 ## The money policy
