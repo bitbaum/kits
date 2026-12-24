@@ -276,18 +276,21 @@ export function BranchNavigator({
   index,
   total,
   onChange,
+  labels = { versions: "Response variants", previous: "Previous variant", next: "Next variant" },
 }: {
   index: number;
   total: number;
   onChange: (nextIndex: number) => void;
+  /** For a screen reader, in the product's language. */
+  labels?: { versions: string; previous: string; next: string };
 }) {
   if (total <= 1) return null;
   return (
-    <div className="ck-branch-nav" role="group" aria-label="Response variants">
+    <div className="ck-branch-nav" role="group" aria-label={labels.versions}>
       <button
         type="button"
         className="ck-branch-btn"
-        aria-label="Previous variant"
+        aria-label={labels.previous}
         disabled={index <= 0}
         onClick={() => onChange(Math.max(0, index - 1))}
       >
@@ -299,7 +302,7 @@ export function BranchNavigator({
       <button
         type="button"
         className="ck-branch-btn"
-        aria-label="Next variant"
+        aria-label={labels.next}
         disabled={index >= total - 1}
         onClick={() => onChange(Math.min(total - 1, index + 1))}
       >

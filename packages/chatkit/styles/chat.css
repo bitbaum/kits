@@ -578,12 +578,15 @@
   color: var(--ck-fg-2);
 }
 @media (hover: hover) {
+  .ck-turn-user .ck-turn-actions,
   .ck-turn-answer .ck-turn-actions {
     opacity: 0;
     transition: opacity 0.15s ease;
   }
   .ck-turn-answer:hover .ck-turn-actions,
   .ck-turn-answer:focus-within .ck-turn-actions,
+  .ck-turn-user:hover .ck-turn-actions,
+  .ck-turn-user:focus-within .ck-turn-actions,
   .ck-turn-pinned .ck-turn-actions {
     opacity: 1;
   }
@@ -1130,17 +1133,71 @@ a.ck-source:hover {
   font-size: 0.875em;
 }
 .ck-pre {
+  margin: 0;
   overflow-x: auto;
-  padding: 0.75rem 0.875rem;
-  border: 1px solid var(--ck-line);
-  border-radius: var(--ck-radius-sm);
-  background: var(--ck-raised);
+  padding: 0.875rem 1rem;
   font-family: var(--ck-mono);
   font-size: 0.875rem;
   line-height: 1.55;
 }
 .ck-pre code {
   white-space: pre;
+}
+.ck-codeblock {
+  margin: 0.75rem 0;
+  overflow: hidden;
+  border: 1px solid var(--ck-line);
+  border-radius: var(--ck-radius-sm);
+  background: var(--ck-raised);
+}
+.ck-codeblock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 0.25rem 0 1rem;
+  border-bottom: 1px solid var(--ck-line);
+  color: var(--ck-muted);
+  font-size: 0.8125rem;
+}
+.ck-codeblock-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ck-codeblock-copy:hover {
+  color: var(--ck-fg);
+}
+.ck-tok-comment {
+  color: var(--ck-muted);
+  font-style: italic;
+}
+.ck-tok-keyword {
+  color: var(--ck-code-keyword, color-mix(in srgb, var(--ck-accent) 78%, var(--ck-fg)));
+}
+.ck-tok-string,
+.ck-tok-added {
+  color: var(--ck-code-string, color-mix(in srgb, #3f9d6b 72%, var(--ck-fg)));
+}
+.ck-tok-number {
+  color: var(--ck-code-number, color-mix(in srgb, #5b8fd6 72%, var(--ck-fg)));
+}
+.ck-tok-name {
+  color: var(--ck-code-name, color-mix(in srgb, #9a7fd1 72%, var(--ck-fg)));
+}
+.ck-tok-removed {
+  color: var(--ck-danger);
+}
+.ck-math {
+  font-size: 1.0625em;
+  overflow: auto hidden;
 }
 .ck-link {
   color: inherit;
