@@ -861,11 +861,13 @@ const ENDINGS: Record<Lang, readonly (readonly [RegExp, string])[]> = {
   ],
   es: [
     [/s$/, ""],
+    [/iones$/, "ión"],
     [/as?$/, "o"],
     [/l[aeo]s?$/, ""],
   ],
   pt: [
     [/s$/, ""],
+    [/ões$/, "ão"],
     [/as?$/, "o"],
   ],
 };
@@ -887,7 +889,11 @@ function knownAs(w: string, lang: Lang, also?: ReadonlySet<string>): string | nu
     }
   return null;
 }
-/** A sentence with those endings off, wherever a word is only known without: here, or among the words of whoever asks (`also`). */
+/**
+ * A sentence with those endings off, wherever a word is only known without:
+ * here, or among the words of whoever asks (`also`). `readSay` and
+ * `changeByWords` do it themselves; do it before `readWish` and `readTouch`.
+ */
 export const bare = (text: string, lang: Lang, also?: ReadonlySet<string>): string =>
   text.normalize("NFC").replace(/\p{L}+/gu, (w) => knownAs(w, lang, also) ?? w);
 

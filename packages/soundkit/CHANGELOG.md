@@ -18,6 +18,7 @@ sentences in German, French, Spanish and Portuguese to their English ones.
 - New: words are known with their endings ("dunkleres", "saturées",
   "distorsiónalo", "Nachtmusik"), French ones behind an apostrophe ("plus
   d'écho"), and numbers in every language ("trois demi-tons plus bas").
+  `bare(text, lang)` does it for a sentence that goes to `readWish`.
 - New: "etwas Dunkleres", "algo más oscuro" and "algo mais lento" ask for
   another piece on a deck that plays; "sadder" alone is about the one that plays
   (`Said.mores`).
