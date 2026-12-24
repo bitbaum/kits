@@ -495,7 +495,11 @@ const KINDS: readonly (readonly [string, string, string, string, string])[] = [
   ],
 ];
 
-/** Small words: what turns the next one round or weighs it, what points, asks, adds and wants a suggestion, and what says nothing about sound. */
+/**
+ * Small words: what turns the next one round or weighs it, what points, asks,
+ * adds and wants a suggestion, what wants a second piece beside this one or
+ * another in its place, and what says nothing about sound.
+ */
 type Small = {
   no: string;
   yes: string;
@@ -507,6 +511,8 @@ type Small = {
   turns: string;
   adds: string;
   offers: string;
+  besides: string;
+  insteads: string;
 };
 const SMALL: Record<Lang, Small> = {
   en: {
@@ -521,6 +527,9 @@ const SMALL: Record<Lang, Small> = {
     adds: "add, put, lay, on top, over it, over this, over that, underneath, along with, together with",
     offers:
       "fit, fits, fitting, goes with, go with, goes well, go well, suggest, suggestion, suggestions, recommend, recommendation, surprise me, whatever, you choose, you decide, choose, pick, idea, ideas, help, help me",
+    besides:
+      "second, a second, mix it, mix this, mix that, mix with, mixed with, blend, blend it, combine, combine it, alongside, next to, along with, together with, other side, other record",
+    insteads: "another, other, next, else, instead, different, replace, swap, rather",
   },
   de: {
     no: "ohne, kein, keine, keinen, keiner, nicht, weniger, weg, raus, nicht mehr, nimm, zu viel, zu viele, zu dunkel, zu hell",
@@ -535,6 +544,10 @@ const SMALL: Record<Lang, Small> = {
     adds: "hinzu, hinzufügen, füge, dazu, darunter, drunter, darüber, drüber, obendrauf, leg, lege",
     offers:
       "passt, passen, passend, passende, passendes, passt dazu, vorschlag, vorschläge, schlag, vor, empfiehl, empfehlung, überrasch, überrasche, überrasch mich, egal, wähl, wähle, such du aus, hilfe, hilf mir, idee, ideen",
+    besides:
+      "zweites, zweite, zweiten, misch, mische, mischen, mix, mixe, kombiniere, kombinier, verbinde, zusammen mit, daneben, anderen seite, andere seite",
+    insteads:
+      "stattdessen, statt, anderes, andere, anderen, anderer, nächstes, nächste, nächsten, ersetze, ersetz, tausch, tausche, lieber",
   },
   fr: {
     no: "sans, pas, pas de, non, trop, trop de, moins, moins de, enlève, enlever, retire, retirer, coupe, aucun, aucune, plus aucun, plus aucune",
@@ -548,6 +561,10 @@ const SMALL: Record<Lang, Small> = {
     adds: "ajoute, ajouter, ajoutez, rajoute, par-dessus, dessus",
     offers:
       "va avec, vont avec, irait avec, irait bien, va bien, convient, suggère, suggestion, suggestions, propose, proposition, surprends-moi, n'importe quoi, choisis, choisissez, aide, aide-moi, idée, idées",
+    besides:
+      "deuxième, second, seconde, mélange, mélange-le, mélanger, mixe, mixer, combine, combiner, à côté, ensemble avec, l'autre côté",
+    insteads:
+      "à la place, plutôt, autre, autre chose, suivant, suivante, remplace, remplacer, différent",
   },
   es: {
     no: "sin, no, demasiado, demasiada, menos, quita, quitar, quítale, ningún, ninguna, elimina, ya no",
@@ -561,6 +578,9 @@ const SMALL: Record<Lang, Small> = {
     adds: "añade, añadir, añádele, agrega, ponle, encima, por encima",
     offers:
       "queda bien, quedaría bien, quede bien, va bien, vaya bien, iría bien, pega, pegue, encaja, encaje, sugiere, sugerencia, sugerencias, recomienda, sorpréndeme, cualquiera, cualquier cosa, elige, elige tú, ayuda, ayúdame, idea, ideas",
+    besides:
+      "segunda, segundo, mezcla, mézclalo, mézclala, mezclar, combina, combinar, junto con, junto a, al lado, otro lado",
+    insteads: "en lugar, en vez, otra, otro, siguiente, reemplaza, reemplazar, distinta, distinto",
   },
   pt: {
     no: "sem, não, demais, menos, tira, tire, tirar, nenhum, nenhuma, remove, remova, chega de",
@@ -576,6 +596,9 @@ const SMALL: Record<Lang, Small> = {
     adds: "adiciona, adicione, adicionar, acrescenta, acrescente, por cima, em cima",
     offers:
       "combina, combine, combinaria, combinam, encaixa, encaixe, sugere, sugira, sugestão, sugestões, recomenda, recomende, surpreenda-me, me surpreenda, qualquer, qualquer coisa, escolha, escolhe, ajuda, me ajuda, ideia, ideias",
+    besides:
+      "segunda, segundo, mistura, misture, misturar, combinar com, combina com, combine com, junto com, ao lado, outro lado",
+    insteads: "em vez, no lugar, outra, outro, próxima, próximo, substitui, substitua, diferente",
   },
 };
 
@@ -594,6 +617,8 @@ export type Said = {
   turns: string[];
   adds: string[];
   offers: string[];
+  besides: string[];
+  insteads: string[];
   /** For `readWish`: what a piece should be like. */
   lexicon: Lexicon;
 };
@@ -631,7 +656,7 @@ export function saidIn(lang: Lang): Said {
     const at = LANGS.indexOf(lang) + 1;
     for (const row of PICTURES) put(row[at] as string, row[0]);
   } else grade(small);
-  type Which = "asks" | "points" | "turns" | "adds" | "offers";
+  type Which = "asks" | "points" | "turns" | "adds" | "offers" | "besides" | "insteads";
   const both = (k: Which) => [...new Set([...list(SMALL.en[k]), ...list(small[k])])];
   const lexicon = structuredClone(LEXICON);
   const n = LANGS.indexOf(lang);
@@ -664,6 +689,8 @@ export function saidIn(lang: Lang): Said {
       "turns",
       "adds",
       "offers",
+      "besides",
+      "insteads",
       "little",
       "lots",
     ] as const)
@@ -672,7 +699,8 @@ export function saidIn(lang: Lang): Said {
           .filter((w) => !w.includes(" "))
           .map(folded),
       );
-  lexicon.skip.push(...list(SMALL.en.offers).filter((w) => !w.includes(" ")));
+  for (const k of ["offers", "besides", "insteads"] as const)
+    lexicon.skip.push(...list(SMALL.en[k]).filter((w) => !w.includes(" ")));
   t = {
     lang,
     touches,
@@ -681,6 +709,8 @@ export function saidIn(lang: Lang): Said {
     turns: both("turns"),
     adds: both("adds"),
     offers: both("offers"),
+    besides: both("besides"),
+    insteads: both("insteads"),
     lexicon,
   };
   tables.set(lang, t);

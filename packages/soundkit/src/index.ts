@@ -233,6 +233,8 @@ export {
   answerFind,
   ADDS,
   ASKS,
+  BESIDES,
+  INSTEADS,
   OFFERS,
   POINTS,
   TURNS,

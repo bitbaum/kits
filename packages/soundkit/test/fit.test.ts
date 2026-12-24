@@ -14,6 +14,8 @@ import {
   partnersFor,
   pulseOf,
   readSay,
+  saidIn,
+  langOf,
   TOUCHES,
   rubOf,
   seeded,
@@ -357,6 +359,45 @@ test("say: what should come, or what should happen to what is there", () => {
     "a slow beat is slow by itself",
   );
   assert.equal(say("make this song dark and dreamlike").find, null, "about this one, not another");
+});
+
+test("say: a second piece beside this one, or another in its place", () => {
+  const where = (words: string, loaded = true) => {
+    const r = readSay(words, CAT, { loaded, ...saidIn(langOf(words)) });
+    return r.find ? (r.find.where ?? "open") : r.change ? "change" : "nothing";
+  };
+  for (const words of [
+    "mix it with something dark",
+    "mix it with Chopin",
+    "blend it with a slow beat",
+    "add Chopin",
+    "add something dark",
+    "what goes with this?",
+    "what fits?",
+    "suggest something",
+    "surprise me",
+    "misch es mit Chopin",
+    "was passt dazu?",
+    "mélange-le avec Chopin",
+    "mézclalo con Chopin",
+    "mistura com Chopin",
+  ])
+    assert.equal(where(words), "beside", words);
+  for (const words of ["something else", "another one", "etwas anderes", "autre chose", "otra"])
+    assert.equal(where(words), "instead", words);
+  for (const words of ["Chopin", "something with a slow beat"])
+    assert.equal(where(words), "open", words);
+  // what changes the sound of this one stays a change
+  for (const words of [
+    "add a beat",
+    "add techno",
+    "a little echo with it",
+    "ein wenig Echo dazu",
+    "ajoute un peu d'écho",
+    "slower",
+  ])
+    assert.equal(where(words), "change", words);
+  assert.equal(where("what fits?", false), "open", "an empty deck has nothing beside it");
 });
 
 test("say: a change is carried out with the pads of the desk, and taken back whole", () => {

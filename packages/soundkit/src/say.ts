@@ -45,6 +45,12 @@ export type Find = {
   title?: true;
   /** Nothing in particular was asked for: whatever goes best with what plays. */
   any?: true;
+  /**
+   * "Mix it with Satie", "what goes with this?" want a second piece beside this
+   * one; "something else" wants another in its place. Undefined where neither
+   * was said.
+   */
+  where?: "beside" | "instead";
 };
 
 export type Than = "pace" | "bright" | "bass";
@@ -68,6 +74,10 @@ export type SayOptions = {
   adds?: readonly string[];
   /** Words that want a suggestion ("what fits?", "surprise me"). English by default. */
   offers?: readonly string[];
+  /** Words that want a second piece beside this one ("mix it with"). English by default. */
+  besides?: readonly string[];
+  /** Words that want another one in its place ("something else"). English by default. */
+  insteads?: readonly string[];
 };
 
 /** English. An app adds its own, or another language's. */
@@ -84,6 +94,15 @@ export const OFFERS: readonly string[] =
   "fit fits goes suggest suggestion suggestions recommend surprise whatever choose pick idea ideas help".split(
     " ",
   );
+export const BESIDES: readonly string[] = [
+  "second",
+  "mix it",
+  "mix this",
+  "mix with",
+  "combine",
+  "blend",
+];
+export const INSTEADS: readonly string[] = "another other next else instead replace".split(" ");
 
 const small = (words: readonly string[]) => new Set(words.map(folded));
 const wordsOf = (s: string) => folded(s).match(/[\p{L}\p{N}'-]+/gu) ?? [];
@@ -102,7 +121,7 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
   const all = wordsOf(words);
   if (!all.length) return { find: null, change: null, unknown: [] };
   const find = (f: Partial<Find> = {}, unknown: string[] = []): Say => ({
-    find: { wish, words, ...f },
+    find: { wish, words, ...f, ...(where ? { where } : {}) },
     change: null,
     unknown,
   });
@@ -116,27 +135,42 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
   const unknown = heard.unknown.filter((w) => missed.has(folded(w)));
   const nothing: Say = { find: null, change: null, unknown: unknown.length ? unknown : all };
   const sounds = !isEmptyTouch(heard.touch);
-
-  if ((all.length > 1 || !o.loaded || !sounds) && isTitle(all, cat)) return find({ title: true });
-
-  // a word inside a sound asks for nothing: "as if it came from the next room"
-  const said = heard.left.map((w) => w ?? "");
-  const [asks, points, turns, adds, offers] = [
+  const pair = (list: readonly string[], i: number) => `${list[i]} ${list[i + 1] ?? ""}`;
+  const [asks, points, turns, adds, offers, besides, insteads] = [
     small(o.asks ?? ASKS),
     small(o.points ?? POINTS),
     small(o.turns ?? TURNS),
     small(o.adds ?? ADDS),
     small(o.offers ?? OFFERS),
+    small(o.besides ?? BESIDES),
+    small(o.insteads ?? INSTEADS),
   ] as const;
-  const pair = (list: readonly string[], i: number) => `${list[i]} ${list[i + 1] ?? ""}`;
-  const isAsk = said
-    .slice(0, 4)
-    .some(
-      (w, i) =>
-        asks.has(pair(said, i)) ||
-        (asks.has(w) && !points.has(said[i - 1] ?? "") && !points.has(said[i + 1] ?? "")),
-    );
-  const isOffer = all.some((w, i) => offers.has(w) || offers.has(pair(all, i)));
+  const hasOne = (list: ReadonlySet<string>) =>
+    all.some((w, i) => list.has(w) || list.has(pair(all, i)));
+  const isOffer = hasOne(offers);
+  // "mix it with rain" wants a rainy piece, "with rain" wants it to rain
+  const isBeside = o.loaded && hasOne(besides);
+  const where: Find["where"] = !o.loaded
+    ? undefined
+    : isBeside || isOffer || hasOne(adds)
+      ? "beside"
+      : hasOne(insteads)
+        ? "instead"
+        : undefined;
+
+  if ((all.length > 1 || !o.loaded || !sounds) && isTitle(all, cat)) return find({ title: true });
+
+  // a word inside a sound asks for nothing: "as if it came from the next room"
+  const said = heard.left.map((w) => w ?? "");
+  const isAsk =
+    isBeside ||
+    said
+      .slice(0, 4)
+      .some(
+        (w, i) =>
+          asks.has(pair(said, i)) ||
+          (asks.has(w) && !points.has(said[i - 1] ?? "") && !points.has(said[i + 1] ?? "")),
+      );
   // "make this song ...": whatever else was not understood, it is not about another one
   const isThis = said.some((w, i) => asks.has(w) && points.has(said[i - 1] ?? ""));
   // "techno" is a kind of music and a kind of beat: "a techno beat" and "add techno" are about the drums
