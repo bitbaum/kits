@@ -1,0 +1,985 @@
+/**
+ * Changing a piece by saying so: "no drums in it, slower, darker, more echo on
+ * the piano", "another bass", "drums like jungle", "no hi-hats", "in D minor",
+ * "as if it came from under the sea". Word lists, no model: at once, offline,
+ * in five languages, and honest about what they did not know.
+ */
+import type { Drum } from "./beat.js";
+import { bendOf, bent } from "./bend.js";
+import { parseKey, type Key } from "./keys.js";
+import {
+  cutBeats,
+  hushed,
+  repeatBeats,
+  transpose,
+  type Hit,
+  type Knob,
+  type Project,
+  type Role,
+  type StudioTrack,
+} from "./project.js";
+import { isLent, nextTake, plain, readIdea, type Lent, type Retake } from "./remix.js";
+import { feltIn, langOf, saidIn, type Lang } from "./said.js";
+import { STYLES } from "./styles.js";
+import { hearTouch, isEmptyTouch, NO, type Touch } from "./touch.js";
+import { soundingIn } from "./wheel.js";
+
+const list = (s: string) => s.split(", ");
+
+/** The parts, by what people call them. An instrument is in the recording, unless a part plays it. */
+const PARTS: readonly (readonly [Role, readonly string[]])[] = [
+  [
+    "drums",
+    list(
+      "drums, drum, beat, beats, percussion, rhythm, drum machine, schlagzeug, trommeln, batterie, rythme, bateria, ritmo, tambores, caja de ritmos",
+    ),
+  ],
+  ["bass", list("bass, bassline, low end, basse, bajo, baixo")],
+  [
+    "chords",
+    list("chords, chord, pads, pad, harmony, synths, synth, akkorde, accords, nappes, acordes"),
+  ],
+  [
+    "lead",
+    list(
+      "melody, lead, tune, melodic, melodie, melodia, melodisch, melodischer, melodieux, melodico",
+    ),
+  ],
+  [
+    "original",
+    list(
+      "original, recording, sample, samples, piece, source, passage, piano, cello, violin, viola, voice, voices, singer, singing, choir, guitar, harp, organ, orchestra, " +
+        "aufnahme, stelle, klavier, geige, violine, bratsche, stimme, stimmen, gesang, chor, gitarre, harfe, orgel, orchester, " +
+        "enregistrement, extrait, violon, violoncelle, alto, voix, chant, choeur, guitare, harpe, orgue, orchestre, " +
+        "grabacion, pasaje, violonchelo, chelo, voz, voces, canto, coro, guitarra, arpa, organo, orquesta, " +
+        "gravacao, trecho, violino, violoncelo, vozes, violao, harpa, orgao, orquestra",
+    ),
+  ],
+  [
+    "noise",
+    list(
+      "noise, crackle, hiss, rain, vinyl, knistern, rauschen, craquement, bruit, ruido, chiado, estalos",
+    ),
+  ],
+  ["cloud", list("cloud, drone, texture, wash, held sound, wolke, nuage, nube, nuvem")],
+];
+/** The drums one by one: "no hi-hats", "add claps". A hat is closed or open. */
+const KIT: readonly (readonly [readonly Drum[], readonly string[]])[] = [
+  [
+    ["kick"],
+    list("kick, kicks, kick drum, kick drums, bass drum, bassdrum, grosse caisse, bombo, bumbo"),
+  ],
+  [["snare"], list("snare, snares, snare drum, caisse claire, caja, caixa")],
+  [
+    ["clap"],
+    list(
+      "clap, claps, clapping, handclap, handclaps, hand claps, klatschen, klatscher, claquement, claquements, palmas, palmada, palmadas",
+    ),
+  ],
+  [
+    ["hat", "open"],
+    list(
+      "hat, hats, hihat, hihats, hi hat, hi hats, hi-hat, hi-hats, charleston, charley, charles, chimbal, chimbales",
+    ),
+  ],
+  [["tom"], list("tom, toms")],
+  [["rim"], list("rim, rims, rimshot, rimshots, rim shot, rim shots")],
+  [
+    ["ride"],
+    list("ride, rides, cymbal, cymbals, becken, cymbale, cymbales, platillo, platillos, prato"),
+  ],
+];
+/** Words above that say something else in another language: "das hat", "o tom" (the pitch). */
+const NOT_KIT: Partial<Record<Lang, string>> = { de: "hat", pt: "tom" };
+/** Where a drum comes in that was not there: beats of a bar of four, and how loud. */
+const PLACED: Record<Exclude<Drum, "tom">, readonly (readonly [number, number])[]> = {
+  kick: [0, 1, 2, 3].map((at) => [at, at % 2 ? 0.85 : 0.92] as const),
+  snare: [1, 3].map((at) => [at, 0.8] as const),
+  clap: [1, 3].map((at) => [at, 0.7] as const),
+  hat: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((at) => [at, at % 1 ? 0.5 : 0.34] as const),
+  open: [0.5, 1.5, 2.5, 3.5].map((at) => [at, 0.45] as const),
+  rim: [0.75, 2.5].map((at) => [at, 0.58] as const),
+  ride: [0, 1, 2, 3].map((at) => [at, 0.42] as const),
+};
+/** Bar after bar; toms run into the next round, once. */
+function placed(drum: Drum, loop: number, metre: number): Hit[] {
+  if (drum === "tom")
+    return [1, 0.75, 0.5, 0.25]
+      .filter((b) => b <= loop)
+      .map((b, i) => ({ drum, at: loop - b, loud: 0.5 + i * 0.1 }));
+  const out: Hit[] = [];
+  for (let bar = 0; bar < loop; bar += metre)
+    for (const [at, loud] of PLACED[drum])
+      if (at < metre && bar + at < loop) out.push({ drum, at: bar + at, loud });
+  return out;
+}
+
+const LESS = list(
+  "less, quieter, softer, lower, weniger, leiser, moins, menos, turn down, down, plus doucement, mas bajo, mais baixo",
+);
+const MORE = list(
+  "more, louder, stronger, bigger, harder, up, mehr, lauter, plus, mas, mais, turn up, plus fort, mas fuerte, mais forte",
+);
+/** "Too much bass" is less of it, "too slow" faster; "not enough" is more. */
+const TOO =
+  / (?:too(?= \p{L})|trop|demasiad[oa]|demais|zu(?= (?:viel|viele|laut|schnell|langsam|dunkel|hell|dreckig|trocken|tief|hoch|lang|kurz) )) /u;
+const FEW = list(
+  "not enough, zu wenig, pas assez, trop peu, too little, muy poco, muito pouco, pouco",
+);
+const NONE = list(
+  "no, without, remove, kill, drop the, take out, mute, delete, ohne, kein, keine, sans, sin, sem",
+);
+const ONLY = list(
+  "only, just, solo, nur, allein, seulement, uniquement, rien que, seul, seule, solamente, unicamente, apenas, somente, so o, so a, so os, so as",
+);
+const BACK = list(
+  "add, bring back, unmute, with, put back, mit, avec, con, com, ajoute, fuge, anade, agrega, adiciona, adicione",
+);
+/** All of its parts, and the words that bring them back. */
+const ALL = list(
+  "everything, all, all parts, all of it, the rest, alles, alle, den rest, tout, tous, toutes, le reste, todo, todos, todas, el resto, tudo, o resto",
+);
+const RETURN =
+  / (?:back|again|unmute|wieder|zuruck|remets|remettre|de nouveau|vuelve|devuelve|de vuelta|de nuevo|otra vez|de volta|volta|de novo|outra vez) | (?:in|on|rein|an) $/;
+/** "Drop the beat" lets it in. Any other thing that is dropped is gone. */
+const DROPPED = / drop (?:the |a |that |some |me (?:the|a) )?(?:beat|bass) /;
+/** "Add bells", "strings": a part by who plays it, and the manner that has it so. */
+const PLAYED: readonly (readonly [Lent, string, readonly string[]])[] = [
+  [
+    "chords",
+    "trip hop",
+    list(
+      "strings, violins, streicher, geigen, cordes, violons, cuerdas, violines, cordas, violinos",
+    ),
+  ],
+  ["chords", "deep house", list("electric piano, rhodes, keys, keyboard, teclado")],
+  ["chords", "dub techno", list("stab, stabs")],
+  [
+    "lead",
+    "liquid drum and bass",
+    list("bell, bells, chimes, glocken, glockenspiel, cloches, campanas, sinos"),
+  ],
+  ["lead", "melodic electronica", list("pluck, plucks, arp, arpeggio, arpeggios")],
+  [
+    "lead",
+    "trip hop",
+    list("flute, reed, clarinet, oboe, flote, klarinette, clarinette, hautbois, flauta, clarinete"),
+  ],
+  [
+    "lead",
+    "ambient drift",
+    list("glass, music box, spieluhr, boite a musique, caja de musica, caixa de musica"),
+  ],
+  ["bass", "trip hop", list("sub, sub bass")],
+  ["bass", "liquid drum and bass", list("growl, growling, growling bass, reese")],
+  ["bass", "dubstep", list("wobble bass, wobbly bass, wobbling bass, wobble")],
+  ["bass", "synthwave", list("synth bass, saw bass")],
+  [
+    "bass",
+    "faded tape",
+    list("double bass, upright bass, kontrabass, contrebasse, contrabajo, contrabaixo"),
+  ],
+];
+const NOISES: readonly (readonly ["rain" | "crackle" | "hiss", readonly string[]])[] = [
+  ["rain", list("rain, regen, pluie, lluvia, chuva")],
+  ["crackle", list("crackle, crackling, knistern, craquement, crepitar, estalos")],
+  ["hiss", list("hiss, tape hiss, rauschen, souffle, siseo, chiado")],
+];
+/** What a word does to a knob: the name of it, which knob, how far. */
+const TURNS: readonly (readonly [string, Knob, number, readonly string[]])[] = [
+  [
+    "darker",
+    "tone",
+    -0.22,
+    list("darker, dark, duller, warmer, dunkler, plus sombre, mas oscuro, mais escuro"),
+  ],
+  [
+    "brighter",
+    "tone",
+    0.2,
+    list(
+      "brighter, bright, clearer, heller, plus clair, plus brillant, mas claro, mas brillante, mais claro, mais brilhante",
+    ),
+  ],
+  [
+    "dirtier",
+    "drive",
+    0.25,
+    list(
+      "dirtier, dirty, distorted, distort, distortion, crunchy, gritty, rougher, schmutziger, verzerrt, distorsion, saturado, sujo",
+    ),
+  ],
+  ["cleaner", "drive", -0.3, list("cleaner, clean, sauberer, plus propre, mas limpio, mais limpo")],
+  ["echo", "echo", 0.28, list("echo, echoes, delay, eco")],
+  [
+    "space",
+    "space",
+    0.28,
+    list("space, reverb, spacious, wider, raum, hall, espace, espacio, espaco"),
+  ],
+  ["dry", "space", -0.35, list("dry, drier, closer, intimate, trocken, seco")],
+  ["wobble", "wow", 0.3, list("wobble, wobbly, seasick, detuned, leiern, ondulant")],
+  ["crushed", "crush", 0.3, list("crushed, bitcrushed")],
+  ["pumping", "duck", 0.35, list("pump, pumping, sidechain, breathing, pumpen")],
+];
+const LOT = list("much, a lot, lots, way, very, viel, beaucoup, mucho, muito");
+const LITTLE = list("a little, a bit, slightly, little, etwas, un peu, un poco, um pouco");
+const SLOWER = list(
+  "slower, slow, slow down, slow it down, lower the tempo, less tempo, langsamer, langsam, weniger tempo, plus lent, lent, plus lentement, mas lento, mas despacio, lento, mais lento, mais devagar",
+);
+const FASTER = list(
+  "faster, fast, quicker, speed up, speed it up, raise the tempo, more tempo, more speed, schneller, schnell, mehr tempo, plus vite, plus rapide, rapide, vite, mas rapido, rapido, mais rapido",
+);
+const HALF = list(
+  "half speed, half the speed, half time, halftime, half tempo, halbes tempo, halbe geschwindigkeit, halb so schnell, deux fois plus lent, deux fois moins vite, mitad de velocidad, la mitad, metade da velocidade, a metade",
+);
+const DOUBLE = list(
+  "double speed, double the speed, double time, double tempo, twice as fast, doppeltes tempo, doppelte geschwindigkeit, doppelt so schnell, deux fois plus vite, doble de rapido, doble velocidad, el doble, dobro da velocidade, o dobro, duas vezes mais rapido",
+);
+/** "120 bpm", "slow it down to 90", or the number alone. */
+const TEMPO = /\b(\d{2,3}) ?(?:bpm|beats)\b|(?:^| (?:to|at|auf|bei|a|para|em)) (\d{2,3}) $/;
+const STEPS_SAID = list(
+  "one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve",
+);
+const SEMITONES =
+  / (\d{1,2}|[a-z]+) (?:semitones?|half ?tones?|half ?steps?|halbtone?n?|demi-?tons?|semitonos?|semitons?) /;
+const DOWN =
+  / (?:down|lower|deeper|runter|tiefer|nach unten|plus bas|vers le bas|abajo|mas bajo|para baixo|mais baixo) /;
+const HIGHER = list("pitch up, key up, higher, hoher, plus haut, mas agudo, mais agudo, mas alto");
+const DEEPER = list(
+  "pitch down, key down, lower, deeper, tiefer, plus bas, plus grave, mas grave, mais grave",
+);
+/** On the drums and the bass, unless something else was named. */
+const HEAVIER = list(
+  "heavier, punchier, punchy, fatter, phat, more punch, more power, more powerful, schwerer, fetter, wuchtiger, druckvoller, mehr druck, plus lourd, plus puissant, plus percutant, plus de punch, mas duro, mas pesado, mas contundente, mas potente, mais pesado, mais potente, mais peso",
+);
+const SWUNG = list(
+  "groovier, groovy, groove, funky, funkier, jazzy, jazzier, swing, swingier, swung, bounce, bouncy, bouncier, shuffle, grooviger, beschwingter, schwungvoller, plus dansant, mas bailable, mais dancante",
+);
+const STRAIGHT = list("straighter, straight, gerader, gerade, plus droit, mas recto, mais reto");
+const BACKWARDS = list(
+  "backwards, backward, reverse, reversed, in reverse, ruckwarts, a l'envers, al reves, ao contrario, de tras para frente",
+);
+/** One part out, or one more in: the first of these that is there, or is not. */
+const SIMPLER = list(
+  "simpler, simple, simplify, less busy, minimal, sparser, sparse, emptier, strip it down, strip it back, stripped down, einfacher, schlichter, reduzierter, sparsamer, weniger los, plus simple, plus sobre, plus epure, mas simple, mas sencillo, mais simples, minimalista",
+);
+const FULLER = list(
+  "fuller, busier, richer, denser, more complex, more layers, more going on, voller, dichter, reicher, komplexer, plus riche, plus dense, plus rempli, mas lleno, mas rico, mas denso, mas completo, mais cheio, mais rico, mais denso, mais completo",
+);
+const [LEAVES, COMES]: [Role[], Role[]] = [
+  ["noise", "cloud", "lead", "chords", "bass"],
+  ["drums", "bass", "chords", "lead", "cloud", "noise"],
+];
+/** The beat stops for a while; the beat stops for two bars, and comes back with everything. */
+const BREAK = list(
+  "break, breakdown, breakdowns, a pause, eine pause, une pause, una pausa, uma pausa",
+);
+const DROP =
+  / (?:a|an|the|one|another|big|bigger|more|ein|einen|noch einen|un|una|um|otro|outro) drop | (?:build up|buildup|build-up|aufbau|montee|subida|virada) /;
+const SHORTER = list("shorter, kurzer, plus court, mas corto, mais curto");
+const LONGER = list("longer, extend, langer, plus long, mas largo, mais longo");
+
+/** The words that join two wishes. "Mais" is "but" in French and "more" in Portuguese. */
+const JOINED: Record<Lang, RegExp> = {
+  en: /\b(?:and|but|then|plus)\b|(?=\b(?:with|without)\b)/iu,
+  de: /\b(?:und|aber|dann)\b|(?=\b(?:mit|ohne)\b)/iu,
+  fr: /\b(?:et|mais|puis|and)\b|(?=\b(?:avec|sans)\b)/iu,
+  es: /\b(?:y|pero|e|luego|and)\b|(?=\b(?:con|sin)\b)/iu,
+  pt: /\b(?:e|mas|depois|and)\b|(?=\b(?:com|sem)\b)/iu,
+};
+const HELP = /^(help|hilf|aid|ayud|ajud|me ajud)/;
+/** "Keep the piano", "don't touch the drums". */
+const KEEP =
+  /\b(?:keep|leave|do(?: not|n'?t) (?:change|touch)|behalte?|lass|garde|laisse|mant[eé]n|deja|mant[eé]m|deixa|nicht (?:ändern|andern))\b/u;
+const AGAIN = list(
+  "again, else, noch, nochmal, noch einmal, encore, otra vez, de nuevo, outra vez, de novo",
+);
+const BUT = "(?:but|except|besides|außer|bis auf|sauf|excepto|menos|exceto)";
+const WHOLE = "(?:everything|all|anything|alles|alle|tout|todo|tudo)";
+/** "Mute everything but the piano" is the piano alone; "everything but the piano" is all the others. */
+const ALONE = new RegExp(
+  `\\b(?:mute|remove|kill|delete|silence|drop|take out|no|entferne?|stumm|coupe|enlève|supprime|quita|elimina|silencia|tira|remova|corta)\\s+${WHOLE}\\s+${BUT}\\b`,
+  "giu",
+);
+const OTHERS = new RegExp(`\\b${WHOLE}\\s+${BUT}\\b`, "giu");
+/** "Alles außer dem Klavier weg": the word that takes them out comes last. */
+const ALONE_LAST = new RegExp(
+  `\\b${WHOLE}\\s+${BUT}\\b(?=[^,;.!?\\n]*\\s(?:off|out|away|muted|weg|raus|aus|stumm)\\s*(?:[,;.!?\\n]|$))`,
+  "giu",
+);
+/** "another bass", "different drums": the same music, that part otherwise. */
+const OTHER = list(
+  "another, other, different, differently, new, change, swap, andere, anderen, anderer, anderes, anders, neue, neuer, neuen, neues, wechsle, " +
+    "autre, autres, differente, autrement, nouveau, nouvelle, otro, otra, otros, otras, diferente, distinto, distinta, nuevo, nueva, cambia, " +
+    "outro, outra, outros, outras, novo, nova, muda, troca",
+);
+/** "Something else", "another song": not this one played otherwise. */
+const PIECE = list(
+  "something, piece, song, track, tune, etwas, was, stuck, lied, titel, quelque chose, morceau, chanson, titre, algo, cosa, cancion, pieza, tema, coisa, musica, peca, faixa",
+);
+
+/** The manner a groove belongs to: where a sentence names drums, this is whose they are. */
+const homeOf = (groove: string): string | undefined =>
+  Object.keys(STYLES).find((s) => STYLES[s]?.grooves[0] === groove) ??
+  Object.keys(STYLES).find((s) => STYLES[s]?.grooves.includes(groove));
+/** The manner a sentence names, by its own names; "bass" and "ambient" are parts and rooms before they are manners. */
+const mannerIn = (w: string): string | undefined => readIdea(w, []).style ?? undefined;
+const has = (s: string, l: readonly string[]) => l.some((w) => s.includes(` ${plain(w)} `));
+
+const SOLFEGE: Record<string, string> = {
+  do: "C",
+  re: "D",
+  mi: "E",
+  fa: "F",
+  sol: "G",
+  la: "A",
+  si: "B",
+};
+const KEY_SAID =
+  / ([a-h]|do|re|mi|fa|sol|la|si)(is|es|s)?[ -]?(sharp|flat|#|b|diese|bemol|sostenido|sustenido)?[ -]?(major|minor|dur|moll|majeur|mineur|mayor|menor|maior) $/;
+/** "In D minor", "cis-Moll", "en la menor". The German B is the B flat of the others. */
+function keySaid(w: string): Key | null {
+  const m = KEY_SAID.exec(w);
+  if (!m) return null;
+  const [, letter = "", bent = "", sign = "", mode = ""] = m;
+  const german = mode === "dur" || mode === "moll";
+  if (letter === "h" && !german) return null;
+  const root = letter === "h" ? "B" : german && letter === "b" ? "Bb" : SOLFEGE[letter];
+  const sharp = bent === "is" || /^(sharp|#|diese|sostenido|sustenido)$/.test(sign);
+  const flat = bent.endsWith("s") && bent !== "is" ? true : /^(flat|b|bemol)$/.test(sign);
+  const minor = /^(minor|moll|mineur|menor)$/.test(mode);
+  return parseKey(
+    `${root ?? letter.toUpperCase()}${sharp ? "#" : flat ? "b" : ""} ${minor ? "minor" : "major"}`,
+  );
+}
+/** The C of a key's notes: D minor and F major have the same ones. */
+const notesOf = (k: Key) => (k.minor ? k.tonic + 3 : k.tonic) % 12;
+
+/** One thing that was done, for an app to say in its own words. */
+export type Did = {
+  /**
+   * To its `parts`: "with", "without", "only", "more", "less", "another"
+   * (played otherwise) and "like" (as `style` has them). A sound, of parts or
+   * of the whole: one of `Sound`, or "picture", something said in the
+   * person's own `words` ("under the sea") and what it is made of (`by`).
+   * "backwards" and "less backwards" are for recordings only.
+   * The whole: "tempo", "slower", "faster" (`bpm`), "key", "higher", "lower"
+   * (`key`), "swing" and "less swing", "break" and "drop", "shorter",
+   * "longer", "all" (every part is back), "reset", "style", "other" (another
+   * version), "else" (another piece).
+   */
+  what: string;
+  parts?: (Role | Drum)[];
+  words?: string;
+  by?: string[];
+  style?: string;
+  key?: string;
+  bpm?: number;
+};
+/** The names of what can happen to a sound; each but the last two also as "less …". */
+export const SOUND_WORDS = [
+  "darker",
+  "brighter",
+  "dirtier",
+  "cleaner",
+  "echo",
+  "space",
+  "dry",
+  "wobble",
+  "crushed",
+  "pumping",
+  "louder",
+  "quieter",
+] as const;
+export type Changed = {
+  project: Project;
+  did: Did[];
+  /** The whole of it in another manner. */
+  style?: string;
+  /** Parts to be played otherwise: `retaken(project, again.roles, again.take, make)`. */
+  again?: { roles: Role[]; take: Retake };
+  /** Another version of the whole was asked for, or another piece altogether. */
+  other?: "version" | "piece";
+  /** What it did not know. */
+  unknown: string[];
+};
+
+type Verb = "only" | "without" | "less" | "more" | "with";
+
+/** What a verb does to some drums of a loop. One that is not there comes in, a clap where the snare is. */
+function kitBy(
+  hits: readonly Hit[],
+  drums: readonly Drum[],
+  does: Verb,
+  o: { lot: number; loop: number; metre: number },
+): Hit[] {
+  const ours = (h: Hit) => drums.includes(h.drum);
+  if (does === "without") return hits.filter((h) => !ours(h));
+  if (does === "only") return hits.filter(ours);
+  if (hits.some(ours) || does === "less") {
+    const by = does === "less" ? 1 - 0.35 * Math.min(2, o.lot) : 1 + 0.3 * o.lot;
+    return hits.map((h) => (ours(h) ? { ...h, loud: Math.min(1, h.loud * by) } : h));
+  }
+  const drum = drums[0] as Drum;
+  const beside = drum === "clap" ? "snare" : drum === "snare" ? "clap" : null;
+  const there = hits.filter((h) => h.drum === beside && h.loud > 0.45);
+  const put = there.length ? there.map((h) => ({ ...h, drum })) : placed(drum, o.loop, o.metre);
+  return [...hits, ...put].sort((a, b) => a.at - b.at);
+}
+
+/** What a touch does to a sound, by the names of `SOUND_WORDS`. */
+function soundOf(t: Touch): string[] {
+  const out: string[] = [];
+  const add = (what: string, v: number | undefined) => {
+    if (v !== undefined) out.push(v ? what : `less ${what}`);
+  };
+  if (t.tone) out.push(t.tone < 0 ? "darker" : "brighter");
+  add("dirtier", t.effects?.drive);
+  add("echo", t.effects?.echo);
+  add("space", t.effects?.space);
+  add("wobble", t.wow);
+  add("pumping", t.pads?.chop);
+  add("crushed", t.pads?.stutter);
+  if (t.level) out.push(t.level > 0 ? "louder" : "quieter");
+  return out;
+}
+/** And what else it does: to the tempo, the key, the drums, the bass. */
+function restOf(t: Touch, p: Project): Did[] {
+  const out: Did[] = [];
+  if (t.reset) out.push({ what: "reset" });
+  if (t.bpm !== undefined) out.push({ what: "tempo", bpm: p.bpm });
+  else if (t.rate !== undefined && t.rate !== 1)
+    out.push({ what: t.rate < 1 ? "slower" : "faster", bpm: p.bpm });
+  if (t.semitones) out.push({ what: t.semitones < 0 ? "lower" : "higher", key: p.key });
+  const style = typeof t.beat === "string" ? homeOf(t.beat) : undefined;
+  if (style) out.push({ what: "like", parts: ["drums"], style });
+  else if (t.beat !== undefined) out.push({ what: t.beat ? "with" : "without", parts: ["drums"] });
+  if (t.low)
+    out.push({ what: t.low === -1 ? "without" : t.low < 0 ? "less" : "more", parts: ["bass"] });
+  else if (t.bass) out.push({ what: "with", parts: ["bass"] });
+  return out;
+}
+
+/**
+ * Each part of the sentence is one wish, done one after the other. `lang` is
+ * the page's language; a sentence in another one is understood in that.
+ */
+export function changeByWords(p: Project, text: string, lang = "en"): Changed {
+  const did: Did[] = [];
+  const unknown: string[] = [];
+  const said = saidIn(langOf(text, lang));
+  let now = p;
+  let style: string | undefined;
+  let again: Changed["again"];
+  let other: Changed["other"];
+  const retake = (roles: Role[], as?: string) => {
+    const takes = roles.map((r) => nextTake(now, r));
+    const wide = [...new Set([...(again?.take.wide ?? []), ...takes.flatMap((t) => t.wide ?? [])])];
+    const [parts, turns] = [{ ...again?.take.parts }, { ...again?.take.turns }];
+    takes.forEach((t, i) => {
+      const r = roles[i] as Role;
+      Object.assign(parts, t.parts, again?.take.parts, { [r]: as ?? t.parts?.[r] });
+      Object.assign(turns, t.turns, again?.take.turns, { [r]: t.turns?.[r] });
+    });
+    again = {
+      roles: [...new Set([...(again?.roles ?? []), ...roles])],
+      take: { parts, turns, ...(wide.length ? { wide } : {}) },
+    };
+  };
+  const eachOf = (roles: readonly Role[] | null, by: (t: StudioTrack) => StudioTrack) => {
+    now = {
+      ...now,
+      tracks: now.tracks.map((t) => (!roles || roles.includes(t.role) ? by(t) : t)),
+    };
+  };
+  /** Turn a knob of a part by so much, and what moves it by itself along with it. */
+  const turned = (t: StudioTrack, k: Knob, by: number): StudioTrack => {
+    const go = (v: number) => Math.min(1, Math.max(k === "tone" ? -1 : 0, v + by));
+    const moved = t.moves?.[k];
+    return {
+      ...t,
+      fx: { ...t.fx, [k]: go(t.fx[k]) },
+      ...(moved ? { moves: { ...t.moves, [k]: moved.map((m) => ({ ...m, to: go(m.to) })) } } : {}),
+    };
+  };
+  const knob = (roles: Role[] | null, k: Knob, by: number) =>
+    eachOf(roles, (t) =>
+      !roles &&
+      (t.role === "noise" ||
+        ((k === "echo" || k === "space" || k === "crush") &&
+          (t.role === "bass" || t.role === "drums")))
+        ? t
+        : turned(t, k, by),
+    );
+  const bendBy = (x: number, y: number) => {
+    const b = bendOf(now);
+    now = bent(now, { x: b.x + x, y: b.y + y });
+  };
+  const faster = (by: number) => {
+    now = { ...now, bpm: Math.min(220, Math.max(40, Math.round(now.bpm * by))) };
+  };
+  /** Parts that are there are heard again; those that are not are written. */
+  const comeIn = (roles: Role[]) => {
+    eachOf(roles, (t) => ({ ...t, mute: false }));
+    const missing = roles.filter((r) => !now.tracks.some((t) => t.role === r));
+    if (missing.length) retake(missing);
+  };
+  /** The same for single drums, in every loop they play. */
+  const drummed = (drums: readonly Drum[], does: Verb, lot: number) =>
+    eachOf(["drums"], (t) => ({
+      ...t,
+      mute: does === "without" || does === "less" ? t.mute : false,
+      clips: t.clips.map((c) =>
+        c.kind === "drums"
+          ? { ...c, hits: kitBy(c.hits, drums, does, { lot, loop: c.loop, metre: now.metre }) }
+          : c,
+      ),
+    }));
+  /** "Under the sea": on the parts that were named, or as the point that bends the whole. */
+  const paint = (t: Touch, roles: Role[]) => {
+    const e = t.effects ?? {};
+    if (t.reset) {
+      const master = STYLES[now.style ?? ""]?.master;
+      now = bent({ ...now, ...(master ? { master: { ...master, gain: 1 } } : {}) }, { x: 0, y: 0 });
+    }
+    if (roles.length) {
+      const to = (k: Knob, v: number | undefined) => {
+        if (v !== undefined) eachOf(roles, (x) => turned(x, k, v - x.fx[k]));
+      };
+      to("tone", t.tone);
+      to("drive", e.drive);
+      to("echo", e.echo);
+      to("space", e.space);
+      to("wow", t.wow);
+      to("duck", t.pads?.chop);
+      to("crush", t.pads?.stutter);
+      if (t.level)
+        eachOf(roles, (x) => ({ ...x, gain: Math.min(2, x.gain * (1 + (t.level as number))) }));
+    } else {
+      const was = bendOf(now);
+      const dream = Math.max(e.space ?? 0, e.echo ?? 0);
+      const dirt = e.drive ?? 0;
+      const y = dirt > dream ? -dirt : dream || (t.effects ? 0 : was.y);
+      now = bent(now, { x: t.tone === undefined ? was.x : t.tone * (t.tone > 0 ? 1.3 : 1), y });
+      // the point is up or down, not both: the smaller of the two goes on the knobs
+      if (dirt && dream >= dirt)
+        now = { ...now, master: { ...now.master, drive: Math.max(now.master.drive, dirt) } };
+      if (dream && dirt > dream) knob(null, "space", dream * 0.5);
+      if (t.wow !== undefined) now = { ...now, master: { ...now.master, wow: t.wow } };
+      if (t.pads?.chop) knob(null, "duck", t.pads.chop);
+      if (t.pads?.stutter) knob(null, "crush", t.pads.stutter * 0.7);
+      if (t.level) {
+        const gain = Math.min(1.4, Math.max(0.3, now.master.gain * (1 + t.level * 0.6)));
+        now = { ...now, master: { ...now.master, gain } };
+      }
+    }
+    if (t.rate !== undefined && t.rate !== 1) {
+      faster(t.rate);
+      if (t.vinyl) now = transpose(now, Math.round(12 * Math.log2(t.rate)));
+    }
+    if (t.semitones) now = transpose(now, t.semitones);
+    if (t.bpm !== undefined) now = { ...now, bpm: t.bpm };
+    if (t.low !== undefined)
+      eachOf(["bass"], (x) => ({
+        ...x,
+        mute: t.low === -1,
+        gain: Math.min(2, x.gain * (1 + 0.6 * Math.max(-0.9, t.low as number))),
+      }));
+    if (t.beat === false) eachOf(["drums"], (x) => ({ ...x, mute: true }));
+    else if (typeof t.beat === "string") retake(["drums"], homeOf(t.beat));
+    else if (t.beat) comeIn(["drums"]);
+    if (t.bass) comeIn(["bass"]);
+  };
+
+  /** What a picture has done: its sound in one, in the words it was said in, and beside it the drums, the tempo … */
+  const pictureOf = (t: Touch, words: string, roles: Role[]) => {
+    const by = soundOf(t);
+    const parts = roles.length ? { parts: roles } : {};
+    if (by.length) did.push({ what: "picture", words, by, ...parts });
+    for (const d of restOf(t, now)) {
+      // "the drums under water" names the drums, it does not ask for them
+      if (d.what === "with" && d.parts?.every((x) => (roles as string[]).includes(x))) continue;
+      // "slower and sadder" is slower once, by both
+      const same = did.find((x) => x.what === d.what && !x.parts && !d.parts);
+      if (same) Object.assign(same, d);
+      else did.push(d);
+    }
+  };
+
+  /** "Quita", "enlève", "tira": what takes something out in this language, beside the words above. */
+  const takesOut = [
+    ...NO,
+    ...Object.keys(said.touches).filter((x) => said.touches[x] === "no"),
+  ].filter((x) => !LESS.includes(plain(x)));
+  const verbOf = (w: string): Verb | null => {
+    if (KEEP.test(w) || DROPPED.test(w) || DROP.test(w)) return "with";
+    if (has(w, FEW)) return "more";
+    if (TOO.test(w)) return "less";
+    if (has(w, ONLY)) return "only";
+    if (
+      has(w, NONE) ||
+      has(w, takesOut) ||
+      / (off|out|away|weg|raus|aus) $| cut (?:out )?(?:the|all|that|this) /.test(w)
+    )
+      return "without";
+    return has(w, LESS) ? "less" : has(w, MORE) ? "more" : has(w, BACK) ? "with" : null;
+  };
+  const kitIn = (w: string) => {
+    const s = NOT_KIT[said.lang] ? w.replaceAll(` ${NOT_KIT[said.lang]} `, "  ") : w;
+    return KIT.filter(([, n]) => has(s, n)).map(([d]) => d);
+  };
+  const partsIn = (w: string) => PARTS.filter(([, n]) => has(w, n)).map(([r]) => r);
+  const wishes = text
+    .replace(/\b(drum|rhythm)( and | & |&|n)(bass|sound)\b/giu, "$1n$3")
+    .replace(ALONE, " only ")
+    .replace(ALONE_LAST, " only ")
+    .replace(OTHERS, " without ")
+    .split(/[,;.!?\n]/u)
+    .flatMap((x) => x.split(JOINED[said.lang]))
+    .map((raw) => ({ raw, w: ` ${plain(raw)} ` }))
+    .filter((x) => x.w.trim())
+    .map((x) => ({ ...x, own: verbOf(x.w) }))
+    // "only the kick and the bass" is one wish
+    .reduce<{ raw: string; w: string; own: Verb | null }[]>((l, x) => {
+      const last = l[l.length - 1];
+      const more = last?.own === "only" && !x.own && (partsIn(x.w).length || kitIn(x.w).length);
+      if (last && more && !TURNS.some(([, , , n]) => has(x.w, n))) {
+        last.raw += ` ${x.raw}`;
+        last.w = ` ${plain(last.raw)} `;
+      } else l.push({ ...x });
+      return l;
+    }, []);
+  const wantsAny = said.offers.filter((x) => !HELP.test(plain(x)));
+  /** What the wish before did with its parts: "add a melody and strings" adds both. */
+  let verb: Verb | null = null;
+  /** Parts that were named before what is to be done with them: "drums and bass off". */
+  let held: { roles: Role[]; kit: (readonly Drum[])[] } = { roles: [], kit: [] };
+  /** The drums went out in this sentence: "no drums, but keep the hats" is the hats alone. */
+  let hush = false;
+  for (const [at, { raw, w, own }] of wishes.entries()) {
+    const before = did.length;
+    const heard = hearTouch(raw, said.touches);
+    const refused = own === "without";
+    /** What was not understood here, but for the words that were understood as something else. */
+    const missed = (but: readonly string[] = []) => {
+      const known = ` ${[...[PARTS, KIT, PLAYED].flatMap((l) => l.flatMap((x) => x[x.length - 1] as string[])), ...but].map(plain).join(" ")} `;
+      unknown.push(...heard.unknown.filter((x) => !known.includes(` ${plain(x)} `)));
+    };
+    const adding = !own || own === "with";
+    const turning = TURNS.some(([, , , n]) => has(w, n));
+    const { beat, ...picture } = heard.touch;
+    delete picture.bass;
+    delete picture.low;
+    const manner = mannerIn(w);
+    const called = partsIn(w);
+    // "strings" are the part they play, or are to play; where they are not one, they are in the recording
+    for (const [r, by, n] of PLAYED) {
+      if (!has(w, n)) continue;
+      const play = STYLES[by]?.[r as "lead"]?.play;
+      const there = now.tracks.find((t) => t.instrument === play);
+      if (there) called.push(there.role);
+      else if (adding && !has(w, OTHER)) {
+        retake([r], by);
+        did.push({ what: "with", parts: [r] });
+      } else if (!called.length) called.push("original");
+    }
+    if (did.length > before) {
+      verb = "with";
+      continue;
+    }
+    // one drum has no knobs of its own: "more echo on the snare" is on the drums
+    let kit = called.includes("drums") ? [] : kitIn(w);
+    if (kit.length && (turning || manner || has(w, OTHER) || (!own && !isEmptyTouch(picture)))) {
+      called.push("drums");
+      kit = [];
+    }
+    const asked = [...new Set([...held.roles, ...called])];
+    kit = [...held.kit, ...kit];
+    held = { roles: [], kit: [] };
+    const roles = asked.filter((r) => now.tracks.some((t) => t.role === r));
+    // "bring everything back"
+    if (
+      !asked.length &&
+      !kit.length &&
+      !refused &&
+      has(w, ALL) &&
+      (own === "with" || RETURN.test(w))
+    ) {
+      eachOf(null, (t) => ({ ...t, mute: false, solo: false }));
+      if (heard.touch.reset) paint(heard.touch, []);
+      did.push({ what: heard.touch.reset ? "reset" : "all" });
+      continue;
+    }
+    // "drums like jungle", "a dub techno bass": a part as another manner has it
+    const lent = asked.filter(isLent);
+    if (manner && lent.length && !refused && !has(w, LESS)) {
+      retake(lent, manner);
+      did.push({ what: "like", parts: lent, style: manner });
+      continue;
+    }
+    // "with rain": the noise is rain, whatever it was
+    const [noise, sort] = NOISES.find(([, n]) => has(w, n)) ?? [];
+    if (noise && sort && !refused && !has(w, LESS)) {
+      const r = now.sounds.noise;
+      const from = Object.keys(STYLES).find((x) => STYLES[x]?.noise === noise);
+      if (r?.make === "noise" && r.kind === noise)
+        eachOf(["noise"], (t) => ({ ...t, mute: false }));
+      else retake(["noise"], from);
+      const words = sort.find((x) => has(w, [x])) ?? noise;
+      did.push({ what: "with", parts: ["noise"], words });
+      continue;
+    }
+    // "another bass"
+    if (asked.length && has(w, OTHER) && !KEEP.test(w)) {
+      retake(asked);
+      did.push({ what: "another", parts: asked });
+      continue;
+    }
+    const too = TOO.test(w);
+    const lot = too ? 1 : has(w, LOT) ? 1.8 : has(w, LITTLE) ? 0.5 : 1;
+    const tempo = TEMPO.exec(w);
+    const beats = Number(tempo?.[1] ?? tempo?.[2]);
+    if (tempo && (tempo[1] || (beats >= 50 && beats <= 220))) {
+      now = { ...now, bpm: Math.min(220, Math.max(40, beats)) };
+      did.push({ what: "tempo", bpm: now.bpm });
+      continue;
+    }
+    const steps = SEMITONES.exec(w)?.[1] ?? "";
+    const by =
+      Number(steps) ||
+      STEPS_SAID.indexOf(steps) + 1 ||
+      (/^(a|an|ein|eine|einen|un|um)$/.test(steps) ? 1 : 0);
+    if (by) {
+      now = transpose(now, Math.min(12, by) * (DOWN.test(w) ? -1 : 1));
+      did.push({ what: DOWN.test(w) ? "lower" : "higher", key: now.key });
+      continue;
+    }
+    if (has(w, HALF) || has(w, DOUBLE)) {
+      faster(has(w, HALF) ? 0.5 : 2);
+      did.push({ what: has(w, HALF) ? "slower" : "faster", bpm: now.bpm });
+      continue;
+    }
+    const [key, was] = [keySaid(w), parseKey(now.key)];
+    if (key && was) {
+      const shift = ((notesOf(key) - notesOf(was) + 18) % 12) - 6;
+      if (shift) now = transpose(now, shift);
+      did.push({ what: "key", key: now.key });
+      continue;
+    }
+    if (has(w, SLOWER) || has(w, FASTER)) {
+      const down = has(w, SLOWER) !== too;
+      faster(1 + (down ? -0.08 : 0.08) * lot);
+      did.push({ what: down ? "slower" : "faster", bpm: now.bpm });
+    }
+    if (has(w, SWUNG) || has(w, STRAIGHT)) {
+      const more =
+        has(w, SWUNG) !== (own === "less" || refused || has(w, STRAIGHT) === has(w, SWUNG));
+      now = {
+        ...now,
+        swing: Math.min(0.72, Math.max(0.5, now.swing + (more ? 0.07 : -0.07) * lot)),
+      };
+      did.push({ what: more ? "swing" : "less swing" });
+    }
+    if (has(w, BACKWARDS)) {
+      const which: Role[] = roles.length ? roles : ["original"];
+      const theirs = now.tracks
+        .filter((t) => which.includes(t.role))
+        .flatMap((t) => t.clips.filter((c) => c.kind === "sound"));
+      if (theirs.length) {
+        const reverse = !refused && theirs.some((c) => !c.reverse);
+        eachOf(which, (t) => ({
+          ...t,
+          clips: t.clips.map((c) => (c.kind === "sound" ? { ...c, reverse } : c)),
+        }));
+        did.push({ what: reverse ? "backwards" : "less backwards", parts: which });
+        continue;
+      }
+    }
+    if (has(w, HEAVIER)) {
+      const parts: Role[] = roles.length ? roles : ["drums", "bass"];
+      comeIn(parts);
+      eachOf(parts, (t) => ({
+        ...turned(t, "drive", 0.12 * lot),
+        gain: Math.min(2, t.gain * (1 + 0.25 * lot)),
+      }));
+      did.push({ what: "more", parts });
+      continue;
+    }
+    if (!asked.length && !kit.length) {
+      const heardNow = (r: Role) => now.tracks.some((t) => t.role === r && !t.mute);
+      if (has(w, SIMPLER) !== has(w, FULLER)) {
+        const fuller = has(w, FULLER);
+        const one = fuller ? COMES.find((r) => !heardNow(r)) : LEAVES.find(heardNow);
+        if (one && fuller) comeIn([one]);
+        else if (one) eachOf([one], (t) => ({ ...t, mute: true }));
+        if (one) {
+          did.push({ what: fuller ? "with" : "without", parts: [one] });
+          continue;
+        }
+      }
+      if (!refused && (has(w, BREAK) || DROP.test(w))) {
+        const drop = DROP.test(w);
+        const next = pausedAt(now, drop);
+        if (next) {
+          now = next;
+          did.push({ what: drop ? "drop" : "break" });
+          continue;
+        }
+      }
+    }
+    if (has(w, HIGHER) && !too) {
+      now = transpose(now, Math.max(1, Math.round(2 * lot)));
+      did.push({ what: "higher", key: now.key });
+    } else if (!roles.length && !kit.length && !too && has(w, DEEPER)) {
+      now = transpose(now, -Math.max(1, Math.round(2 * lot)));
+      did.push({ what: "lower", key: now.key });
+    }
+    // "make it techno" is all of it; "a techno beat" has been its drums by now
+    if (typeof beat === "string" && !asked.length && own !== "with") {
+      style = manner ?? homeOf(beat);
+      if (style) {
+        did.push({ what: "style", style });
+        continue;
+      }
+    }
+    // "a dreamy piano": a feeling, of a part that is there
+    const felt = feltIn(heard.unknown, said.lexicon);
+    const feeling = !refused && !isEmptyTouch(felt.touch) && (roles.length > 0 || !asked.length);
+    const pictured = !isEmptyTouch(picture) || typeof beat === "string" || feeling;
+    // a picture of several words is one thing: the hall in "a concert hall", the space in "outer space"
+    const whole =
+      pictured &&
+      !too &&
+      heard.heard.some((x) => x.includes(" ") && !/^(no|kein|sans|sin|sem) /.test(x));
+    if (!whole)
+      for (const [what, k, by, called] of TURNS)
+        if (has(w, called)) {
+          const neg = refused || too || has(w, LESS);
+          const go = by * lot * (neg ? -1 : 1);
+          // said of all of it, dark and dirt are the point that bends the whole
+          if (roles.length || (k !== "tone" && k !== "drive"))
+            knob(roles.length ? roles : null, k, go);
+          else if (k === "tone") bendBy(go * 1.5, 0);
+          else if (go < 0 ? bendOf(now).y < 0 : bendOf(now).y <= 0)
+            bendBy(0, go < 0 ? Math.min(-go * 1.4, -bendOf(now).y) : -go * 1.4);
+          else knob(null, k, go);
+          did.push({
+            what: neg ? `less ${what}` : what,
+            ...(roles.length ? { parts: roles } : {}),
+          });
+        }
+    if (has(w, SHORTER) && now.sections.length > 3) {
+      const x = now.sections[Math.floor(now.sections.length / 2)] as Project["sections"][number];
+      now = cutBeats(now, x.at, x.at + x.beats);
+      did.push({ what: "shorter" });
+    } else if (has(w, LONGER)) {
+      const x = [...now.sections].sort((a, b) => thick(now, b) - thick(now, a))[0];
+      if (x) now = repeatBeats(now, x.at, x.at + x.beats);
+      did.push({ what: "longer" });
+    }
+    const named = asked.length || kit.length;
+    if (did.length === before && named && (own || !pictured) && !whole) {
+      const does: Verb | null = own ?? (verb === "only" ? "with" : verb);
+      if (!does && at < wishes.length - 1) {
+        held = { roles: asked, kit };
+        continue;
+      }
+      const drums = kit.flat();
+      const single = kit.map((d) => d[0] as Drum);
+      const say = (what: Verb, parts: (Role | Drum)[]) => did.push({ what, parts });
+      if (does === "only" && (roles.length || drums.length)) {
+        const with_ = drums.length ? [...roles, "drums" as const] : roles;
+        eachOf(null, (t) => ({ ...t, solo: false, mute: !with_.includes(t.role) }));
+        if (drums.length) drummed(drums, "only", lot);
+        say("only", [...roles, ...single]);
+      } else if (does === "without") {
+        eachOf(roles, (t) => ({ ...t, mute: true }));
+        if (drums.length) drummed(drums, "without", lot);
+        hush ||= roles.includes("drums");
+        say("without", [...asked, ...single]);
+      } else if (does === "less") {
+        eachOf(roles, (t) => ({ ...t, gain: t.gain * (1 - 0.3 * Math.min(2, lot)) }));
+        if (drums.length) drummed(drums, "less", lot);
+        say("less", [...asked, ...single]);
+      } else if (does === "more" && (roles.length || drums.length)) {
+        eachOf(roles, (t) => ({ ...t, mute: false, gain: Math.min(2, t.gain * (1 + 0.3 * lot)) }));
+        for (const d of kit) drummed(d, "more", lot);
+        say("more", [...roles, ...single]);
+      } else {
+        // new music has no recording: what is asked for is played as its tune
+        const no = !now.from && !roles.includes("original");
+        const parts = asked.filter((r) => r !== "original" || !no);
+        if (parts.length) comeIn(parts);
+        else if (asked.length) retake(["lead"], "faded tape");
+        if (drums.length && hush) drummed(drums, "only", lot);
+        else if (drums.length && now.tracks.some((t) => t.role === "drums"))
+          for (const d of kit) drummed(d, "with", lot);
+        else if (drums.length) comeIn(["drums"]);
+        say("with", [...(asked.length && !parts.length ? ["lead" as const] : parts), ...single]);
+      }
+      verb = does ?? "with";
+    }
+    if (did.length === before && !isEmptyTouch(heard.touch)) {
+      paint(heard.touch, roles);
+      pictureOf(
+        heard.touch,
+        heard.heard.filter((x) => !partsIn(` ${plain(x)} `).length).join(" "),
+        roles,
+      );
+      missed();
+    }
+    if (did.length === before && manner) {
+      style = manner;
+      did.push({ what: "style", style });
+    }
+    if (did.length === before) {
+      if (feeling) {
+        paint(felt.touch, roles);
+        pictureOf(felt.touch, felt.said.join(" "), roles);
+        missed(felt.said);
+      } else if (!heard.unknown.length && (has(w, OTHER) || has(w, AGAIN) || has(w, wantsAny))) {
+        other = has(w, PIECE) ? "piece" : "version";
+        did.push({ what: other === "piece" ? "else" : "other" });
+      } else missed();
+    }
+  }
+  return {
+    project: now,
+    did,
+    unknown,
+    ...(style ? { style } : {}),
+    ...(again ? { again } : {}),
+    ...(other ? { other } : {}),
+  };
+}
+
+/**
+ * The beat out for a few bars in the middle of the longest section; or, for a
+ * drop, for the two bars before the fullest section that has none before it
+ * yet. The beat is the kick and the snare: hats alone are none.
+ */
+function pausedAt(p: Project, drop: boolean): Project | null {
+  const kit = p.tracks.filter((t) => t.role === "drums" && !t.mute);
+  const beaten = (a: number, z: number) =>
+    kit.some((t) => soundingIn(t, a, z).some((x) => x.drum === "kick" || x.drum === "snare"));
+  const two = p.metre * 2;
+  const far = (s: { at: number; beats: number }) => Math.abs(s.at + s.beats / 2 - p.beats / 2);
+  const half = (s: { at: number; beats: number }) => s.at + s.beats / 2;
+  const [s] = p.sections
+    .filter((x) =>
+      drop ? x.at >= two && beaten(x.at - two, x.at) : beaten(half(x), half(x) + two),
+    )
+    .filter((x) => beaten(x.at, x.at + two))
+    .sort((a, b) => (drop ? 0 : b.beats - a.beats) || thick(p, b) - thick(p, a) || far(a) - far(b));
+  if (!s) return null;
+  const [from, to] = drop
+    ? [s.at - two, s.at]
+    : [half(s), half(s) + Math.min(s.beats / 2, Math.max(two * 2, s.beats / 4))];
+  return hushed(p, ["drums", "bass"], from, to);
+}
+
+const thick = (p: Project, s: { at: number; beats: number }) =>
+  p.tracks.filter(
+    (t) => !t.mute && t.clips.some((c) => c.at < s.at + s.beats && c.at + c.beats > s.at),
+  ).length;

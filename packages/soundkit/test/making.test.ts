@@ -6,6 +6,7 @@ import {
   bendOf,
   bent,
   changeByWords,
+  commandIn,
   checkProject,
   compose,
   fullness,
@@ -216,22 +217,52 @@ en|add bells|with
 en|make it techno|=dub techno
 en|make it dubstep|=dubstep
 en|not so dark|less darker
-en|something else|other
+en|something else|else
+en|another version|other
+en|no hi-hats and more kick|without more
+en|add claps|with
+en|hats like garage|like
+en|only the kick and the bass|only
+en|bring everything back|all
+en|everything back to normal|reset
+en|drop the beat|with
+en|too much bass|less
+en|the drums are too loud, too slow|less faster
+en|half time|slower
+en|140|tempo
+en|slow it down to 90|tempo
+en|in F# minor|key
+en|two semitones down|lower
+en|groovier and heavier|swing more
+en|make it simpler|without
+en|add a drop and a break|drop break
+en|play it backwards|backwards
+en|a dreamy piano|picture
 de|Schlagzeug wie Jungle|like
 de|ohne Schlagzeug und mit Regen|without with
 de|mehr Hall auf dem Klavier|space
 de|mach Techno daraus|=dub techno
 de|alles außer dem Klavier weg|only
+de|keine Hi-Hats|without
+de|in cis-Moll|key
+de|zu schnell|slower
+de|alles wieder an|all
 fr|enlève la batterie|without
 fr|une autre basse|another
 fr|comme dans une grotte|picture
-fr|tout sauf le piano|only
+fr|tout sauf le piano|without
+fr|coupe tout sauf le piano|only
+fr|trop de basse|less
+fr|en la mineur|key
 es|quita la batería|without
 es|hazlo más lento y sin bajo|slower without
-es|como una película de terror|picture
+es|como una película de terror|picture slower
+es|demasiado rápido|slower
+es|al revés|backwards
 pt|tira a bateria|without
 pt|mais escuro e mais lento|picture slower
 pt|só o piano|only
+pt|traz tudo de volta|all
 `;
 
 test("what somebody says about a track in their own words happens to it", () => {
@@ -254,8 +285,74 @@ test("what somebody says about a track in their own words happens to it", () => 
   const jungle = changeByWords(p, "drums like jungle");
   const q = retaken(jungle.project, jungle.again!.roles, jungle.again!.take, from("faded tape"));
   assert.equal(of(q, "drums")[0]!.as, "jungle");
+  assert.deepEqual(jungle.did, [{ what: "like", parts: ["drums"], style: "jungle" }]);
+  const under = changeByWords(p, "the drums and the bass under water").did;
+  assert.deepEqual(under, [
+    { what: "picture", words: "under water", by: ["darker", "space"], parts: ["drums", "bass"] },
+  ]);
   const only = changeByWords(p, "just the piano, under water");
   assert.ok(only.project.tracks.every((t) => t.mute !== (t.role === "original")));
+});
+
+/** How often a drum is played in the whole piece, and how loud. */
+const drum = (p: Project, which: string) =>
+  of(p, "drums")
+    .flatMap((t) => (t.mute ? [] : soundingIn(t, 0, p.beats)))
+    .filter((x) => x.drum === which);
+
+test("single drums by their names, a key by its name, and where the beat drops", () => {
+  const p = from("deep house")({});
+  const say = (text: string, q = p) => {
+    const c = changeByWords(q, text);
+    assert.deepEqual(checkProject(c.project), [], text);
+    return c.project;
+  };
+  const loud = (x: { loud: number }[]) => x.reduce((n, h) => n + h.loud, 0) / x.length;
+  assert.ok(drum(p, "hat").length > 0 && drum(p, "kick").length > 0);
+  const bare = say("no hi-hats");
+  assert.equal(drum(bare, "hat").length + drum(bare, "open").length, 0);
+  assert.equal(drum(bare, "kick").length, drum(p, "kick").length);
+  assert.ok(drum(say("add hats", bare), "hat").length > 8);
+  assert.ok(loud(drum(say("quieter snare and claps"), "clap")) < loud(drum(p, "clap")));
+  const toms = drum(say("add toms"), "tom");
+  assert.ok(toms.length > 0 && toms.length < drum(p, "kick").length);
+  const kick = say("only the kick and the bass");
+  assert.deepEqual(
+    kick.tracks.filter((t) => !t.mute).map((t) => t.role),
+    ["bass", "drums"],
+  );
+  assert.equal(drum(kick, "hat").length, 0);
+  const hats = say("no drums, but keep the hats");
+  assert.ok(drum(hats, "hat").length > 0 && drum(hats, "kick").length === 0);
+  const all = say("bring everything back", say("only the bass"));
+  assert.ok(all.tracks.every((t) => !t.mute));
+
+  // D minor has the notes of F major: a piece keeps its mode, and moves the shorter way
+  assert.equal(say("in D minor", { ...p, key: "C major" }).key, "F major");
+  assert.equal(
+    changeByWords({ ...p, key: "A minor" }, "in cis-Moll", "de").project.key,
+    "C# minor",
+  );
+  assert.equal(changeByWords({ ...p, key: "A minor" }, "in h-Moll", "de").project.key, "B minor");
+  assert.equal(say("make it a minor thing").key, p.key);
+
+  // the beat goes for two bars, and is back
+  const drop = say("add a drop");
+  const gone = drum(p, "kick").length - drum(drop, "kick").length;
+  assert.ok(gone > 0 && gone <= p.metre * 2);
+  assert.equal(drop.beats, p.beats);
+  assert.ok(drum(say("add a break"), "kick").length < drum(drop, "kick").length);
+  const back = say("play it backwards");
+  assert.ok(
+    of(back, "original").every((t) => t.clips.every((c) => c.kind === "sound" && c.reverse)),
+  );
+});
+
+test("a sentence that is only a button is that button", () => {
+  const all =
+    "stop=stop, undo that=undo, Rückgängig=undo, mach das rückgängig bitte=undo, arrête !=stop, deshacer=undo, volta=undo, play it now=play, save=save, no drums=, play the swan=, stop the drums=";
+  for (const [text, does] of all.split(", ").map((x) => x.split("=")))
+    assert.equal(commandIn(text!) ?? "", does, text);
 });
 
 test("a sentence is read in its own language, and a sound has a word in each", () => {

@@ -292,17 +292,41 @@ function from(c: Clip, by: number): Clip {
   return c.kind === "notes" ? { ...c, notes: move(c.notes) } : { ...c, hits: move(c.hits) };
 }
 
+/** What sounds inside a clip until its beat `to`. */
+const until = (c: Clip, to: number): Clip =>
+  c.kind === "sound"
+    ? { ...c, beats: to, out: 0, ...(c.reverse ? { from: c.from + c.beats - to } : {}) }
+    : { ...c, beats: to };
+
 /** Cut a clip in two at a beat of the piece. */
 export const splitClip = (p: Project, id: string, at: number): Project =>
   withClip(p, id, (c) => {
     const by = at - c.at;
     if (by <= 0.01 || by >= c.beats - 0.01) return c;
-    const left =
-      c.kind === "sound"
-        ? { ...c, beats: by, out: 0, ...(c.reverse ? { from: c.from + c.beats - by } : {}) }
-        : { ...c, beats: by };
-    return [left, { ...from(c, by), id: freshId("c"), at, beats: c.beats - by }];
+    return [until(c, by), { ...from(c, by), id: freshId("c"), at, beats: c.beats - by }];
   });
+
+/** Some parts silent between two beats of the piece; after it they go on where they would have been. */
+export const hushed = (p: Project, roles: readonly Role[], a: number, z: number): Project => ({
+  ...p,
+  tracks: p.tracks.map((t) =>
+    roles.includes(t.role)
+      ? {
+          ...t,
+          clips: t.clips.flatMap((c) => {
+            const end = c.at + c.beats;
+            if (end <= a || c.at >= z) return [c];
+            return [
+              ...(c.at < a - 0.01 ? [until(c, a - c.at)] : []),
+              ...(end > z + 0.01
+                ? [{ ...from(c, z - c.at), id: freshId("c"), at: z, beats: end - z }]
+                : []),
+            ];
+          }),
+        }
+      : t,
+  ),
+});
 
 export const moveClip = (p: Project, id: string, at: number, track?: string): Project => {
   const found = clipOf(p, id);

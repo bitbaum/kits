@@ -232,7 +232,16 @@ export {
   type SayOptions,
   type Than,
 } from "./say.js";
-export { LANGS, langFrom, langOf, saidIn, type Lang, type Said } from "./said.js";
+export {
+  LANGS,
+  commandIn,
+  langFrom,
+  langOf,
+  saidIn,
+  type Command,
+  type Lang,
+  type Said,
+} from "./said.js";
 export { PADS, TAP, createPads, type Held, type Pad, type Pads, type PadsOptions } from "./pads.js";
 export {
   checkProject,
@@ -283,7 +292,6 @@ export {
   remix,
   projectFrom,
   readIdea,
-  changeByWords,
   creditsFor,
   mannersFor,
   nextTake,
@@ -291,9 +299,9 @@ export {
   takesOf,
   type Idea,
   type RemixOptions,
-  type Changed,
   type Retake,
 } from "./remix.js";
+export { changeByWords, SOUND_WORDS, type Changed, type Did } from "./change.js";
 export { bendOf, bent, type Bend } from "./bend.js";
 export {
   fullness,

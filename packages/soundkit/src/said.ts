@@ -510,7 +510,7 @@ type Small = {
 };
 const SMALL: Record<Lang, Small> = {
   en: {
-    no: "no more, get rid of, switch off, turn off",
+    no: "no more, get rid of, switch off, turn off, too much, too many",
     yes: "with, but, add, more, switch on, turn on",
     little: "a little, a little bit, a bit, a touch, a tad, slightly, somewhat, kind of, sort of",
     lots: "very, a lot, lots, lots of, a lot of, much, really, extremely, totally, completely, way, so much, super, fully",
@@ -518,12 +518,12 @@ const SMALL: Record<Lang, Small> = {
     asks: "play, find, search, load, something, anything, another, other, next, piece, song, track, tune, music",
     points: "this, that, these, those, the, it, its, my",
     turns: "make, turn, more, get, let, let's",
-    adds: "add, put, lay",
+    adds: "add, put, lay, on top, over it, over this, over that, underneath, along with, together with",
     offers:
       "fit, fits, fitting, goes with, go with, goes well, go well, suggest, suggestion, suggestions, recommend, recommendation, surprise me, whatever, you choose, you decide, choose, pick, idea, ideas, help, help me",
   },
   de: {
-    no: "ohne, kein, keine, keinen, keiner, nicht, weniger, weg, raus, nicht mehr, nimm",
+    no: "ohne, kein, keine, keinen, keiner, nicht, weniger, weg, raus, nicht mehr, nimm, zu viel, zu viele, zu dunkel, zu hell",
     yes: "mit, aber, doch, dazu, mehr, plus",
     little: "ein wenig, ein bisschen, bisschen, leicht, etwas, ein klein wenig, ein klein bisschen",
     lots: "sehr, stark, viel, richtig, kräftig, extrem, total, ganz, voll, super, viel viel",
@@ -532,12 +532,12 @@ const SMALL: Record<Lang, Small> = {
     points:
       "dieses, diese, diesen, dieser, das, die, den, der, dem, es, mein, meine, dies, ihn, sie",
     turns: "mach, mache, macht, machs, mach's, lass, mehr, soll",
-    adds: "hinzu, hinzufügen, füge, dazu, darunter, drunter, darüber, drüber, leg, lege",
+    adds: "hinzu, hinzufügen, füge, dazu, darunter, drunter, darüber, drüber, obendrauf, leg, lege",
     offers:
       "passt, passen, passend, passende, passendes, passt dazu, vorschlag, vorschläge, schlag, vor, empfiehl, empfehlung, überrasch, überrasche, überrasch mich, egal, wähl, wähle, such du aus, hilfe, hilf mir, idee, ideen",
   },
   fr: {
-    no: "sans, pas, pas de, non, moins, moins de, enlève, enlever, retire, retirer, coupe, aucun, aucune, plus aucun, plus aucune",
+    no: "sans, pas, pas de, non, trop, trop de, moins, moins de, enlève, enlever, retire, retirer, coupe, aucun, aucune, plus aucun, plus aucune",
     yes: "avec, mais, plus, plus de, plus d'",
     little: "un peu, un peu de, un peu plus, un peu plus de, légèrement, un petit peu, un brin",
     lots: "très, beaucoup, beaucoup de, beaucoup plus, beaucoup plus de, fortement, vraiment, extrêmement, bien plus, super",
@@ -545,12 +545,12 @@ const SMALL: Record<Lang, Small> = {
     asks: "joue, jouez, trouve, trouvez, cherche, cherchez, quelque chose, autre, autre chose, suivant, suivante, musique, chanson, morceau",
     points: "ce, cette, cet, ces, le, la, les, mon, ma, ça",
     turns: "rends, rendre, rendez, fais, plus, encore plus",
-    adds: "ajoute, ajouter, ajoutez, rajoute",
+    adds: "ajoute, ajouter, ajoutez, rajoute, par-dessus, dessus",
     offers:
       "va avec, vont avec, irait avec, irait bien, va bien, convient, suggère, suggestion, suggestions, propose, proposition, surprends-moi, n'importe quoi, choisis, choisissez, aide, aide-moi, idée, idées",
   },
   es: {
-    no: "sin, no, menos, quita, quitar, quítale, ningún, ninguna, elimina, ya no",
+    no: "sin, no, demasiado, demasiada, menos, quita, quitar, quítale, ningún, ninguna, elimina, ya no",
     yes: "con, pero, más, con más",
     little: "un poco, un poco de, un poco más, un poco más de, un poquito, ligeramente, algo",
     lots: "muy, mucho, mucha, mucho más, mucha más, bastante, extremadamente, totalmente, súper",
@@ -558,12 +558,12 @@ const SMALL: Record<Lang, Small> = {
     asks: "toca, reproduce, busca, encuentra, algo con, algo sin, algo de, algo como, algo para, otra, otro, siguiente, música, canción, pieza",
     points: "este, esta, esto, ese, esa, el, la, lo, mi",
     turns: "haz, hazlo, hazla, ponlo, ponla, más, que suene",
-    adds: "añade, añadir, añádele, agrega, ponle",
+    adds: "añade, añadir, añádele, agrega, ponle, encima, por encima",
     offers:
       "queda bien, quedaría bien, quede bien, va bien, vaya bien, iría bien, pega, pegue, encaja, encaje, sugiere, sugerencia, sugerencias, recomienda, sorpréndeme, cualquiera, cualquier cosa, elige, elige tú, ayuda, ayúdame, idea, ideas",
   },
   pt: {
-    no: "sem, não, menos, tira, tire, tirar, nenhum, nenhuma, remove, remova, chega de",
+    no: "sem, não, demais, menos, tira, tire, tirar, nenhum, nenhuma, remove, remova, chega de",
     // "no" is "in the" here
     yes: "com, mas, mais, com mais, no, na, nos, nas",
     little:
@@ -573,7 +573,7 @@ const SMALL: Record<Lang, Small> = {
     asks: "toque, toca algo, toca uma, busque, busca, encontre, procura, procure, algo com, algo sem, algo de, algo como, algo para, outra, outro, próxima, música, canção, peça",
     points: "este, esta, isso, isto, esse, essa, o, a, meu, minha",
     turns: "faz, faça, deixa, deixe, torna, torne, mais",
-    adds: "adiciona, adicione, adicionar, acrescenta, acrescente",
+    adds: "adiciona, adicione, adicionar, acrescenta, acrescente, por cima, em cima",
     offers:
       "combina, combine, combinaria, combinam, encaixa, encaixe, sugere, sugira, sugestão, sugestões, recomenda, recomende, surpreenda-me, me surpreenda, qualquer, qualquer coisa, escolha, escolhe, ajuda, me ajuda, ideia, ideias",
   },
@@ -728,6 +728,68 @@ export function langOf(text: string, on = "en"): Lang {
     }
   }
   return best;
+}
+
+/** What is no wish about the sound but a press of a button, when it is all that was said. */
+export type Command = "play" | "stop" | "undo" | "redo" | "save";
+const COMMANDS: readonly (readonly [Command, string, string, string, string, string])[] = [
+  [
+    "play",
+    "play, play it, start, start it, go, press play, let me hear it, let's hear it, listen",
+    "spiel, spiel es, spiel ab, abspielen, los, start, starte, lass hören",
+    "joue, lecture, lance, démarre, fais écouter, écouter",
+    "reproduce, reprodúcelo, empieza, dale, ponlo, quiero oírlo",
+    "toca, toque, começa, dá play, quero ouvir",
+  ],
+  [
+    "stop",
+    "stop, stop it, pause, pause it, halt, silence, be quiet, stop the music",
+    "stopp, stop, pause, halt, anhalten, aufhören, hör auf, ruhe",
+    "stop, pause, arrête, arrêter, silence",
+    "para, parar, pausa, detén, detenlo, silencio, alto",
+    "para, pare, parar, pausa, silêncio",
+  ],
+  [
+    "undo",
+    "undo, undo it, undo that, undo this, take it back, take that back, go back, one step back, back, revert, as before, like before, as it was before",
+    "rückgängig, mach das rückgängig, mach es rückgängig, zurück, geh zurück, ein schritt zurück, wie vorher, wie zuvor",
+    "annule, annuler, annule ça, retour, reviens, reviens en arrière, comme avant",
+    "deshacer, deshaz, deshazlo, atrás, vuelve atrás, como antes",
+    "desfazer, desfaz, desfaça, volta, voltar, como antes",
+  ],
+  [
+    "redo",
+    "redo, redo it, redo that, forward again",
+    "wiederherstellen, wiederhole, doch wieder",
+    "rétablir, refaire",
+    "rehacer, rehaz",
+    "refazer, refaz",
+  ],
+  [
+    "save",
+    "save, save it, save this, save the file, download, download it, export, export it",
+    "speichern, speicher es, speichere es, sichern, herunterladen, exportieren",
+    "enregistre, enregistrer, sauvegarde, sauvegarder, télécharge, télécharger, exporter",
+    "guarda, guardar, guárdalo, descarga, descargar, exportar",
+    "salva, salvar, salve, guarda, guardar, baixar, baixa, exportar",
+  ],
+];
+const POLITE =
+  /\b(?:please|now|just|ok|okay|bitte|jetzt|mal|s'il te plait|s'il vous plait|maintenant|por favor|ahora|agora)\b/g;
+/** "Undo that", "stopp bitte": the button somebody means; null when more than that was said. */
+export function commandIn(text: string, lang = "en"): Command | null {
+  const said = folded(text)
+    .replace(POLITE, " ")
+    .replace(/[^\p{L}\p{N}' ]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!said) return null;
+  // the page's own language first, then any of them
+  const own = LANGS.indexOf(langFrom(lang));
+  for (const at of [own, ...LANGS.keys()])
+    for (const row of COMMANDS)
+      if (list(row[at + 1] as string).some((w) => folded(w) === said)) return row[0];
+  return null;
 }
 
 /** "pt-BR" is "pt"; a language that is not here is read as English. */
