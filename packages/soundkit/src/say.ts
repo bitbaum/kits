@@ -6,12 +6,25 @@
  * Which of the two is meant is told from the words, and where they leave it open
  * from the deck: on an empty one there is nothing to change. The words are read
  * by `readWish` and `readTouch`; a language model may fill the same answer.
+ * `saidIn` has the words of the languages for all of it.
  */
 import { isEmptyWish, LEXICON, readWish, wishScore, type Lexicon, type Wish } from "./ask.js";
 import type { Catalogue, Track } from "./catalogue.js";
 import { findTracks, selectTracks } from "./filters.js";
 import { LOCKS } from "./fit.js";
-import { isEmptyTouch, readTouch, TOUCHES, type Touch, type TouchWords } from "./touch.js";
+import { readIdea } from "./remix.js";
+import { feltAs } from "./said.js";
+import {
+  folded,
+  hearTouch,
+  isEmptyTouch,
+  laid,
+  listOf,
+  TOUCHES,
+  touchOf,
+  type Touch,
+  type TouchWords,
+} from "./touch.js";
 
 export type Say =
   | { find: Find; change: null; unknown: string[] }
@@ -28,6 +41,10 @@ export type Find = {
   than?: Partial<Record<Than, -1 | 1>>;
   /** The words themselves, for titles and names. */
   words: string;
+  /** They are the title of a piece, so that one is meant, whatever else they may say. */
+  title?: true;
+  /** Nothing in particular was asked for: whatever goes best with what plays. */
+  any?: true;
 };
 
 export type Than = "pace" | "bright" | "bass";
@@ -45,6 +62,12 @@ export type SayOptions = {
   asks?: readonly string[];
   /** Words that point at what is there ("this", "it"). English by default. */
   points?: readonly string[];
+  /** Words that want what is there to become something ("make it dreamy", "more dreamy"). English by default. */
+  turns?: readonly string[];
+  /** Words that put something with what is there ("add techno"). English by default. */
+  adds?: readonly string[];
+  /** Words that want a suggestion ("what fits?", "surprise me"). English by default. */
+  offers?: readonly string[];
 };
 
 /** English. An app adds its own, or another language's. */
@@ -54,68 +77,114 @@ export const ASKS: readonly string[] =
   );
 /** English: next to one of these a word of `ASKS` asks for nothing. "This song", "play it slower" are about what plays. */
 export const POINTS: readonly string[] = "this that these those the it its my".split(" ");
+/** English: with one of these a feeling is about what plays. "Make it dreamy", "more dreamy"; "dreamy" alone asks for a piece. */
+export const TURNS: readonly string[] = "make turn more get let let's".split(" ");
+export const ADDS: readonly string[] = ["add"];
+export const OFFERS: readonly string[] =
+  "fit fits goes suggest suggestion suggestions recommend surprise whatever choose pick idea ideas help".split(
+    " ",
+  );
 
-const wordsOf = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFC")
-    .match(/[\p{L}\p{M}\p{N}'-]+/gu) ?? [];
+const small = (words: readonly string[]) => new Set(words.map(folded));
+const wordsOf = (s: string) => folded(s).match(/[\p{L}\p{N}'-]+/gu) ?? [];
+
+/** "Clair de lune" and "La mer" are pieces before they are pictures; so is the beginning of a long title, from two words. */
+const isTitle = (said: readonly string[], cat: Catalogue): boolean => {
+  const line = said.join(" ");
+  return cat.tracks.some((t) => {
+    const title = wordsOf(t.title).join(" ");
+    return title === line || (said.length > 1 && title.startsWith(`${line} `));
+  });
+};
 
 export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
   const words = text.trim();
-  const said = wordsOf(words);
-  if (!said.length) return { find: null, change: null, unknown: [] };
+  const all = wordsOf(words);
+  if (!all.length) return { find: null, change: null, unknown: [] };
+  const find = (f: Partial<Find> = {}, unknown: string[] = []): Say => ({
+    find: { wish, words, ...f },
+    change: null,
+    unknown,
+  });
+  const change = (t: Touch, unknown: string[] = []): Say => ({ find: null, change: t, unknown });
+
   const lexicon = o.lexicon ?? LEXICON;
   const touches = o.touches ?? TOUCHES;
-  const { touch, unknown } = readTouch(words, touches);
+  const heard = hearTouch(words, touches);
   const wish = readWish(words, cat, lexicon);
-  const asks = new Set(o.asks ?? ASKS);
-  const points = new Set(o.points ?? POINTS);
+  const missed = small(wish.unknown);
+  const unknown = heard.unknown.filter((w) => missed.has(folded(w)));
+  const nothing: Say = { find: null, change: null, unknown: unknown.length ? unknown : all };
+  const sounds = !isEmptyTouch(heard.touch);
+
+  if ((all.length > 1 || !o.loaded || !sounds) && isTitle(all, cat)) return find({ title: true });
+
+  // a word inside a sound asks for nothing: "as if it came from the next room"
+  const said = heard.left.map((w) => w ?? "");
+  const [asks, points, turns, adds, offers] = [
+    small(o.asks ?? ASKS),
+    small(o.points ?? POINTS),
+    small(o.turns ?? TURNS),
+    small(o.adds ?? ADDS),
+    small(o.offers ?? OFFERS),
+  ] as const;
+  const pair = (list: readonly string[], i: number) => `${list[i]} ${list[i + 1] ?? ""}`;
   const isAsk = said
     .slice(0, 4)
     .some(
       (w, i) =>
-        asks.has(`${w} ${said[i + 1] ?? ""}`) ||
+        asks.has(pair(said, i)) ||
         (asks.has(w) && !points.has(said[i - 1] ?? "") && !points.has(said[i + 1] ?? "")),
     );
-  const changes = !isEmptyTouch(touch);
+  const isOffer = all.some((w, i) => offers.has(w) || offers.has(pair(all, i)));
   // "make this song ...": whatever else was not understood, it is not about another one
   const isThis = said.some((w, i) => asks.has(w) && points.has(said[i - 1] ?? ""));
   // "techno" is a kind of music and a kind of beat: "a techno beat" and "add techno" are about the drums
-  const drums = said.some((w) => w === "add" || (touches[w] as Touch | undefined)?.beat === true);
-  const named = wish.like.length > 0 || (!drums && Object.values(wish.must).some((v) => v?.length));
+  const list = listOf(touches);
+  const drums = all
+    .flatMap((w) => [w, ...w.split("-")])
+    .some((w) => adds.has(w) || (list.get(w) as Touch | undefined)?.beat === true);
+  // an orchestra may be called after a radio: "an old radio" is the sound all the same
+  const named =
+    wish.like.some((w) => said.includes(w)) ||
+    (!drums && Object.values(wish.must).some((v) => v?.length));
 
-  // "darker, with echo" on a playing deck is about what plays, also if "dark" is a feeling here
-  if (o.loaded && changes && !named && !isAsk)
-    return {
-      find: null,
-      change: touch,
-      unknown: unknown.filter((w) => wish.unknown.includes(w)),
-    };
-  if (o.loaded && isThis && !isAsk && !changes && !named)
-    return { find: null, change: null, unknown: wish.unknown.length ? wish.unknown : said };
-  if (!isEmptyWish(wish) || (changes && (isAsk || !o.loaded))) {
-    const find: Find = { wish, words };
-    if (touch.beat !== undefined) find.beat = touch.beat !== false;
-    if (touch.bpm !== undefined) find.bpm = touch.bpm;
-    const than: Find["than"] = {};
-    if (touch.rate !== undefined && touch.rate !== 1) than.pace = touch.rate < 1 ? -1 : 1;
-    if (touch.tone) than.bright = touch.tone < 0 ? -1 : 1;
-    if (touch.low) than.bass = touch.low < 0 ? -1 : 1;
-    if (Object.keys(than).length) find.than = than;
-    return { find, change: null, unknown: wish.unknown.filter((w) => unknown.includes(w)) };
+  if (o.loaded && !isAsk && !named) {
+    // "darker and dreamy", "make it dreamy": how it should feel, said of what plays
+    const turned = sounds || isThis || said.some((w) => turns.has(w));
+    const rest = heard.left.map((w) => w ?? "but").join(" ");
+    const touch = laid(turned ? feltAs(readWish(rest, cat, lexicon).feel) : {}, heard.touch);
+    if (!isEmptyTouch(touch)) return change(touch, unknown);
+    // "like Boards of Canada": a manner, laid on what plays
+    const manner = isEmptyWish(wish) ? touchOf(readIdea(words, []).style ?? "") : null;
+    if (manner) return change(manner);
+    if (isThis && !isOffer) return nothing;
   }
-  if (changes) return { find: null, change: touch, unknown };
+  if (!isEmptyWish(wish) || (sounds && (isAsk || !o.loaded))) {
+    const f: Partial<Find> = {};
+    const { beat, bpm, rate, tone, low } = heard.touch;
+    if (beat !== undefined) f.beat = beat !== false;
+    if (bpm !== undefined) f.bpm = bpm;
+    const than: Find["than"] = {};
+    if (rate !== undefined && rate !== 1) than.pace = rate < 1 ? -1 : 1;
+    if (tone) than.bright = tone < 0 ? -1 : 1;
+    if (low) than.bass = low < 0 ? -1 : 1;
+    if (Object.keys(than).length) f.than = than;
+    return find(f, unknown);
+  }
+  if (sounds) return change(heard.touch, unknown);
   // nothing it knows: perhaps a title. A slip of the finger is forgiven while somebody types and sees the
   // list; a whole sentence has to name at least one word that is really there.
+  const real = small(heard.unknown);
   const there = findTracks(cat, words)
     .slice(0, 5)
     .some((t) => {
       const has = new Set(wordsOf(`${t.title} ${t.composer} ${t.performer ?? ""}`));
-      return said.some((w) => w.length > 2 && has.has(w));
+      return all.some((w) => w.length > 2 && real.has(w) && has.has(w));
     });
-  if (there) return { find: { wish, words }, change: null, unknown: [] };
-  return { find: null, change: null, unknown: wish.unknown.length ? wish.unknown : said };
+  if (there) return find();
+  // "another one", "what goes with this?"
+  return isOffer || (isAsk && !unknown.length) ? find({ any: true }) : nothing;
 }
 
 /** 0–1 of what "slower", "darker" and "less bass" compare. A calm piece is slower than any with a beat. */
@@ -144,18 +213,22 @@ export function answerFind(
 ): Track[] {
   const without = new Set(o.without ?? []);
   const suits = o.suits ?? (() => 0.5);
-  const known = f.wish.like.length ? new Set(findTracks(cat, f.wish.like.join(" "))) : null;
+  const known =
+    f.wish.like.length && !f.title ? new Set(findTracks(cat, f.wish.like.join(" "))) : null;
   const than = Object.entries(f.than ?? {}) as [Than, -1 | 1][];
   // "something slower" is slower than what is there; "a slow beat" is slow by itself
   const beside = f.beat === undefined ? o.beside : null;
   const more = (t: Track) =>
     than.map(([k, way]) => way * (HAS[k](t) - (beside ? HAS[k](beside) : 0.5)));
-  const titled = isEmptyWish(f.wish) && f.beat === undefined && f.bpm === undefined && !than.length;
+  const open = f.beat === undefined && f.bpm === undefined && !than.length;
+  const titled = f.title || (!f.any && isEmptyWish(f.wish) && open);
   const pool = titled ? findTracks(cat, f.words) : selectTracks(cat, f.wish.must);
-  const asked = !isEmptyWish({ ...f.wish, must: {} });
+  const asked = !f.title && !f.any && !isEmptyWish({ ...f.wish, must: {} });
   // "Clair de lune by Debussy": of all that is by them, the one that was named
   const said = new Set(wordsOf(f.words));
+  const line = wordsOf(f.words).join(" ");
   const isNamed = (t: Track) => {
+    if (f.title) return ` ${wordsOf(t.title).join(" ")} `.startsWith(` ${line} `) ? 1 : 0;
     const title = wordsOf(t.title).filter((w) => w.length > 2);
     return known && title.length ? title.filter((w) => said.has(w)).length / title.length : 0;
   };

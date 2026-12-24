@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/soundkit",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Music a product may host, played well: a typed catalogue with a licence check that refuses NC and ND, a seed of the day, a no-repeat queue, listkit filters by vibe, mood, genre, region, era, instrument and length, credits generated from the catalogue, a framework-free controller for one audio element, two decks that mix by hand or by themselves, what fits on top of what and how to make it fit, and playlists made from plain words.",
   "license": "MIT",
   "author": "Cato",

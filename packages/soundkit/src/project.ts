@@ -9,6 +9,7 @@
  * the tempo or the key is changed.
  */
 import { DRUMS, type Drum } from "./beat.js";
+import { STYLES } from "./styles.js";
 
 export type StudioNote = { at: number; beats: number; note: number; loud: number };
 export type Hit = { drum: Drum; at: number; loud: number };
@@ -56,6 +57,7 @@ export const INSTRUMENTS = [
   "round bass",
   "saw bass",
   "growl",
+  "wobble",
 ] as const;
 export type Instrument = (typeof INSTRUMENTS)[number];
 export const KITS = [
@@ -103,6 +105,14 @@ export type StudioTrack = {
   clips: Clip[];
   /** Knobs that move by themselves: straight lines from point to point. */
   moves?: Partial<Record<Knob | "gain", Move[]>>;
+  /** The manner it is played in, where that is not the piece's own. */
+  as?: string;
+  /** Which take of it this is, counted up from the first. */
+  turn?: number;
+  /** How loud it was made. What `gain` differs from it is what a hand did. */
+  made?: number;
+  /** It plays all along, wherever the form of the piece would have it. */
+  wide?: true;
 };
 
 /** How a sound is made from a recording. Everything musical is in beats, so it survives a change of tempo. */
@@ -131,10 +141,14 @@ export type Project = {
   style: string | null;
   /** The piece it was made from. */
   from: string | null;
+  /** The feeling it was made from, when it was not made from a piece. */
+  feeling?: string;
   sections: Section[];
   sounds: Record<string, Recipe>;
   tracks: StudioTrack[];
   master: { drive: number; tone: number; wow: number; space: number; echo: number; gain: number };
+  /** The whole of it bent by one point: x dark to bright, y dirt to dream, -1 to 1. See `bent`. */
+  bend?: { x: number; y: number };
   /** Who has to be named, and how it may be passed on. */
   credits: string[];
 };
@@ -159,6 +173,7 @@ export function checkProject(p: Project): string[] {
     say(within(p.beats, 1, LIMITS.beats) && projectSeconds(p) <= LIMITS.seconds, "too long");
     say(p.tracks.length <= LIMITS.tracks, `more than ${LIMITS.tracks} tracks`);
     say(new Set(p.tracks.map((t) => t.id)).size === p.tracks.length, "two tracks with one id");
+    say(!p.bend || (within(p.bend.x, -1, 1) && within(p.bend.y, -1, 1)), "bent out of bounds");
     for (const [id, r] of Object.entries(p.sounds)) {
       say(within(r.semitones, -24, 24), `sound ${id}: pitch out of bounds`);
       if (r.make === "loop")
@@ -186,6 +201,8 @@ export function checkProject(p: Project): string[] {
         `no instrument called ${t.instrument}`,
       );
       say(!t.kit || KITS.includes(t.kit), `no kit called ${t.kit}`);
+      say(!t.as || Object.hasOwn(STYLES, t.as), `no manner called ${t.as}`);
+      say(t.turn === undefined || within(t.turn, 0, 1e6), `${t.name}: which take?`);
       clips += t.clips.length;
       for (const c of t.clips) {
         say(
@@ -375,18 +392,19 @@ export function shiftKey(key: string, by: number): string {
 
 /** Take a stretch of the whole piece out, or play it twice: how a piece is made shorter and longer. */
 export function cutBeats(p: Project, a: number, z: number): Project {
-  return reshape(p, [
+  return arranged(p, [
     [0, a],
     [z, p.beats],
   ]);
 }
 export function repeatBeats(p: Project, a: number, z: number): Project {
-  return reshape(p, [
+  return arranged(p, [
     [0, z],
     [a, p.beats],
   ]);
 }
-function reshape(p: Project, parts: [number, number][]): Project {
+/** The piece as stretches of itself, one after the other. */
+export function arranged(p: Project, parts: readonly (readonly [number, number])[]): Project {
   const tracks = p.tracks.map((t) => ({
     ...t,
     clips: [] as Clip[],

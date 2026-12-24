@@ -104,6 +104,9 @@ export {
   applyTouchToDeck,
   tuneBeat,
   isEmptyTouch,
+  folded,
+  laid,
+  touchOf,
   TOUCHES,
   type Touch,
   type TouchGrade,
@@ -219,13 +222,17 @@ export {
 export {
   readSay,
   answerFind,
+  ADDS,
   ASKS,
+  OFFERS,
   POINTS,
+  TURNS,
   type Find,
   type Say,
   type SayOptions,
   type Than,
 } from "./say.js";
+export { LANGS, langFrom, langOf, saidIn, type Lang, type Said } from "./said.js";
 export { PADS, TAP, createPads, type Held, type Pad, type Pads, type PadsOptions } from "./pads.js";
 export {
   checkProject,
@@ -278,10 +285,25 @@ export {
   readIdea,
   changeByWords,
   creditsFor,
+  mannersFor,
+  nextTake,
+  retaken,
+  takesOf,
   type Idea,
   type RemixOptions,
   type Changed,
+  type Retake,
 } from "./remix.js";
+export { bendOf, bent, type Bend } from "./bend.js";
+export {
+  fullness,
+  sectionAt,
+  soundingIn,
+  withHit,
+  withNote,
+  type Put,
+  type Sounding,
+} from "./wheel.js";
 export { drumSounds, noiseSound } from "./kit.js";
 export {
   makeSound,

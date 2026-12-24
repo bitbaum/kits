@@ -1,0 +1,783 @@
+/**
+ * What people say about sound, in the languages of the apps.
+ *
+ * Nobody says "a low-pass filter at 400 hertz". They say "as if it came from
+ * the next room", "au fond de la mer", "wie ein kaputter Roboter". Each row here
+ * is one such picture and what it does to the sound. It is a plain table: it
+ * answers at once, without a network, costs nothing, and a test holds it. What
+ * is in no row, an app with a language model can have read into the same
+ * `Touch`.
+ *
+ * A sentence is read in its own language, not in the page's: `langOf` finds it
+ * from the words themselves. English words are understood in every language,
+ * since that is how people talk about sound.
+ */
+import { LEXICON, readWish, type Lexicon, type Wish } from "./ask.js";
+import type { Catalogue } from "./catalogue.js";
+import { folded, laid, TOUCHES, type Touch, type TouchGrade, type TouchWords } from "./touch.js";
+
+export const LANGS = ["en", "de", "fr", "es", "pt"] as const;
+export type Lang = (typeof LANGS)[number];
+
+/** As on a record: slower is lower. A little, properly, and as far as a giant. */
+const slow = (semitones: number) => Math.pow(2, -semitones / 12);
+
+/** What it does, and how that is said: English, German, French, Spanish, Portuguese. English words that `TOUCHES` has are not said again. */
+const PICTURES: readonly (readonly [Touch, string, string, string, string, string])[] = [
+  [
+    { tone: -0.7, effects: { space: 0.4 } },
+    "under the sea, under the ocean, bottom of the sea, bottom of the ocean, in the sea, in the ocean, in the water, sea, ocean, submarine, aquarium, fish tank, diving, drowning, swimming pool, bathtub",
+    "unter wasser, unterwasser, im wasser, am meeresgrund, meeresgrund, im meer, am meer, meer, ozean, u-boot, aquarium, tauchen, taucht, ertrinkt, schwimmbad, badewanne",
+    "sous l'eau, dans l'eau, sous la mer, fond de la mer, fond de l'océan, dans la mer, mer, océan, sous-marin, aquarium, piscine, baignoire",
+    "bajo el agua, debajo del agua, en el agua, bajo el mar, fondo del mar, en el mar, mar, océano, submarino, submarina, acuario, piscina, bañera",
+    "debaixo d'água, debaixo de água, debaixo da água, embaixo d'água, embaixo da água, na água, fundo do mar, no mar, mar, oceano, submarino, submarina, aquário, piscina, banheira",
+  ],
+  [
+    { tone: -0.6 },
+    "next door, next room, the room next door, through a wall, through the wall, through the walls, behind a wall, behind the wall, behind a door, behind the door, behind closed doors, from outside, outside the club, neighbour, neighbours, neighbor, neighbors, under a blanket, under a pillow, in a box",
+    "gedämpft, dumpf, dumpfer, nebenan, nebenzimmer, nachbarzimmer, zimmer nebenan, durch die wand, durch eine wand, hinter der wand, hinter der tür, hinter einer tür, von draussen, vor dem club, nachbar, nachbarn, unter einer decke",
+    "étouffé, étouffée, sourd, à côté, d'à côté, derrière la porte, derrière une porte, derrière le mur, derrière un mur, à travers le mur, à travers un mur, de dehors, voisin, voisins, sous une couverture",
+    "amortiguado, amortiguada, apagado, apagada, de al lado, al lado, detrás de la puerta, detrás de una puerta, detrás de la pared, través de la pared, desde fuera, vecino, vecinos, bajo una manta",
+    "abafado, abafada, ao lado, do lado, atrás da porta, atrás de uma porta, atrás da parede, através da parede, de fora, vizinho, vizinhos, debaixo do cobertor",
+  ],
+  [
+    { tone: -0.35 },
+    "gloomier, less bright, dimmer, shadowy",
+    "dunkler, düsterer, finsterer, weniger hell",
+    "plus sombre, plus foncé, plus foncée",
+    "más oscuro, más oscura, más sombrío, más sombría",
+    "mais escuro, mais escura, mais sombrio, mais sombria",
+  ],
+  [
+    { tone: -0.2 },
+    "warm, cosier, cozier, rounder, less sharp, less harsh",
+    "warm, wärmer, gemütlicher, runder, weniger scharf, weicher",
+    "plus chaud, plus chaude, plus rond, plus ronde",
+    "más cálido, más cálida, más redondo, más redonda",
+    "mais quente, mais redondo, mais redonda, mais macio",
+  ],
+  [
+    { tone: 0.25 },
+    "bright, clear, clearer, sunnier, sunny, sunshine, shiny, shinier, sparkling, crisp, crisper, lighter, fresher",
+    "hell, heller, klar, klarer, sonnig, sonniger, sonnenschein, glänzend, funkelnd, glitzernd, frischer",
+    "plus clair, plus claire, plus brillant, plus brillante, ensoleillé, lumineux, plus lumineux, étincelant, scintillant",
+    "más brillante, más claro, más clara, soleado, luminoso, más luminoso, reluciente",
+    "mais brilhante, mais claro, mais clara, ensolarado, luminoso, mais luminoso, reluzente",
+  ],
+  [
+    { tone: 0.3, effects: { space: 0.4 } },
+    "icy, ice, frozen, crystal, glassy, cold, colder",
+    "eisig, eis, gefroren, kristall, kristallklar, gläsern, kalt, kälter",
+    "glacé, glacée, glace, gelé, gelée, cristal, cristallin, froid, plus froid",
+    "helado, helada, hielo, congelado, cristal, cristalino, frío, más frío",
+    "gelado, gelada, gelo, congelado, cristal, cristalino, frio, mais frio",
+  ],
+  [
+    { tone: 0.5, effects: { drive: 0.35 } },
+    "old radio, phone, phone call, on the phone, megaphone, walkie-talkie, transistor, gramophone, old film, old movie, black and white, twenties, 1920s",
+    "radio, altes radio, alten radio, telefon, am telefon, megafon, funkgerät, grammophon, grammofon, alter film, alten film, schwarz-weiss",
+    "radio, vieille radio, téléphone, au téléphone, mégaphone, talkie-walkie, gramophone, vieux film, noir et blanc",
+    "radio, radio vieja, vieja radio, radio antigua, teléfono, por teléfono, megáfono, gramófono, película antigua, película vieja, blanco y negro",
+    "rádio, rádio antigo, rádio velho, telefone, no telefone, ao telefone, megafone, gramofone, filme antigo, preto e branco",
+  ],
+  [
+    { tone: -0.2, effects: { drive: 0.3 }, wow: 0.35 },
+    "tape, old tape, cassette, vinyl, old record, old vinyl, worn, worn out, faded, vintage, retro",
+    "tonband, altes band, kassette, vinyl, alte platte, alten platte, schallplatte, abgenutzt, verblasst, retro",
+    "bande, vieille bande, cassette, vinyle, vieux disque, vieux vinyle, usé, usée, délavé, rétro",
+    "cinta, cinta vieja, casete, cassette, vinilo, disco viejo, disco antiguo, gastado, gastada, desteñido, retro",
+    "fita, fita velha, fita antiga, cassete, vinil, disco velho, disco antigo, gasto, gasta, desbotado, retrô",
+  ],
+  [
+    { effects: { drive: 0.6 } },
+    "dirtier, gritty, grittier, rough, rougher, raw, saturated, overdriven, scratchy",
+    "verzerren, verzerr, verzerrt, verzerrter, verzerrung, dreckig, dreckiger, schmutzig, schmutziger, rau, rauer, kratzig",
+    "saturer, sature, saturé, saturée, saturation, distorsion, distordu, distordue, sale, plus sale, rugueux, rugueuse, râpeux",
+    "distorsionar, distorsiona, distorsionado, distorsionada, distorsión, sucio, sucia, más sucio, más sucia, áspero, áspera, rasposo",
+    "distorcer, distorce, distorça, distorcido, distorcida, distorção, sujo, suja, mais sujo, mais suja, áspero, áspera",
+  ],
+  [
+    { effects: { drive: 0.85 } },
+    "fuzzy, grunge, metal, heavy metal, brutal, aggressive, angry, angrier, furious, harsh, harder, evil, destroy, destroyed, wreck, wrecked, ruin, ruined, explode, exploding, explosion, on fire, burning, industrial, chainsaw, screaming",
+    "metal, heavy metal, brutal, aggressiv, aggressiver, wütend, zornig, böse, hart, härter, zerstöre, zerstör, zerstört, explosion, explodiert, brennt, brennend, in flammen, industrial, kreissäge, kettensäge, schreit, schreiend",
+    "métal, heavy metal, brutal, brutale, agressif, agressive, colère, en colère, énervé, furieux, furieuse, méchant, plus dur, détruis, détruit, détruire, explose, explosion, en feu, brûle, industriel, tronçonneuse, hurle",
+    "metal, heavy metal, brutal, agresivo, agresiva, furioso, furiosa, enfadado, enfadada, enojado, enojada, malvado, más duro, más dura, destruye, destruido, destruida, destruir, explota, explosión, en llamas, ardiendo, industrial, motosierra, grita",
+    "metal, heavy metal, brutal, agressivo, agressiva, furioso, furiosa, irritado, irritada, raivoso, raivosa, malvado, mais duro, mais pesado, destrói, destrua, destruído, destruir, explode, explosão, em chamas, pegando fogo, industrial, motosserra, grita",
+  ],
+  [
+    { effects: { echo: 0.6 } },
+    "echoing, repeating",
+    "echo, echos, verzögerung, delay, hallt nach",
+    "écho, échos, delay",
+    "eco, ecos, delay",
+    "eco, ecos, delay",
+  ],
+  [
+    { effects: { echo: 0.6, space: 0.5 } },
+    "mountain, mountains, in the mountains, canyon, valley",
+    "berge, bergen, in den bergen, schlucht, tal",
+    "montagne, montagnes, en montagne, canyon, vallée",
+    "montaña, montañas, en la montaña, cañón, valle",
+    "montanha, montanhas, na montanha, cânion, vale",
+  ],
+  [
+    { effects: { space: 0.6 } },
+    "bigger room, big room, large room, roomier",
+    "raum, hall, nachhall, grosser raum, grossen raum, hallig, halliger, räumlich, räumlicher",
+    "espace, réverbération, réverb, reverb, grande salle, grande pièce",
+    "espacio, reverberación, reverb, sala grande, habitación grande",
+    "espaço, reverberação, reverb, sala grande",
+  ],
+  [
+    { effects: { space: 0.8 } },
+    "cave, tunnel, stadium, arena, hall, concert hall, monastery, temple, far away, from far away, from afar, distant, distance, in the distance, heaven, heavenly, angels, angelic, infinite",
+    "riesig, kathedrale, dom, kirche, höhle, tunnel, stadion, arena, halle, konzertsaal, kloster, tempel, weit weg, von weit weg, von weitem, in der ferne, aus der ferne, fern, himmlisch, im himmel, engel, unendlich",
+    "énorme, immense, cathédrale, église, grotte, caverne, tunnel, stade, arène, salle de concert, monastère, temple, loin, au loin, de loin, très loin, lointain, lointaine, paradis, ange, anges, infini",
+    "enorme, inmenso, inmensa, catedral, iglesia, cueva, caverna, túnel, estadio, sala de conciertos, monasterio, templo, lejos, a lo lejos, desde lejos, lejano, lejana, celestial, cielo, ángel, ángeles, infinito",
+    "enorme, imenso, imensa, catedral, igreja, caverna, gruta, túnel, estádio, sala de concerto, mosteiro, templo, longe, ao longe, de longe, distante, celestial, céu, anjo, anjos, infinito",
+  ],
+  [
+    { effects: { space: 0.7, echo: 0.5 } },
+    "outer space, spaceship, space station, universe, galaxy, stars, moon, on the moon, astronaut, weightless, alien, aliens, ufo",
+    "weltall, im weltall, weltraum, im weltraum, universum, galaxie, sterne, sternen, mond, auf dem mond, astronaut, schwerelos, raumschiff, ausserirdisch, ausserirdische, ufo",
+    "dans l'espace, univers, galaxie, étoiles, lune, sur la lune, astronaute, apesanteur, vaisseau spatial, extraterrestre, extraterrestres, ovni",
+    "espacio exterior, en el espacio, universo, galaxia, estrellas, luna, en la luna, astronauta, ingravidez, nave espacial, extraterrestre, extraterrestres, ovni",
+    "espaço sideral, no espaço, universo, galáxia, estrelas, lua, na lua, astronauta, sem gravidade, nave espacial, extraterrestre, alienígena, alienígenas, óvni",
+  ],
+  [
+    { effects: { echo: 0.5, space: 0.5 } },
+    "dreamier, more dreamy, ghost, ghosts, ghostly, haunted, spooky, creepy, magic, magical, fog, foggy, mist, misty, clouds, cloudy, ethereal, floaty, wider, wide",
+    "verträumter, geist, geister, gespenst, gespenstisch, spuk, gruselig, gruseliger, magisch, zauberhaft, nebel, neblig, nebliger, wolken, schwebend, breiter",
+    "plus rêveur, plus rêveuse, fantôme, fantômes, fantomatique, hanté, hantée, magique, brouillard, brume, brumeux, nuage, nuages, flottant, éthéré, plus large",
+    "más soñador, más soñadora, fantasma, fantasmas, fantasmal, embrujado, embrujada, mágico, mágica, niebla, neblina, nube, nubes, flotando, etéreo, más ancho, más amplio",
+    "mais sonhador, mais sonhadora, fantasma, fantasmas, assombrado, assombrada, mágico, mágica, neblina, névoa, nuvem, nuvens, flutuando, etéreo, mais amplo",
+  ],
+  [
+    { effects: { echo: 0, space: 0 } },
+    "dry, drier, closer, close up, intimate, no effects",
+    "trocken, trockener, näher, ganz nah, intim",
+    "sec, sèche, plus sec, plus près, intime",
+    "seco, seca, más seco, más cerca, íntimo, íntima",
+    "seco, seca, mais seco, mais perto, íntimo, íntima",
+  ],
+  [
+    { pads: { chop: 0.4 }, effects: { drive: 0.45 }, tone: 0.15 },
+    "robot, robots, robotic, android, machine, machines, computer, digital, 8-bit, 8 bit, bitcrushed, game boy, gameboy, video game, arcade",
+    "roboter, robotern, maschine, maschinen, computer, digital, digitaler, videospiel",
+    "robot, robots, robotique, machine, machines, ordinateur, numérique, digital, jeu vidéo",
+    "robot, robots, robótico, máquina, máquinas, ordenador, computadora, digital, videojuego",
+    "robô, robôs, robótico, máquina, máquinas, computador, digital, videogame",
+  ],
+  [
+    { pads: { stutter: 0.6 } },
+    "stutters, broken, glitch, glitches, glitchy, faulty, malfunction, malfunctioning, stuck, skipping, short circuit",
+    "stottern, stotternd, stotter, stottert, kaputt, kaputter, kaputte, kaputtes, kaputten, defekt, glitch, hängt, springt, kurzschluss",
+    "bégayer, bégaie, bégaiement, cassé, cassée, en panne, bug, bugué, glitch, rayé, rayée, court-circuit",
+    "tartamudeo, tartamudear, tartamudea, roto, rota, averiado, averiada, glitch, atascado, atascada, rayado, cortocircuito",
+    "gaguejar, gaguejando, gagueja, quebrado, quebrada, estragado, com defeito, glitch, travado, travada, riscado, curto-circuito",
+  ],
+  [
+    { pads: { chop: 0.6 } },
+    "chopping, gated, train, engine, helicopter, strobe, flicker, flickering",
+    "zerhackt, zerhacken, zerhack, abgehackt, zug, eisenbahn, motor, hubschrauber, stroboskop, flackert, flackernd",
+    "haché, hachée, hacher, saccadé, saccadée, train, moteur, hélicoptère, stroboscope, clignote, clignotant",
+    "troceado, trocear, cortado, entrecortado, tren, motor, helicóptero, estroboscopio, parpadea, parpadeante",
+    "picotado, picotar, cortado, entrecortado, trem, comboio, motor, helicóptero, estroboscópio, piscando",
+  ],
+  [
+    { rate: slow(3), vinyl: true },
+    "slow, more slowly, slow motion, in slow motion",
+    "langsamer, langsam, verlangsamt, verlangsamen, zeitlupe, in zeitlupe",
+    "plus lent, plus lente, lent, lente, lentement, plus lentement, ralenti, ralentie, ralentir, ralentis, au ralenti",
+    "más lento, más lenta, lento, lenta, ralentizado, ralentizada, más despacio, despacio, cámara lenta, a cámara lenta",
+    "mais lento, mais lenta, lento, lenta, desacelerado, desacelerada, mais devagar, devagar, câmera lenta, em câmera lenta",
+  ],
+  [
+    { rate: slow(1.4), vinyl: true, tone: -0.2 },
+    "sleepier, sleepy, lazier, lazy, calmer, chill, chilled, chiller, chilled out, mellow, laid back, laid-back, drowsy, lullaby, more relaxed, to sleep, for sleeping",
+    "ruhiger, schläfriger, schläfrig, entspannter, gemütlich, träge, schlaflied, zum einschlafen, zum schlafen, gechillt, chillig, chilliger",
+    "plus calme, plus tranquille, plus détendu, plus détendue, endormi, endormie, paresseux, paresseuse, berceuse, pour dormir",
+    "más tranquilo, más tranquila, más calmado, más relajado, más relajada, perezoso, somnoliento, nana, para dormir",
+    "mais calmo, mais calma, mais tranquilo, mais tranquila, mais relaxado, mais relaxada, preguiçoso, sonolento, canção de ninar, para dormir",
+  ],
+  [
+    { rate: slow(2), vinyl: true, tone: -0.35, effects: { space: 0.6 }, wow: 0.4 },
+    "scary, scarier, terrifying, frightening, horror, horror film, horror movie, nightmare, evil, sinister, menacing, threatening",
+    "unheimlich, unheimlicher, beängstigend, horror, horrorfilm, albtraum, alptraum, böse, düster, düsterer, bedrohlich",
+    "effrayant, effrayante, terrifiant, terrifiante, horreur, film d'horreur, cauchemar, sinistre, menaçant, menaçante, inquiétant, inquiétante",
+    "aterrador, aterradora, terrorífico, terrorífica, terror, película de terror, pesadilla, siniestro, siniestra, amenazante, inquietante",
+    "assustador, assustadora, aterrorizante, terror, filme de terror, pesadelo, sinistro, sinistra, ameaçador, ameaçadora, inquietante",
+  ],
+  [
+    { rate: slow(1.8), vinyl: true, effects: { echo: 0.45 }, wow: 0.6 },
+    "drunk, dizzy, wobbly, wobble, seasick, melt, melting, melted, warped, syrupy, underslept",
+    "betrunken, besoffen, schwindlig, schwindelig, leiert, leiernd, schmilzt, geschmolzen, wackelig",
+    "ivre, soûl, saoul, bourré, étourdi, fondu, fondue, fondre, tordu, tordue",
+    "borracho, borracha, mareado, mareada, derretido, derretida, derretir, torcido",
+    "bêbado, bêbada, tonto, tonta, derretido, derretida, derreter, torto",
+  ],
+  [
+    { rate: slow(5), vinyl: true, low: 0.3 },
+    "giant, monster, demon, demonic, whale, elephant, dinosaur",
+    "riese, riesen, monster, dämon, dämonisch, wal, elefant, dinosaurier",
+    "géant, géante, monstre, démon, démoniaque, baleine, éléphant, dinosaure",
+    "gigante, monstruo, demonio, demoníaco, ballena, elefante, dinosaurio",
+    "gigante, monstro, demônio, demoníaco, baleia, elefante, dinossauro",
+  ],
+  [
+    { rate: 1 / slow(3), vinyl: true },
+    "fast, quick, quicker, hurry, hyper, nightcore, livelier, more energy, more energetic",
+    "schneller, schnell, beschleunigt, beschleunigen, beeil dich, lebhafter, flotter, mehr energie, energischer",
+    "plus rapide, plus vite, vite, rapide, accéléré, accélérée, accélérer, accélère, plus vif, plus vive, plus d'énergie",
+    "más rápido, más rápida, rápido, rápida, acelerado, acelerada, acelera, más vivo, más animado, más energía",
+    "mais rápido, mais rápida, rápido, rápida, acelerado, acelerada, acelera, mais vivo, mais animado, mais energia",
+  ],
+  [
+    { rate: 1 / slow(5), vinyl: true },
+    "chipmunk, chipmunks, cartoon, toy, tiny, mouse",
+    "zeichentrick, spielzeug, winzig, maus, micky maus",
+    "dessin animé, jouet, minuscule, souris",
+    "dibujos animados, juguete, diminuto, ratón, ardilla",
+    "desenho animado, brinquedo, minúsculo, rato, esquilo",
+  ],
+  [
+    { semitones: 1 },
+    "up a note, a note up, a note higher, pitch up",
+    "höher, einen ton höher",
+    "plus aigu, plus aiguë, plus haut, plus haute",
+    "más agudo, más aguda",
+    "mais agudo, mais aguda",
+  ],
+  [
+    { semitones: -1 },
+    "down a note, a note down, a note lower, pitch down",
+    "tiefer, einen ton tiefer",
+    "plus grave, plus bas, plus basse",
+    "más grave",
+    "mais grave",
+  ],
+  [
+    { level: 0.3 },
+    "loud, turn it up, turn up, crank it up",
+    "lauter, laut, aufdrehen, dreh auf",
+    "plus fort, plus forte, monte le son",
+    "más fuerte, más alto, más alta, sube el volumen",
+    "mais alto, mais alta, mais forte, aumenta o volume",
+  ],
+  [
+    { level: -0.3 },
+    "quiet, turn it down, turn down",
+    "leiser, leise, dreh runter",
+    "moins fort, moins forte, baisse le son",
+    "más bajo, más baja, menos fuerte, baja el volumen",
+    "mais baixo, mais baixa, menos forte, abaixa o volume",
+  ],
+  [
+    { level: -0.25, tone: -0.2 },
+    "soft, softly, gentler, more gentle, more gently, whisper, whispered, whispering, for the baby",
+    "sanfter, zarter, flüstern, flüsternd, geflüstert, fürs baby",
+    "plus doux, plus douce, doucement, murmure, murmuré, chuchoté, chuchote",
+    "más suave, suavemente, susurro, susurrado, susurra",
+    "mais suave, suavemente, sussurro, sussurrado, sussurra",
+  ],
+  [
+    { low: 0.6 },
+    "more low end, deeper, boomy, boomier, thunder, earthquake, rumble, rumbling",
+    "mehr bass, mehr bässe, wummert, wummernd, donner, erdbeben",
+    "plus de basse, plus de basses, tonnerre, tremblement de terre, grondement",
+    "más graves, más profundo, trueno, truenos, terremoto",
+    "mais graves, mais profundo, trovão, trovões, terremoto",
+  ],
+  [
+    { low: -0.6 },
+    "thinner bass, less low end",
+    "weniger bass, weniger bässe",
+    "moins de basse, moins de basses",
+    "menos bajo, menos bajos, menos graves",
+    "menos baixo, menos baixos, menos graves",
+  ],
+  [
+    { bass: false, low: -1 },
+    "bass off, bass out",
+    "kein bass, keine bässe, ohne bass, ohne den bass",
+    "sans basse, sans basses, sans la basse, sans les basses, pas de basse, pas de basses",
+    "sin bajo, sin bajos, sin el bajo, sin graves",
+    "sem baixo, sem o baixo, sem graves",
+  ],
+  [
+    { bass: true },
+    "bassline",
+    "bass, basslinie",
+    "basse, ligne de basse",
+    "bajo, línea de bajo",
+    "baixo, linha de baixo",
+  ],
+  [
+    { beat: true },
+    "drumbeat",
+    "beat, beats, schlagzeug, rhythmus, trommel, trommeln",
+    "beat, beats, batterie, rythme, percussions",
+    "beat, beats, batería, ritmo, percusión",
+    "beat, beats, bateria, ritmo, batida, percussão",
+  ],
+  [
+    { beat: "house" },
+    "party, dance, danceable, dancefloor, dance floor, disco, clubby, in a club, to dance to",
+    "party, tanzen, zum tanzen, tanzbar, tanzbarer, tanzfläche, disco, disko, im club",
+    "fête, danser, pour danser, dansant, dansante, piste de danse, boîte de nuit, discothèque, disco, en club",
+    "fiesta, bailar, para bailar, bailable, pista de baile, discoteca, disco",
+    "festa, dançar, para dançar, dançante, pista de dança, discoteca, disco",
+  ],
+  [
+    { beat: "techno" },
+    "rave, warehouse, bunker",
+    "rave, bunker, lagerhalle",
+    "rave, entrepôt",
+    "rave, almacén",
+    "rave, galpão",
+  ],
+  [
+    { beat: "heartbeat" },
+    "a heartbeat, beating heart",
+    "herzschlag, puls, pulsierend",
+    "battement de cœur, battements de cœur, cœur qui bat, pouls",
+    "latido, latidos, pulso",
+    "batimento, batimentos, pulso",
+  ],
+  [
+    { reset: true },
+    "normal, back to normal, as it was, as before, like before, cleaner",
+    "original, zurücksetzen, sauber, normal, wieder normal, wie vorher, wie am anfang, ohne effekte",
+    "original, réinitialiser, propre, normal, comme avant, sans effets, sans effet",
+    "original, restablecer, limpio, limpia, normal, como antes, sin efectos",
+    "original, redefinir, limpo, limpa, normal, como antes, sem efeitos",
+  ],
+];
+
+/** What a feeling is called, by the catalogue's name for it: German, French, Spanish, Portuguese. English is in `LEXICON`. */
+const FEELINGS: readonly (readonly [string, string, string, string, string])[] = [
+  [
+    "Passionate",
+    "leidenschaftlich, leidenschaft, intensiv, verliebt",
+    "passionné, passionnée, passion, intense, amoureux, amoureuse",
+    "apasionado, apasionada, pasión, intenso, intensa, enamorado, enamorada",
+    "apaixonado, apaixonada, paixão, intenso, intensa",
+  ],
+  [
+    "Psychedelic",
+    "psychedelisch, seltsam, abgedreht",
+    "psychédélique, étrange, planant, planante",
+    "psicodélico, psicodélica, extraño, extraña, raro, rara",
+    "psicodélico, psicodélica, estranho, estranha",
+  ],
+  [
+    "Dreamlike",
+    "verträumt, traumhaft, träumerisch, traum, schwebend",
+    "rêveur, rêveuse, onirique, rêve, flottant",
+    "soñador, soñadora, onírico, onírica, sueño, flotante",
+    "sonhador, sonhadora, onírico, onírica, sonho, flutuante",
+  ],
+  [
+    "Melancholic",
+    "melancholisch, traurig, traurigkeit, sehnsucht, einsam",
+    "mélancolique, triste, tristesse, nostalgie, nostalgique",
+    "melancólico, melancólica, triste, tristeza, añoranza, nostálgico",
+    "melancólico, melancólica, triste, tristeza, saudade, nostálgico",
+  ],
+  [
+    "Tender",
+    "zart, zärtlich, sanft, liebevoll",
+    "tendre, doux, douce",
+    "tierno, tierna, suave, dulce",
+    "terno, terna, suave, delicado, doce",
+  ],
+  [
+    "Serene",
+    "ruhig, friedlich, still, entspannt, entspannen",
+    "calme, paisible, tranquille, relaxant, détendre, détendu",
+    "calma, tranquilo, tranquila, relajante, relajar, relajado, sereno",
+    "calmo, calma, tranquilo, tranquila, relaxante, relaxar, sereno",
+  ],
+  [
+    "Sacred",
+    "sakral, geistlich, heilig, gebet, spirituell",
+    "sacré, sacrée, spirituel, spirituelle, prière",
+    "sagrado, sagrada, espiritual, oración",
+    "sagrado, sagrada, espiritual, oração",
+  ],
+  [
+    "Vast",
+    "weit, episch, weltraum, kosmisch",
+    "vaste, épique, espace, cosmique",
+    "vasto, vasta, épico, épica, espacio, cósmico, cósmica",
+    "vasto, vasta, épico, épica, espaço, cósmico, cósmica",
+  ],
+  [
+    "Dark",
+    "dunkel, düster, finster, unheimlich",
+    "sombre, lugubre, inquiétant, inquiétante",
+    "oscuro, oscura, sombrío, sombría, inquietante",
+    "escuro, escura, sombrio, sombria, inquietante",
+  ],
+  [
+    "Playful",
+    "verspielt, fröhlich, lustig, heiter, freude, glücklich",
+    "joueur, joueuse, joyeux, joyeuse, léger, légère, joie, gai, heureux",
+    "juguetón, juguetona, alegre, ligero, ligera, alegría, feliz, divertido, divertida",
+    "brincalhão, brincalhona, alegre, leve, alegria, feliz, divertido, divertida",
+  ],
+  [
+    "Night",
+    "nacht, nachts, nächtlich, abend, abends, mitternacht",
+    "nuit, soir, nocturne, minuit",
+    "noche, nocturno, nocturna, medianoche",
+    "noite, noturno, noturna, meia-noite",
+  ],
+  [
+    "Rain",
+    "regen, regnerisch",
+    "pluie, pluvieux, pluvieuse",
+    "lluvia, lluvioso, lluviosa",
+    "chuva, chuvoso, chuvosa",
+  ],
+  [
+    "Morning",
+    "morgen, morgens, sonnenaufgang",
+    "matin, aube, lever du soleil",
+    "mañana, amanecer",
+    "manhã, amanhecer",
+  ],
+  [
+    "Deep",
+    "tief, konzentrieren, konzentration, lesen, arbeiten, arbeit",
+    "profond, profonde, concentrer, concentration, lecture, lire, travail, travailler",
+    "profundo, profunda, concentrarme, concentración, leer, trabajo, trabajar",
+    "profundo, profunda, concentrar, concentração, ler, leitura, trabalho, trabalhar",
+  ],
+];
+/** How much should happen, from 0 to 1. */
+const ENERGY: readonly (readonly [number, string, string, string, string])[] = [
+  [0.05, "schlafen, einschlafen, schläfrig", "dormir, sommeil", "dormir, dormirme", "dormir, sono"],
+  [
+    0.2,
+    "ruhig, still, entspannt, langsam",
+    "calme, tranquille, lent, lente",
+    "tranquilo, tranquila, calma, lento, lenta",
+    "calmo, calma, tranquilo, tranquila, lento, lenta",
+  ],
+  [
+    0.85,
+    "lebhaft, energie, energisch, schnell",
+    "vif, vive, énergie, énergique, rapide",
+    "animado, animada, energía, enérgico, rápido",
+    "animado, animada, energia, enérgico, rápido",
+  ],
+  [0.95, "tanzen, tanzmusik", "danser, danse", "bailar, baile", "dançar, dança"],
+];
+/** Instruments and kinds of music, by the catalogue's name. */
+const KINDS: readonly (readonly [string, string, string, string, string])[] = [
+  ["piano", "klavier, flügel", "piano", "piano", "piano"],
+  ["violin", "geige, violine", "violon", "violín", "violino"],
+  ["cello", "violoncello", "violoncelle", "violonchelo, chelo", "violoncelo"],
+  ["harp", "harfe", "harpe", "arpa", "harpa"],
+  ["organ", "orgel", "orgue", "órgano", "órgão"],
+  ["choir", "chor", "chœur, chorale", "coro", "coro, coral"],
+  ["voice", "stimme, gesang", "voix, chant", "voz, canto", "voz, canto"],
+  ["orchestra", "orchester", "orchestre", "orquesta", "orquestra"],
+  ["synthesizer", "synthesizer", "synthé, synthétiseur", "sintetizador", "sintetizador"],
+  ["Classical", "klassik, klassisch", "classique", "clásica, clásico", "clássica, clássico"],
+  [
+    "Electronic",
+    "elektronisch, elektronik",
+    "électronique",
+    "electrónica, electrónico",
+    "eletrônica, eletrônico",
+  ],
+];
+
+/** Small words: what turns the next one round or weighs it, what points, asks, adds and wants a suggestion, and what says nothing about sound. */
+type Small = {
+  no: string;
+  yes: string;
+  little: string;
+  lots: string;
+  skip: string;
+  asks: string;
+  points: string;
+  turns: string;
+  adds: string;
+  offers: string;
+};
+const SMALL: Record<Lang, Small> = {
+  en: {
+    no: "no more, get rid of, switch off, turn off",
+    yes: "with, but, add, more, switch on, turn on",
+    little: "a little, a little bit, a bit, a touch, a tad, slightly, somewhat, kind of, sort of",
+    lots: "very, a lot, lots, lots of, a lot of, much, really, extremely, totally, completely, way, so much, super, fully",
+    skip: "as, if, were, was, came, come, coming, comes, played, playing, plays, sounded, sounding, being, someone, somebody, from, inside, down, up, there, here, thing, one, please, could, can, you, he, she, they, whole, everything, all, now, just, so, too, than, for, by, or, should, feel, feels, hear, heard, sung, sing, we, are, am, got, get, go, going, bring, start, i'm, i'd, that's, there's, then, back, only, any, when, while, near, two, record, version, again, once again, what, which, how, well, good, best, else, right, left, maybe, bit, same, try, tries, give",
+    asks: "play, find, search, load, something, anything, another, other, next, piece, song, track, tune, music",
+    points: "this, that, these, those, the, it, its, my",
+    turns: "make, turn, more, get, let, let's",
+    adds: "add, put, lay",
+    offers:
+      "fit, fits, fitting, goes with, go with, goes well, go well, suggest, suggestion, suggestions, recommend, recommendation, surprise me, whatever, you choose, you decide, choose, pick, idea, ideas, help, help me",
+  },
+  de: {
+    no: "ohne, kein, keine, keinen, keiner, nicht, weniger, weg, raus, nicht mehr, nimm",
+    yes: "mit, aber, doch, dazu, mehr, plus",
+    little: "ein wenig, ein bisschen, bisschen, leicht, etwas, ein klein wenig, ein klein bisschen",
+    lots: "sehr, stark, viel, richtig, kräftig, extrem, total, ganz, voll, super, viel viel",
+    skip: "mach, mache, macht, machs, mach's, machen, lass, lasse, gib, leg, lege, füge, hinzu, hinzufügen, pack, tu, setz, stell, es, er, sie, wir, man, als, ob, wie, so, käme, kommt, kommen, komme, wäre, würde, klänge, klingt, klinge, klingen, klingend, tönt, gespielt, spielt, soll, sollte, könnte, kann, kannst, ist, sind, war, hat, haben, hätte, das, der, die, den, dem, des, ein, eine, einen, einem, einer, eines, aus, im, in, am, an, auf, zu, zum, zur, von, vom, bei, beim, für, durch, unter, über, hinter, und, oder, dann, noch, mal, einmal, bitte, mir, mich, ich, will, möchte, gern, gerne, hier, da, dort, dieses, diese, dieser, diesen, ihn, ihm, ihr, stück, lied, song, musik, klang, sound, ton, wenig, alles, ganze, ganzen, darunter, drunter, darüber, drüber, drauf, drin, jemand, sein, seinem, einfach, fast, wirklich, wieder, du, würdest, nur, jetzt, platte, version, wenn, gerade, nach, was, welche, welches, gut, besten, vielleicht, rechts, links, dafür, davon, bisschen, würde, noch einmal, gleiche, selbe, versuch, versuche, probier, probiere",
+    asks: "spiel, spiele, such, suche, finde, irgendwas, irgendetwas, etwas mit, etwas ohne, etwas von, etwas wie, etwas aus, etwas für, etwas zum, was mit, was von, was für, anderes, andere, anderen, nächstes, nächste, musik, lied, song, stück",
+    points:
+      "dieses, diese, diesen, dieser, das, die, den, der, dem, es, mein, meine, dies, ihn, sie",
+    turns: "mach, mache, macht, machs, mach's, lass, mehr, soll",
+    adds: "hinzu, hinzufügen, füge, dazu, darunter, drunter, darüber, drüber, leg, lege",
+    offers:
+      "passt, passen, passend, passende, passendes, passt dazu, vorschlag, vorschläge, schlag, vor, empfiehl, empfehlung, überrasch, überrasche, überrasch mich, egal, wähl, wähle, such du aus, hilfe, hilf mir, idee, ideen",
+  },
+  fr: {
+    no: "sans, pas, pas de, non, moins, moins de, enlève, enlever, retire, retirer, coupe, aucun, aucune, plus aucun, plus aucune",
+    yes: "avec, mais, plus, plus de, plus d'",
+    little: "un peu, un peu de, un peu plus, un peu plus de, légèrement, un petit peu, un brin",
+    lots: "très, beaucoup, beaucoup de, beaucoup plus, beaucoup plus de, fortement, vraiment, extrêmement, bien plus, super",
+    skip: "ajoute, ajouter, ajoutez, fais, fait, faire, faites, rends, rendre, rendez, mets, mettre, mettez, donne, donnez, laisse, comme, si, que, qui, quand, c'était, c'est, était, étaient, est, ce, ça, cela, ceci, cet, cette, ces, joué, jouée, joue, jouer, venait, vient, venant, sonne, sonner, sonnait, son, musique, morceau, chanson, pièce, piste, titre, le, la, les, l', un, une, des, du, de, d', à, au, aux, et, ou, en, en train de, dans, sur, sous, pour, par, chez, depuis, moi, me, je, tu, il, elle, on, nous, vous, te, plaît, s'il, s'il te plaît, s'il vous plaît, veux, voudrais, peux, pouvez, peu, tout, toute, entière, dessous, dessus, dedans, là, ici, quelqu'un, bien, fond, version, disque, encore, maintenant, juste, quoi, quel, quelle, qu'est-ce, à nouveau, encore une fois, peut-être, droite, gauche, quelque, chose, même, essaie, essaye, essayez, essayer",
+    asks: "joue, jouez, trouve, trouvez, cherche, cherchez, quelque chose, autre, autre chose, suivant, suivante, musique, chanson, morceau",
+    points: "ce, cette, cet, ces, le, la, les, mon, ma, ça",
+    turns: "rends, rendre, rendez, fais, plus, encore plus",
+    adds: "ajoute, ajouter, ajoutez, rajoute",
+    offers:
+      "va avec, vont avec, irait avec, irait bien, va bien, convient, suggère, suggestion, suggestions, propose, proposition, surprends-moi, n'importe quoi, choisis, choisissez, aide, aide-moi, idée, idées",
+  },
+  es: {
+    no: "sin, no, menos, quita, quitar, quítale, ningún, ninguna, elimina, ya no",
+    yes: "con, pero, más, con más",
+    little: "un poco, un poco de, un poco más, un poco más de, un poquito, ligeramente, algo",
+    lots: "muy, mucho, mucha, mucho más, mucha más, bastante, extremadamente, totalmente, súper",
+    skip: "añade, añadir, añádele, agrega, haz, hazlo, hazla, hacer, haga, que, suene, suena, sonar, sonara, sonido, como, si, cuando, el, la, los, las, lo, un, una, unos, unas, de, del, al, a, en, y, o, por, para, desde, dentro, debajo, encima, detrás, través, me, mi, te, tu, se, es, está, estuviera, estuviese, fuera, fuese, viniera, viene, venga, tocado, tocada, tocara, toca, quiero, quisiera, puedes, favor, por favor, esto, este, esta, eso, ese, esa, aquí, ahí, música, canción, pieza, tema, pon, ponle, ponlo, poner, dale, deja, poco, todo, toda, alguien, ser, sea, uno, ahora, versión, fondo, qué, cuál, bien, mejor, otra vez, de nuevo, quizás, derecha, izquierda, mismo, misma, prueba, intenta, probar",
+    asks: "toca, reproduce, busca, encuentra, algo con, algo sin, algo de, algo como, algo para, otra, otro, siguiente, música, canción, pieza",
+    points: "este, esta, esto, ese, esa, el, la, lo, mi",
+    turns: "haz, hazlo, hazla, ponlo, ponla, más, que suene",
+    adds: "añade, añadir, añádele, agrega, ponle",
+    offers:
+      "queda bien, quedaría bien, quede bien, va bien, vaya bien, iría bien, pega, pegue, encaja, encaje, sugiere, sugerencia, sugerencias, recomienda, sorpréndeme, cualquiera, cualquier cosa, elige, elige tú, ayuda, ayúdame, idea, ideas",
+  },
+  pt: {
+    no: "sem, não, menos, tira, tire, tirar, nenhum, nenhuma, remove, remova, chega de",
+    // "no" is "in the" here
+    yes: "com, mas, mais, com mais, no, na, nos, nas",
+    little:
+      "um pouco, um pouco de, um pouco mais, um pouco mais de, um pouquinho, levemente, ligeiramente",
+    lots: "muito, muita, muito mais, muita mais, bastante, extremamente, totalmente, super",
+    skip: "adiciona, adicione, adicionar, acrescenta, acrescente, faz, faça, fazer, que, soe, soa, soar, som, como, se, quando, o, a, os, as, um, uma, uns, umas, de, do, da, dos, das, ao, à, e, ou, em, por, pelo, pela, para, pra, desde, dentro, debaixo, embaixo, em cima, atrás, através, me, meu, minha, te, é, está, estivesse, fosse, viesse, vindo, vem, tocado, tocada, tocasse, toca, quero, queria, pode, favor, por favor, isto, isso, este, esta, esse, essa, aqui, aí, música, canção, peça, faixa, põe, ponha, pôr, coloca, coloque, deixa, deixe, dá, pouco, tudo, toda, todo, alguém, ser, seja, fundo, quarto, agora, versão, qual, bem, melhor, outra vez, de novo, novamente, talvez, direita, esquerda, algo, mesmo, mesma, tenta, tente, experimenta, experimente",
+    asks: "toque, toca algo, toca uma, busque, busca, encontre, procura, procure, algo com, algo sem, algo de, algo como, algo para, outra, outro, próxima, música, canção, peça",
+    points: "este, esta, isso, isto, esse, essa, o, a, meu, minha",
+    turns: "faz, faça, deixa, deixe, torna, torne, mais",
+    adds: "adiciona, adicione, adicionar, acrescenta, acrescente",
+    offers:
+      "combina, combine, combinaria, combinam, encaixa, encaixe, sugere, sugira, sugestão, sugestões, recomenda, recomende, surpreenda-me, me surpreenda, qualquer, qualquer coisa, escolha, escolhe, ajuda, me ajuda, ideia, ideias",
+  },
+};
+
+const list = (s: string) =>
+  s
+    .split(",")
+    .map((w) => w.trim())
+    .filter(Boolean);
+
+export type Said = {
+  lang: Lang;
+  /** For `readTouch` and `readSay`. */
+  touches: TouchWords;
+  asks: string[];
+  points: string[];
+  turns: string[];
+  adds: string[];
+  offers: string[];
+  /** For `readWish`: what a piece should be like. */
+  lexicon: Lexicon;
+};
+
+const tables = new Map<Lang, Said>();
+/** Everything that is said about sound in one of the languages, with the English words among it. */
+export function saidIn(lang: Lang): Said {
+  let t = tables.get(lang);
+  if (t) return t;
+  const touches: TouchWords = { ...TOUCHES };
+  const put = (words: string, to: Touch | TouchGrade) => {
+    for (const w of list(words)) touches[w] = to;
+  };
+  for (const row of PICTURES) put(row[1], row[0]);
+  const small = SMALL[lang];
+  const grade = (from: Small) => {
+    put(from.offers, "skip");
+    // two words that ask only together stay two words
+    put(
+      list(from.asks)
+        .filter((w) => !w.includes(" "))
+        .join(","),
+      "skip",
+    );
+    put(from.skip, "skip");
+    put(from.no, "no");
+    put(from.yes, "yes");
+    put(from.little, "little");
+    put(from.lots, "lots");
+  };
+  if (lang !== "en") {
+    // English small words first: those that mean something else in this language mean that
+    grade(SMALL.en);
+    grade(small);
+    const at = LANGS.indexOf(lang) + 1;
+    for (const row of PICTURES) put(row[at] as string, row[0]);
+  } else grade(small);
+  type Which = "asks" | "points" | "turns" | "adds" | "offers";
+  const both = (k: Which) => [...new Set([...list(SMALL.en[k]), ...list(small[k])])];
+  const lexicon = structuredClone(LEXICON);
+  const n = LANGS.indexOf(lang);
+  const each = <T>(
+    rows: readonly (readonly [T, ...string[]])[],
+    by: (w: string, of: T) => void,
+  ) => {
+    if (n) for (const row of rows) for (const w of list(row[n] as string)) by(folded(w), row[0]);
+  };
+  // "sadder" is what "sad" is: English doubles, softens and adds, German adds
+  const more = (w: string) => {
+    if (w.endsWith("e")) return `${w}r`;
+    if (w.endsWith("y")) return `${w.slice(0, -1)}ier`;
+    return /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(w) ? `${w}${w.slice(-1)}er` : `${w}er`;
+  };
+  for (const [w, f] of Object.entries(LEXICON.feel))
+    if (/^[a-z]{3,9}$/.test(w)) lexicon.feel[more(w)] ??= f;
+  if (lang === "de")
+    for (const [v, words] of FEELINGS)
+      for (const w of list(words)) lexicon.feel[`${folded(w)}er`] ??= { [v]: 1 };
+  // a word that English has too keeps what it says there: "suave" and "piano" are the same everywhere
+  each(FEELINGS, (w, v) => (lexicon.feel[w] ??= { [v]: 1 }));
+  each(ENERGY, (w, v) => (lexicon.energy[w] ??= v));
+  each(KINDS, (w, v) => (lexicon.must[w] ??= v));
+  if (n)
+    for (const k of [
+      "skip",
+      "asks",
+      "points",
+      "turns",
+      "adds",
+      "offers",
+      "little",
+      "lots",
+    ] as const)
+      lexicon.skip.push(
+        ...list(small[k])
+          .filter((w) => !w.includes(" "))
+          .map(folded),
+      );
+  lexicon.skip.push(...list(SMALL.en.offers).filter((w) => !w.includes(" ")));
+  t = {
+    lang,
+    touches,
+    asks: both("asks"),
+    points: both("points"),
+    turns: both("turns"),
+    adds: both("adds"),
+    offers: both("offers"),
+    lexicon,
+  };
+  tables.set(lang, t);
+  return t;
+}
+
+const known = new Map<Lang, Set<string>>();
+/** The words that belong to a language here, those inside a phrase too: "zimmer nebenan" is German also when only "zimmer" is there. */
+function wordsOf(lang: Lang): Set<string> {
+  let k = known.get(lang);
+  if (k) return k;
+  k = new Set<string>();
+  const at = LANGS.indexOf(lang) + 1;
+  const all = [
+    ...PICTURES.map((r) => r[at] as string),
+    ...(at > 1 ? [...FEELINGS, ...ENERGY, ...KINDS].map((r) => r[at - 1] as string) : []),
+    ...(at === 1 ? Object.keys({ ...LEXICON.feel, ...LEXICON.energy }) : []),
+    ...Object.values(SMALL[lang]),
+    ...(lang === "en" ? [Object.keys(TOUCHES).join(",")] : []),
+  ].flatMap(list);
+  for (const w of all) for (const one of folded(w).split(/[\s']+/)) if (one) k.add(one);
+  known.set(lang, k);
+  return k;
+}
+
+/**
+ * Which of the languages a sentence is in, by how many of its words are known
+ * in each. What a language shares with English counts a little less for it, so
+ * "no beat" is English on a Portuguese page and "sem beat" is Portuguese on an
+ * English one. Where it is a tie, or says nothing, it is the page's language.
+ */
+export function langOf(text: string, on = "en"): Lang {
+  const page = langFrom(on);
+  const said = folded(text).match(/[\p{L}\p{N}-]+/gu) ?? [];
+  const english = wordsOf("en");
+  let best = page;
+  let most = 0;
+  for (const lang of [page, ...LANGS.filter((l) => l !== page)]) {
+    const words = wordsOf(lang);
+    let n = 0;
+    for (const w of said) if (words.has(w)) n += lang !== "en" && english.has(w) ? 0.9 : 1;
+    if (n > most + 1e-6) {
+      most = n;
+      best = lang;
+    }
+  }
+  return best;
+}
+
+/** "pt-BR" is "pt"; a language that is not here is read as English. */
+export const langFrom = (tag: string): Lang =>
+  LANGS.find((l) => tag.toLowerCase().split("-")[0] === l) ?? "en";
+
+/** What a feeling does to a record that plays, by the catalogue's names for it. */
+const down = (semitones: number) => Math.pow(2, -semitones / 12);
+const FELT: Record<string, Touch> = {
+  Passionate: { effects: { drive: 0.25, space: 0.35 }, level: 0.15 },
+  Psychedelic: {
+    rate: down(1),
+    vinyl: true,
+    effects: { echo: 0.6, space: 0.4 },
+    wow: 0.6,
+  },
+  Dreamlike: { tone: -0.15, effects: { echo: 0.5, space: 0.6 } },
+  Melancholic: { rate: down(2), vinyl: true, tone: -0.25, effects: { space: 0.4 } },
+  Tender: { tone: -0.2, level: -0.15, effects: { space: 0.3 } },
+  Serene: { rate: down(1.4), vinyl: true, tone: -0.2, effects: { space: 0.4 } },
+  Sacred: { effects: { space: 0.8 } },
+  Vast: { effects: { space: 0.8, echo: 0.35 } },
+  Dark: { tone: -0.35, low: 0.3 },
+  Playful: { rate: 1 / down(2), vinyl: true, tone: 0.2 },
+  Night: { tone: -0.35, effects: { space: 0.5 } },
+  Rain: { tone: -0.25, effects: { space: 0.4 } },
+  Morning: { tone: 0.25, effects: { space: 0.3 } },
+  Deep: { tone: -0.3, low: 0.4 },
+};
+/** The strongest feeling counts where two would do the same thing differently. */
+export const feltAs = (feel: Wish["feel"]): Touch =>
+  Object.entries(feel)
+    .filter(([v, n]) => n >= 0.5 && Object.hasOwn(FELT, v))
+    .sort((a, b) => a[1] - b[1])
+    .reduce<Touch>((t, [v]) => laid(t, FELT[v] as Touch), {});
+
+const NOTHING: Catalogue = {
+  tracks: [],
+  genres: [],
+  regions: [],
+  eras: [],
+  moods: [],
+  vibes: [],
+} as unknown as Catalogue;
+/** "Dreamy", "sadder": what a feeling in these words does to a sound, and which words said it. */
+export function feltIn(
+  words: readonly string[],
+  lexicon: Lexicon,
+): { touch: Touch; said: string[] } {
+  const wish = readWish(words.join(" "), NOTHING, lexicon);
+  const missed = new Set(wish.unknown.map(folded));
+  return { touch: feltAs(wish.feel), said: words.filter((w) => !missed.has(folded(w))) };
+}

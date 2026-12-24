@@ -7,8 +7,8 @@
  *
  * Rules and a seed, no model: the same sentence and number make the same track.
  */
-import type { Drum } from "./beat.js";
 import { DRUMS, GROOVES, grooveBass, grooveHit, type Groove } from "./beat.js";
+import { bendOf, bent } from "./bend.js";
 import type { Track } from "./catalogue.js";
 import type { Score } from "./compose.js";
 import type { Heard } from "./hear.js";
@@ -18,6 +18,7 @@ import { seeded } from "./order.js";
 import {
   NAMES,
   PLAIN,
+  arranged,
   cutBeats,
   freshId,
   repeatBeats,
@@ -34,7 +35,9 @@ import {
   type StudioNote,
   type StudioTrack,
 } from "./project.js";
+import { feltIn, langOf, saidIn, type Lang } from "./said.js";
 import { STYLES, type Style } from "./styles.js";
+import { hearTouch, isEmptyTouch, NO, type Touch } from "./touch.js";
 
 const chanceFrom = (seed: number) => {
   let i = 0;
@@ -361,6 +364,18 @@ const FORMS: Record<Style["form"], Part[]> = {
   ],
 };
 
+/** A section with one part playing in it, unless it is one that breathes. */
+const alongside = (x: Part, role: Role): Part =>
+  /^(Intro|Break|Outro|Dawn|Still|Dusk)$/.test(x.name)
+    ? x
+    : {
+        ...x,
+        ...(role === "drums" ? { drums: Math.max(2, x.drums) as Part["drums"] } : {}),
+        ...(role === "bass" || role === "chords" || role === "lead" || role === "cloud"
+          ? { [role]: true }
+          : {}),
+      };
+
 type Harmony = { root: number; tones: number[] }; // per bar: the bass, and the classes that sound, strongest first
 
 /** The bars of a phrase as harmony, already moved by the style's shift. */
@@ -435,14 +450,261 @@ export type RemixOptions = {
   seconds?: number;
   /** A second recording to play over it. */
   over?: { heard: Heard; source: { id: string; title: string; credits: string[] } };
+} & Retake;
+
+/** Parts of a piece that are not as its manner has them. */
+export type Retake = {
+  /** Played as another manner plays them: `{ drums: "jungle", bass: "dub techno" }`. */
+  parts?: Partial<Record<Role, string>>;
+  /** Other notes or hits over the same harmony, counted up. For "original", another passage of the recording. */
+  turns?: Partial<Record<Role, number>>;
+  /** Parts that play all along, wherever the form would have them: one that was asked for wants to be heard. */
+  wide?: readonly Role[];
 };
+
+/** A manner with some of its parts from others. */
+function mannerOf(style: string, parts: Retake["parts"] = {}): Style {
+  const own = STYLES[style];
+  if (!own) throw new Error(`no style called ${style}`);
+  const of = (r: Role): Style => STYLES[parts[r] ?? style] ?? own;
+  const { grooves, kit, drums, swing, loose } = of("drums");
+  return {
+    ...own,
+    ...{ grooves, kit, drums, swing, loose },
+    original: of("original").original,
+    cloud: of("cloud").cloud,
+    bass: of("bass").bass,
+    chords: of("chords").chords,
+    lead: of("lead").lead,
+    noise: of("noise").noise,
+  };
+}
+
+/** How a groove runs over a tempo: as it is, twice as fast, or half; and how far out of its range that still is, in octaves. */
+export function paceOf(g: Groove, bpm: number): { pace: 0.5 | 1 | 2; off: number } {
+  let best: { pace: 0.5 | 1 | 2; off: number } = { pace: 1, off: Infinity };
+  for (const pace of [1, 2, 0.5] as const) {
+    const x = bpm * pace;
+    const off = Math.max(0, Math.log2(g.range[0] / x), Math.log2(x / g.range[1]));
+    if (off < best.off - 1e-9) best = { pace, off };
+  }
+  return best;
+}
+/** The groove of a manner that takes a tempo best. */
+function grooveAt(
+  style: string,
+  bpm: number,
+): { groove: Groove; pace: 0.5 | 1 | 2; off: number } | null {
+  return (
+    (STYLES[style]?.grooves ?? [])
+      .map((n) => GROOVES[n] as Groove)
+      .map((groove) => ({ groove, ...paceOf(groove, bpm) }))
+      .sort((a, b) => a.off - b.off)[0] ?? null
+  );
+}
+/** The step of a two-bar pattern on step `g` of a loop, in bars of `metre`: each bar begins where a bar of the pattern does. */
+const patternStep = (g: number, metre: number) =>
+  ((Math.floor(g / (metre * 4)) % 2) * 16 + (g % (metre * 4))) % 32;
+
+type Playing = {
+  st: Style;
+  metre: number;
+  bpm: number;
+  groove: Groove | null;
+  pace: 0.5 | 1 | 2;
+  chance: () => number;
+  seed: number;
+};
+
+/** Puts parts into a piece, marked with their manner and their take where these are not the piece's own. */
+const layer =
+  (tracks: StudioTrack[], style: string, take: Retake) =>
+  (
+    id: string,
+    name: string,
+    role: Role,
+    clips: Clip[],
+    x: Partial<Fx> & { gain: number },
+    more: Partial<StudioTrack> = {},
+  ) => {
+    if (!clips.length) return;
+    const as = take.parts?.[role];
+    const turn = take.turns?.[role];
+    tracks.push({
+      id,
+      name,
+      role,
+      gain: x.gain,
+      made: x.gain,
+      pan: 0,
+      mute: false,
+      solo: false,
+      fx: fxOf(x),
+      clips,
+      ...more,
+      ...(as && as !== style ? { as } : {}),
+      ...(turn ? { turn } : {}),
+      ...(take.wide?.includes(role) ? { wide: true } : {}),
+    });
+  };
+
+/** Four bars of drums: 1 thin, 2 as the groove has it, 3 with more in the gaps. */
+function drumLoop(by: Playing, level: 1 | 2 | 3): Hit[] | null {
+  const { st, metre, bpm, groove, pace, chance } = by;
+  if (!groove) return null;
+  const hits: Hit[] = [];
+  const lean = () => ((chance() - 0.35) * st.loose * bpm) / 60000;
+  const steps = metre * 4 * pace; // in a bar of the piece
+  for (let bar = 0; bar < 4; bar++)
+    for (let k = 0; k < steps; k++)
+      for (const drum of DRUMS) {
+        const s = (bar * steps + k) % (metre * 4);
+        let v = grooveHit(groove, drum, patternStep(bar * steps + k, metre));
+        const backbone = drum === "kick" || drum === "snare" || drum === "clap";
+        if (
+          level === 1 &&
+          !(drum === "hat" || drum === "kick" || drum === "rim" || drum === "ride")
+        )
+          v = 0;
+        if (level === 1 && drum === "kick" && st.form !== "club" && s % 4) v = 0;
+        if (level === 3 && !v && drum === "hat" && s % 2 && chance() < 0.4) v = 0.3;
+        if (level === 3 && !v && drum === "rim" && s % 4 === 3 && chance() < 0.3) v = 0.4;
+        // the last bar of four turns round
+        if (level > 1 && bar === 3 && k >= steps - 4 * pace) {
+          if (drum === "snare" && chance() < 0.45) v = Math.max(v, 0.35 + 0.15 * (s % 4));
+          if (drum === "open" && k === steps - 2) v = 0.6;
+        }
+        if (!v) continue;
+        const at = bar * metre + k / (4 * pace) + (backbone && s % 4 === 0 ? 0 : lean());
+        hits.push({
+          drum,
+          at: Math.max(0, at),
+          loud: Math.min(1, Math.max(0.08, v * (0.86 + chance() * 0.2))),
+        });
+      }
+  return hits.sort((a, b) => a.at - b.at);
+}
+
+/** Bass, chords and a tune over a harmony, the way a manner plays them. `barBeats` is how long one harmony lasts. */
+function writtenOver(chords: Harmony[], barBeats: number, by: Playing, idea: Motif) {
+  const { st, metre, groove, pace, chance, seed } = by;
+  const len = chords.length * barBeats;
+  const hands = voiced(chords, st.chords?.play === "stab" ? 57 : 61);
+  const bass: StudioNote[] = [];
+  const chordNotes: StudioNote[] = [];
+  const lead: StudioNote[] = [];
+  const bars = Math.max(1, Math.round(len / metre));
+  for (let bar = 0; bar < bars; bar++) {
+    const at = bar * metre;
+    const i = Math.min(chords.length - 1, Math.floor(at / barBeats + 1e-6));
+    const c = chords[i] as Harmony;
+    const fresh = !bar || i !== Math.floor((at - metre) / barBeats + 1e-6);
+    const root = 24 + ((c.root + 5) % 12) + 7; // B0 to Bb1 lifted into 31–42
+    // without drums there is no groove to follow
+    const how = st.bass?.how === "groove" && !groove ? "long" : st.bass?.how;
+    if (how === "long") {
+      if (fresh)
+        bass.push({ at, beats: Math.min(barBeats, len - at) - 0.1, note: root, loud: 0.85 });
+      else if (chance() < 0.35)
+        bass.push({
+          at: at + metre - 1,
+          beats: 0.9,
+          note: root + (chance() < 0.5 ? 12 : 7),
+          loud: 0.55,
+        });
+    } else if (how === "pulse")
+      for (let x = 0; x < metre * 2; x++)
+        bass.push({
+          at: at + x / 2,
+          beats: 0.42,
+          note: root + (x % 8 === 7 || x % 4 === 3 ? 12 : 0),
+          loud: x % 2 ? 0.62 : 0.85,
+        });
+    else if (how === "offbeat")
+      for (let x = 0; x < metre; x++)
+        bass.push({
+          at: at + x + 0.5,
+          beats: 0.4,
+          note: root,
+          loud: x === metre - 1 ? 0.65 : 0.85,
+        });
+    else if (how === "groove" && groove)
+      for (let s = 0; s < metre * 4 * pace; s++) {
+        const hit = grooveBass(groove, patternStep(bar * metre * 4 * pace + s, metre));
+        if (!hit) continue;
+        // the fifth only where it belongs to the harmony
+        const up = hit.semitones === 7 && !c.tones.includes((c.root + 7) % 12) ? 12 : hit.semitones;
+        bass.push({
+          at: at + s / (4 * pace),
+          beats: Math.min(hit.steps / (4 * pace), metre - s / (4 * pace)) * 0.94,
+          note: root + up,
+          loud: 0.85,
+        });
+      }
+    const hand = hands[i] as number[];
+    const ch = st.chords?.how;
+    if ((ch === "held" || ch === "swell") && fresh)
+      for (const n of hand)
+        chordNotes.push({
+          at,
+          beats: Math.min(barBeats, len - at) + (ch === "swell" ? 0 : 0.25),
+          note: n,
+          loud: 0.6,
+        });
+    else if (ch === "stabs") {
+      const where =
+        metre === 3
+          ? [0.5, 1.75]
+          : ([[0.75, 2.5], [1.5, 3.25], [0.5, 1.5, 3.75], [1.75]][(seed + bar) % 4] as number[]);
+      for (const x of where)
+        for (const n of hand) chordNotes.push({ at: at + x, beats: 0.4, note: n, loud: 0.62 });
+    } else if (ch === "arp")
+      for (let x = 0; x < metre * 4; x++)
+        chordNotes.push({
+          at: at + x / 4,
+          beats: 0.22,
+          note: (hand[x % hand.length] as number) + (x % 8 >= 4 ? 12 : 0),
+          loud: x % 4 ? 0.45 : 0.62,
+        });
+  }
+  // the tune answers the recording: its idea, on the notes that sound there
+  const ladder = (c: Harmony) => {
+    const l: number[] = [];
+    for (let n = 60; n <= 86; n++) if (c.tones.includes(n % 12)) l.push(n);
+    return l;
+  };
+  for (let two = 0; two * 2 < bars; two++) {
+    if (two % 4 === 3 && chance() < 0.6) continue; // room to breathe
+    for (const m of idea) {
+      const at = two * metre * 2 + m.at * (metre / 4);
+      if (at >= len) continue;
+      const l = ladder(chords[Math.min(chords.length - 1, Math.floor(at / barBeats))] as Harmony);
+      const n =
+        l[
+          Math.min(
+            l.length - 1,
+            Math.max(0, Math.floor(l.length / 2) + m.step + (two % 2 ? m.turn : 0)),
+          )
+        ];
+      if (n)
+        lead.push({
+          at,
+          beats: Math.min(m.beats, len - at),
+          note: n,
+          loud: 0.55 + chance() * 0.25,
+        });
+    }
+  }
+  return { len, bass, chords: chordNotes, lead };
+}
+type Motif = ReturnType<typeof motif>;
 
 /** A whole arrangement from a heard recording. */
 export function remix(o: RemixOptions): Project {
-  const st = STYLES[o.style];
-  if (!st) throw new Error(`no style called ${o.style}`);
+  const st = mannerOf(o.style, o.parts);
   const h = o.heard;
   const chance = chanceFrom(o.seed);
+  const turnOf = (r: Role) => o.turns?.[r] ?? 0;
   const pick = <T>(l: readonly T[]): T => l[Math.floor(chance() * l.length)] as T;
   const shift = pick(st.shift);
   const metre = h.metre;
@@ -465,8 +727,9 @@ export function remix(o: RemixOptions): Project {
   bpm = Math.round(bpm * 2) / 2;
 
   const phrases = h.phrases.length ? h.phrases : [{ from: 0, beats: 4, score: 0 }];
-  const A = phrases[0] as Heard["phrases"][number];
-  const B = phrases[1 + Math.floor(chance() * Math.min(2, phrases.length - 1))] ?? A;
+  const A = phrases[turnOf("original") % phrases.length] as Heard["phrases"][number];
+  const others = phrases.filter((x) => x !== A);
+  const B = others[Math.floor(chance() * Math.min(2, others.length))] ?? A;
   const marksOf = (p: typeof A) => {
     const m = h.beats.slice(p.from, p.from + p.beats + 1);
     while (m.length < p.beats + 1) m.push((m[m.length - 1] as number) + 60 / h.bpm);
@@ -493,7 +756,7 @@ export function remix(o: RemixOptions): Project {
   const loop = A.beats * per; // beats of the new piece one phrase takes
   // a loop of the arrangement is four bars or more, whole phrases
   const unit = loop * Math.max(1, Math.ceil((metre * 4) / loop));
-  const form = FORMS[st.form];
+  const form = FORMS[st.form].map((x) => (o.wide ?? []).reduce(alongside, x));
   const loops = form.reduce((a, p) => a + p.loops, 0);
   const wanted = o.seconds ?? 165;
   const times = Math.max(1, Math.round(wanted / ((loops * unit * 60) / bpm)));
@@ -507,12 +770,12 @@ export function remix(o: RemixOptions): Project {
   sounds.cloud = {
     name: `${o.source.title}, held`,
     source: o.source.id,
-    semitones: shift - (chance() < 0.4 ? 12 : 0),
+    semitones: shift - (chance() < 0.4 !== turnOf("cloud") % 2 > 0 ? 12 : 0),
     make: "cloud",
     from: mk[0] as number,
     to: mk[mk.length - 1] as number,
     beats: cloudBeats,
-    seed: o.seed,
+    seed: o.seed + turnOf("cloud"),
   };
   if (st.noise)
     sounds.noise = {
@@ -525,7 +788,16 @@ export function remix(o: RemixOptions): Project {
       seed: o.seed,
     };
 
-  const groove = st.grooves.length ? (GROOVES[pick(st.grooves)] as Groove) : null;
+  const own = st.grooves.length ? (GROOVES[pick(st.grooves)] as Groove) : null;
+  // drums of another manner keep the piece's tempo: jungle at 84 is jungle at 168
+  const given = o.parts?.drums ? grooveAt(o.parts.drums, bpm) : null;
+  const { groove, pace } = given ?? { groove: own, pace: 1 as const };
+  /** Everybody plays from one stream of chances, a part in another take from its own. */
+  const play = (r?: Role): Playing => {
+    const turn = r ? turnOf(r) : 0;
+    const own = turn ? chanceFrom(o.seed + turn * 7919) : chance;
+    return { st, metre, bpm, groove, pace, chance: own, seed: o.seed + turn };
+  };
   const sections: Project["sections"] = [];
   const clips: Record<Role, Clip[]> = {
     original: [],
@@ -542,154 +814,19 @@ export function remix(o: RemixOptions): Project {
     clips[role].push({ id: freshId("c"), ...c } as Clip);
 
   // what repeats is written once per side of the piece, so that a change by hand has one place
-  const idea = motif(chance, st.lead?.busy ?? 0.4);
-  const written = { A: parts(chordsA), B: parts(chordsB) };
-  function parts(chords: Harmony[]) {
-    const len = chords.length * barBeats;
-    const hands = voiced(chords, st?.chords?.play === "stab" ? 57 : 61);
-    const bass: StudioNote[] = [];
-    const chordNotes: StudioNote[] = [];
-    const lead: StudioNote[] = [];
-    const bars = Math.max(1, Math.round(len / metre));
-    for (let bar = 0; bar < bars; bar++) {
-      const at = bar * metre;
-      const i = Math.min(chords.length - 1, Math.floor(at / barBeats + 1e-6));
-      const c = chords[i] as Harmony;
-      const fresh = !bar || i !== Math.floor((at - metre) / barBeats + 1e-6);
-      const root = 24 + ((c.root + 5) % 12) + 7; // B0 to Bb1 lifted into 31–42
-      const how = st?.bass?.how;
-      if (how === "long") {
-        if (fresh)
-          bass.push({ at, beats: Math.min(barBeats, len - at) - 0.1, note: root, loud: 0.85 });
-        else if (chance() < 0.35)
-          bass.push({
-            at: at + metre - 1,
-            beats: 0.9,
-            note: root + (chance() < 0.5 ? 12 : 7),
-            loud: 0.55,
-          });
-      } else if (how === "pulse")
-        for (let x = 0; x < metre * 2; x++)
-          bass.push({
-            at: at + x / 2,
-            beats: 0.42,
-            note: root + (x % 8 === 7 || x % 4 === 3 ? 12 : 0),
-            loud: x % 2 ? 0.62 : 0.85,
-          });
-      else if (how === "offbeat")
-        for (let x = 0; x < metre; x++)
-          bass.push({
-            at: at + x + 0.5,
-            beats: 0.4,
-            note: root,
-            loud: x === metre - 1 ? 0.65 : 0.85,
-          });
-      else if (how === "groove" && groove)
-        for (let s = 0; s < metre * 4; s++) {
-          const hit = grooveBass(groove, ((bar % 2) * 16 + s) % 32);
-          if (!hit) continue;
-          // the fifth only where it belongs to the harmony
-          const up =
-            hit.semitones === 7 && !c.tones.includes((c.root + 7) % 12) ? 12 : hit.semitones;
-          bass.push({
-            at: at + s / 4,
-            beats: Math.min(hit.steps / 4, metre - s / 4) * 0.94,
-            note: root + up,
-            loud: 0.85,
-          });
-        }
-      const hand = hands[i] as number[];
-      const ch = st?.chords?.how;
-      if ((ch === "held" || ch === "swell") && fresh)
-        for (const n of hand)
-          chordNotes.push({
-            at,
-            beats: Math.min(barBeats, len - at) + (ch === "swell" ? 0 : 0.25),
-            note: n,
-            loud: 0.6,
-          });
-      else if (ch === "stabs") {
-        const where =
-          metre === 3
-            ? [0.5, 1.75]
-            : ([[0.75, 2.5], [1.5, 3.25], [0.5, 1.5, 3.75], [1.75]][
-                (o.seed + bar) % 4
-              ] as number[]);
-        for (const x of where)
-          for (const n of hand) chordNotes.push({ at: at + x, beats: 0.4, note: n, loud: 0.62 });
-      } else if (ch === "arp")
-        for (let x = 0; x < metre * 4; x++)
-          chordNotes.push({
-            at: at + x / 4,
-            beats: 0.22,
-            note: (hand[x % hand.length] as number) + (x % 8 >= 4 ? 12 : 0),
-            loud: x % 4 ? 0.45 : 0.62,
-          });
-    }
-    // the tune answers the recording: its idea, on the notes that sound there
-    const ladder = (c: Harmony) => {
-      const l: number[] = [];
-      for (let n = 60; n <= 86; n++) if (c.tones.includes(n % 12)) l.push(n);
-      return l;
-    };
-    for (let two = 0; two * 2 < bars; two++) {
-      if (two % 4 === 3 && chance() < 0.6) continue; // room to breathe
-      for (const m of idea) {
-        const at = two * metre * 2 + m.at * (metre / 4);
-        if (at >= len) continue;
-        const l = ladder(chords[Math.min(chords.length - 1, Math.floor(at / barBeats))] as Harmony);
-        const n =
-          l[
-            Math.min(
-              l.length - 1,
-              Math.max(0, Math.floor(l.length / 2) + m.step + (two % 2 ? m.turn : 0)),
-            )
-          ];
-        if (n)
-          lead.push({
-            at,
-            beats: Math.min(m.beats, len - at),
-            note: n,
-            loud: 0.55 + chance() * 0.25,
-          });
+  const busy = st.lead?.busy ?? 0.4;
+  const idea = motif(chance, busy);
+  const written = { A: over(chordsA), B: over(chordsB) };
+  function over(chords: Harmony[]) {
+    const w = writtenOver(chords, barBeats, play(), idea);
+    for (const r of ["bass", "chords", "lead"] as const)
+      if (turnOf(r)) {
+        const by = play(r);
+        w[r] = writtenOver(chords, barBeats, by, motif(by.chance, busy))[r];
       }
-    }
-    return { len, bass, chords: chordNotes, lead };
+    return w;
   }
-
-  const beatsOf = [null, drumLoop(1), drumLoop(2), drumLoop(3)] as (Hit[] | null)[];
-  function drumLoop(level: 1 | 2 | 3): Hit[] | null {
-    if (!groove) return null;
-    const hits: Hit[] = [];
-    const lean = () => ((chance() - 0.35) * st!.loose * bpm) / 60000;
-    for (let bar = 0; bar < 4; bar++)
-      for (let s = 0; s < metre * 4; s++)
-        for (const drum of DRUMS) {
-          let v = grooveHit(groove, drum, ((bar % 2) * 16 + s) % 32);
-          const backbone = drum === "kick" || drum === "snare" || drum === "clap";
-          if (
-            level === 1 &&
-            !(drum === "hat" || drum === "kick" || drum === "rim" || drum === "ride")
-          )
-            v = 0;
-          if (level === 1 && drum === "kick" && st!.form !== "club" && s % 4) v = 0;
-          if (level === 3 && !v && drum === "hat" && s % 2 && chance() < 0.4) v = 0.3;
-          if (level === 3 && !v && drum === "rim" && s % 4 === 3 && chance() < 0.3) v = 0.4;
-          // the last bar of four turns round
-          if (level > 1 && bar === 3 && s >= metre * 4 - 4) {
-            if (drum === "snare" && chance() < 0.45) v = Math.max(v, 0.35 + 0.15 * (s % 4));
-            if (drum === "open" && s === metre * 4 - 2) v = 0.6;
-          }
-          if (!v) continue;
-          const at = bar * metre + s / 4 + (backbone && s % 4 === 0 ? 0 : lean());
-          hits.push({
-            drum,
-            at: Math.max(0, at),
-            loud: Math.min(1, Math.max(0.08, v * (0.86 + chance() * 0.2))),
-          });
-        }
-    return hits.sort((a, b) => a.at - b.at);
-  }
+  const beatsOf = [null, ...([1, 2, 3] as const).map((l) => drumLoop(play("drums"), l))];
 
   const moves: Partial<Record<Role, Partial<Record<Knob | "gain", Move[]>>>> = {
     original: { tone: [], cut: [] },
@@ -885,28 +1022,7 @@ export function remix(o: RemixOptions): Project {
       x += len;
     }
   const tracks: StudioTrack[] = [];
-  const put = (
-    id: string,
-    name: string,
-    role: Role,
-    list: Clip[],
-    x: Partial<Fx> & { gain: number },
-    more: Partial<StudioTrack> = {},
-  ) => {
-    if (list.length)
-      tracks.push({
-        id,
-        name,
-        role,
-        gain: x.gain,
-        pan: 0,
-        mute: false,
-        solo: false,
-        fx: fxOf(x),
-        clips: list,
-        ...more,
-      });
-  };
+  const put = layer(tracks, o.style, o);
   put("original", "Recording", "original", clips.original, st.original, {
     moves: { tone: joined(moves.original?.tone) },
   });
@@ -968,7 +1084,8 @@ export function remix(o: RemixOptions): Project {
     name: `${o.source.title}${o.over ? ` × ${o.over.source.title}` : ""} (${o.style})`,
     seed: o.seed,
     bpm,
-    swing: st.swing,
+    // a groove at another pace falls between the sixteenths that swing
+    swing: pace === 1 ? st.swing : 0.5,
     metre,
     beats: total,
     key: shiftKey(`${NAMES[h.key.root]} ${h.key.minor ? "minor" : "major"}`, shift),
@@ -1002,18 +1119,27 @@ function motif(chance: () => number, busy: number) {
   return list;
 }
 
-/** A score from `compose` as a project in a style: new music that can be opened, changed and mixed like a remix. */
-export function projectFrom(s: Score, style: string, name: string): Project {
-  const st = STYLES[style];
-  if (!st) throw new Error(`no style called ${style}`);
+/**
+ * A score from `compose` as a project in a style: new music that can be opened,
+ * changed and mixed like a remix. A part in another take, or in another
+ * manner, is written anew over the score's own chords.
+ */
+export function projectFrom(s: Score, style: string, name: string, o: Retake = {}): Project {
+  const st = mannerOf(style, o.parts);
   const chance = chanceFrom(s.seed);
   const beats = s.bars * 4;
   const quarter = Math.max(16, Math.round(beats / 8 / 16) * 16);
-  const groove = s.drums
-    ? (GROOVES[s.drums.groove] as Groove)
-    : st.grooves.length
-      ? (GROOVES[st.grooves[0] as string] as Groove)
-      : null;
+  const given = o.parts?.drums ? grooveAt(o.parts.drums, s.bpm) : null;
+  const first = s.drums ? s.drums.groove : st.grooves[0];
+  const { groove, pace } = given ?? {
+    groove: first ? (GROOVES[first] as Groove) : null,
+    pace: 1 as const,
+  };
+  const play = (r: Role): Playing => {
+    const turn = o.turns?.[r] ?? 0;
+    const own = turn ? chanceFrom(s.seed + turn * 7919) : chance;
+    return { st, metre: 4, bpm: s.bpm, groove, pace, chance: own, seed: s.seed + turn };
+  };
   const sections = Array.from(
     { length: Math.ceil(beats / quarter) },
     (_, i, a = Math.ceil(beats / quarter)) => ({
@@ -1022,9 +1148,7 @@ export function projectFrom(s: Score, style: string, name: string): Project {
       beats: Math.min(quarter, beats - i * quarter),
     }),
   );
-  const cut = (
-    notes: readonly { at: number; beats: number; note: number; loud: number }[],
-  ): Clip[] =>
+  const cut = (notes: readonly StudioNote[]): Clip[] =>
     sections.flatMap((x) => {
       const mine = notes
         .filter((n) => n.at >= x.at && n.at < x.at + x.beats)
@@ -1042,65 +1166,33 @@ export function projectFrom(s: Score, style: string, name: string): Project {
           ]
         : [];
     });
-  const bassNotes = s.bass.length
-    ? s.bass
-    : s.pad.length && groove
-      ? Array.from({ length: s.bars }, (_, bar) => {
-          const now = s.pad
-            .filter((n) => n.at <= bar * 4 + 0.1 && n.at + n.beats > bar * 4 + 0.5)
-            .map((n) => n.note);
-          const root = 31 + ((((Math.min(...(now.length ? now : [57])) - 31) % 12) + 12) % 12);
-          return Array.from({ length: 16 }, (_, k) => ({
-            k,
-            hit: grooveBass(groove, (bar % 2) * 16 + k),
-          })).flatMap(({ k, hit }) =>
-            hit
-              ? [
-                  {
-                    at: bar * 4 + k / 4,
-                    beats: Math.min(hit.steps / 4, 4 - k / 4) * 0.94,
-                    note: root + (hit.semitones === 7 ? 0 : hit.semitones),
-                    loud: 0.85,
-                  },
-                ]
-              : [],
-          );
-        }).flat()
-      : [];
   const playing = (x: { name: string }) =>
     x.name !== "Intro" && x.name !== "Outro" && x.name !== "Break";
-  const hits = (thick: boolean): Hit[] =>
-    groove
-      ? Array.from({ length: 64 }, (_, k) => k).flatMap((k) =>
-          DRUMS.flatMap((drum: Drum) => {
-            let v = grooveHit(groove, drum, k % 32);
-            if (thick && !v && drum === "hat" && k % 2 && chance() < 0.4) v = 0.3;
-            if (k >= 60 && drum === "snare" && chance() < 0.4) v = Math.max(v, 0.5);
-            return v
-              ? [
-                  {
-                    drum,
-                    at: Math.max(
-                      0,
-                      k / 4 + (k % 4 ? ((chance() - 0.35) * st.loose * s.bpm) / 60000 : 0),
-                    ),
-                    loud: Math.min(1, v * (0.86 + chance() * 0.2)),
-                  },
-                ]
-              : [];
-          }),
-        )
-      : [];
-  const drums: Clip[] = groove
-    ? sections.filter(playing).map((x, i) => ({
-        id: freshId("c"),
-        kind: "drums",
-        at: x.at,
-        beats: x.beats,
-        loop: 16,
-        hits: hits(i > 2),
-      }))
-    : [];
+  const between = (notes: readonly StudioNote[]) =>
+    notes.filter((n) => sections.some((x) => playing(x) && n.at >= x.at && n.at < x.at + x.beats));
+
+  // the chords of the score, bar by bar, for whatever is written over them
+  const harmony = Array.from({ length: s.bars }, (_, bar): Harmony => {
+    const now = s.pad
+      .filter((n) => n.at <= bar * 4 + 0.1 && n.at + n.beats > bar * 4 + 0.5)
+      .map((n) => n.note)
+      .sort((a, b) => a - b);
+    const tones = [...new Set((now.length ? now : [57]).map((n) => n % 12))];
+    return { root: tones[0] as number, tones };
+  });
+  const anew = (r: Role) => !!o.parts?.[r] || !!o.turns?.[r];
+  const written = (r: "bass" | "chords" | "lead") => {
+    const by = play(r);
+    return writtenOver(harmony, 4, by, motif(by.chance, st.lead?.busy ?? 0.4))[r];
+  };
+  const bass =
+    anew("bass") || (!s.bass.length && s.pad.length && groove) ? between(written("bass")) : s.bass;
+  const drums: Clip[] = [];
+  if (groove)
+    sections.filter(playing).forEach((x, i) => {
+      const hits = drumLoop(play("drums"), i > 2 ? 3 : 2) as Hit[];
+      drums.push({ id: freshId("c"), kind: "drums", at: x.at, beats: x.beats, loop: 16, hits });
+    });
   const sounds: Record<string, Recipe> = {};
   const noise: Clip[] = [];
   if (st.noise) {
@@ -1130,59 +1222,28 @@ export function projectFrom(s: Score, style: string, name: string): Project {
     }
   }
   const tracks: StudioTrack[] = [];
-  const put = (
-    id: string,
-    label: string,
-    role: Role,
-    list: Clip[],
-    x: Partial<Fx> & { gain: number },
-    more: Partial<StudioTrack>,
-  ) => {
-    if (list.length)
-      tracks.push({
-        id,
-        name: label,
-        role,
-        gain: x.gain,
-        pan: 0,
-        mute: false,
-        solo: false,
-        fx: fxOf(x),
-        clips: list,
-        ...more,
-      });
-  };
-  const tune = st.lead ?? { gain: 0.5, echo: s.echo, space: 0.4 };
+  const put = layer(tracks, style, o);
+  const tune = st.lead ?? { gain: 0.5, echo: s.echo, space: 0.4, play: s.voice };
   put(
     "lead",
     "Tune",
     "lead",
-    cut(s.lead),
+    cut(anew("lead") ? written("lead") : s.lead),
     { ...tune, gain: Math.max(0.55, tune.gain) },
-    { instrument: s.voice },
+    { instrument: anew("lead") ? tune.play : s.voice },
   );
+  const held = st.chords && st.chords.how !== "stabs" ? st.chords.play : "warm pad";
   put(
     "chords",
     "Chords",
     "chords",
-    cut(s.pad),
+    cut(anew("chords") && st.chords ? written("chords") : s.pad),
     { ...(st.chords ?? { space: 0.4 }), gain: 0.55 },
-    { instrument: st.chords && st.chords.how !== "stabs" ? st.chords.play : "warm pad" },
+    { instrument: anew("chords") && st.chords ? st.chords.play : held },
   );
-  put(
-    "bass",
-    "Bass",
-    "bass",
-    cut(
-      bassNotes.filter(
-        (n) =>
-          s.bass.length ||
-          sections.some((x) => playing(x) && n.at >= x.at && n.at < x.at + x.beats),
-      ),
-    ),
-    st.bass ?? { gain: 0.8 },
-    { instrument: st.bass?.play ?? "round bass" },
-  );
+  put("bass", "Bass", "bass", cut(bass), st.bass ?? { gain: 0.8 }, {
+    instrument: st.bass?.play ?? "round bass",
+  });
   put(
     "drums",
     "Drums",
@@ -1197,24 +1258,233 @@ export function projectFrom(s: Score, style: string, name: string): Project {
     "noise",
     noise,
     { gain: 0.35 },
-    {},
   );
   return {
     v: 1,
     name,
     seed: s.seed,
     bpm: s.bpm,
-    swing: groove?.swing ?? 0.5,
+    swing: pace === 1 ? (groove?.swing ?? 0.5) : 0.5,
     metre: 4,
     beats,
     key: s.key,
     style,
     from: null,
+    feeling: s.feeling,
     sections,
     sounds,
     tracks,
     master: { ...st.master, gain: 1 },
     credits: [],
+  };
+}
+
+// ---- another take of one part
+
+/** The parts a manner can lend another. */
+export const LENT = ["drums", "bass", "chords", "lead", "noise"] as const satisfies readonly Role[];
+type Lent = (typeof LENT)[number];
+const isLent = (r: Role): r is Lent => (LENT as readonly Role[]).includes(r);
+
+/** What makes a part of a manner that part, by whom it is played first: two manners with the same are one choice. */
+function lends(style: string, r: Lent, bpm: number): string | null {
+  const st = STYLES[style];
+  if (!st) return null;
+  if (r === "noise") return st.noise;
+  if (r === "drums") {
+    const g = grooveAt(style, bpm);
+    return g && g.off < 0.06 ? `${st.kit}: ${GROOVE_NAMES.get(g.groove)}` : null;
+  }
+  const x = st[r];
+  return x ? `${x.play}: ${"how" in x ? x.how : ""}` : null;
+}
+const GROOVE_NAMES = new Map(Object.entries(GROOVES).map(([k, g]) => [g, k]));
+
+/** Which takes a piece is made of now, to make it again just so. */
+export function takesOf(p: Project): Retake {
+  const parts: Retake["parts"] = {};
+  const turns: Retake["turns"] = {};
+  for (const t of p.tracks) {
+    if (t.as) parts[t.role] = t.as;
+    if (t.turn) turns[t.role] = t.turn;
+  }
+  const wide = [...new Set(p.tracks.flatMap((t) => (t.wide ? [t.role] : [])))];
+  return { parts, turns, ...(wide.length ? { wide } : {}) };
+}
+
+/** The manners whose drums, bass, chords, tune or noise would suit this piece, its own first, no two alike. */
+export function mannersFor(p: Project, role: Role): string[] {
+  if (!isLent(role)) return [];
+  const own = p.style && STYLES[p.style] ? p.style : null;
+  const names = own ? [own, ...Object.keys(STYLES).filter((x) => x !== own)] : Object.keys(STYLES);
+  const seen = new Set<string>();
+  const list = names.filter((x) => {
+    const what = lends(x, role, p.bpm);
+    if (!what || seen.has(what)) return false;
+    seen.add(what);
+    return true;
+  });
+  // going round it, no two neighbours are played by the same instrument while there is another
+  const player = (x: string | undefined) => (x && lends(x, role, p.bpm)?.split(":")[0]) ?? "";
+  const out = list.splice(0, 1);
+  while (list.length) {
+    const i = list.findIndex((x) => player(x) !== player(out[out.length - 1]));
+    out.push(...list.splice(Math.max(0, i), 1));
+  }
+  return out;
+}
+
+/**
+ * The next take of a part: drums, bass, chords and tune go round the manners
+ * that suit it, with other notes each time; the recording goes on to its next
+ * passage. A part the piece has not yet comes in all along it. Make the piece
+ * again with this and `exchange` the part.
+ */
+export function nextTake(p: Project, role: Role): Retake {
+  const { parts, turns, wide = [] } = takesOf(p);
+  const there = p.tracks.find((t) => t.role === role);
+  const list = mannersFor(p, role);
+  const now = there ? (there.as ?? p.style) : null;
+  const what = now && isLent(role) ? lends(now, role, p.bpm) : null;
+  const at = now && isLent(role) ? list.findIndex((x) => lends(x, role, p.bpm) === what) : -1;
+  const next = list[there ? (at + 1) % list.length : 0];
+  return {
+    parts: { ...parts, ...(next ? { [role]: next } : {}) },
+    turns: { ...turns, [role]: (there?.turn ?? 0) + 1 },
+    ...(there ? (wide.length ? { wide } : {}) : { wide: [...wide, role] }),
+  };
+}
+
+const rootOf = (key: string) => NAMES.indexOf(key.split(" ")[0] as (typeof NAMES)[number]);
+
+/** `q` moved up or down as `p` has been since it was made. */
+function inKeyOf(p: Project, q: Project): Project {
+  const [a, b] = [p.sounds.A, q.sounds.A];
+  const by =
+    a && b && a.source === b.source
+      ? a.semitones - b.semitones
+      : ((((rootOf(p.key) - rootOf(q.key)) % 12) + 18) % 12) - 6;
+  return by ? transpose(q, by) : q;
+}
+
+/**
+ * One part of `p` as `q` has it: the same piece made again. What a hand has set
+ * on the part stays (how loud against how it was made, how far to a side), and
+ * so do its cuts: a section that was taken out or doubled is so here too.
+ */
+function exchange(p: Project, q: Project, role: Role): Project {
+  let from = inKeyOf(p, q);
+  const same =
+    p.sections.length === q.sections.length &&
+    p.sections.every((s, i) => {
+      const r = q.sections[i] as Project["sections"][number];
+      return Math.abs(s.at - r.at) < 1e-6 && Math.abs(s.beats - r.beats) < 1e-6;
+    });
+  if (!same) {
+    const met = new Map<string, number>();
+    from = arranged(
+      from,
+      p.sections.flatMap((s, i) => {
+        const nth = met.get(s.name) ?? 0;
+        met.set(s.name, nth + 1);
+        const named = q.sections.filter((x) => x.name === s.name);
+        const r = (named[Math.min(nth, named.length - 1)] ??
+          q.sections[Math.min(i, q.sections.length - 1)]) as Project["sections"][number];
+        const out: [number, number][] = [];
+        for (let x = 0; x < s.beats - 1e-6; x += r.beats)
+          out.push([r.at, r.at + Math.min(r.beats, s.beats - x)]);
+        return out;
+      }),
+    );
+  }
+  const theirs = from.tracks.filter((t) => t.role === role);
+  if (!theirs.length) return p;
+  const mine = p.tracks.filter((t) => t.role === role);
+
+  const sounds = { ...p.sounds };
+  const names = new Map<string, string>();
+  const nameOf = (id: string) => {
+    const has = names.get(id);
+    if (has) return has;
+    const r = from.sounds[id] as Recipe;
+    const text = JSON.stringify(r);
+    const twin = Object.entries(p.sounds).find(([, x]) => JSON.stringify(x) === text)?.[0];
+    const name = twin ?? (Object.hasOwn(sounds, id) ? freshId(id) : id);
+    sounds[name] = r;
+    names.set(id, name);
+    return name;
+  };
+  const laid = theirs.map((t, i): StudioTrack => {
+    const old = mine.find((x) => x.id === t.id) ?? (theirs.length === 1 ? mine[i] : undefined);
+    const clips = t.clips.map((c) => ({
+      ...c,
+      id: freshId("c"),
+      ...(c.kind === "sound" ? { sound: nameOf(c.sound) } : {}),
+    }));
+    if (!old) return { ...t, clips };
+    const loud = old.made ? Math.min(4, Math.max(0.1, old.gain / old.made)) : 1;
+    return {
+      ...t,
+      id: old.id,
+      clips,
+      pan: old.pan,
+      solo: old.solo,
+      gain: Math.min(2, t.gain * loud),
+    };
+  });
+  // at the place of the old one, so that nothing jumps about on the screen
+  const place = p.tracks.findIndex((t) => t.role === role);
+  const rest = p.tracks.filter((t) => t.role !== role);
+  const before =
+    place < 0 ? rest.length : p.tracks.slice(0, place).filter((t) => t.role !== role).length;
+  const tracks = [...rest.slice(0, before), ...laid, ...rest.slice(before)];
+  const used = new Set(
+    tracks.flatMap((t) => t.clips.flatMap((c) => (c.kind === "sound" ? [c.sound] : []))),
+  );
+  return {
+    ...p,
+    ...(role === "drums" ? { swing: q.swing } : {}),
+    tracks,
+    sounds: Object.fromEntries(Object.entries(sounds).filter(([k]) => used.has(k) || k === "A")),
+  };
+}
+
+/** What a hand has set on one piece, on the same piece made anew: what is silent, how loud, the tempo, the key, the bend. */
+function carried(p: Project, made: Project): Project {
+  const { bend } = p;
+  const q = inKeyOf(p, made);
+  return {
+    ...q,
+    name: p.name,
+    bpm: p.bpm,
+    ...(bend ? { bend } : {}),
+    tracks: q.tracks.map((t) => {
+      const old = p.tracks.find((x) => x.id === t.id);
+      return old ? { ...t, mute: old.mute, solo: old.solo, pan: old.pan, gain: old.gain } : t;
+    }),
+  };
+}
+
+/**
+ * A piece with some of its parts in another take. `make` makes the whole piece
+ * again with it, by `remix` or `projectFrom`; of that only those parts are
+ * taken. Another passage of the recording is another harmony, so there
+ * everything is new but what a hand has set.
+ */
+export function retaken(
+  p: Project,
+  roles: readonly Role[],
+  take: Retake,
+  make: (take: Retake) => Project,
+): Project {
+  const q = make(take);
+  const next = roles.includes("original")
+    ? carried(p, q)
+    : roles.reduce((now, r) => exchange(now, q, r), p);
+  // what somebody asked to hear otherwise is what they want to hear
+  return {
+    ...next,
+    tracks: next.tracks.map((t) => (roles.includes(t.role) && t.mute ? { ...t, mute: false } : t)),
   };
 }
 
@@ -1250,36 +1520,22 @@ const PARTS: [Role, string[]][] = [
       "harmony",
       "synths",
       "synth",
-      "strings",
       "akkorde",
       "accords",
       "nappes",
       "acordes",
     ],
   ],
-  ["lead", ["melody", "lead", "tune", "melodie", "melodia", "solo"]],
+  ["lead", ["melody", "lead", "tune", "melodie", "melodia"]],
   [
     "original",
-    [
-      "original",
-      "recording",
-      "sample",
-      "samples",
-      "piano",
-      "piece",
-      "source",
-      "aufnahme",
-      "enregistrement",
-      "grabacion",
-      "gravacao",
-      "cello",
-      "violin",
-      "voice",
-      "voices",
-      "choir",
-      "guitar",
-      "harp",
-    ],
+    (
+      "original recording sample samples piece source passage piano cello violin viola voice voices singer singing choir guitar harp organ orchestra " +
+      "aufnahme stelle klavier geige violine bratsche stimme stimmen gesang chor gitarre harfe orgel orchester " +
+      "enregistrement extrait violon violoncelle alto voix chant choeur guitare harpe orgue orchestre " +
+      "grabacion pasaje violin violonchelo chelo voz voces canto coro guitarra arpa organo orquesta " +
+      "gravacao trecho violino violoncelo vozes violao harpa orgao orquestra"
+    ).split(" "),
   ],
   [
     "noise",
@@ -1340,7 +1596,10 @@ const NONE = [
   "sin",
   "sem",
 ];
-const ONLY = ["only", "just", "solo", "nur", "seulement", "solo el", "apenas"];
+const ONLY =
+  "only|just|solo|nur|allein|seulement|uniquement|rien que|seul|seule|solamente|unicamente|apenas|somente|so o|so a|so os|so as".split(
+    "|",
+  );
 const BACK = [
   "add",
   "bring back",
@@ -1354,58 +1613,315 @@ const BACK = [
   "ajoute",
   "fuge",
 ];
+/** "Add bells", "strings": a part by who plays it, and the manner that has it so. */
+const PLAYED: readonly (readonly [Lent, string, readonly string[]])[] = [
+  [
+    "chords",
+    "trip hop",
+    "strings violins streicher geigen cordes violons cuerdas violines cordas violinos".split(" "),
+  ],
+  ["chords", "deep house", ["electric piano", "rhodes", "keys", "keyboard", "teclado"]],
+  ["chords", "dub techno", ["stab", "stabs"]],
+  [
+    "lead",
+    "liquid drum and bass",
+    "bell bells chimes glocken glockenspiel cloches campanas sinos".split(" "),
+  ],
+  ["lead", "melodic electronica", ["pluck", "plucks", "arp", "arpeggio", "arpeggios"]],
+  [
+    "lead",
+    "trip hop",
+    "flute reed clarinet oboe flote klarinette clarinette hautbois flauta clarinete oboe".split(
+      " ",
+    ),
+  ],
+  [
+    "lead",
+    "ambient drift",
+    ["glass", "music box", "spieluhr", "boite a musique", "caja de musica", "caixa de musica"],
+  ],
+  ["bass", "trip hop", ["sub", "sub bass"]],
+  ["bass", "liquid drum and bass", ["growl", "growling", "growling bass", "reese"]],
+  ["bass", "dubstep", ["wobble bass", "wobbly bass", "wobbling bass", "wobble"]],
+  ["bass", "synthwave", ["synth bass", "saw bass"]],
+  [
+    "bass",
+    "faded tape",
+    ["double bass", "upright bass", "kontrabass", "contrebasse", "contrabajo", "contrabaixo"],
+  ],
+];
+/** The words that join two wishes. "Mais" is "but" in French and "more" in Portuguese. */
+const JOINED: Record<Lang, RegExp> = {
+  en: /\b(?:and|but|then|plus)\b|(?=\b(?:with|without)\b)/iu,
+  de: /\b(?:und|aber|dann)\b|(?=\b(?:mit|ohne)\b)/iu,
+  fr: /\b(?:et|mais|puis|and)\b|(?=\b(?:avec|sans)\b)/iu,
+  es: /\b(?:y|pero|e|luego|and)\b|(?=\b(?:con|sin)\b)/iu,
+  pt: /\b(?:e|mas|depois|and)\b|(?=\b(?:com|sem)\b)/iu,
+};
+const HELP = /^(help|hilf|aid|ayud|ajud|me ajud)/;
+/** "Keep the piano", "don't touch the drums". */
+const KEEP =
+  /\b(?:keep|leave|do(?: not|n'?t) (?:change|touch)|behalte?|lass|garde|laisse|mant[eé]n|deja|mant[eé]m|deixa|nicht (?:ändern|andern))\b/u;
+const AGAIN = [
+  "again",
+  "else",
+  "noch",
+  "nochmal",
+  "noch einmal",
+  "encore",
+  "otra vez",
+  "de nuevo",
+  "outra vez",
+  "de novo",
+];
+/** "Mute everything but the piano" is the piano alone. */
+const EXCEPT =
+  /\b(?:everything|all|anything|alles|tout|todo|tudo)\s+(?:but|except|besides|außer|bis auf|sauf|excepto|menos|exceto)\b/giu;
+
+/** "another bass", "different drums": the same music, that part otherwise. */
+const OTHER = (
+  "another other different differently new change swap andere anderen anderer anderes anders neue neuer neuen neues wechsle " +
+  "autre autres different differente autrement nouveau nouvelle change otro otra otros otras diferente distinto distinta nuevo nueva cambia " +
+  "outro outra outros outras novo nova muda troca"
+).split(" ");
+const NOISES: readonly (readonly ["rain" | "crackle" | "hiss", readonly string[]])[] = [
+  ["rain", ["rain", "regen", "pluie", "lluvia", "chuva"]],
+  ["crackle", ["crackle", "crackling", "knistern", "craquement", "crepitar", "estalos"]],
+  ["hiss", ["hiss", "tape hiss", "rauschen", "souffle", "siseo", "chiado"]],
+];
+/** The manner a groove belongs to: where a sentence names drums, this is whose they are. */
+const homeOf = (groove: string): string | undefined =>
+  Object.keys(STYLES).find((s) => STYLES[s]?.grooves[0] === groove) ??
+  Object.keys(STYLES).find((s) => STYLES[s]?.grooves.includes(groove));
+
+/** The manner a sentence names, by its own names; "bass" and "ambient" are parts and rooms before they are manners. */
+const mannerIn = (w: string): string | undefined => readIdea(w, []).style ?? undefined;
+
 const has = (s: string, l: readonly string[]) => l.some((w) => s.includes(` ${plain(w)} `));
 
 export type Changed = {
   project: Project;
-  /** What was done, as keys an app can translate, with a value or two. */ did: {
-    what: string;
-    name?: string;
-    value?: number;
-  }[];
+  /**
+   * What was done, as keys an app can translate, with a value or two.
+   * "picture" is something said about the sound ("under the sea"): `name` has
+   * it in the words it was said in.
+   */
+  did: { what: string; name?: string; value?: number; like?: string }[];
+  /** The whole of it in another manner. */
   style?: string;
+  /** Parts to be played otherwise: `retaken(project, again.roles, again.take, make)`. */
+  again?: { roles: Role[]; take: Retake };
+  /** Another version of the whole was asked for. */
+  other?: true;
+  /** What it did not know. */
+  unknown: string[];
 };
 
-/** "no drums in it, slower, darker, more echo on the piano, longer". Each part of the sentence is one wish. */
-export function changeByWords(p: Project, text: string): Changed {
+/**
+ * "no drums in it, slower, darker, more echo on the piano, longer", "another
+ * bass", "drums like jungle", "as if it came from under the sea". Each part of
+ * the sentence is one wish. `lang` is the page's language; a sentence in
+ * another one is understood in that.
+ */
+export function changeByWords(p: Project, text: string, lang = "en"): Changed {
   const done: Changed["did"] = [];
+  const unknown: string[] = [];
+  const said = saidIn(langOf(text, lang));
   let now = p;
   let style: string | undefined;
-  const knob = (roles: Role[] | null, k: Knob, by: number) => {
+  let again: Changed["again"];
+  let other = false;
+  const retake = (roles: Role[], as?: string) => {
+    const list = roles.map((r) => nextTake(now, r));
+    const wide = [...new Set([...(again?.take.wide ?? []), ...list.flatMap((t) => t.wide ?? [])])];
+    const [parts, turns] = [{ ...again?.take.parts }, { ...again?.take.turns }];
+    list.forEach((t, i) => {
+      const r = roles[i] as Role;
+      Object.assign(parts, t.parts, again?.take.parts, { [r]: as ?? t.parts?.[r] });
+      Object.assign(turns, t.turns, again?.take.turns, { [r]: t.turns?.[r] });
+    });
+    again = {
+      roles: [...new Set([...(again?.roles ?? []), ...roles])],
+      take: { parts, turns, ...(wide.length ? { wide } : {}) },
+    };
+  };
+  const eachOf = (roles: Role[] | null, by: (t: StudioTrack) => StudioTrack) => {
     now = {
       ...now,
-      tracks: now.tracks.map((t) => {
-        if (
-          roles
-            ? !roles.includes(t.role)
-            : t.role === "noise" ||
-              ((k === "echo" || k === "space" || k === "crush") &&
-                (t.role === "bass" || t.role === "drums"))
-        )
-          return t;
-        const low = k === "tone" ? -1 : 0;
-        const go = (v: number) => Math.min(1, Math.max(low, v + by));
-        const moved = t.moves?.[k];
-        return {
-          ...t,
-          fx: { ...t.fx, [k]: go(t.fx[k]) },
-          ...(moved
-            ? { moves: { ...t.moves, [k]: moved.map((m) => ({ ...m, to: go(m.to) })) } }
-            : {}),
-        };
-      }),
+      tracks: now.tracks.map((t) => (!roles || roles.includes(t.role) ? by(t) : t)),
     };
+  };
+  /** Turn a knob of a part by so much, and what moves it by itself along with it. */
+  const turned = (t: StudioTrack, k: Knob, by: number): StudioTrack => {
+    const go = (v: number) => Math.min(1, Math.max(k === "tone" ? -1 : 0, v + by));
+    const moved = t.moves?.[k];
+    return {
+      ...t,
+      fx: { ...t.fx, [k]: go(t.fx[k]) },
+      ...(moved ? { moves: { ...t.moves, [k]: moved.map((m) => ({ ...m, to: go(m.to) })) } } : {}),
+    };
+  };
+  const knob = (roles: Role[] | null, k: Knob, by: number) =>
+    eachOf(roles, (t) =>
+      !roles &&
+      (t.role === "noise" ||
+        ((k === "echo" || k === "space" || k === "crush") &&
+          (t.role === "bass" || t.role === "drums")))
+        ? t
+        : turned(t, k, by),
+    );
+  const bendBy = (x: number, y: number) => {
+    const b = bendOf(now);
+    now = bent(now, { x: b.x + x, y: b.y + y });
+  };
+  const faster = (by: number) => {
+    now = { ...now, bpm: Math.min(220, Math.max(40, Math.round(now.bpm * by))) };
+  };
+  /** "Under the sea": on the parts that were named, or as the point that bends the whole. */
+  const paint = (t: Touch, roles: Role[]) => {
+    const e = t.effects ?? {};
+    if (t.reset) {
+      const master = STYLES[now.style ?? ""]?.master;
+      now = bent({ ...now, ...(master ? { master: { ...master, gain: 1 } } : {}) }, { x: 0, y: 0 });
+    }
+    if (roles.length) {
+      const to = (k: Knob, v: number | undefined) => {
+        if (v !== undefined) eachOf(roles, (x) => turned(x, k, v - x.fx[k]));
+      };
+      to("tone", t.tone);
+      to("drive", e.drive);
+      to("echo", e.echo);
+      to("space", e.space);
+      to("wow", t.wow);
+      to("duck", t.pads?.chop);
+      to("crush", t.pads?.stutter);
+      if (t.level)
+        eachOf(roles, (x) => ({ ...x, gain: Math.min(2, x.gain * (1 + (t.level as number))) }));
+    } else {
+      const was = bendOf(now);
+      const dream = Math.max(e.space ?? 0, e.echo ?? 0);
+      const dirt = e.drive ?? 0;
+      const y = dirt > dream ? -dirt : dream || (t.effects ? 0 : was.y);
+      now = bent(now, { x: t.tone === undefined ? was.x : t.tone * (t.tone > 0 ? 1.3 : 1), y });
+      // the point is up or down, not both: the smaller of the two goes on the knobs
+      if (dirt && dream >= dirt)
+        now = { ...now, master: { ...now.master, drive: Math.max(now.master.drive, dirt) } };
+      if (dream && dirt > dream) knob(null, "space", dream * 0.5);
+      if (t.wow !== undefined) now = { ...now, master: { ...now.master, wow: t.wow } };
+      if (t.pads?.chop) knob(null, "duck", t.pads.chop);
+      if (t.pads?.stutter) knob(null, "crush", t.pads.stutter * 0.7);
+      if (t.level) {
+        const gain = Math.min(1.4, Math.max(0.3, now.master.gain * (1 + t.level * 0.6)));
+        now = { ...now, master: { ...now.master, gain } };
+      }
+    }
+    if (t.rate !== undefined && t.rate !== 1) {
+      faster(t.rate);
+      if (t.vinyl) now = transpose(now, Math.round(12 * Math.log2(t.rate)));
+    }
+    if (t.semitones) now = transpose(now, t.semitones);
+    if (t.bpm !== undefined) now = { ...now, bpm: t.bpm };
+    if (t.low !== undefined)
+      eachOf(["bass"], (x) => ({
+        ...x,
+        mute: t.low === -1,
+        gain: Math.min(2, x.gain * (1 + 0.6 * Math.max(-0.9, t.low as number))),
+      }));
+    if (t.beat === false) eachOf(["drums"], (x) => ({ ...x, mute: true }));
+    else if (typeof t.beat === "string") retake(["drums"], homeOf(t.beat));
+    else if (t.beat) comeIn(["drums"]);
+    if (t.bass) comeIn(["bass"]);
+  };
+  /** Parts that are there are heard again; those that are not are written. */
+  const comeIn = (roles: Role[]) => {
+    eachOf(roles, (t) => ({ ...t, mute: false }));
+    const missing = roles.filter((r) => !now.tracks.some((t) => t.role === r));
+    if (missing.length) retake(missing);
   };
   const wishes = text
     .replace(/\b(drum|rhythm)( and | & |&|n)(bass|sound)\b/giu, "$1n$3")
-    .split(/[,;.!?\n]|\b(?:and|but|then|und|aber|dann|et|mais|puis|y|pero|e)\b/iu)
+    .replace(EXCEPT, " only ")
+    .split(/[,;.!?\n]/u)
+    .flatMap((x) => x.split(JOINED[said.lang]))
     .map((x) => ` ${plain(x)} `)
     .filter((x) => x.trim());
-  for (const w of wishes) {
+  /** "Quita", "enlève", "tira": what takes something out in this language, beside the words above. */
+  const takesOut = [
+    ...NO,
+    ...Object.keys(said.touches).filter((x) => said.touches[x] === "no"),
+  ].filter((x) => !LESS.includes(plain(x)));
+  const wantsAny = said.offers.filter((x) => !HELP.test(plain(x)));
+  type Verb = "only" | "without" | "less" | "more" | "with";
+  /** What the wish before did with its parts: "add a melody and strings" adds both. */
+  let verb: Verb | null = null;
+  /** Parts that were named before what is to be done with them: "drums and bass off". */
+  let held: Role[] = [];
+  for (const [at, w] of wishes.entries()) {
     const before = done.length;
-    const roles = PARTS.filter(([, n]) => has(w, n))
-      .map(([r]) => r)
-      .filter((r) => now.tracks.some((t) => t.role === r));
+    const refused = has(w, NONE) || has(w, takesOut);
+    /** What was not understood here, but for the words that were understood as something else. */
+    const missed = (but: readonly string[] = []) => {
+      const known = ` ${[...PARTS.flatMap(([, n]) => n), ...PLAYED.flatMap(([, , n]) => n), ...but].map(plain).join(" ")} `;
+      unknown.push(...heard.unknown.filter((x) => !known.includes(` ${plain(x)} `)));
+    };
+    const own: Verb | null = KEEP.test(w)
+      ? "with"
+      : has(w, ONLY)
+        ? "only"
+        : refused || / (off|out|away|weg|raus|aus) $/.test(w)
+          ? "without"
+          : has(w, LESS)
+            ? "less"
+            : has(w, MORE)
+              ? "more"
+              : has(w, BACK)
+                ? "with"
+                : null;
+    const adding = !own || own === "with";
+    const called = PARTS.filter(([, n]) => has(w, n)).map(([r]) => r);
+    // "strings" are the part they play, or are to play; where they are not one, they are in the recording
+    for (const [r, by, n] of PLAYED) {
+      if (!has(w, n)) continue;
+      const play = STYLES[by]?.[r as "lead"]?.play;
+      const there = now.tracks.find((t) => t.instrument === play);
+      if (there) called.push(there.role);
+      else if (adding && !has(w, OTHER)) {
+        retake([r], by);
+        done.push({ what: "with", name: r });
+      } else if (!called.length) called.push("original");
+    }
+    if (done.length > before) {
+      verb = "with";
+      continue;
+    }
+    const asked = [...new Set([...held, ...called])];
+    held = [];
+    const roles = asked.filter((r) => now.tracks.some((t) => t.role === r));
+    // "drums like jungle", "a dub techno bass": a part as another manner has it
+    const manner = mannerIn(w);
+    const lent = asked.filter(isLent);
+    if (manner && lent.length && !refused && !has(w, LESS)) {
+      retake(lent, manner);
+      done.push({ what: "like", name: lent[0] as string, like: manner });
+      continue;
+    }
+    // "with rain": the noise is rain, whatever it was
+    const noise = NOISES.find(([, n]) => has(w, n))?.[0];
+    if (noise && !refused && !has(w, LESS)) {
+      const r = now.sounds.noise;
+      const from = Object.keys(STYLES).find((x) => STYLES[x]?.noise === noise);
+      if (r?.make === "noise" && r.kind === noise)
+        eachOf(["noise"], (t) => ({ ...t, mute: false }));
+      else retake(["noise"], from);
+      done.push({ what: "with", name: "noise" });
+      continue;
+    }
+    // "another bass"
+    if (asked.length && has(w, OTHER) && !KEEP.test(w)) {
+      retake(asked);
+      done.push({ what: "another", name: asked[0] as string });
+      continue;
+    }
     const lot = has(w, [
       "much",
       "a lot",
@@ -1495,15 +2011,11 @@ export function changeByWords(p: Project, text: string): Changed {
           "darker",
           "dark",
           "duller",
-          "muffled",
-          "underwater",
+          "warmer",
           "dunkler",
           "plus sombre",
           "mas oscuro",
           "mais escuro",
-          "warmer",
-          "warm",
-          "warmer",
         ],
       ],
       [
@@ -1552,85 +2064,114 @@ export function changeByWords(p: Project, text: string): Changed {
         "space",
         "space",
         0.28,
-        [
-          "space",
-          "reverb",
-          "spacious",
-          "wider",
-          "bigger room",
-          "far away",
-          "dreamy",
-          "dreamier",
-          "hall",
-          "raum",
-          "espace",
-          "espacio",
-          "espaco",
-        ],
+        ["space", "reverb", "spacious", "wider", "raum", "hall", "espace", "espacio", "espaco"],
       ],
       ["dry", "space", -0.35, ["dry", "drier", "closer", "intimate", "trocken", "seco"]],
-      [
-        "wobble",
-        "wow",
-        0.3,
-        ["wobble", "wobbly", "warped", "tape", "seasick", "detuned", "drunk", "leiern", "ondulant"],
-      ],
-      ["crushed", "crush", 0.3, ["crushed", "bitcrushed", "lo-fi", "8-bit", "8 bit", "digital"]],
+      ["wobble", "wow", 0.3, ["wobble", "wobbly", "seasick", "detuned", "leiern", "ondulant"]],
+      ["crushed", "crush", 0.3, ["crushed", "bitcrushed"]],
       ["pumping", "duck", 0.35, ["pump", "pumping", "sidechain", "breathing", "pumpen"]],
     ];
-    for (const [what, k, by, called] of wants)
-      if (has(w, called)) {
-        const neg = has(w, NONE) || has(w, LESS);
-        knob(roles.length ? roles : null, k, by * lot * (neg ? -1 : 1));
-        done.push({ what: neg ? `less ${what}` : what, ...(roles[0] ? { name: roles[0] } : {}) });
+    const heard = hearTouch(w, said.touches);
+    const { beat, ...picture } = heard.touch;
+    delete picture.bass;
+    delete picture.low;
+    // "make it techno" is all of it; "a techno beat" has been its drums by now
+    if (typeof beat === "string" && !asked.length && own !== "with") {
+      style = manner ?? homeOf(beat);
+      if (style) {
+        done.push({ what: "style", name: style });
+        continue;
       }
+    }
+    const pictured = !isEmptyTouch(picture) || typeof beat === "string";
+    // a picture of several words is one thing: the hall in "a concert hall", the space in "outer space"
+    const whole =
+      pictured && heard.heard.some((x) => x.includes(" ") && !/^(no|kein|sans|sin|sem) /.test(x));
+    if (!whole)
+      for (const [what, k, by, called] of wants)
+        if (has(w, called)) {
+          const neg = refused || has(w, LESS);
+          const go = by * lot * (neg ? -1 : 1);
+          // said of all of it, dark and dirt are the point that bends the whole
+          if (roles.length || (k !== "tone" && k !== "drive"))
+            knob(roles.length ? roles : null, k, go);
+          else if (k === "tone") bendBy(go * 1.5, 0);
+          else if (go < 0 ? bendOf(now).y < 0 : bendOf(now).y <= 0)
+            bendBy(0, go < 0 ? Math.min(-go * 1.4, -bendOf(now).y) : -go * 1.4);
+          else knob(null, k, go);
+          done.push({ what: neg ? `less ${what}` : what, ...(roles[0] ? { name: roles[0] } : {}) });
+        }
     if (
       has(w, ["shorter", "kurzer", "plus court", "mas corto", "mais curto"]) &&
       now.sections.length > 3
     ) {
-      const s = now.sections[Math.floor(now.sections.length / 2)] as Project["sections"][number];
-      now = cut_(now, s.at, s.at + s.beats, false);
+      const x = now.sections[Math.floor(now.sections.length / 2)] as Project["sections"][number];
+      now = cutBeats(now, x.at, x.at + x.beats);
       done.push({ what: "shorter" });
     } else if (has(w, ["longer", "extend", "langer", "plus long", "mas largo", "mais longo"])) {
-      const s = [...now.sections].sort((a, b) => thick(now, b) - thick(now, a))[0];
-      if (s) now = cut_(now, s.at, s.at + s.beats, true);
+      const x = [...now.sections].sort((a, b) => thick(now, b) - thick(now, a))[0];
+      if (x) now = repeatBeats(now, x.at, x.at + x.beats);
       done.push({ what: "longer" });
     }
-    if (done.length === before && roles.length) {
-      const set = (by: (t: StudioTrack) => StudioTrack) =>
-        (now = { ...now, tracks: now.tracks.map((t) => (roles.includes(t.role) ? by(t) : t)) });
-      if (has(w, ONLY)) {
-        now = {
-          ...now,
-          tracks: now.tracks.map((t) => ({ ...t, solo: false, mute: !roles.includes(t.role) })),
-        };
-        done.push({ what: "only", name: roles[0] as string });
-      } else if (has(w, NONE)) {
-        set((t) => ({ ...t, mute: true }));
-        done.push({ what: "without", name: roles[0] as string });
-      } else if (has(w, LESS)) {
-        set((t) => ({ ...t, gain: t.gain * (1 - 0.3 * Math.min(2, lot)) }));
-        done.push({ what: "less", name: roles[0] as string });
-      } else if (has(w, MORE)) {
-        set((t) => ({ ...t, mute: false, gain: Math.min(2, t.gain * (1 + 0.3 * lot)) }));
-        done.push({ what: "more", name: roles[0] as string });
-      } else if (has(w, BACK)) {
-        set((t) => ({ ...t, mute: false }));
-        done.push({ what: "with", name: roles[0] as string });
+    if (done.length === before && asked.length && (own || !pictured) && !whole) {
+      const does: Verb | null = own ?? verb;
+      if (!does && at < wishes.length - 1) {
+        held = asked;
+        continue;
       }
+      const name = asked[0] as string;
+      if (does === "only" && roles.length) {
+        eachOf(null, (t) => ({ ...t, solo: false, mute: !roles.includes(t.role) }));
+        done.push({ what: "only", name });
+      } else if (does === "without") {
+        eachOf(roles, (t) => ({ ...t, mute: true }));
+        done.push({ what: "without", name });
+      } else if (does === "less") {
+        eachOf(roles, (t) => ({ ...t, gain: t.gain * (1 - 0.3 * Math.min(2, lot)) }));
+        done.push({ what: "less", name });
+      } else if (does === "more" && roles.length) {
+        eachOf(roles, (t) => ({ ...t, mute: false, gain: Math.min(2, t.gain * (1 + 0.3 * lot)) }));
+        done.push({ what: "more", name });
+      } else {
+        // new music has no recording: what is asked for is played as its tune
+        const no = !now.from && !roles.includes("original");
+        const parts = asked.filter((r) => r !== "original" || !no);
+        if (parts.length) comeIn(parts);
+        else retake(["lead"], "faded tape");
+        done.push({ what: "with", name: parts[0] ?? "lead" });
+      }
+      verb = does ?? "with";
+    }
+    if (done.length === before && !isEmptyTouch(heard.touch)) {
+      paint(heard.touch, roles);
+      done.push({ what: "picture", name: heard.heard.join(", ") });
+      missed();
+    }
+    if (done.length === before && manner) {
+      style = manner;
+      done.push({ what: "style", name: manner });
     }
     if (done.length === before) {
-      const other = readIdea(w, []).style;
-      if (other) {
-        style = other;
-        done.push({ what: "style", name: other });
-      }
+      const felt = feltIn(heard.unknown, said.lexicon);
+      if (!isEmptyTouch(felt.touch) && !refused) {
+        paint(felt.touch, roles);
+        done.push({ what: "picture", name: felt.said.join(" ") });
+        missed(felt.said);
+      } else if (!heard.unknown.length && (has(w, OTHER) || has(w, AGAIN) || has(w, wantsAny))) {
+        other = true;
+        done.push({ what: "other" });
+      } else missed();
     }
   }
-  return { project: now, did: done, ...(style ? { style } : {}) };
+  return {
+    project: now,
+    did: done,
+    unknown,
+    ...(style ? { style } : {}),
+    ...(again ? { again } : {}),
+    ...(other ? { other: true as const } : {}),
+  };
 }
-const cut_ = (p: Project, a: number, z: number, twice: boolean) =>
-  twice ? repeatBeats(p, a, z) : cutBeats(p, a, z);
 const thick = (p: Project, s: { at: number; beats: number }) =>
   p.tracks.filter(
     (t) => !t.mute && t.clips.some((c) => c.at < s.at + s.beats && c.at + c.beats > s.at),
