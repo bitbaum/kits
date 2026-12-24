@@ -217,6 +217,15 @@ function minutesOf(s: string): number | undefined {
   return Math.min(600, Math.max(5, Math.round(min)));
 }
 
+/** The same word with another ending: "vertraumt" and "vertraumtes", "oscuro" and "oscura". */
+function sameWord(known: string, said: string): boolean {
+  let same = 0;
+  while (same < known.length && known[same] === said[same]) same++;
+  const [a, b] = [known.slice(same), said.slice(same)];
+  if (same === 4) return /^[aeo]$/.test(a) && /^[aeo]s?$/.test(b);
+  return same > 4 && /^[aeos]?$/.test(a) && /^(e[mnrs]?|[ao]?s?|n(es?)?|x|les)$/.test(b);
+}
+
 /** Read a wish out of plain words, against what this catalogue holds. */
 export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): Wish {
   const wish: Wish = { must: {}, feel: {}, not: [], like: [], unknown: [] };
@@ -326,6 +335,8 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
         break;
       }
     }
+    if (!hit && !names.has(w) && !lex.skip.includes(w) && lex.energy[w] === undefined)
+      hit = [...known.keys()].find((k) => sameWord(k, w)) ?? "";
     if (hit) {
       if (negated) refuse.get(hit)?.();
       else {
@@ -356,7 +367,14 @@ export function isEmptyWish(w: Wish): boolean {
 }
 
 function values(t: Track): string[] {
-  return [t.mood, ...(t.vibes ?? []), ...t.genres, t.region, t.era, ...(t.instruments ?? [])];
+  return [
+    t.mood,
+    ...(t.vibes ?? []),
+    ...t.genres,
+    ...(t.region ? [t.region] : []),
+    t.era,
+    ...(t.instruments ?? []),
+  ];
 }
 
 /** How well a piece answers the feeling of a wish, 0–1. The musts are not looked at. */

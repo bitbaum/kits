@@ -36,7 +36,7 @@ export function tagged(a: Track, b: Track): number {
     0.17 * overlap(a.instruments, b.instruments) +
     0.08 * (a.mood === b.mood ? 1 : 0) +
     0.08 * (a.era === b.era ? 1 : 0) +
-    0.05 * (a.region === b.region ? 1 : 0) +
+    0.05 * (a.region && a.region === b.region ? 1 : 0) +
     0.05 * (a.vocals === b.vocals ? 1 : 0)
   );
 }

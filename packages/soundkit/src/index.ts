@@ -101,10 +101,12 @@ export {
 export {
   readTouch,
   applyTouch,
+  applyTouchToDeck,
   tuneBeat,
   isEmptyTouch,
   TOUCHES,
   type Touch,
+  type TouchGrade,
   type TouchWords,
   type ReadTouch,
 } from "./touch.js";
@@ -188,6 +190,43 @@ export {
 } from "./player.js";
 export { fft, warp, cloud, resample, even, type TimeMap } from "./dsp.js";
 export { hear, keyOf, type Heard } from "./hear.js";
+export { pulseOf, EVEN, type Pulse } from "./pulse.js";
+export {
+  fitOver,
+  beatsOf,
+  notesOf,
+  notesScore,
+  rubOf,
+  AGREE,
+  AS_IT_IS,
+  LOCKS,
+  RUBS,
+  type BeatFit,
+  type Fit,
+  type FitOptions,
+  type Made,
+  type NotesFit,
+  type PlayingNow,
+  type RoomFit,
+} from "./fit.js";
+export {
+  partnersFor,
+  partnerOf,
+  type Partner,
+  type PartnerKind,
+  type PartnerOptions,
+} from "./partners.js";
+export {
+  readSay,
+  answerFind,
+  ASKS,
+  POINTS,
+  type Find,
+  type Say,
+  type SayOptions,
+  type Than,
+} from "./say.js";
+export { PADS, TAP, createPads, type Held, type Pad, type Pads, type PadsOptions } from "./pads.js";
 export {
   checkProject,
   projectSeconds,
@@ -290,6 +329,9 @@ export {
   inLoop,
   syncRate,
   phaseShift,
+  phaseOff,
+  nextBar,
+  timesOf,
   barOf,
   type Grid,
 } from "./grid.js";

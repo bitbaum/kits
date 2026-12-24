@@ -31,6 +31,16 @@ export type Sound = {
   leaves?: number;
   /** Beats per minute, only when there is a steady beat. */
   bpm?: number;
+  /** 0–1: from 0.6 on it runs on a machine's grid, and another recording can be locked to it (`Heard.steady`). */
+  steady?: number;
+  /** All of its notes as twelve strengths, C to B, each 0–99: what it fits on top of. */
+  notes?: number[];
+  /** 0–1: how much of it is notes; the rest is drums and noise. */
+  tonal?: number;
+  /** 0–1: how hard it strikes, from a held chord to drums. */
+  punch?: number;
+  /** 0–1: how much bass it has. */
+  low?: number;
   /** Seconds at which the music has properly begun, and at which it starts to leave. */
   from: number;
   to: number;

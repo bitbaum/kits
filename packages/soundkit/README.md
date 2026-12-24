@@ -199,8 +199,7 @@ next, as in a concert; ambient pieces drift into each other for up to 14 seconds
 when their keys are near. Two voices are never laid over one another. A piece loaded by hand goes before the
 set; `setList` plays a playlist in its own order. `similarTracks` is "more like this".
 
-It does not match beats. Most listening music has none to match; tempo and
-beat grids, stems and recording a set are later steps. The decks need Web Audio
+It does not match beats; the desk below does. Stems are a later step. The decks need Web Audio
 because iOS ignores an audio element's own `volume`.
 
 ## A set from words
@@ -259,7 +258,38 @@ input.onmidimessage = (e) => {
   const move = message && midi.take(message); // midi.learn("a.play"), then touch a pad
   if (move) desk.move(move);
 };
-// while desk.state().going, call desk.tick() on every frame
+// call desk.tick() on every frame: it moves what takes time and keeps the decks in step
+desk.pads.set(0, "water", 0.6); // eight things to do to a record: PADS
+desk.go(1, { style: "spin" }); // WAYS_OVER, on the next bar
+```
+
+## Two at once: do they fit, and why
+
+```ts
+const fit = fitOver({ heard: a, at: decks[0].position() }, b);
+fit.notes; // { is: "moved", semitones: 1, before: 0.42, after: 0.93 }: one semitone up and they agree
+fit.beat; // { is: "brings", rate: 1, bpm: 84 }: the new one brings the beat, the other floats over it
+fit.room; // { is: "basses" }: one bass has to wait
+decks[1].setRate(fit.beat.rate);
+decks[1].setTranspose(fit.notes.semitones);
+desk.fit(fit.make);
+desk.join(1, { from: fit.from }); // in on the next bar
+
+partnersFor(catalogue.tracks, playing); // [{ track, kind: "beat", semitones: 1, beat: "brings", suits }]
+```
+
+Being alike is not the question here: a nocturne and a slow electronic beat have
+nothing in common, and that is why they go together. `a` and `b` are what
+`hear()` heard; `partnersFor` needs only `sound` on the tracks and answers for
+the whole catalogue in milliseconds.
+
+## One sentence for a deck
+
+```ts
+const said = readSay("slower, with a little echo", catalogue, { loaded: true });
+if (said.change) applyTouchToDeck(said.change, { desk, decks, deck: 0, beat, piece });
+if (said.find) load(answerFind(said.find, catalogue, { beside: piece })[0]);
+said.unknown; // what it did not understand: ask the person, or a model
 ```
 
 ## What somebody likes
@@ -282,8 +312,8 @@ It learns from one listener, on their device; `taste.forget()` empties it.
 A catalogue says what a person knows about a recording. `withSound(cat, sounds)`
 adds what a machine measured (`Sound`: motion, brightness, range, timbre, `ear`, the
 keys it begins and ends in, a beat when there is one, an outline to draw). The
-Tlonix site's `tools/music/analyse.mjs` writes that file with ffmpeg and plain
-arithmetic. Everything works without it, a little less well.
+file is written with ffmpeg and `hear()` (see `player/tools/music/analyse.mjs` in
+bitbaum/klangy). Everything works without it, a little less well.
 
 ## What it leaves to the app
 

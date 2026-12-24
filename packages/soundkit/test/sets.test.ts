@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  LEXICON,
   readWish,
   answerWish,
   isEmptyWish,
@@ -91,6 +92,17 @@ const base: Catalogue = {
   ],
 };
 const wish = (s: string) => readWish(s, base);
+
+test("ask: a feeling in another form of the word is the same feeling", () => {
+  const lex = {
+    ...LEXICON,
+    feel: { ...LEXICON.feel, vertraumt: { Dreamlike: 1 }, oscuro: { Dark: 1 } },
+  };
+  assert.deepEqual(readWish("etwas Verträumtes", base, lex).feel, { Dreamlike: 1 });
+  assert.deepEqual(readWish("algo oscura", base, lex).feel, { Dark: 1 });
+  // near is not the same
+  assert.deepEqual(readWish("vertraumung, oscurantismo", base, lex).feel, {});
+});
 const answer = (s: string) => answerWish(base, wish(s)).tracks.map((t) => t.id);
 
 test("ask: feelings, demands, refusals and time out of plain words", () => {

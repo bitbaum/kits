@@ -7,11 +7,13 @@ import {
   inLoop,
   jump,
   loopAt,
+  nextBar,
   phaseShift,
   secondsAt,
   snap,
   syncRate,
   tempoAt,
+  timesOf,
   type Grid,
 } from "@bitbaum/soundkit";
 
@@ -75,4 +77,12 @@ test("grid: one deck moved onto the other's beats, and onto its ones", () => {
   near(phaseShift({ grid: a, seconds: 10.45 }, { grid: b, seconds: 6.3 }), -0.1 * 0.6); // the shorter way is back
   // a is on beat 2 of its bar, b on its one: two beats on
   near(phaseShift({ grid: a, seconds: 11 }, { grid: b, seconds: 0.3 }, true), 2 * 0.6);
+});
+
+test("grid: the next bar, and never one that is too near to be told in time", () => {
+  const g = evenGrid(120, 60, 0.5);
+  near(nextBar(g, 0), 0.5);
+  near(nextBar(g, 0.6), 2.5);
+  near(nextBar(g, 2.4, 0.2), 4.5);
+  assert.deepEqual([timesOf(70, 140), timesOf(100, 97), timesOf(174, 86)], [0.5, 1, 2]);
 });

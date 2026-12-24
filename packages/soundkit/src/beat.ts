@@ -283,8 +283,15 @@ export type Beat = {
   /** The bass keeps to this key. `shift`: semitones the piece is moved by its speed. */
   setKey(name: string | null, shift?: number): void;
   setLevel(v: number): void;
-  start(): void;
+  /** `at`: the moment of the clock its first beat falls on. At once when left out. */
+  start(at?: number): void;
   stop(): void;
+  /**
+   * Fall in with something else that plays: a bar of it begins at this moment of
+   * the clock. Call it now and then; a small difference is made up over a few
+   * calls, so that nobody hears it, a large one at once.
+   */
+  align(at: number): void;
   /** Begin the loop again now: "the one is here". */
   restart(): void;
   /** Sound a drum now; while recording, also keep it in the loop. */
@@ -416,9 +423,9 @@ export function createBeat(o: BeatOptions): Beat {
       out.gain.setTargetAtTime(level, ctx.currentTime, 0.02);
       emit("change");
     },
-    start() {
+    start(at) {
       if (running) return;
-      begin(ctx.currentTime + 0.05);
+      begin(Math.max(at ?? 0, ctx.currentTime + 0.05));
       running = every(plan);
       plan();
       emit("change");
@@ -428,6 +435,25 @@ export function createBeat(o: BeatOptions): Beat {
       running = null;
       recording = false;
       emit("change");
+    },
+    align(at) {
+      if (!running) return;
+      const bar = stepAt(16, bpm);
+      let off = (((at - origin) % bar) + bar) % bar;
+      if (off > bar / 2) off -= bar;
+      if (Math.abs(off) < 0.002) return;
+      const by = Math.abs(off) > 0.06 ? off : off * 0.4;
+      origin += by;
+      if (Math.abs(off) <= 0.06) return;
+      // a leap: go on from the first step that is still to come
+      while (origin > ctx.currentTime) origin -= stepAt(STEPS, bpm);
+      next = 0;
+      while (origin + stepAt(next, bpm, swing) < ctx.currentTime + 0.02) next++;
+      if (next >= STEPS) {
+        next -= STEPS;
+        origin += stepAt(STEPS, bpm);
+      }
+      skip.clear();
     },
     restart() {
       begin(ctx.currentTime);

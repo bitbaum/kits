@@ -1,0 +1,406 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  answerFind,
+  applyTouchToDeck,
+  createDeck,
+  createDesk,
+  EVEN,
+  fitOver,
+  hear,
+  LOCKS,
+  packHeard,
+  partnerOf,
+  partnersFor,
+  pulseOf,
+  readSay,
+  TOUCHES,
+  rubOf,
+  seeded,
+  unpackHeard,
+  type Beat,
+  type Catalogue,
+  type Heard,
+  type Strip,
+  type Touch,
+  type Track,
+} from "@bitbaum/soundkit";
+
+const near = (a: number, b: number, by = 1e-6) =>
+  assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`);
+const RATE = 11025;
+
+/** Drums, a bass and a chord on every beat, at the moments given. */
+function played(at: readonly number[], seconds: number, root = 0): Float32Array {
+  const x = new Float32Array(Math.floor(seconds * RATE));
+  const add = (from: number, length: number, f: (t: number, i: number) => number) => {
+    const a = Math.floor(from * RATE);
+    for (let i = 0; i < length * RATE && a + i < x.length; i++)
+      x[a + i] = (x[a + i] as number) + f(i / RATE, i);
+  };
+  at.forEach((t, i) => {
+    add(t, 0.12, (s) => 0.6 * Math.sin(2 * Math.PI * 55 * s) * Math.exp(-30 * s));
+    if (i % 2) add(t, 0.05, (s, k) => 0.3 * (seeded(k + i) * 2 - 1) * Math.exp(-60 * s));
+    const next = at[i + 1] ?? t + 0.5;
+    add((t + next) / 2, 0.03, (s, k) => 0.15 * (seeded(k * 3 + i) * 2 - 1) * Math.exp(-90 * s));
+    // the harmony changes with the bar
+    const chord = [0, 5, 7, 0][Math.floor(i / 4) % 4] as number;
+    for (const n of [0, 4, 7])
+      add(
+        t,
+        next - t,
+        (s) => 0.06 * Math.sin(2 * Math.PI * 220 * 2 ** ((root + chord + n) / 12) * s),
+      );
+  });
+  return x;
+}
+const machine = (bpm: number, seconds: number, first = 0.3) =>
+  Array.from(
+    { length: Math.floor(((seconds - first) * bpm) / 60) },
+    (_, i) => first + (i * 60) / bpm,
+  );
+/** Somebody with a good sense of time: every beat a little early or late, and the tempo wanders by two in a hundred. */
+function person(bpm: number, seconds: number): number[] {
+  const out: number[] = [];
+  let t = 0.3;
+  let pace = 1;
+  for (let i = 0; t < seconds; i++) {
+    out.push(t + 0.012 * (seeded(i * 5 + 1) - 0.5));
+    pace += 0.03 * (seeded(i * 7 + 3) - 0.5) - 0.05 * (pace - 1);
+    t += (60 / bpm) * pace;
+  }
+  return out;
+}
+
+test("pulse: a machine's tempo is found exactly, and its first beat", () => {
+  for (const bpm of [94, 128, 174]) {
+    const p = pulseOf(played(machine(bpm, 60), 60), RATE);
+    assert.ok(p.even > EVEN, `${bpm}: ${p.even}`);
+    // a tempo twice or half as fast is the same grid
+    const times = p.bpm / bpm;
+    assert.ok([0.5, 1, 2].includes(times), `${p.bpm} for ${bpm}`);
+    const beat = 60 / p.bpm;
+    const off = (((p.first - 0.3) % beat) + beat) % beat;
+    assert.ok(Math.min(off, beat - off) < 0.012, `first beat at ${p.first}`);
+  }
+});
+
+test("pulse: whoever plays by hand is never taken for a machine", () => {
+  for (const bpm of [70, 104]) {
+    const p = pulseOf(played(person(bpm, 90), 90), RATE);
+    assert.ok(p.even < EVEN, `${bpm}: ${p.even}`);
+  }
+});
+
+test("hear: the grid of a machine is even to the end, its bars begin where the harmony changes", () => {
+  const x = played(machine(120, 64), 64);
+  const h = hear([x], RATE);
+  assert.ok(h.steady >= LOCKS);
+  near(h.bpm, 120);
+  near((h.beats.at(-1) as number) - (h.beats[0] as number), (h.beats.length - 1) * 0.5, 1e-6);
+  assert.equal(h.metre, 4);
+  assert.deepEqual(h.downs.slice(0, 3), [0, 4, 8]);
+  assert.ok(h.bass.some((v) => v > 0.2));
+  // it travels small, and nothing of the grid is lost on the way
+  const back = unpackHeard(JSON.parse(JSON.stringify(packHeard(h))));
+  assert.equal(back.beats.length, h.beats.length);
+  near(back.beats.at(-1) as number, h.beats.at(-1) as number, 1e-3);
+  near(back.tonal, h.tonal, 0.01);
+  // a file from before all this was measured claims nothing
+  const { g, u, o, n, ...old } = packHeard(h);
+  void [g, u, o, n];
+  assert.equal(unpackHeard({ ...old, at: [30, 50, 50] }).beats.length, 3);
+});
+
+/** Something heard: one chord for the whole length. */
+const heard = (notes: number[], o: Partial<Heard> & { bpm?: number } = {}): Heard => {
+  const bpm = o.bpm ?? 90;
+  const n = Math.floor((120 * bpm) / 60);
+  return {
+    seconds: 120,
+    bpm,
+    steady: 0.2,
+    beats: Array.from({ length: n }, (_, i) => (i * 60) / bpm),
+    metre: 4,
+    downs: Array.from({ length: Math.ceil(n / 4) }, (_, i) => i * 4),
+    chroma: Array.from({ length: n }, () =>
+      Array.from({ length: 12 }, (_, k) => (notes.includes(k) ? 1 : 0)),
+    ),
+    low: Array.from({ length: n }, () => notes[0] as number),
+    loud: Array.from({ length: n }, () => 0.7),
+    bass: Array.from({ length: n }, () => 0.05),
+    tonal: 0.9,
+    punch: 0.4,
+    key: { root: notes[0] as number, minor: false },
+    phrases: [{ from: 0, beats: 16, score: 1 }],
+    ...o,
+  };
+};
+const C = [0, 4, 7];
+const DRUMS = { steady: 0.95, bpm: 84, bass: Array.from({ length: 168 }, () => 0.6), punch: 0.9 };
+
+test("fit: a semitone apart rubs, and moving one of them by that much makes them agree", () => {
+  assert.equal(
+    rubOf(
+      C.map(() => 1),
+      C.map(() => 0),
+    ),
+    0,
+  );
+  const f = fitOver({ heard: heard(C), at: 10 }, { heard: heard([1, 5, 8]) });
+  assert.equal(f.notes.is, "moved");
+  assert.equal(f.notes.semitones, -1);
+  assert.ok(f.notes.before > 0.2 && f.notes.after < 0.05);
+  assert.ok(f.after > f.before + 0.2);
+  // played a tone higher already, the other has to follow it there
+  const g = fitOver({ heard: heard(C), at: 10, shift: 2 }, { heard: heard(C) });
+  assert.equal(g.notes.semitones, 2);
+  assert.equal(fitOver({ heard: heard(C), at: 0 }, { heard: heard(C) }).notes.is, "agree");
+  // it comes in early enough to be heard out
+  assert.ok(fitOver({ heard: heard(C), at: 0 }, { heard: heard(C) }).from < 52);
+  // one that plays already is judged where it is
+  assert.equal(fitOver({ heard: heard(C), at: 0 }, { heard: heard(C) }, { from: 33.3 }).from, 33.3);
+});
+
+test("fit: a beat under a piece without one is no conflict, and makes room for it", () => {
+  const f = fitOver({ heard: heard(C), at: 0 }, { heard: heard(C, DRUMS) });
+  assert.equal(f.beat.is, "brings");
+  assert.equal(f.beat.rate, 1);
+  assert.ok(f.make[1].mid < 0 && f.make[1].low === 0, "its drums and its bass stay");
+  assert.deepEqual(f.make[0], { low: 0, mid: 0, high: 0, level: 1 });
+  // the other way round the beat, which is there already, steps back
+  const g = fitOver({ heard: heard(C, DRUMS), at: 0 }, { heard: heard(C) });
+  assert.equal(g.beat.is, "floats");
+  assert.ok(g.make[0].mid < 0);
+  assert.equal(g.make[1].mid, 0);
+});
+
+test("fit: two beats are made equal, and only one keeps its bass", () => {
+  const f = fitOver(
+    { heard: heard(C, { ...DRUMS, bpm: 128, bass: Array(256).fill(0.6) }), at: 0 },
+    { heard: heard(C, { ...DRUMS, bpm: 122, bass: Array(244).fill(0.6) }) },
+  );
+  assert.equal(f.beat.is, "step");
+  near(f.beat.rate, 128 / 122);
+  assert.equal(f.room.is, "basses");
+  assert.equal(f.make[1].low, -1);
+  assert.ok(f.before < f.after);
+  const far = fitOver(
+    { heard: heard(C, { ...DRUMS, bpm: 128 }), at: 0 },
+    { heard: heard(C, { ...DRUMS, bpm: 92 }) },
+  );
+  assert.equal(far.beat.is, "apart");
+  assert.equal(far.beat.rate, 1, "it is not bent out of shape");
+  const voices = fitOver({ heard: heard(C), at: 0, sings: true }, { heard: heard(C), sings: true });
+  assert.equal(voices.room.is, "voices");
+});
+
+const sound = (notes: number[], o: object = {}) => ({
+  motion: 0.3,
+  bright: 0.5,
+  range: 0.4,
+  timbre: Array(12).fill(0),
+  from: 0,
+  to: 170,
+  steady: 0.2,
+  notes: Array.from({ length: 12 }, (_, k) => (notes.includes(k) ? 99 : 0)),
+  tonal: 0.9,
+  punch: 0.3,
+  low: 0.05,
+  ...o,
+});
+const track = (id: string, composer: string, s: object, o: Partial<Track> = {}): Track =>
+  ({
+    id,
+    title: id,
+    composer,
+    licence: { id: "CC0 1.0", url: "https://creativecommons.org/publicdomain/zero/1.0/" },
+    source: "https://example.org/",
+    seconds: 180,
+    mood: "Night",
+    vibes: ["Dreamlike"],
+    genres: ["Piano"],
+    era: "Romantic",
+    vocals: false,
+    sound: s,
+    ...o,
+  }) as Track;
+const beaty = { steady: 0.95, bpm: 84, punch: 0.6, tonal: 0.4 };
+const CAT: Catalogue = {
+  moods: ["Night"],
+  vibes: ["Dreamlike", "Dark"],
+  genres: ["Piano", "IDM", "Techno"],
+  regions: ["Europe"],
+  eras: ["Romantic", "Contemporary"],
+  tracks: [
+    track("nocturne", "Chopin", sound(C)),
+    track("reverie", "Debussy", sound(C, { timbre: Array(12).fill(0.1) })),
+    track("clicks", "Photophob", sound([2, 6, 9], beaty), {
+      genres: ["IDM"],
+      era: "Contemporary",
+      vibes: ["Dark"],
+    }),
+    track("cellar", "Boktor", sound(C, { ...beaty, bpm: 126, punch: 1 }), {
+      genres: ["Techno"],
+      era: "Contemporary",
+      vibes: ["Dark"],
+    }),
+    track("cellar-two", "Fanu", sound(C, { ...beaty, bpm: 131, punch: 1 }), {
+      genres: ["Techno"],
+      era: "Contemporary",
+      vibes: ["Dark"],
+    }),
+  ],
+};
+const [nocturne, , clicks, cellar] = CAT.tracks as [Track, Track, Track, Track];
+
+test("partners: a nocturne is offered a beat, and a beat is offered a tune", () => {
+  const forTune = partnersFor(nocturne, CAT.tracks);
+  assert.deepEqual(
+    forTune.map((k) => k.kind),
+    ["beat", "alike", "turn"],
+  );
+  assert.equal(forTune[0]?.list.length, 3);
+  assert.ok(forTune[0]?.list.every((p) => p.beat === "brings"));
+  assert.deepEqual(
+    forTune[1]?.list.map((p) => p.track.id),
+    ["reverie"],
+  );
+  const p = partnerOf(nocturne, clicks);
+  assert.equal(p?.kind, "beat");
+  assert.equal(Math.abs(p?.semitones ?? 0), 2);
+  const forBeat = partnersFor(cellar, CAT.tracks);
+  assert.deepEqual(
+    forBeat.map((k) => k.kind),
+    ["tune", "step", "turn"],
+  );
+  assert.deepEqual(
+    forBeat[1]?.list.map((x) => x.track.id),
+    ["cellar-two"],
+  );
+  near(forBeat[1]?.list[0]?.rate ?? 0, 126 / 131);
+  assert.deepEqual(partnersFor(nocturne, CAT.tracks, { without: ["reverie"] })[1]?.list, []);
+});
+
+test("say: what should come, or what should happen to what is there", () => {
+  const say = (words: string, loaded = true) => readSay(words, CAT, { loaded });
+  assert.deepEqual(say("under water, with a little echo").change?.effects, {
+    space: 0.4,
+    echo: 0.3,
+  });
+  assert.ok(say("something with a beat").find?.beat);
+  assert.equal(say("something without drums").find?.beat, false);
+  assert.ok(say("Chopin").find?.wish.like.length);
+  assert.ok(say("dark techno").find);
+  // on an empty deck there is nothing to change
+  assert.ok(say("a slow beat", false).find?.beat);
+  assert.equal(say("add a beat", true).change?.beat, true);
+  assert.equal(say("give it a techno beat").change?.beat, "techno");
+  assert.equal(say("add techno").change?.beat, "techno");
+  assert.ok(say("play some techno").find);
+  assert.equal(say("less bass").change?.low, -0.6);
+  for (const words of [
+    "make this song slower",
+    "play it slower",
+    "slower by a little",
+    "turn the music up, louder",
+  ])
+    assert.ok(say(words).change, words);
+  for (const words of ["a song with a beat", "another one with drums", "play music with a beat"])
+    assert.ok(say(words).find, words);
+  assert.deepEqual(say("qwrtz").unknown, ["qwrtz"]);
+  // the same in the words an app brings along
+  const de = {
+    ...TOUCHES,
+    schlagzeug: { beat: true },
+    dunkler: TOUCHES.darker as Touch,
+    écho: TOUCHES.echo as Touch,
+    ohne: "no",
+    mit: "yes",
+    "ein wenig": "little",
+  } as const;
+  const sage = (words: string) => readSay(words, CAT, { loaded: true, touches: de }).change;
+  assert.equal(sage("ohne Schlagzeug")?.beat, false);
+  assert.deepEqual(sage("ohne Schlagzeug, ein wenig dunkler"), { beat: false, tone: -0.175 });
+  assert.deepEqual(sage("ein wenig d’écho"), { effects: { echo: 0.3 } });
+  assert.equal(sage("gib ihm einen house-beat")?.beat, "house");
+  // two words may ask where one alone does not
+  const mit = (words: string) =>
+    readSay(words, CAT, { loaded: true, touches: de, asks: ["etwas mit"] });
+  assert.equal(mit("etwas mit Schlagzeug").find?.beat, true);
+  assert.ok(mit("etwas dunkler").change);
+  // "slower" beside a piece is slower than that one
+  assert.deepEqual(say("something slower").find?.than, { pace: -1 });
+  assert.equal(say("cellular").find, null, "near a title is not a title");
+  const ids = (words: string) =>
+    answerFind(say(words, false).find ?? assert.fail(words), CAT).map((t) => t.id);
+  assert.deepEqual(ids("chopin"), ["nocturne"]);
+  assert.deepEqual(ids("reverie"), ["reverie"]);
+  const two = { ...CAT, tracks: [track("sonata", "Chopin", sound(C)), ...CAT.tracks] };
+  const named = readSay("nocturne by Chopin", two, { loaded: false }).find ?? assert.fail();
+  assert.deepEqual(
+    answerFind(named, two).map((t) => t.id),
+    ["nocturne", "sonata"],
+  );
+  assert.equal(ids("dark music with a beat").length, 3);
+  assert.equal(ids("something with a beat at 130 bpm")[0], "cellar-two");
+  const beside = CAT.tracks.find((t) => t.id === "cellar-two") as Track;
+  const slower = answerFind(say("something slower").find ?? assert.fail(), CAT, { beside });
+  assert.ok(slower.length && !slower.includes(beside), "slower than what is there");
+  const calm = CAT.tracks.find((t) => t.id === "nocturne") as Track;
+  const slow = readSay("something with a slow beat", CAT, {
+    loaded: true,
+    touches: { ...TOUCHES, slow: TOUCHES.slower as Touch },
+  });
+  assert.ok(
+    answerFind(slow.find ?? assert.fail(), CAT, { beside: calm }).length,
+    "a slow beat is slow by itself",
+  );
+  assert.equal(say("make this song dark and dreamlike").find, null, "about this one, not another");
+});
+
+test("say: a change is carried out with the pads of the desk, and taken back whole", () => {
+  const laid: Record<string, number> = {};
+  const strip = (i: number): Strip => ({
+    gain() {},
+    eq: (b, v) => void (laid[`${i}.${b}`] = v),
+    tone: (v) => void (laid[`${i}.tone`] = v),
+    effect: (n, v) => void (laid[`${i}.${n}`] = v),
+    tempo() {},
+    listen() {},
+    chop: (c) => void (laid[`${i}.chop`] = c ? 1 : 0),
+  });
+  const clock = { t: 0 };
+  const decks = [0, 1].map(() => {
+    const d = createDeck({ stretch: { schedule() {} }, now: () => clock.t });
+    d.loaded(200, null);
+    return d;
+  }) as [ReturnType<typeof createDeck>, ReturnType<typeof createDeck>];
+  const desk = createDesk({ decks, strips: [strip(0), strip(1)], now: () => clock.t });
+  const done: string[] = [];
+  const beat = {
+    setBass() {},
+    setKey() {},
+    setBpm() {},
+    groove: () => null,
+    setGroove: (n: string) => done.push(n),
+    start: () => done.push("start"),
+    stop: () => done.push("stop"),
+  } as unknown as Beat;
+  const change = (words: string) => {
+    const t = readSay(words, CAT, { loaded: true }).change;
+    assert.ok(t, words);
+    applyTouchToDeck(t, { desk, decks, deck: 0, beat, piece: nocturne });
+  };
+  change("under water");
+  assert.ok(desk.pads.on(0).water > 0 && (laid["0.tone"] as number) < -0.4);
+  change("distort it a lot");
+  assert.ok((laid["0.drive"] as number) > 0.8);
+  change("higher");
+  assert.equal(decks[0].state().transpose, 1);
+  change("add a trip hop beat");
+  assert.deepEqual(done, ["trip hop", "start"]);
+  change("reset");
+  assert.deepEqual([laid["0.tone"], laid["0.drive"], laid["0.space"]], [0, 0, 0]);
+  assert.equal(done.at(-1), "stop");
+});

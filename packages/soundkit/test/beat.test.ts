@@ -187,7 +187,7 @@ test("words: grooves, effects, how much, and no", () => {
   });
   assert.deepEqual(read("distort it a little"), { effects: { drive: 0.3 } });
   assert.deepEqual(read("no beat, more space"), { beat: false, effects: { space: 0.6 } });
-  assert.deepEqual(read("without bass"), { bass: false });
+  assert.deepEqual(read("without bass"), { bass: false, low: -1 });
   assert.equal(read("slowed").vinyl, true);
   assert.deepEqual(readTouch("add bagpipes").unknown, ["bagpipes"]);
   assert.deepEqual(readTouch("schlagzeug dazu", { schlagzeug: { beat: true } }), {
@@ -232,4 +232,39 @@ test("drive never goes past full scale and keeps its middle", () => {
     assert.equal(c[512], 0);
     assert.ok(Math.max(...c) <= 1);
   }
+});
+
+test("beat: falls in with what plays, from its first stroke on", () => {
+  const { beat, ctx, started, run } = machine();
+  beat.setGroove("house", 122);
+  beat.setBass(false);
+  beat.start(1.5);
+  run(1.3);
+  assert.equal(started.length, 0, "it waits for its moment");
+  run(0.5);
+  assert.ok(Math.abs((started[0]?.at ?? 0) - 1.5) < 0.001);
+  // the other one is a third of a bar away: it leaps there, and strikes nothing twice on the way
+  const bar = 240 / 122;
+  run(4);
+  const before = started.length;
+  beat.align(ctx.currentTime + 0.4);
+  run(4);
+  const kicks = started
+    .slice(before)
+    .filter((x) => x.hz === 160)
+    .map((x) => x.at);
+  const from = ctx.currentTime - 4 + 0.4;
+  for (const k of kicks) {
+    const off = (((k - from) % (bar / 4)) + bar / 4) % (bar / 4);
+    assert.ok(Math.min(off, bar / 4 - off) < 0.002, `a kick at ${k}`);
+  }
+  assert.ok(kicks.length >= 7 && kicks.length <= 9, `${kicks.length} kicks`);
+  // a hair beside it is made up a little at a time
+  const at = ctx.currentTime + 3 * bar - ((ctx.currentTime - from) % bar) + 0.02;
+  for (let i = 0; i < 12; i++) beat.align(at);
+  run(0.5);
+  const last = started.at(-1)?.at ?? 0;
+  const eighth = bar / 16;
+  const rest = (((last - at) % eighth) + eighth) % eighth;
+  assert.ok(Math.min(rest, eighth - rest) < 0.012, `${rest}`);
 });

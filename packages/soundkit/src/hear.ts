@@ -2,16 +2,19 @@
  * Hearing a recording: where its beats fall, how fast it goes, which harmony
  * sounds when, how loud it is, and which phrases are worth taking.
  *
- * Classical playing breathes, so the beat is followed (dynamic programming over
- * the onsets, after Ellis 2007) and never assumed even. The phrase that comes
- * back most often is taken for the tune: that is the one people know.
+ * Two kinds of time. What a machine made runs on one even grid, and that grid is
+ * found exactly (`pulseOf`). What a person plays breathes, so there the beat is
+ * followed (dynamic programming over the onsets, after Ellis 2007) and never
+ * assumed even. The phrase that comes back most often is taken for the tune:
+ * that is the one people know.
  */
 import { fft, hann, monoAt } from "./dsp.js";
+import { EVEN, pulseOf } from "./pulse.js";
 
 export type Heard = {
   seconds: number;
   bpm: number;
-  /** 0 = no pulse to speak of, 1 = a machine. */
+  /** 0 = no pulse to speak of, 1 = a machine. From 0.6 on another recording can be locked to it. */
   steady: number;
   /** The seconds the beats fall on. */
   beats: number[];
@@ -24,6 +27,12 @@ export type Heard = {
   low: number[];
   /** Per beat, 0 to 1. */
   loud: number[];
+  /** Per beat, 0 to 1: how much of it is bass (below 150 Hz), against the loudest of the piece. */
+  bass: number[];
+  /** 0 to 1: how much of the sound is notes; the rest is drums and noise. */
+  tonal: number;
+  /** 0 to 1: how hard it strikes, from a held chord to drums. */
+  punch: number;
   key: { root: number; minor: boolean };
   /** The best places to take, best first: beats from–to. */
   phrases: { from: number; beats: number; score: number }[];
@@ -128,6 +137,10 @@ export function hear(
   let now = new Float32Array(size / 2);
   const onset = new Float32Array(frames);
   const energy = new Float32Array(frames);
+  const under = new Float32Array(frames); // what of it lies in the bass
+  const under150 = Math.floor((150 * size) / rate);
+  let inNotes = 0;
+  let inAll = 1e-9;
   const tones = Array.from({ length: frames }, () => new Float32Array(12));
   const lows = Array.from({ length: frames }, () => new Float32Array(12));
   // the peaks of the spectrum, in thirds of a semitone: an old orchestra or a gamelan is not tuned to 440
@@ -151,12 +164,17 @@ export function hear(
       now[k] = m;
       flux += Math.max(0, m - (last[k] as number));
       e += power;
+      if (k === under150) under[f] = Math.sqrt(e);
     }
     for (let k = first; k < top3; k++) {
       const a = now[k - 1] as number;
       const b = now[k] as number;
       const c = now[k + 1] as number;
+      if (k > first) inAll += Math.expm1(b) ** 2;
       if (b <= a || b < c || b < 0.15) continue;
+      // a note stands far above what is a few steps beside it; a drum fills the whole neighbourhood
+      const beside = Math.max(now[k - 4] as number, now[k + 4] as number);
+      if (b > beside + 0.7) inNotes += Math.expm1(a) ** 2 + Math.expm1(b) ** 2 + Math.expm1(c) ** 2;
       const hz = ((k + (0.5 * (a - c)) / (a - 2 * b + c || -1)) * rate) / size;
       const third = 3 * (69 + 12 * Math.log2(hz / 440)) + 1;
       const v = Math.sqrt(Math.expm1(b) / 20) * (hz > 900 ? 900 / hz : 1);
@@ -240,15 +258,18 @@ export function hear(
   marks.reverse();
   // a frame shows an onset when it comes in at its far end
   const late = 0.8 * (size / rate);
-  const beats = marks.map((f) => attack(data, rate, f / fps + late));
+  const byEar = marks.map((f) => attack(data, rate, f / fps + late));
+  const pulse = pulseOf(data, rate);
+  const machine = pulse.even >= EVEN;
+  const beats = machine ? gridFrom(pulse.first, pulse.bpm, seconds) : byEar;
   if (beats.length < 2) beats.splice(0, beats.length, 0, Math.min(seconds, 0.7));
 
   const gaps = beats.slice(1).map((b, i) => b - (beats[i] as number));
   const typical = [...gaps].sort((a, b) => a - b)[gaps.length >> 1] as number;
-  const off = gaps.reduce((a, g) => a + Math.abs(g / typical - 1), 0) / gaps.length;
   const chroma: number[][] = [];
   const low: number[] = [];
   const loud: number[] = [];
+  const bass: number[] = [];
   for (let i = 0; i < beats.length; i++) {
     const a = Math.min(frames - 1, Math.max(0, Math.round(((beats[i] as number) - late) * fps)));
     const z = Math.min(
@@ -258,7 +279,9 @@ export function hear(
     const c = new Array<number>(12).fill(0);
     const l = new Array<number>(12).fill(0);
     let e = 0;
+    let u = 0;
     for (let f = a; f < z; f++) {
+      u += under[f] as number;
       for (let k = 0; k < 12; k++) {
         c[k] = (c[k] as number) + ((tones[f] as Float32Array)[k] as number);
         l[k] = (l[k] as number) + ((lows[f] as Float32Array)[k] as number);
@@ -270,41 +293,54 @@ export function hear(
     chroma.push(c.map((x) => (x - floor) / m));
     low.push(l.indexOf(Math.max(...l)));
     loud.push(e / (z - a));
+    bass.push(u / (z - a));
   }
   const most = [...loud].sort((a, b) => a - b)[Math.floor(loud.length * 0.95)] || 1;
-  for (let i = 0; i < loud.length; i++) loud[i] = Math.min(1, (loud[i] as number) / most);
+  for (let i = 0; i < loud.length; i++) {
+    loud[i] = Math.min(1, (loud[i] as number) / most);
+    bass[i] = Math.min(1, (bass[i] as number) / most);
+  }
 
   const all = new Array<number>(12).fill(0);
   chroma.forEach((c, i) =>
     c.forEach((x, k) => (all[k] = (all[k] as number) + x * (loud[i] as number))),
   );
-  const bars = barsOf(chroma, low, loud, told.metre);
+  const bars = machine
+    ? evenBars(chroma, low, loud, bass, told.metre)
+    : barsOf(chroma, low, loud, told.metre);
   return {
     seconds,
     metre: bars.metre,
     downs: bars.downs,
-    bpm: 60 / typical,
-    steady: Math.max(0, Math.min(1, 1 - off * 3)),
+    bpm: machine ? pulse.bpm : 60 / typical,
+    // a person's time is never taken for a machine's: 0.6 is where locking on to it begins
+    steady: machine
+      ? Math.min(1, 0.7 + (0.3 * (pulse.even - EVEN)) / 0.5)
+      : 0.55 * Math.min(1, pulse.even / EVEN),
     beats,
     chroma,
     low,
     loud,
+    bass,
+    tonal: Math.min(1, inNotes / inAll),
+    punch: pulse.punch,
     key: told.key ?? keyOf(all, low),
     phrases: phrasesOf(chroma, loud, gaps, typical, bars.metre, bars.downs),
   };
 }
 
-/**
- * Harmony changes and basses fall on the first of a bar. The bars are followed
- * beat by beat, with a beat dropped or added where the playing (or the ear)
- * does so; the count that explains the piece better is its metre.
- */
-function barsOf(
-  chroma: number[][],
-  low: number[],
-  loud: number[],
-  told?: 3 | 4,
-): { metre: 3 | 4; downs: number[] } {
+/** The seconds the beats of a machine fall on. */
+function gridFrom(first: number, bpm: number, seconds: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; ; i++) {
+    const t = first + (i * 60) / bpm;
+    if (t >= seconds) return out;
+    out.push(t);
+  }
+}
+
+/** How much changes on each beat: a new harmony, another bass note, a push. High on the first of a bar. */
+function news(chroma: number[][], low: number[], loud: number[]): number[] {
   const n = chroma.length;
   const raw = chroma.map((c, i) => {
     if (!i) return 0;
@@ -322,7 +358,58 @@ function barsOf(
   });
   const mean = raw.reduce((a, b) => a + b, 0) / Math.max(1, n);
   const spread = Math.sqrt(raw.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, n)) || 1;
-  const w = raw.map((x) => Math.max(-1.5, Math.min(2.5, (x - mean) / spread)));
+  return raw.map((x) => Math.max(-1.5, Math.min(2.5, (x - mean) / spread)));
+}
+
+/** The bars of a machine: never a beat dropped, so only the count and the first one are asked for. */
+function evenBars(
+  chroma: number[][],
+  low: number[],
+  loud: number[],
+  bass: number[],
+  told?: 3 | 4,
+): { metre: 3 | 4; downs: number[] } {
+  const w = news(chroma, low, loud);
+  // a bar begins with a kick more often than any other beat does
+  const kick = news(
+    chroma.map((c) => c.map(() => 1)),
+    low.map(() => 0),
+    bass,
+  );
+  const n = w.length;
+  let metre: 3 | 4 = told ?? 4;
+  let from = 0;
+  let top = -Infinity;
+  for (const m of told ? [told] : ([4, 3] as const))
+    for (let k = 0; k < m; k++) {
+      let s = 0;
+      for (let i = k; i < n; i += m) s += (w[i] as number) + 0.5 * (kick[i] as number);
+      // nearly everything made on a machine counts four, and such a file begins where its first bar does
+      const v = (s / Math.sqrt(Math.max(1, n / m))) * (m === 4 ? 1.25 : 1) + (k ? 0 : 1.5);
+      if (v > top) {
+        top = v;
+        metre = m;
+        from = k;
+      }
+    }
+  const downs: number[] = [];
+  for (let i = from; i < n; i += metre) downs.push(i);
+  return { metre, downs: downs.length ? downs : [0] };
+}
+
+/**
+ * Harmony changes and basses fall on the first of a bar. The bars are followed
+ * beat by beat, with a beat dropped or added where the playing (or the ear)
+ * does so; the count that explains the piece better is its metre.
+ */
+function barsOf(
+  chroma: number[][],
+  low: number[],
+  loud: number[],
+  told?: 3 | 4,
+): { metre: 3 | 4; downs: number[] } {
+  const n = chroma.length;
+  const w = news(chroma, low, loud);
   let best: { metre: 3 | 4; downs: number[] } = { metre: told ?? 4, downs: [0] };
   let top = -Infinity;
   for (const metre of told ? [told] : ([4, 3] as const)) {
@@ -443,8 +530,14 @@ export type PackedHeard = {
   b: number;
   t: number;
   m: 3 | 4;
-  /** Beats in hundredths of a second, each from the last. */
+  /** Beats in hundredths of a second, each from the last. Empty when `g` says them all. */
   at: number[];
+  /** The grid of a machine: the second of its first beat, and how many beats there are; `b` is exact then. */
+  g?: [number, number];
+  /** How much of the sound is notes, how hard it strikes, and the bass of each beat. */
+  o?: number;
+  n?: number;
+  u?: string;
   d: number[];
   c: string;
   l: string;
@@ -455,16 +548,24 @@ export type PackedHeard = {
 export function packHeard(h: Heard): PackedHeard {
   let last = 0;
   const digit = (x: number) => HEX[Math.round(Math.min(1, Math.max(0, x)) * 15)] as string;
+  const first = h.beats[0] ?? 0;
+  const even = h.beats.every((t, i) => Math.abs(t - first - (i * 60) / h.bpm) < 1e-6);
   return {
     s: Math.round(h.seconds * 10) / 10,
-    b: Math.round(h.bpm * 10) / 10,
+    b: even ? h.bpm : Math.round(h.bpm * 10) / 10,
     t: Math.round(h.steady * 100) / 100,
     m: h.metre,
-    at: h.beats.map((x) => {
-      const by = Math.round(x * 100) - last;
-      last += by;
-      return by;
-    }),
+    at: even
+      ? []
+      : h.beats.map((x) => {
+          const by = Math.round(x * 100) - last;
+          last += by;
+          return by;
+        }),
+    ...(even ? { g: [Math.round(first * 1e4) / 1e4, h.beats.length] as [number, number] } : {}),
+    o: Math.round(h.tonal * 100) / 100,
+    n: Math.round(h.punch * 100) / 100,
+    u: h.bass.map(digit).join(""),
     d: h.downs.map((x, i) => (i ? x - (h.downs[i - 1] as number) : x)),
     c: h.chroma.map((c) => c.map(digit).join("")).join(""),
     l: h.low.map((x) => HEX[x]).join(""),
@@ -476,7 +577,10 @@ export function packHeard(h: Heard): PackedHeard {
 export function unpackHeard(p: PackedHeard): Heard {
   let last = 0;
   let down = 0;
-  const beats = p.at.map((x) => (last += x) / 100);
+  const g = p.g;
+  const beats = g
+    ? Array.from({ length: g[1] }, (_, i) => g[0] + (i * 60) / p.b)
+    : p.at.map((x) => (last += x) / 100);
   return {
     seconds: p.s,
     bpm: p.b,
@@ -489,6 +593,10 @@ export function unpackHeard(p: PackedHeard): Heard {
     ),
     low: Array.from(p.l, (x) => parseInt(x, 16)),
     loud: Array.from(p.v, (x) => parseInt(x, 16) / 15),
+    // a file from before these were measured: nothing is claimed
+    bass: p.u ? Array.from(p.u, (x) => parseInt(x, 16) / 15) : beats.map(() => 0.3),
+    tonal: p.o ?? 0.7,
+    punch: p.n ?? 0.5,
     key: { root: parseInt(p.k, 10), minor: p.k.endsWith("m") },
     phrases: p.p.map(([from, beats, score]) => ({ from, beats, score })),
   };

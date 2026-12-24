@@ -107,16 +107,18 @@ test("controls: with shift held, a pad may do something else", () => {
 });
 
 test("controls: two hands on a laptop, deck A left and deck B right, in mirrored shapes", () => {
-  assert.deepEqual(keyMove("Digit1", true, false), { control: "a.play", shift: false, down: true });
-  assert.deepEqual(keyMove("Digit0", true, false), { control: "b.play", shift: false, down: true });
-  assert.equal(keyMove("KeyQ", true, false)?.control, "a.cue");
-  assert.equal(keyMove("KeyP", true, false)?.control, "b.cue");
-  assert.equal(keyMove("KeyW", true, true)?.set, true, "shift and a cue key sets that cue");
-  assert.equal(keyMove("ArrowRight", true, false)?.control, "toB");
-  assert.equal(keyMove("ArrowRight", true, true)?.control, "stepB");
+  assert.deepEqual(keyMove("Digit1", true, false), { control: "a.pad1", shift: false, down: true });
+  assert.deepEqual(keyMove("KeyP", false, false), { control: "b.pad8", shift: false, down: false });
+  assert.equal(keyMove("KeyA", true, false)?.control, "a.play");
+  assert.equal(keyMove("KeyL", true, false)?.control, "b.play");
+  // shift chooses another control, and says no more than that
+  assert.deepEqual(keyMove("Digit2", true, true), { control: "a.hot2", shift: false, down: true });
+  assert.deepEqual(keyMove("KeyD", true, true), { control: "a.back", shift: true, down: true });
+  assert.equal(keyMove("ArrowRight", true, false)?.control, "stepB");
+  assert.equal(keyMove("ArrowRight", true, true)?.control, "toB");
   assert.equal(keyMove("F5", true, false), null);
-  assert.equal(keyFor("a.loop"), "A");
-  assert.equal(keyFor("toA"), "←");
+  assert.equal(keyFor("a.loop"), "Z");
+  assert.equal(keyFor("stepA"), "←");
   assert.equal(keyFor("b.slower"), ",");
   // every key does something that exists, and no control has two keys
   const seen = new Set<string>();
