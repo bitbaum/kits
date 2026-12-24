@@ -326,10 +326,15 @@ export function freeChain(prefix = "AI"): Provider[] {
       // The paid version is available now" (seen live in Loki, where it was
       // also still offered in the model menu). Removed; the paid slug is not a
       // free link.
+      // 2026-12-24: `cohere/north-mini-code:free` answers 404 (Solon, live) and
+      // is gone from the catalogue. `z-ai/glm-5.3:free` and
+      // `prime-intellect/intellect-4:free` are in it, up, and take tools; that is
+      // the catalogue's word, not a call, so they stand behind the proven two.
       models: [
         "nvidia/nemotron-3.5-lightning:free",
         "google/gemma-4-26b-a4b-it:free",
-        "cohere/north-mini-code:free",
+        "z-ai/glm-5.3:free",
+        "prime-intellect/intellect-4:free",
         "openrouter/free",
       ],
       // One entry, and it is the strongest evidence in this file: loki probed
@@ -340,8 +345,8 @@ export function freeChain(prefix = "AI"): Provider[] {
       // models, only about a chain nobody had taught to route.
       //
       // The four omissions are each deliberate:
-      //   nemotron-3-super / nemotron-3.5-lightning / cohere/north-mini-code
-      //     — text models.
+      //   nemotron-3-super / nemotron-3.5-lightning / z-ai/glm-5.3 /
+      //   prime-intellect/intellect-4 — text models.
       //   openrouter/free — an AUTO-ROUTER across the free catalogue. It may
       //     land on something that sees, and it may not, and which one is not
       //     knowable before the call. Unreliable is not a capability: a
