@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.57.0 — 2026-12-24 — code, formulas, other words, and every version
+
+Owner, 2026-12-24, on Virgil in Tlonix: the chat should work the way ChatGPT works, with any AI behind it. What was missing is missing in every chat, so it is here.
+
+- **Code has a head**: the language by name, one press to copy exactly the code, and colours for comments, strings, numbers, keywords and calls (`CodeBlock`, `codeTokens`, `languageName`). No dependency; an unknown language and half-written code are fine. Colours come from the product's own; `--ck-code-keyword`, `-string`, `-number` and `-name` change them.
+- **Formulas** (`$$ … $$`, `\[ … \]`, `\( … \)`) are found, and drawn by the app: `renderers.math(tex, { display })`. Without it the TeX is shown as written. A lone `$` stays money.
+- **`ChatThread` `onEdit(message, text)`**: Copy and Edit under the person's own message, and a box in its place, with the microphone.
+- **`ChatThread` `onVersion(id)`** with `ChatMessageData.versions`: "2 / 3" and the way to the others, on questions and answers. "Try again" is then on every answer, and `onRetry` is given the one it was pressed on.
+- `BranchNavigator` takes `labels`.
+- For a consumer: nothing has to change. Every block of code gets the new head. New labels with English defaults, to translate: `copyCode`, `code`, `edit`, `editSend`, `editCancel`, `versions`, `previousVersion`, `nextVersion`. `ChatApp` does not offer Edit and versions yet: its stores keep one line of messages.
+
 ## 0.56.0 — 2026-12-23 — choosing a model without a drop-down
 
 Owner, 2026-12-23, on Virgil in Tlonix: picking a provider from a drop-down and then hunting for the key was the worst part, and nothing could be compared.

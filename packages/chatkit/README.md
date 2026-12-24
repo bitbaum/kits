@@ -970,6 +970,26 @@ with a script in it) is rejected by the parser and degrades to the same table
 of whatever rows were safe — the renderer never sees it. Copy and Listen read
 the figures as lines.
 
+Formulas work the same way: chatkit finds `$$ … $$`, `\[ … \]` and `\( … \)`,
+`renderers.math(tex, { display })` draws them (KaTeX, for example), and without
+it the TeX is shown as written. Code needs nothing: every block has its
+language, a copy button and colours.
+
+### Other words, and every version
+
+```tsx
+<ChatThread
+  messages={messages} // a message with others beside it carries `versions: [ids]`
+  onEdit={(message, text) => askAgainFrom(message, text)}
+  onRetry={(answer) => answerAgain(answer)}
+  onVersion={(id) => show(id)}
+/>
+```
+
+`onEdit` puts Copy and Edit under the person's own messages; `onVersion` shows
+"2 / 3" wherever `versions` has more than one id, and offers "Try again" on
+every answer. The product keeps the versions; the package only shows them.
+
 The model writes a chart in the same fenced `chat_ui` JSON as every other
 block. `RICH_ANSWERS_INSTRUCTION` now says when to draw one — ranked
 quantities with 3+ rows → `bars`; shares of one whole → `share`; a quantity

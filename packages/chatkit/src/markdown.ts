@@ -25,6 +25,8 @@ export type MarkdownBlock =
   | { kind: "ul"; items: ListItem[] }
   | { kind: "ol"; items: ListItem[]; start: number }
   | { kind: "code"; lang: string; code: string }
+  /** A formula on lines of its own, in TeX: `$$ … $$` or `\\[ … \\]`. */
+  | { kind: "math"; tex: string }
   | { kind: "quote"; text: string }
   | { kind: "alert"; alert: AlertKind; text: string }
   | { kind: "table"; head: string[]; rows: string[][] }
@@ -74,6 +76,26 @@ export function parseBlocks(text: string): MarkdownBlock[] {
       }
       blocks.push({ kind: "code", lang, code: code.join("\n") });
       continue;
+    }
+    // A formula on lines of its own, until its end mark (or the end, while it
+    // is still streaming in). A lone `$` is money, never a formula.
+    const opens = /^(\$\$|\\\[)/.exec(line);
+    if (opens) {
+      const close = opens[1] === "$$" ? "$$" : "\\]";
+      const first = line.slice(2);
+      const end = first.indexOf(close);
+      if (end < 0 || !first.slice(end + 2).trim()) {
+        list = null;
+        const tex = [end < 0 ? first : first.slice(0, end)];
+        while (end < 0 && ++i < lines.length) {
+          const next = lines[i] ?? "";
+          const stop = next.indexOf(close);
+          tex.push(stop < 0 ? next : next.slice(0, stop));
+          if (stop >= 0) break;
+        }
+        blocks.push({ kind: "math", tex: tex.join("\n").trim() });
+        continue;
+      }
     }
     if (!line) {
       list = null;
@@ -223,6 +245,8 @@ export function isCardList(items: ListItem[]): boolean {
 export type InlineSpan =
   | { kind: "text"; text: string }
   | { kind: "code"; text: string }
+  /** A formula inside a sentence, in TeX: `\\( … \\)` or `$$ … $$`. */
+  | { kind: "math"; tex: string }
   // `children` is the same text parsed again: a link, code or citation inside
   // bold is the commonest thing a model writes (`**[Chalco](/markets/chalco)**`)
   // and rendered as raw markup when bold was only plain text (2026-10-02).
@@ -233,7 +257,7 @@ export type InlineSpan =
   | { kind: "cite"; ids: string[] };
 
 const INLINE_RE =
-  /(`[^`]+`|!\[[^\]]*\]\([^)\s]+\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\[[^\]]+\]\([^)\s]+\)|\[[A-Z]{1,2}\d{1,3}(?:,\s*[A-Z]{1,2}\d{1,3})*\]|https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
+  /(`[^`]+`|\\\(.+?\\\)|\$\$[^$]+\$\$|!\[[^\]]*\]\([^)\s]+\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\[[^\]]+\]\([^)\s]+\)|\[[A-Z]{1,2}\d{1,3}(?:,\s*[A-Z]{1,2}\d{1,3})*\]|https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
 
 export function parseInline(text: string): InlineSpan[] {
   const out = parseInlineRaw(text);
@@ -265,6 +289,8 @@ function parseInlineRaw(text: string): InlineSpan[] {
       out.push({ kind: "cite", ids: part.slice(1, -1).split(/,\s*/) });
     } else if (part.startsWith("`") && part.endsWith("`") && part.length > 1) {
       out.push({ kind: "code", text: part.slice(1, -1) });
+    } else if (/^(\\\(.+\\\)|\$\$[^$]+\$\$)$/.test(part)) {
+      out.push({ kind: "math", tex: part.slice(2, -2).trim() });
     } else if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       const inner = part.slice(2, -2);
       out.push({ kind: "strong", text: inner, children: parseInline(inner) });

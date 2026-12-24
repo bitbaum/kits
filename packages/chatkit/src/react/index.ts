@@ -63,6 +63,8 @@ export type {
 } from "./CommentThread.js";
 export { ChatScreen } from "./Screen.js";
 export { Markdown, SourcesRow, defaultRenderLink, defaultRenderCitation } from "./Markdown.js";
+export { CodeBlock, DEFAULT_CODE_BLOCK_LABELS } from "./CodeBlock.js";
+export type { CodeBlockLabels } from "./CodeBlock.js";
 export { AnswerActions, DEFAULT_ANSWER_ACTIONS_LABELS } from "./AnswerActions.js";
 export type { AnswerActionsLabels } from "./AnswerActions.js";
 export { useSpeech } from "./use-speech.js";
