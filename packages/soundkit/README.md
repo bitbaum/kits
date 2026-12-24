@@ -117,7 +117,15 @@ const make = (take) => remix({ heard, style, seed, source, ...take });
 retaken(project, ["bass"], nextTake(project, "bass"), make); // another bass, and only the bass
 const c = changeByWords(project, "Schlagzeug wie Jungle, dunkler", "en"); // read in the sentence's own language
 const now = c.again ? retaken(c.project, c.again.roles, c.again.take, make) : c.project;
+c.did; // [{ what: "like", parts: ["drums"], style: "jungle" }, { what: "darker" }]: tell the person
+commandIn("undo that, please"); // "undo": a button said instead of pressed, or null
 ```
+
+`changeByWords` takes one drum by itself ("no hi-hats", "add claps"), a key ("in D
+minor"), a tempo, a break, a drop, "heavier", "simpler", "backwards", and pictures
+("as if it came from under the sea"). `did` names each thing with the parts it was done
+to, and for a picture what it is made of (`by`); `unknown` is what it did not know. It
+does nothing a model has to be asked for, so it answers at once and offline.
 
 There is no source separation: the recording stays whole, and is thinned by
 filters where new parts need the room. Its beat is followed, not assumed, but a
@@ -214,6 +222,10 @@ set; `setList` plays a playlist in its own order. `similarTracks` is "more like 
 It does not match beats; the desk below does. Stems are a later step. The decks need Web Audio
 because iOS ignores an audio element's own `volume`.
 
+Notes and keys for a hand that knows neither: `intoKey` moves a note to the nearest one
+of the key, `noteName` calls it what the key calls it (G sharp in E major, A flat in F
+minor), `writtenKey` spells a key as it is printed (D flat major, not C sharp major).
+
 ## A set from words
 
 ```ts
@@ -302,6 +314,7 @@ const words = saidIn(langOf(text, pageLanguage)); // English, German, French, Sp
 const said = readSay(text, catalogue, { loaded: true, ...words }); // "slower, with a little echo"
 if (said.change) applyTouchToDeck(said.change, { desk, decks, deck: 0, beat, piece });
 if (said.find) load(answerFind(said.find, catalogue, { beside: piece })[0]);
+said.find?.where; // "beside": "mix it with Satie", "what fits?"; "instead": "something else"
 said.unknown; // what it did not understand: ask the person, or a model
 ```
 

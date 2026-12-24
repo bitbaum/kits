@@ -12,7 +12,7 @@ part at a time, and by saying so in five languages.
   away.
 - New: one point bends a whole track (`bent`, `bendOf`): left is dark, right is
   bright, up is a dream, down is dirt. It lies on top of the knobs
-  (`Project.bend`) and changes none of them.
+  (`Project.bend`), changes none of them, and keeps the track as loud as it was.
 - New: one part in another take. `nextTake` says which manner and which turn is
   next for the drums, the bass, the chords, the tune, the noise, the held sound
   or the recording, `mannersFor` which manners suit a part, and `retaken` puts
@@ -32,8 +32,19 @@ part at a time, and by saying so in five languages.
 - `changeByWords` understands what `readTouch` does ("as if it came from under
   the sea"), feelings ("sadder"), a part as another manner has it ("drums like
   jungle"), "another bass", "add bells", "with rain", "drums and bass off",
-  "everything but the piano" and "something else". It says so in `again` and
-  `other`, and names what it did not know in `unknown`.
+  "everything but the piano" and "something else"; one drum by itself ("no
+  hi-hats", "add claps"), a key ("in D minor"), a break, a drop, "heavier",
+  "simpler" and "backwards". It says so in `again` and `other`, and names what
+  it did not know in `unknown`.
+- Changed: `did` of `changeByWords` is now one object for each thing done, with
+  the parts it was done to: `{ what: "without", parts: ["hat"] }`.
+- New: `commandIn` tells a button that is said instead of pressed: "stop",
+  "undo that, please", "speichern".
+- New: `readSay` says whether a piece is wanted beside this one ("mix it with
+  Satie", "what goes with this?") or in its place ("something else"), in
+  `find.where`.
+- New: `noteName`, `writtenKey`, `inKey` and `intoKey`: a note as its key writes
+  it, a key as it is printed, and the nearest note that fits.
 - Fixed: "mais escuro" was cut in two at "mais", so no Portuguese comparison
   worked.
 
