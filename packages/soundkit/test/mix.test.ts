@@ -4,6 +4,10 @@ import {
   parseKey,
   camelot,
   keyDistance,
+  noteName,
+  writtenKey,
+  inKey,
+  intoKey,
   likeness,
   similarTracks,
   planMix,
@@ -83,6 +87,36 @@ const cat: Catalogue = {
     track("storm", { vibes: ["Passionate"], instruments: ["piano"], key: "C major" }),
   ],
 };
+
+test("a note is written as its key writes it", () => {
+  const scale = (name: string, steps: number[]) => {
+    const k = key(name);
+    return steps.map((x) => noteName(k.tonic + x, k)).join(" ");
+  };
+  assert.equal(scale("E major", [0, 2, 4, 5, 7, 9, 11]), "E F# G# A B C# D#");
+  assert.equal(scale("F minor", [0, 2, 3, 5, 7, 8, 10]), "F G Ab Bb C Db Eb");
+  assert.equal(scale("G minor", [0, 3, 5, 7, 10]), "G Bb C D F");
+  assert.equal(noteName(68, key("E major")), "G#", "and MIDI's numbers");
+  const e = key("E major");
+  assert.deepEqual(
+    [60, 61, 62, 63, 64].map((n) => inKey(n, e)),
+    [false, true, false, true, true],
+  );
+  for (let n = 40; n < 80; n++) {
+    const near = intoKey(n, e);
+    assert.ok(inKey(near, e) && Math.abs(near - n) <= 1, `${n} → ${near}`);
+  }
+  for (const [is, written] of [
+    ["C# major", "Db major"],
+    ["Ab minor", "G# minor"],
+    ["D# minor", "Eb minor"],
+    ["C# minor", "C# minor"],
+    ["F# major", "F# major"],
+    ["A minor", "A minor"],
+    ["no key", "no key"],
+  ] as const)
+    assert.equal(writtenKey(is), written);
+});
 
 test("vibes: checked, filtered, and optional", () => {
   assert.deepEqual(checkCatalogue(cat), []);

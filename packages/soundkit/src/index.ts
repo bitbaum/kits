@@ -67,7 +67,16 @@ export {
   usedValues,
   type Selection,
 } from "./filters.js";
-export { parseKey, camelot, keyDistance, type Key } from "./keys.js";
+export {
+  parseKey,
+  camelot,
+  keyDistance,
+  noteName,
+  writtenKey,
+  inKey,
+  intoKey,
+  type Key,
+} from "./keys.js";
 export {
   likeness,
   similarTracks,

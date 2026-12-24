@@ -23,7 +23,13 @@ export function bent(p: Project, at: Bend): Project {
 }
 export const bendOf = (p: Pick<Project, "bend">): Bend => p.bend ?? { x: 0, y: 0 };
 
-/** What the point does to the whole. `drive` is what goes into the curve, `shelf` in dB, `thin` in Hz. */
+/**
+ * What the point does to the whole. `drive` is what goes into the curve,
+ * `shelf` in dB, `thin` in Hz. `level` keeps it as loud as before, because
+ * louder always sounds better and hides what was done: rooms add sound to the
+ * sound (measured over seven styles, 1.5 to 5 dB at the top), and what is torn
+ * comes out quieter.
+ */
 export function bentMaster(p: Pick<Project, "bend" | "master">) {
   const { x, y } = bendOf(p);
   const m = p.master;
@@ -37,6 +43,7 @@ export function bentMaster(p: Pick<Project, "bend" | "master">) {
     wow: Math.min(1, m.wow + down * 0.2 + up * 0.12),
     space: upTo1(m.space, up * 0.8),
     echo: upTo1(m.echo, up * 0.6),
+    level: Math.pow(10, (2 * down - 2.8 * up) / 20),
   };
 }
 

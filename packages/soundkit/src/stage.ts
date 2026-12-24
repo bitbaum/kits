@@ -762,7 +762,7 @@ export function openStage(
     thin.frequency.setTargetAtTime(m.thin, now, 0.02);
     air.gain.setTargetAtTime(m.shelf, now, 0.02);
     wow.gain.setTargetAtTime(m.wow * 0.003, now, 0.02);
-    level.gain.setTargetAtTime(p.master.gain * 1.05, now, 0.02);
+    level.gain.setTargetAtTime(p.master.gain * 1.05 * m.level, now, 0.02);
     const late3 = Math.min(1.9, beat() * 0.75);
     late.delayTime.setTargetAtTime(late3, now, 0.05);
     other.delayTime.setTargetAtTime(late3, now, 0.05);
