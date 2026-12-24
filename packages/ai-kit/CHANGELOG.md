@@ -6,6 +6,10 @@ dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
 
+## 1.40.1 — 2026-12-24
+
+- **A deadline covers the whole reply.** `timeoutMs` stopped counting at the response headers. OpenRouter sends those at once and blanks while a free model waits its turn, so `complete()` hung on the first queued link and never reached the next (every text call on Solon, live). A deadline a caller sets now runs to the last byte; with none set, a reply that has begun gets two minutes.
+
 ## 1.40.0 — 2026-12-24
 
 - **A connected server's tools say whether they only read** (`@bitbaum/ai-kit/mcp`). `listTools()` dropped each tool's `title` and `annotations`, so a caller could not tell "see the agenda" from "publish the site" and had to guess by name. Both are passed on now; only real true/false hints, and a missing hint stays missing. For Virgil on Tlonix, which reads by itself and asks the person before anything else.

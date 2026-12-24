@@ -151,8 +151,9 @@ export interface CompleteOptions {
    */
   signal?: AbortSignal;
   /**
-   * How long ONE link may take before it is abandoned and the next is tried.
-   * Default 30s. Set 0 to wait forever (not advised).
+   * How long ONE link may take, to the last byte of its reply, before it is
+   * abandoned and the next is tried. Set 0 to wait forever (not advised).
+   * Unset: 30s for it to start answering, then two minutes for the reply.
    *
    * Per LINK, and that is the whole point. A vendor that accepts the connection
    * and then never answers is the most common partial outage there is, and it
@@ -290,6 +291,8 @@ export class LinkFailure extends Error {
  * gives up on it.
  */
 const DEFAULT_TIMEOUT_MS = 30_000;
+/** How long a reply may take once it has begun, when the caller set no deadline. */
+const DEFAULT_REPLY_MS = 120_000;
 
 interface LinkDeadline {
   signal: AbortSignal | undefined;
@@ -297,6 +300,8 @@ interface LinkDeadline {
   readonly timedOut: boolean;
   readonly timeoutMs: number;
   /** Always call. An uncleared timer keeps the event loop alive. */
+  /** Give this long from now instead of what is left. */
+  extend(ms: number): void;
   dispose(): void;
 }
 
@@ -309,7 +314,7 @@ interface LinkDeadline {
  */
 function linkDeadline(caller: AbortSignal | undefined, timeoutMs: number): LinkDeadline {
   if (timeoutMs <= 0) {
-    return { signal: caller, timedOut: false, timeoutMs, dispose() {} };
+    return { signal: caller, timedOut: false, timeoutMs, extend() {}, dispose() {} };
   }
 
   const controller = new AbortController();
@@ -320,10 +325,12 @@ function linkDeadline(caller: AbortSignal | undefined, timeoutMs: number): LinkD
   // there is nothing to save, and an unref'd timer stops firing whenever
   // nothing else keeps the loop alive. That turns the deadline into a deadline
   // that sometimes does not happen, which is worse than none at all.
-  const timer = setTimeout(() => {
-    state.timedOut = true;
-    controller.abort(new Error(`link timeout after ${timeoutMs}ms`));
-  }, timeoutMs);
+  const start = (ms: number) =>
+    setTimeout(() => {
+      state.timedOut = true;
+      controller.abort(new Error(`link timeout after ${ms}ms`));
+    }, ms);
+  let timer = start(timeoutMs);
 
   const onCallerAbort = () => controller.abort(caller?.reason);
   if (caller) {
@@ -337,6 +344,10 @@ function linkDeadline(caller: AbortSignal | undefined, timeoutMs: number): LinkD
       return state.timedOut;
     },
     timeoutMs,
+    extend(ms) {
+      clearTimeout(timer);
+      timer = start(ms);
+    },
     dispose() {
       clearTimeout(timer);
       caller?.removeEventListener("abort", onCallerAbort);
@@ -414,6 +425,7 @@ async function callLink(
   const deadline = linkDeadline(options.signal, options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 
   let res: Response;
+  let text: string;
   try {
     res = await doFetch(`${link.provider.baseUrl}/chat/completions`, {
       method: "POST",
@@ -429,6 +441,12 @@ async function callLink(
       body: JSON.stringify(body),
       signal: deadline.signal,
     });
+    // The reply is read under the deadline too. OpenRouter sends its headers at
+    // once and blanks while a free model queues, so a deadline that ended at the
+    // headers never fired: measured 2026-12-24, every text call on Solon hung for
+    // minutes behind one queued link while the next one was free.
+    if (options.timeoutMs === undefined) deadline.extend(DEFAULT_REPLY_MS);
+    text = await res.text();
   } catch (error) {
     // A transport failure (DNS, TLS, abort) is not the vendor's answer, so it
     // carries no rate-limit kind — it demotes like any other link failure.
@@ -446,8 +464,6 @@ async function callLink(
   } finally {
     deadline.dispose();
   }
-
-  const text = await res.text();
 
   // Read the tank before interpreting the answer, so a refusal still reports
   // what it disclosed. A caller's hook must never turn a good response into a
