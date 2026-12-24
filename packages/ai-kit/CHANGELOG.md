@@ -6,6 +6,10 @@ dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
 
+## 1.40.2 — 2026-12-24
+
+- **The free OpenRouter list is current again.** `cohere/north-mini-code:free` answers 404 and is removed. `z-ai/glm-5.3:free` and `prime-intellect/intellect-4:free` are added behind the two proven models. On a day Groq's daily allowance was spent, Solon had only two named models left, and both were queued or refusing.
+
 ## 1.40.1 — 2026-12-24
 
 - **A deadline covers the whole reply.** `timeoutMs` stopped counting at the response headers. OpenRouter sends those at once and blanks while a free model waits its turn, so `complete()` hung on the first queued link and never reached the next (every text call on Solon, live). A deadline a caller sets now runs to the last byte; with none set, a reply that has begun gets two minutes.

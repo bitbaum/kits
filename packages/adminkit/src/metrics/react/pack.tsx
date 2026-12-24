@@ -56,8 +56,8 @@ const SHEET = `
 .mk-pack th,.mk-pack td{text-align:left;padding:8px 10px 8px 0;border-top:1px solid var(--mk-line,rgba(11,11,11,0.10));vertical-align:top}
 .mk-pack th{font-weight:500;color:var(--mk-ink-2,#666);font-size:12px}
 .mk-pack td.num,.mk-pack th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.mk-pack section{break-inside:avoid-page}
-@media print{.mk-pack{font-size:11px}.mk-noprint{display:none!important}.mk-pack h2{break-after:avoid}}
+.mk-pack section{break-inside:avoid-page;min-width:0;overflow-x:auto}
+@media print{.mk-pack{font-size:11px}.mk-pack section{overflow-x:visible}.mk-noprint{display:none!important}.mk-pack h2{break-after:avoid}}
 `;
 
 const h2: CSSProperties = { margin: '0 0 6px', fontSize: 17, fontWeight: 600, color: C.ink };
@@ -361,7 +361,14 @@ export function Pack({
   return (
     <article
       className="mk-pack"
-      style={{ display: 'grid', gap: 26, fontFamily: C.font, color: C.ink, maxWidth: 920 }}
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        gap: 26,
+        fontFamily: C.font,
+        color: C.ink,
+        maxWidth: 920,
+      }}
     >
       <style>{SHEET}</style>
       <header style={{ display: 'grid', gap: 4 }}>

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { parseRichBlock } from "../rich.js";
 import { chartFallback } from "../chart.js";
 import { ChartTableFigure, RichAnswerBlock } from "./RichBlock.js";
-import type { RichRenderers } from "./renderers.js";
+import { useRichRenderers, type RichRenderers } from "./renderers.js";
+import { CodeBlock, type CodeBlockLabels } from "./CodeBlock.js";
 import { IconBook } from "./icons.js";
 import { Sheet, prefersSheet } from "./Sheet.js";
 import {
@@ -201,8 +202,10 @@ function Inline({
   citations,
   renderLink,
   renderCitation,
+  math,
 }: {
   spans: InlineSpan[];
+  math?: RichRenderers["math"];
   citations?: CitationMap;
   renderLink: RenderLink;
   renderCitation: RenderCitation;
@@ -217,6 +220,12 @@ function Inline({
                 {s.text}
               </code>
             );
+          case "math":
+            return (
+              <Fragment key={i}>
+                {math?.(s.tex, { display: false }) ?? <code className="ck-code">{s.tex}</code>}
+              </Fragment>
+            );
           case "strong":
           case "em": {
             // Plain emphasis stays plain markup; only what holds a link, code
@@ -230,6 +239,7 @@ function Inline({
                 citations={citations}
                 renderLink={renderLink}
                 renderCitation={renderCitation}
+                math={math}
               />
             );
             return s.kind === "strong" ? (
@@ -299,8 +309,11 @@ export function Markdown({
   className,
   onReply,
   renderers,
+  codeLabels,
 }: {
   text: string;
+  /** "Copy code", "Copied" and "Code", in the product's language. */
+  codeLabels?: Partial<CodeBlockLabels>;
   /** A visual choice sends a normal conversation message. Omit while streaming. */
   onReply?: (text: string) => void;
   /** The app's drawing for a chart block; without it, the caption and a table. */
@@ -317,12 +330,14 @@ export function Markdown({
   alertLabels?: Partial<Record<AlertKind, string>>;
   className?: string;
 }) {
+  const drawn = useRichRenderers(renderers);
   const inline = (t: string) => (
     <Inline
       spans={parseInline(t)}
       citations={citations}
       renderLink={renderLink}
       renderCitation={renderCitation}
+      math={drawn?.math}
     />
   );
   const items = (list: ListItem[], ordered: boolean, start = 1) => {
@@ -383,12 +398,16 @@ export function Markdown({
               // A partial JSON block must not flash in the conversation.
               return null;
             }
-            return (
-              <pre key={i} className="ck-pre" data-lang={b.lang || undefined}>
-                <code>{b.code}</code>
-              </pre>
-            );
+            return <CodeBlock key={i} code={b.code} lang={b.lang} labels={codeLabels} />;
           }
+          case "math":
+            return (
+              <div key={i} className="ck-math">
+                {drawn?.math?.(b.tex, { display: true }) ?? (
+                  <code className="ck-code">{b.tex}</code>
+                )}
+              </div>
+            );
           case "ul":
             return (
               <div key={i}>

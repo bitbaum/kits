@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1 — 2026-12-24
+
+- **`Pack` on a phone**: a table wider than the screen scrolls inside its own section. The lender's pack made the whole page 70 pixels wider than a 390-pixel phone (found in Heidi). Print is unchanged.
+
 ## 0.9.0 — 2026-12-24
 
 - **Growth** (`@bitbaum/adminkit/growth`): finding the next customer, one organisation and one message at a time. `stateOf` folds a log of what happened (mail sent, called, replied, meeting, pilot, customer) into where a prospect stands; `nextStep` says what is due (four touches at most, any answer stops them); `gradeOf` orders by public signals that tie to the problem; `problemsOf` refuses a draft that is long, has an open slot, markup or more than one link; `results` counts, every rate beside its count; `growthToday` puts it together and `growthProvider` hands the drafts due today to the Overview. Moved here from Heidi, unchanged in behaviour, for the second product that needs it. The product keeps the log, the words and the sending; there is no way to write to many at once.

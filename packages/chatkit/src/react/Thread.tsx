@@ -1,8 +1,10 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Markdown, defaultRenderLink, type CitationMap, type RenderLink } from "./Markdown.js";
-import { useStickToBottom } from "./hooks.js";
+import { useClipboard, useStickToBottom } from "./hooks.js";
+import { BranchNavigator } from "./AgentPrimitives.js";
+import { DictationField, type DictationFieldHandle } from "./DictationField.js";
 import { dropReplyLabel, extractReplies } from "../replies.js";
 import type { Speaker } from "../speech.js";
 import type { AlertKind } from "../markdown.js";
@@ -14,7 +16,16 @@ import {
 import type { AnswerFeedback } from "../review.js";
 import type { RichRenderers } from "./renderers.js";
 import type { MessageAttachment } from "../conversations.js";
-import { IconArrowDown, IconChevron, IconFile, IconRetry, IconStop } from "./icons.js";
+import {
+  IconArrowDown,
+  IconCheck,
+  IconChevron,
+  IconCopy,
+  IconFile,
+  IconPencil,
+  IconRetry,
+  IconStop,
+} from "./icons.js";
 
 export type ChatSpeaker = {
   /** Shown above the message when more than one agent can answer. */
@@ -41,6 +52,12 @@ export type ChatMessageData = {
   content: string;
   speaker?: ChatSpeaker;
   citations?: CitationMap;
+  /**
+   * The ids of every version of this message, this one's among them, oldest
+   * first: a question asked again in other words, an answer tried again. With
+   * the thread's `onVersion` it shows "2 / 3" and the way to the others.
+   */
+  versions?: readonly string[];
   /** The turn failed: shown as a failure with Retry, never as silence. */
   failed?: boolean;
   /** Why THIS turn failed, kept with it: `message` is shown in its bubble
@@ -139,6 +156,17 @@ export type ThreadLabels = AnswerActionsLabels & {
   onBehalfOf?: string;
   /** The word over a `> [!CAUTION]` callout in an answer, in the product's language. */
   alerts?: Partial<Record<AlertKind, string>>;
+  /** Over a block of code: its button, and its name when no language is given. */
+  copyCode?: string;
+  code?: string;
+  /** Under the person's own message (`onEdit`), and in the box it opens. */
+  edit?: string;
+  editSend?: string;
+  editCancel?: string;
+  /** For a screen reader, on "2 / 3" (`onVersion`). */
+  versions?: string;
+  previousVersion?: string;
+  nextVersion?: string;
 };
 
 export const DEFAULT_THREAD_LABELS: ThreadLabels = {
@@ -155,13 +183,136 @@ export const DEFAULT_THREAD_LABELS: ThreadLabels = {
   replies: "Suggested replies",
   agent: "Agent",
   onBehalfOf: "for {name}",
+  copyCode: "Copy code",
+  code: "Code",
+  edit: "Edit",
+  editSend: "Send",
+  editCancel: "Cancel",
+  versions: "Versions",
+  previousVersion: "Previous version",
+  nextVersion: "Next version",
 };
+
+function Versions({
+  message,
+  onVersion,
+  labels,
+}: {
+  message: ChatMessageData;
+  onVersion?: (id: string) => void;
+  labels: ThreadLabels;
+}) {
+  const all = message.versions ?? [];
+  if (!onVersion || all.length < 2) return null;
+  return (
+    <BranchNavigator
+      index={Math.max(0, all.indexOf(message.id))}
+      total={all.length}
+      onChange={(i) => onVersion(all[i]!)}
+      labels={{
+        versions: labels.versions ?? "Versions",
+        previous: labels.previousVersion ?? "Previous version",
+        next: labels.nextVersion ?? "Next version",
+      }}
+    />
+  );
+}
+
+/** What stands under the person's own words: Copy, Edit, and the other versions. */
+function QuestionActions({
+  message,
+  onEdit,
+  onVersion,
+  labels,
+}: {
+  message: ChatMessageData;
+  onEdit?: () => void;
+  onVersion?: (id: string) => void;
+  labels: ThreadLabels;
+}) {
+  const { copied, copy } = useClipboard();
+  const said = copied ? labels.copied : labels.copy;
+  return (
+    <div className="ck-turn-actions ck-question-actions">
+      <Versions message={message} onVersion={onVersion} labels={labels} />
+      <button
+        type="button"
+        className="ck-action ck-action-icon"
+        onClick={() => copy(message.content)}
+        aria-label={said}
+        title={said}
+      >
+        {copied ? <IconCheck /> : <IconCopy />}
+      </button>
+      {onEdit && (
+        <button
+          type="button"
+          className="ck-action ck-action-icon"
+          onClick={onEdit}
+          aria-label={labels.edit}
+          title={labels.edit}
+        >
+          <IconPencil />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** The person's message, open for other words. Escape leaves it as it was. */
+function QuestionEditor({
+  text,
+  onSend,
+  onCancel,
+  labels,
+}: {
+  text: string;
+  onSend: (text: string) => void;
+  onCancel: () => void;
+  labels: ThreadLabels;
+}) {
+  const [draft, setDraft] = useState(text);
+  const field = useRef<DictationFieldHandle>(null);
+  useEffect(() => field.current?.focus(), []);
+  const words = draft.trim();
+  const send = () => {
+    if (words) onSend(words);
+  };
+  return (
+    <div className="ck-edit">
+      <DictationField
+        handleRef={field}
+        multiline
+        rows={2}
+        value={draft}
+        onValueChange={setDraft}
+        ariaLabel={labels.edit}
+        onSubmit={send}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          e.preventDefault();
+          e.stopPropagation();
+          onCancel();
+        }}
+      />
+      <div className="ck-edit-row">
+        <button type="button" className="ck-edit-cancel" onClick={onCancel}>
+          {labels.editCancel}
+        </button>
+        <button type="button" className="ck-edit-send" onClick={send} disabled={!words}>
+          {labels.editSend}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 /**
  * One turn. The asymmetry is deliberate: the person's own words get a pill —
  * a short aside they already know — and the answer gets the full column with
  * no box, because it is the thing being READ. Copy is on every answer; Retry
- * only on the last one (retrying an older turn would fork the thread).
+ * only on the last one, unless the product keeps versions (`onVersion`): then
+ * a fork loses nothing.
  */
 export function ChatMessage({
   message,
@@ -175,9 +326,15 @@ export function ChatMessage({
   share,
   onFeedback,
   renderers,
+  onEdit,
+  onVersion,
   labels = DEFAULT_THREAD_LABELS,
 }: {
   message: ChatMessageData;
+  /** The person's own message, sent again in other words. */
+  onEdit?: (text: string) => void;
+  /** Show another version of this message (`message.versions`). */
+  onVersion?: (id: string) => void;
   /** Thumbs under the answer; the product keeps and exports what it learns. */
   onFeedback?: (feedback: AnswerFeedback) => void;
   /** The app's drawing for chart blocks (`{ chart }`); without it, a table. */
@@ -198,9 +355,10 @@ export function ChatMessage({
   footer?: ReactNode;
   labels?: ThreadLabels;
 }) {
+  const [editing, setEditing] = useState(false);
   if (message.role === "user") {
     return (
-      <div className="ck-turn ck-turn-user">
+      <div className={editing ? "ck-turn ck-turn-user ck-turn-editing" : "ck-turn ck-turn-user"}>
         {((message.attachments && message.attachments.length > 0) ||
           (message.chips && message.chips.length > 0)) && (
           <div className="ck-turn-files">
@@ -229,7 +387,27 @@ export function ChatMessage({
             )}
           </div>
         )}
-        {message.content && <div className="ck-bubble">{message.content}</div>}
+        {editing && onEdit ? (
+          <QuestionEditor
+            text={message.content}
+            labels={labels}
+            onCancel={() => setEditing(false)}
+            onSend={(text) => {
+              setEditing(false);
+              if (text !== message.content) onEdit(text);
+            }}
+          />
+        ) : (
+          message.content && <div className="ck-bubble">{message.content}</div>
+        )}
+        {!editing && message.content && (onEdit || (onVersion && message.versions)) && (
+          <QuestionActions
+            message={message}
+            onEdit={onEdit && (() => setEditing(true))}
+            onVersion={onVersion}
+            labels={labels}
+          />
+        )}
       </div>
     );
   }
@@ -260,6 +438,7 @@ export function ChatMessage({
           onReply={last ? onReply : undefined}
           renderers={renderers}
           alertLabels={labels.alerts}
+          codeLabels={codeLabels(labels)}
         />
       )}
       {footer}
@@ -288,7 +467,9 @@ export function ChatMessage({
           labels={labels}
           messageId={message.id}
           onFeedback={onFeedback}
-        />
+        >
+          <Versions message={message} onVersion={onVersion} labels={labels} />
+        </AnswerActions>
       )}
       {last && onReply && !message.failed && replies.length > 0 && (
         <ChatReplies replies={replies} onPick={onReply} label={labels.replies} />
@@ -296,6 +477,12 @@ export function ChatMessage({
     </div>
   );
 }
+
+const codeLabels = (l: ThreadLabels) => ({
+  ...(l.copyCode ? { copyCode: l.copyCode } : {}),
+  ...(l.code ? { code: l.code } : {}),
+  copied: l.copied,
+});
 
 /** Who is speaking: the name, an "Agent" mark, and whom it works for. */
 function SpeakerLine({ speaker, labels }: { speaker: ChatSpeaker; labels: ThreadLabels }) {
@@ -450,6 +637,8 @@ export function ChatThread({
   onStop,
   onRetry,
   onReply,
+  onEdit,
+  onVersion,
   renderLink = defaultRenderLink,
   renderFooter,
   renderBefore,
@@ -488,8 +677,18 @@ export function ChatThread({
    */
   unanswered?: boolean;
   onStop?: () => void;
-  /** Retry the last answer (offered on it, and on a failed one). */
-  onRetry?: () => void;
+  /**
+   * Retry an answer: the last one, or, with `onVersion`, any (its message is
+   * handed over). A failed one is always offered.
+   */
+  onRetry?: (answer?: ChatMessageData) => void;
+  /**
+   * The person sends one of their messages again in other words. The product
+   * asks anew from there; with `onVersion` the first wording stays reachable.
+   */
+  onEdit?: (message: ChatMessageData, text: string) => void;
+  /** Show the version with this id (`ChatMessageData.versions`). */
+  onVersion?: (id: string) => void;
   /**
    * Send a suggested reply — usually the same function the Composer's
    * `onSend` calls. Buttons appear under the latest answer only, and never
@@ -554,7 +753,13 @@ export function ChatThread({
               {renderBefore?.(m, { index, messages }) ?? null}
               <ChatMessage
                 message={m}
-                onRetry={onRetry && m.id === lastAnswer?.id && !live ? onRetry : undefined}
+                onRetry={
+                  onRetry && (onVersion || m.id === lastAnswer?.id) && !live
+                    ? () => onRetry(m)
+                    : undefined
+                }
+                onEdit={onEdit && !live ? (text) => onEdit(m, text) : undefined}
+                onVersion={live ? undefined : onVersion}
                 renderLink={renderLink}
                 showSpeaker={named}
                 footer={renderFooter?.(m, { isLatest: m.id === lastAnswer?.id, index })}
@@ -580,6 +785,7 @@ export function ChatThread({
                   renderLink={renderLink}
                   renderers={renderers}
                   alertLabels={labels.alerts}
+                  codeLabels={codeLabels(labels)}
                 />
               ) : live.steps && live.steps.length > 0 ? null : (
                 <p className="ck-live" role="status" aria-live="polite">
@@ -608,7 +814,7 @@ export function ChatThread({
             <div className="ck-unanswered" role="status">
               <p>{labels.unanswered}</p>
               {onRetry && (
-                <button type="button" className="ck-action" onClick={onRetry}>
+                <button type="button" className="ck-action" onClick={() => onRetry()}>
                   <IconRetry />
                   <span>{labels.retry}</span>
                 </button>
