@@ -89,7 +89,6 @@ The reading column is `--ck-measure` (48rem) wide with `--ck-gutter` (1rem)
 to the edge; the page behind it is `--ck-page`. `demo/screen.html` is the
 reference: look at it at 390px before changing any of this.
 
-
 ### The whole app — `ChatApp`
 
 `ChatScreen`, `Composer` and `ChatThread` are the pieces. Until 0.18 every
@@ -111,7 +110,13 @@ const store = signedIn
   name="Heidi"
   store={store}
   transport={async ({ text, attachments, history, signal, update }) => {
-    const answer = await streamFromMyApi({ text, attachments, history, signal, onText: (t) => update({ text: t }) });
+    const answer = await streamFromMyApi({
+      text,
+      attachments,
+      history,
+      signal,
+      onText: (t) => update({ text: t }),
+    });
     return answer; // a string, or { content, replies?, citations?, thinking? }
   }}
   composer={{ voice: { transcribeUrl: "/api/transcribe" } }}
@@ -206,7 +211,9 @@ files go into the box with the reason. Never click `.ck-send` from outside.
 ```tsx
 const chat = useRef<ChatAppHandle>(null);
 <ChatApp ref={chat} transport={transport} />;
-<button onClick={() => chat.current?.send("Check this figure", [], { newChat: true })}>Check this</button>;
+<button onClick={() => chat.current?.send("Check this figure", [], { newChat: true })}>
+  Check this
+</button>;
 ```
 
 **A message the page arrives with.** `initialMessage` is sent once, in a new
@@ -214,8 +221,10 @@ chat, after the list has loaded (StrictMode's double mount sends it once).
 `send: false` only fills the box. Clear it from your URL or state yourself.
 
 ```tsx
-<ChatApp transport={transport}
-  initialMessage={handoff ? { text: handoff.text, attachments: handoff.files } : null} />
+<ChatApp
+  transport={transport}
+  initialMessage={handoff ? { text: handoff.text, attachments: handoff.files } : null}
+/>
 ```
 
 **`?q=` links.** `deepLinkParam="q"` reads the parameter into a new chat's
@@ -235,8 +244,12 @@ unless `failureMessage(error)` maps it.
 
 ```tsx
 import { ChatTurnError } from "@bitbaum/chatkit/react";
-if (res.status === 503) throw new ChatTurnError("The model is not set up here.", { kind: "not-configured" });
-<ChatApp transport={transport} failureMessage={(e) => (navigator.onLine ? null : "You are offline.")} />;
+if (res.status === 503)
+  throw new ChatTurnError("The model is not set up here.", { kind: "not-configured" });
+<ChatApp
+  transport={transport}
+  failureMessage={(e) => (navigator.onLine ? null : "You are offline.")}
+/>;
 ```
 
 **Retry sends the pictures again.** The files of a failed turn stay with it
@@ -257,17 +270,21 @@ transport={async (turn) => {
 | { text, label?, lang? }`; `lang` goes on the button.
 
 ```tsx
-<ChatApp transport={transport}
-  starters={["Explain this word", { text: "Grüezi mitenand", lang: "gsw" }]} />
+<ChatApp
+  transport={transport}
+  starters={["Explain this word", { text: "Grüezi mitenand", lang: "gsw" }]}
+/>
 ```
 
 **The chat list's own line.** `historySlot` sits under the search box, above
 the chats; `historyEmpty` replaces "No chats yet…".
 
 ```tsx
-<ChatApp transport={transport}
+<ChatApp
+  transport={transport}
   historySlot={signedOut && <a href="/login">Only in this browser · Sign in to keep it</a>}
-  historyEmpty={<p>What you ask is kept here.</p>} />
+  historyEmpty={<p>What you ask is kept here.</p>}
+/>
 ```
 
 **The product draws the list.** A product whose own sidebar already lists
@@ -290,9 +307,13 @@ false` the paperclip opens a sheet of only these rows. (`AttachMenu rows`
 takes the same list.)
 
 ```tsx
-<ChatApp transport={transport}
-  composer={{ attachExtras: [{ id: "things", label: "Your things", onPick: openThings }],
-              heldAttachments: held.length }} />
+<ChatApp
+  transport={transport}
+  composer={{
+    attachExtras: [{ id: "things", label: "Your things", onPick: openThings }],
+    heldAttachments: held.length,
+  }}
+/>
 ```
 
 **The product's things on the sent message.** `chipsFor({ text, attachments
@@ -301,8 +322,10 @@ message the moment it is sent, and kept with it (`ChatMessageData.chips`).
 `send(…, { chips })` does the same from the handle.
 
 ```tsx
-<ChatApp transport={transport}
-  chipsFor={() => held.map((r) => ({ label: r.title, href: r.url }))} />
+<ChatApp
+  transport={transport}
+  chipsFor={() => held.map((r) => ({ label: r.title, href: r.url }))}
+/>
 ```
 
 **A temporary chat ended.** `onTemporaryEnd(chatId)` fires once when a
@@ -311,8 +334,10 @@ hidden, or ChatApp unmounts. `turn.chatId` is the same id, so a server row
 kept for the chat can be keyed by it and deleted here.
 
 ```tsx
-<ChatApp transport={(turn) => myApi.send({ ...turn, hiddenRowKey: turn.chatId })}
-  onTemporaryEnd={(chatId) => myApi.deleteHiddenRow(chatId)} />
+<ChatApp
+  transport={(turn) => myApi.send({ ...turn, hiddenRowKey: turn.chatId })}
+  onTemporaryEnd={(chatId) => myApi.deleteHiddenRow(chatId)}
+/>
 ```
 
 **Footers that know the latest answer, and can send.** `thread.renderFooter(m,
@@ -385,7 +410,7 @@ bitbaum/solon#309, bitbaum/substrata#262):
   `turn.temporary`), `ModelPicker` and the project chip in `composer.tools`,
   the dispatch and handoff cards in `thread.renderFooter`,
   `httpConversationStore({ baseUrl: "/api/conversations", serverWritesTurns:
-  true })`, `?c=` through `conversationId`. Not in ChatApp yet, so ask for it
+true })`, `?c=` through `conversationId`. Not in ChatApp yet, so ask for it
   here first: pinned chats, the "needs me first" line and by-project view,
   hands-free voice conversation.
 - **OrangeCat** — goes: `ConversationRail.tsx`, `hooks/useConversations.ts`
@@ -403,7 +428,7 @@ bitbaum/solon#309, bitbaum/substrata#262):
   this one: `onText` → `update`, a `status: "error"` result → a throw), the composer labels and picture limits, the answer view
   and word pick in `thread.renderFooter`, the model sheet in `headerEnd`.
   Store: `httpConversationStore({ baseUrl: "/api/conversations",
-  serverWritesTurns: true })` signed in. Gains: a temporary chat.
+serverWritesTurns: true })` signed in. Gains: a temporary chat.
 - **Substrata** — goes: the `ChatScreen` + `Composer` + `ChatThread`
   assembly in `ResearchChat.tsx`, `lib/ask-thread.ts` (the tab handoff →
   `conversationId` + the device store). Stays: `useChatSession` as the
@@ -516,13 +541,13 @@ is now linked to the field with `aria-describedby`, and Enter in Improve's
 <form action="/api/listing" method="post">
   <DictationField
     label="Title"
-    name="title"                       // posts with the native form
+    name="title" // posts with the native form
     multiline={false}
     value={title}
     onValueChange={setTitle}
     error={tried && !title.trim() ? "A title is needed." : null}
     hint="One line, said or typed."
-    onSubmit={save}                    // Enter here; Cmd/Ctrl+Enter in a text area
+    onSubmit={save} // Enter here; Cmd/Ctrl+Enter in a text area
   />
 </form>
 ```
@@ -610,18 +635,21 @@ the staged files with `useAttachments`, reads them at its own submit and
 clears them after:
 
 ```tsx
-const files = useAttachments();               // same options as `attach`, if any
+const files = useAttachments(); // same options as `attach`, if any
 const add = async () => {
   await createTask({ title: task, attachments: files.toWire() });
   setTask("");
   files.clear();
 };
 <DictationField
-  label="Add a task" multiline={false} value={task} onValueChange={setTask}
-  attach                                         // or AttachOptions: limits, sources, readFile, take
+  label="Add a task"
+  multiline={false}
+  value={task}
+  onValueChange={setTask}
+  attach // or AttachOptions: limits, sources, readFile, take
   attachments={files}
   onSubmit={add}
-/>
+/>;
 ```
 
 - `attach?: boolean | AttachOptions` — the paperclip, exactly as on
@@ -694,13 +722,15 @@ The conversation under anything: an article, a page, a listing.
 
 ```tsx
 <CommentThread
-  comments={loaded}                       // oldest first; re-mount with a key to reload
+  comments={loaded} // oldest first; re-mount with a key to reload
   viewer={user ? { name: user.name } : null}
-  signInHref="/sign-in?next=/articles/1"  // a signed-out reader is shown the way in
+  signInHref="/sign-in?next=/articles/1" // a signed-out reader is shown the way in
   canRemove={(c) => c.authorId === user?.id || user?.id === article.authorId}
   transport={{
-    post: async (text) => (await api.post(text)),    // returns the stored comment
-    remove: async (id) => { await api.remove(id); },
+    post: async (text) => await api.post(text), // returns the stored comment
+    remove: async (id) => {
+      await api.remove(id);
+    },
   }}
   voice={{ transcribeUrl: "/api/transcribe" }}
   timeZone="Europe/Zurich"
@@ -730,9 +760,9 @@ import "@bitbaum/chatkit/styles/messenger.css"; // or styles.css, if ChatApp is 
 
 <Messenger
   viewer={{ id: user.id }}
-  transport={transport}                  // your backend: three methods to start
+  transport={transport} // your backend: three methods to start
   agents={[{ id: catId, name: "Cat", mention: "@cat", hint: "Everyone here sees its answer" }]}
-  conversationId={id}                    // keep it in the URL: links and Back work
+  conversationId={id} // keep it in the URL: links and Back work
   onConversationChange={setId}
   composer={{ voice: { transcribeUrl: "/api/transcribe" } }}
 />;
@@ -743,29 +773,33 @@ the box above the phone keyboard). On a phone it is one screen at a time: the
 list, then the conversation with its own way back. From 48rem of **its own**
 width (a container query) the two sit side by side.
 
+A page about one conversation (a client and their team, a pair) has no list:
+`list={false}` with `conversationId`, `onBack` for the arrow, and `notice` for
+what everyone in it should know (0.59). Never build that page from bubbles.
+
 **The transport is the whole integration.** `conversations`, `messages` and
 `send` are required; every other method switches a feature on by being there:
 
-| Method | With it |
-| --- | --- |
-| `upload(file, about, { progress, signal })` | the paperclip: Camera · Photos · Videos · Files, a tray with progress, Try again |
-| (with `upload`, and a policy that takes audio) | Voice messages: the empty box's send slot records one in place and sends it with one tap; a voice note plays in the thread (0.37) |
-| `subscribe(scope, on)` | messages, read marks, typing and presence from elsewhere (`MessengerEvent`) |
-| `markRead` · `typing` | ticks on the other side; "Maya is typing…" |
-| `markDelivered(conversationId, at)` | the second grey tick: called when messages reach the viewer's device; report `lastDeliveredAt` on participants and push `delivered` events (0.39) |
-| `edit` · `remove` | Edit and "Delete for everyone" on the viewer's own messages (long press, right click, or "…", which Tab reaches); a deleted message leaves "This message was deleted" in its place (`deletedAt`, 0.39) |
-| `hide(message)` | "Delete for me" on any message (0.39) |
-| `transcribe(attachment)` | "Show text" under a voice message: its words, asked for when tapped (0.44) |
-| `forward(message, conversationIds)` | "Forward" on any message: choose up to five conversations; the copy is marked "Forwarded" (`forwarded`, 0.42) |
-| `pin` · `mute` | "Pin" and "Mute" in a conversation's menu; pinned conversations stay at the top, a muted one's unread count is drawn quietly (`pinned`, `muted` on the conversation, 0.42) |
-| `receipts(message)` · `edits(message)` | "Info": who received and read the viewer's message, and when; tapping "edited" shows what a message said before (0.39) |
-| `react(message, emoji \| null)` | six emoji on every message, chips with counts, one per person (0.31) |
-| `people` · `open` | "New": find people, start a conversation |
-| `suggestions()` | who "New" offers before anything is typed: the viewer's agents, recent people (0.33) |
-| `leave` | "Delete conversation" (for the viewer only) |
-| `search(conversationId, query)` | search in the top bar: the matches, and a jump to the one tapped (0.35) |
-| `conversation(id)` | a link to a conversation the list has not loaded |
-| `usage()` | the storage quota checked before an upload starts |
+| Method                                         | With it                                                                                                                                                                                                |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `upload(file, about, { progress, signal })`    | the paperclip: Camera · Photos · Videos · Files, a tray with progress, Try again                                                                                                                       |
+| (with `upload`, and a policy that takes audio) | Voice messages: the empty box's send slot records one in place and sends it with one tap; a voice note plays in the thread (0.37)                                                                      |
+| `subscribe(scope, on)`                         | messages, read marks, typing and presence from elsewhere (`MessengerEvent`)                                                                                                                            |
+| `markRead` · `typing`                          | ticks on the other side; "Maya is typing…"                                                                                                                                                             |
+| `markDelivered(conversationId, at)`            | the second grey tick: called when messages reach the viewer's device; report `lastDeliveredAt` on participants and push `delivered` events (0.39)                                                      |
+| `edit` · `remove`                              | Edit and "Delete for everyone" on the viewer's own messages (long press, right click, or "…", which Tab reaches); a deleted message leaves "This message was deleted" in its place (`deletedAt`, 0.39) |
+| `hide(message)`                                | "Delete for me" on any message (0.39)                                                                                                                                                                  |
+| `transcribe(attachment)`                       | "Show text" under a voice message: its words, asked for when tapped (0.44)                                                                                                                             |
+| `forward(message, conversationIds)`            | "Forward" on any message: choose up to five conversations; the copy is marked "Forwarded" (`forwarded`, 0.42)                                                                                          |
+| `pin` · `mute`                                 | "Pin" and "Mute" in a conversation's menu; pinned conversations stay at the top, a muted one's unread count is drawn quietly (`pinned`, `muted` on the conversation, 0.42)                             |
+| `receipts(message)` · `edits(message)`         | "Info": who received and read the viewer's message, and when; tapping "edited" shows what a message said before (0.39)                                                                                 |
+| `react(message, emoji \| null)`                | six emoji on every message, chips with counts, one per person (0.31)                                                                                                                                   |
+| `people` · `open`                              | "New": find people, start a conversation                                                                                                                                                               |
+| `suggestions()`                                | who "New" offers before anything is typed: the viewer's agents, recent people (0.33)                                                                                                                   |
+| `leave`                                        | "Delete conversation" (for the viewer only)                                                                                                                                                            |
+| `search(conversationId, query)`                | search in the top bar: the matches, and a jump to the one tapped (0.35)                                                                                                                                |
+| `conversation(id)`                             | a link to a conversation the list has not loaded                                                                                                                                                       |
+| `usage()`                                      | the storage quota checked before an upload starts                                                                                                                                                      |
 
 Shapes are `@bitbaum/threadkit`'s with a face: a conversation is a `Thread`
 whose participants have a `name`, a message is a `Message` (`threadId`,
@@ -819,14 +853,16 @@ What it settles, so no product decides it again:
 
   ```tsx
   <Messenger
-    actions={[{
-      id: "request",
-      label: "Request money",
-      amount: { unit: "CHF", confirm: "Request" }, // the package asks "how much?"
-      available: (c) => c.participants.length === 2,
-      onPick: ({ amount, note, send }) =>
-        send("", { kind: "request", title: "Payment request", amount: `CHF ${amount}`, note }),
-    }]}
+    actions={[
+      {
+        id: "request",
+        label: "Request money",
+        amount: { unit: "CHF", confirm: "Request" }, // the package asks "how much?"
+        available: (c) => c.participants.length === 2,
+        onPick: ({ amount, note, send }) =>
+          send("", { kind: "request", title: "Payment request", amount: `CHF ${amount}`, note }),
+      },
+    ]}
   />
   ```
 
@@ -1141,7 +1177,8 @@ import { isPdfFile, readPdf, sheetName, PDF_MAX_BYTES } from "@bitbaum/chatkit/p
 
 if (isPdfFile(file) && file.size <= PDF_MAX_BYTES) {
   const r = await readPdf(file, { maxSheets: picturesLeft, assetsUrl: "/pdfjs/" });
-  if (r.kind === "text") attachText(file.name, r.text); // "--- page 3 ---" markers kept
+  if (r.kind === "text")
+    attachText(file.name, r.text); // "--- page 3 ---" markers kept
   else
     r.sheets.forEach((s) => attachImage(sheetName(file.name, s.firstPage, s.lastPage), s.dataUrl));
   // r.pagesShown < r.pageCount → tell the person which pages went
@@ -1183,7 +1220,10 @@ through it too:
       readFile: async (file, { images, room, progress }) => {
         if (!isPdfFile(file)) return undefined; // chatkit reads everything else
         progress(`Reading "${file.name}"…`);
-        const r = await readPdf(file, { maxSheets: Math.min(room, 5 - images), assetsUrl: "/pdfjs/" });
+        const r = await readPdf(file, {
+          maxSheets: Math.min(room, 5 - images),
+          assetsUrl: "/pdfjs/",
+        });
         return r.kind === "text"
           ? { attachments: [{ kind: "text", name: file.name, content: r.text }] }
           : {
@@ -1194,7 +1234,10 @@ through it too:
                 dataBase64: s.dataUrl.split(",")[1],
                 previewUrl: s.dataUrl, // the thumbnail in the box
               })),
-              note: r.pagesShown < r.pageCount ? `Pages 1–${r.pagesShown} of ${r.pageCount}.` : undefined,
+              note:
+                r.pagesShown < r.pageCount
+                  ? `Pages 1–${r.pagesShown} of ${r.pageCount}.`
+                  : undefined,
             };
       },
     },
@@ -1265,7 +1308,7 @@ screen by screen on a phone:
 - **Options are cards**: a numbered list whose items open with a bold name
   gets a tile badge, the name a size up, a hairline between cards, and a pill
   for a short tag written right after the name — `1. **Federated.**
-  [Recommended] …`. The instruction asks the model to mark the one it
+[Recommended] …`. The instruction asks the model to mark the one it
   recommends exactly that way.
 - **Sources are chips**: a `[F2, F1]` handle is drawn after the sentence as
   "Fleet AGENTS.md +1", linked when the record has a link, and moved after
@@ -1391,7 +1434,13 @@ and at phone width. The diagram and gallery artwork in the demo is a fixture.
 A validated `chat_ui` block can attach a real audio asset:
 
 ```json
-{"type":"audio","title":"Morning sketch","src":"/provided.wav","creator":"Studio","caption":"An original instrumental draft"}
+{
+  "type": "audio",
+  "title": "Morning sketch",
+  "src": "/provided.wav",
+  "creator": "Studio",
+  "caption": "An original instrumental draft"
+}
 ```
 
 The native player waits for explicit playback and does not preload the file.

@@ -35,6 +35,11 @@ export type MarkdownBlock = {
     kind: "code";
     lang: string;
     code: string;
+}
+/** A formula on lines of its own, in TeX: `$$ … $$` or `\\[ … \\]`. */
+ | {
+    kind: "math";
+    tex: string;
 } | {
     kind: "quote";
     text: string;
@@ -72,6 +77,11 @@ export type InlineSpan = {
 } | {
     kind: "code";
     text: string;
+}
+/** A formula inside a sentence, in TeX: `\\( … \\)` or `$$ … $$`. */
+ | {
+    kind: "math";
+    tex: string;
 } | {
     kind: "strong";
     text: string;

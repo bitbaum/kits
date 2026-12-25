@@ -7,6 +7,7 @@ export * from "./composer.js";
 export * from "./dictation.js";
 export * from "./pause.js";
 export * from "./markdown.js";
+export * from "./code.js";
 export * from "./scroll.js";
 export * from "./attachments.js";
 export * from "./image.js";

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.59.0 — 2026-12-25 — a page about one conversation
+
+Owner, 2026-12-25, on AOZ: the messages between a pair were "atrociously bad". The box was this package's, the thread was the app's own: `Messenger` always came with its list, so a page with a single conversation was built by hand.
+
+- **`Messenger` `list={false}`**: the conversation alone, at every width.
+- **`onBack`**: where its arrow leads. Without it there is no arrow.
+- **`notice`**: a line under the top bar that stays, for what everyone in the conversation should know.
+- **Fixed: a link to a conversation opens on it from the first paint.** The server's page said "Choose a conversation" until the browser took over.
+- For a consumer: nothing changes unless you pass one of them.
+
 ## 0.58.0 — 2026-12-25 — a chat in a box of another colour is readable
 
 Found in Klangy: the help chat sits in a dark panel, the panel sets `--ck-raised` and `--ck-fg`, and what the person wrote was white on white.

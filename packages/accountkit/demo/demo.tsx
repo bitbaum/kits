@@ -330,9 +330,9 @@ mount(
   "named",
   <AccountMenu
     user={{
-      name: "George Botsmann",
+      name: "Grace Builder",
       handle: "cato",
-      email: "butaeff@gmail.com",
+      email: "ada@example.com",
     }}
     groups={groups}
     extra={<span>Appearance: Auto</span>}
@@ -373,7 +373,7 @@ mount(
         id: "main",
         note: "Main account",
         waiting: 3,
-        user: { name: "George Botsmann", handle: "cato", email: "x@y.z" },
+        user: { name: "Grace Builder", handle: "cato", email: "x@y.z" },
       },
       {
         id: "failing",
@@ -399,7 +399,7 @@ mount(
 mount(
   "narrow",
   <AccountMenu
-    user={{ name: "George Botsmann", handle: "cato" }}
+    user={{ name: "Grace Builder", handle: "cato" }}
     groups={[
       {
         id: "appearance",
@@ -439,7 +439,7 @@ for (const id of [
   mount(
     id,
     <AccountMenu
-      user={{ name: "George Botsmann", handle: "cato" }}
+      user={{ name: "Grace Builder", handle: "cato" }}
       groups={groups}
       align={id.endsWith("start") ? "start" : "end"}
       onSignOut={() => undefined}
@@ -464,7 +464,7 @@ mount(
 mount(
   "control-signed-in",
   <AccountControl
-    state={{ name: "George Botsmann", handle: "cato" }}
+    state={{ name: "Grace Builder", handle: "cato" }}
     signIn={signIn}
     groups={groups}
     onSignOut={() => undefined}
@@ -511,8 +511,35 @@ mount(
 const quiet: unknown = new Proxy(() => Promise.resolve({ data: [] }), {
   get: () => quiet,
 });
+// ?panel=stale: somebody signed in a while ago. Adding a passkey is refused
+// until the code from the email makes the session young again.
+const staleMode = query.get("panel") === "stale";
+let young = false;
+const kept: { id: string; name: string; createdAt: string }[] = [];
 const panelClient = new Proxy(
   {
+    signIn: {
+      magicLink: async () => ({ data: { status: true, code: true } }),
+      emailOtp: async (input: { otp: string }) => {
+        if (input.otp !== "123456")
+          return { error: { code: "INVALID_OTP", status: 400 } };
+        young = true;
+        return { data: {} };
+      },
+    },
+    passkey: {
+      listUserPasskeys: async () => ({ data: [...kept] }),
+      addPasskey: async (input: { name?: string }) => {
+        if (!young)
+          return { error: { code: "SESSION_NOT_FRESH", status: 403 } };
+        kept.push({
+          id: String(kept.length),
+          name: input.name ?? "",
+          createdAt: "2026-12-25T12:00:00Z",
+        });
+        return {};
+      },
+    },
     signOut: async () => {
       document.body.dataset.left = "signOut";
       return {};
@@ -534,9 +561,9 @@ mount(
     client={panelClient}
     methods={{
       password: true,
-      passkey: false,
+      passkey: staleMode,
       twoFactor: false,
-      magicLink: false,
+      magicLink: staleMode,
       verifyEmail: false,
       signin: false,
       orangecat: false,
@@ -549,9 +576,11 @@ mount(
       role: "customer",
       twoFactorEnabled: false,
     }}
-    linked={["credential"]}
+    linked={staleMode ? [] : ["credential"]}
     accountPath="#account"
     homePath="#home"
+    picture={staleMode}
+    moreWays={staleMode}
     deletedPath={query.get("panel") === "deleted" ? "#deleted" : undefined}
   />,
 );

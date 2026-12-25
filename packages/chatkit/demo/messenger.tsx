@@ -494,6 +494,9 @@ function Fixture() {
       conversationId={open}
       onConversationChange={setOpen}
       fill="viewport"
+      list={!params.has("one")}
+      onBack={() => document.body.setAttribute("data-back", "1")}
+      notice={params.has("one") ? "The coordination can read this conversation." : undefined}
       timeZone="UTC"
       locale="en-GB"
       agentPatienceMs={Number(params.get("patience") ?? 90_000)}
