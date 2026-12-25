@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.15.0 — 2026-12-25
+
+For Klangy, whose "What is new" page printed sixty changes as sixty equal
+paragraphs, half in the reader's language and half in English.
+
+- **A change keeps the bold words it opens with, and its heading.** They were
+  parsed and then dropped. `DevelopmentPage` draws a product's own
+  `CHANGELOG.md` with them; `linkDevelopment` gives each line its `lead` and
+  `heading`, and `DevelopmentProfile.changelog` carries `sections`.
+- **Every word around the records can be translated**: `linkLabels`,
+  `statusLabels`, `headingLabels` and `formatDate`. An empty label is not
+  drawn.
+
+For the apps already on bip-kit: a page fed by the fleet map renders exactly
+as before.
+
 ## 0.14.0 — 2026-12-23
 
 For a product whose repository is private, first Libhaven, whose public

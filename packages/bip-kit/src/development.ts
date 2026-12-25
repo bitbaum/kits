@@ -1,3 +1,5 @@
+import type { ChangelogSection } from "./development-markdown.js";
+
 /**
  * Public development records: a projection of the remote fleet map, or, for a
  * private repository, of the product's own files (`development-markdown.ts`).
@@ -16,7 +18,13 @@ export interface DevelopmentProfile {
     milestones: (string | { title: string; done: boolean })[];
     source?: string | null;
   }[];
-  changelog: { date: string; done: string }[];
+  changelog: {
+    date: string;
+    /** Every change as one line of plain text, joined by newlines. */
+    done: string;
+    /** The same lines under their `###` headings, with the bold words each opens with. */
+    sections?: ChangelogSection[];
+  }[];
 }
 
 export function developmentProfileFromMap(value: unknown, slug: string): DevelopmentProfile | null {

@@ -89,6 +89,13 @@
   line-height: 1.4;
   margin-block: 0 0.5em;
 }
+.bp-development h3 {
+  color: var(--bp-fg-muted);
+  font-size: 0.875em;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-block: 1.75em 0.5em;
+}
 .bp-development p {
   margin-block: 0.75em;
 }

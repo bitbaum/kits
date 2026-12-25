@@ -56,6 +56,15 @@ test("Spanish locales retain translated recovery and account labels", () => {
   assert.equal(es.account.signOut, "Cerrar sesión");
 });
 
+test("Portuguese is one full set, for Brazil and Portugal", () => {
+  const pt = authLabelsFor("pt-BR");
+  assert.ok(AUTH_LABEL_LOCALES.includes("pt"));
+  assert.equal(authLabelsFor("pt-PT"), pt);
+  assert.equal(pt.signIn, "Entrar");
+  assert.equal(pt.recovery.reset, "Redefinir a senha");
+  assert.equal(pt.account.signOut, "Sair");
+});
+
 test("the password rule is one pure function a product can call anywhere", async () => {
   const { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, passwordProblem } =
     await import("@bitbaum/accountkit/auth/password");

@@ -102,6 +102,10 @@ export interface Advance {
 
 export interface LinkedChangeLine {
   text: string;
+  /** The bold words `text` opens with, or null: the change in short. */
+  lead: string | null;
+  /** The `###` heading it stands under ("Added", "Fixed"), or null. */
+  heading: string | null;
   advances: Advance[];
 }
 
@@ -201,32 +205,45 @@ export function linkDevelopment(profile: DevelopmentProfile): LinkedDevelopment 
       const n = seenDates.get(entry.date) ?? 0;
       seenDates.set(entry.date, n + 1);
       const anchor = changeAnchor(entry.date, n);
-      const lines = entry.done
-        .split("\n")
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .map((raw) => {
-          const read = readRefs(raw);
-          const advances: Advance[] = [];
-          for (const ref of read.refs) {
-            const hit = byId.get(ref);
-            if (!hit) {
-              dangling.add(ref);
-              continue;
-            }
-            const cite = { date: entry.date, anchor, line: read.text };
-            (hit.step ?? hit.goal).deliveredIn.push(cite);
-            if (hit.step) hit.goal.deliveredIn.push(cite);
-            advances.push({
-              goal: hit.goal.title,
-              goalAnchor: hit.goal.anchor,
-              step: hit.step?.title ?? null,
-              stepAnchor: hit.step?.anchor ?? null,
-              done: hit.step ? hit.step.done : null,
-            });
+      const written = entry.sections
+        ? entry.sections.flatMap(({ heading, items }) =>
+            items.map(({ lead, text }) => ({
+              heading,
+              lead: lead && readRefs(lead).text,
+              raw: [lead, text].filter(Boolean).join(" "),
+            })),
+          )
+        : entry.done
+            .split("\n")
+            .map((l) => ({ heading: null, lead: null, raw: l.trim() }))
+            .filter(({ raw }) => raw);
+      const lines = written.map(({ heading, lead, raw }) => {
+        const read = readRefs(raw);
+        const advances: Advance[] = [];
+        for (const ref of read.refs) {
+          const hit = byId.get(ref);
+          if (!hit) {
+            dangling.add(ref);
+            continue;
           }
-          return { text: read.text, advances };
-        });
+          const cite = { date: entry.date, anchor, line: read.text };
+          (hit.step ?? hit.goal).deliveredIn.push(cite);
+          if (hit.step) hit.goal.deliveredIn.push(cite);
+          advances.push({
+            goal: hit.goal.title,
+            goalAnchor: hit.goal.anchor,
+            step: hit.step?.title ?? null,
+            stepAnchor: hit.step?.anchor ?? null,
+            done: hit.step ? hit.step.done : null,
+          });
+        }
+        return {
+          text: read.text,
+          lead: lead && read.text.startsWith(lead) ? lead : null,
+          heading,
+          advances,
+        };
+      });
       return { date: entry.date, anchor, lines };
     });
 

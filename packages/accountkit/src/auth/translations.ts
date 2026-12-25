@@ -974,6 +974,159 @@ const es: AuthLabels = {
   },
 };
 
+const pt: AuthLabels = {
+  passwordVisibility: { show: "Mostrar senha", hide: "Ocultar senha" },
+  recovery: {
+    forgot: "Esqueceu a senha?",
+    send: "Enviar um link para redefinir a senha",
+    sent: "Se houver uma conta que possa ser recuperada neste endereço, um link chegará em breve. Verifique também a caixa de spam.",
+    reset: "Redefinir a senha",
+    newPassword: "Nova senha",
+    invalidToken: "Este link não é válido ou expirou. Peça um novo.",
+    success: "Sua senha foi alterada. Entre com a nova senha.",
+  },
+  signIn: "Entrar",
+  createAccount: "Criar uma conta",
+  withSignin: "Continuar com Google, GitHub ou Facebook",
+  withSigninProviders: "Continuar com {providers}",
+  listOr: "ou",
+  withOrangecat: "Continuar com OrangeCat",
+  withGithub: "Continuar com GitHub",
+  withPasskey: "Entrar com uma chave de acesso",
+  withLink: "Prefiro receber um link por e-mail",
+  sendLink: "Enviar um link de acesso por e-mail",
+  signUpWithLink: "Prefiro receber um link por e-mail",
+  orEmail: "ou com e-mail",
+  email: "E-mail",
+  password: "Senha",
+  displayName: "Nome de exibição",
+  displayNameHint:
+    "Opcional. O que você quiser: não precisa ser seu nome real.",
+  checkInbox:
+    "Enviamos um link para {email}. Abra-o neste dispositivo para continuar. Ele vale por 10 minutos.",
+  codePrompt:
+    "Em outro dispositivo? Digite aqui o código de 6 dígitos do mesmo e-mail.",
+  signInWithCode: "Entrar com o código",
+  lightning: {
+    withLightning: "Entrar com uma carteira Lightning",
+    name: "Carteira Lightning",
+    prompt:
+      "Escaneie isto com sua carteira Lightning ou abra em uma carteira neste dispositivo. Nada é pago.",
+    qr: "Código QR para sua carteira Lightning",
+    open: "Abrir na minha carteira",
+    expired: "Este código expirou.",
+    retry: "Mostrar um novo código",
+    taken: "Esta carteira já entra em outra conta.",
+  },
+  code: {
+    invalid: "Este código não é válido. Confira-o ou entre com seu e-mail.",
+    needsAnotherMethod:
+      "Esta conta tem acesso em duas etapas. Entre com e-mail e senha ou com uma chave de acesso.",
+    useEmail: "Entrar com meu e-mail",
+  },
+  claim: {
+    submit: "Criar minha conta",
+    verifyEmail:
+      "Enviamos um link para {email}. Abra-o para confirmar seu endereço e depois entre.",
+    signIn:
+      "Sua conta está vinculada. Entre para concluir com a segunda etapa.",
+    invalid: "Este código ou link não é válido ou expirou.",
+    alreadyClaimed:
+      "Este código já tem uma conta. Entre ou redefina a senha dela.",
+    emailTaken:
+      "Este endereço pertence a outra conta. Use outro endereço ou entre primeiro nessa conta.",
+    emailNeedsRecovery:
+      "Este endereço já tem uma conta sem senha. Defina a senha em “Esqueceu a senha?” e volte aqui.",
+    linkPasswordMismatch:
+      "Este endereço já tem uma conta. Digite a senha dessa conta para vincular as duas.",
+    verifiedEmailMismatch:
+      "Este acesso está ligado a outro endereço confirmado. Use esse endereço.",
+    emailInvalid: "Informe um endereço de e-mail que possa receber mensagens.",
+  },
+  confirmInbox:
+    "Enviamos um link para {email}. Abra-o para confirmar seu endereço e terminar de criar a conta.",
+  back: "Voltar",
+  totpPrompt: "Digite o código de 6 dígitos do seu aplicativo autenticador.",
+  backupPrompt:
+    "Digite um dos códigos de reserva que você guardou ao ativar o acesso em duas etapas.",
+  totpCode: "Código",
+  backupCode: "Código de reserva",
+  trustDevice: "Confiar neste dispositivo por 30 dias",
+  verify: "Verificar",
+  useTotp: "Usar o aplicativo autenticador",
+  useBackup: "Usar um código de reserva",
+  resendVerification: "Enviar de novo o link de confirmação",
+  noAccount: "Ainda não tem conta?",
+  haveAccount: "Já tem uma conta?",
+  errors: {
+    rateLimited: "Tentativas demais. Espere alguns minutos e tente de novo.",
+    unavailable:
+      "As contas não estão disponíveis agora. Tente de novo daqui a pouco.",
+    generic: "Não funcionou. Tente de novo ou escolha outra forma de entrar.",
+    emailFirst: "Digite primeiro seu e-mail.",
+    INVALID_EMAIL_OR_PASSWORD:
+      "O e-mail e a senha não combinam. Confira os dois ou entre com um link.",
+    EMAIL_NOT_VERIFIED:
+      "Confirme primeiro seu e-mail: o link está na sua caixa de entrada.",
+    USER_ALREADY_EXISTS: "Já existe uma conta com este endereço. Entre nela.",
+    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:
+      "Já existe uma conta com este endereço. Entre nela.",
+    PASSWORD_TOO_SHORT: "Digite uma senha.",
+    PASSWORD_TOO_LONG: "A senha pode ter no máximo 128 caracteres.",
+    INVALID_EMAIL: "Isso não parece um endereço de e-mail.",
+    INVALID_CODE:
+      "Esse código não está certo ou expirou. Tente o mais recente.",
+    INVALID_TWO_FACTOR_CODE:
+      "Esse código não está certo ou expirou. Tente o mais recente.",
+    SESSION_EXPIRED: "Por segurança, entre de novo antes de mudar isto.",
+    INVALID_PASSWORD: "Essa senha não está certa.",
+  },
+  account: {
+    profile: "Perfil",
+    noEmail: "nenhum: adicione um acesso com senha para usar o e-mail",
+    unverified: "ainda não confirmado",
+    role: "Função",
+    roles: {
+      customer: "Cliente",
+      helper: "Ajudante",
+      professional: "Profissional",
+      staff: "Equipe",
+      admin: "Administração",
+    },
+    save: "Salvar",
+    saved: "Salvo.",
+    methods: "Formas de entrar",
+    methodPassword: "E-mail e senha",
+    link: "Adicionar {method}",
+    passkeys: "Chaves de acesso",
+    passkeysLede:
+      "Entre com sua digital, seu rosto ou o PIN do dispositivo em vez de uma senha.",
+    passkeyDefaultName: "Chave de acesso",
+    remove: "Remover",
+    addPasskey: "Adicionar uma chave de acesso",
+    twoFactor: "Acesso em duas etapas",
+    twoFactorOn:
+      "Ativado. Ao entrar, é pedido um código do seu aplicativo autenticador.",
+    twoFactorOff:
+      "Desativado. Ative para pedir um código a cada vez que você entrar.",
+    currentPassword: "Senha atual",
+    currentPasswordHint:
+      "Necessária se sua conta tem uma senha. Sem senha, entre de novo antes.",
+    scan: "Adicione esta conta ao seu aplicativo autenticador e depois digite o código que ele mostra.",
+    openAuthenticator: "Abrir no aplicativo autenticador",
+    backupCodes:
+      "Guarde estes códigos de reserva em um lugar seguro. Cada um funciona uma vez se você perder o celular.",
+    turnOn: "Ativar",
+    turnOff: "Desativar",
+    setUp: "Configurar",
+    leave: "Sair ou excluir a conta",
+    signOut: "Sair",
+    deleteConfirm: "Para excluir sua conta e tudo o que há nela, digite {word}",
+    deleteWord: "excluir",
+    delete: "Excluir minha conta",
+  },
+};
+
 const BY_LANGUAGE: Record<string, AuthLabels> = {
   en: DEFAULT_AUTH_LABELS,
   es,
@@ -984,6 +1137,8 @@ const BY_LANGUAGE: Record<string, AuthLabels> = {
   it,
   rm,
   ru,
+  // Written as in Brazil, and read by everybody who asks for Portuguese.
+  pt,
 };
 
 /** The languages with a full set of labels. */

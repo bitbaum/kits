@@ -151,3 +151,12 @@ test("it picks what BiasLens's languageFromLocales picked from navigator.languag
 test("the cookie is the one next-intl already writes", () => {
   assert.equal(LOCALE_COOKIE, "NEXT_LOCALE");
 });
+
+test("Portuguese: Brazil has its own table, and serves every Portuguese reader when alone", () => {
+  const klangy = defineLanguages({ locales: ["en", "pt-BR"], defaultLocale: "en" });
+  assert.equal(klangy.name("pt-BR"), "Português (Brasil)");
+  assert.deepEqual(klangy.fallbacks("pt-BR"), ["pt-BR", "en"]);
+  assert.deepEqual(klangy.html("pt-BR"), { lang: "pt-BR", dir: "ltr" });
+  assert.equal(matchLocale(klangy, "pt-PT"), "pt-BR");
+  assert.equal(matchLocale(klangy, "pt"), "pt-BR");
+});
