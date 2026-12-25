@@ -8,14 +8,22 @@
  * by `readWish` and `readTouch`; a language model may fill the same answer.
  * `saidIn` has the words of the languages for all of it.
  */
-import { isEmptyWish, LEXICON, readWish, wishScore, type Lexicon, type Wish } from "./ask.js";
+import {
+  closeness,
+  isEmptyWish,
+  LEXICON,
+  readWish,
+  wishScore,
+  type Lexicon,
+  type Wish,
+} from "./ask.js";
 import type { Catalogue, Track } from "./catalogue.js";
 import { findTracks, selectTracks } from "./filters.js";
 import { LOCKS } from "./fit.js";
+import { folded } from "./letters.js";
 import { readIdea } from "./remix.js";
 import { bare, feltAs, type Lang } from "./said.js";
 import {
-  folded,
   hearTouch,
   isEmptyTouch,
   laid,
@@ -113,6 +121,7 @@ const SOMETHING =
   /(?:^|\s)(?:et)?was\s+(?:\p{L}+\s+){0,2}(?!dieses|alles|eines)\p{L}{3,}es(?!\p{L})/iu;
 
 const small = (words: readonly string[]) => new Set(words.map(folded));
+const NONE: ReadonlySet<string> = new Set();
 const wordsOf = (s: string) => folded(s).match(/[\p{L}\p{N}'-]+/gu) ?? [];
 
 /** "Clair de lune" and "La mer" are pieces before they are pictures; so is the beginning of a long title, from two words. */
@@ -137,7 +146,8 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
 
   const lexicon = o.lexicon ?? LEXICON;
   const touches = o.touches ?? TOUCHES;
-  const line = o.lang ? bare(words, o.lang) : words;
+  // said to a record that plays, a word is first what it does to the sound: "silencia" is no "silencio"
+  const line = o.lang ? bare(words, o.lang, o.loaded ? NONE : undefined) : words;
   const heard = hearTouch(line, touches);
   const wish = readWish(line, cat, lexicon);
   const missed = small(wish.unknown);
@@ -210,13 +220,19 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
       sounds ||
       isThis ||
       said.some((w, i) => turns.has(w) || (mores.has(w) && (said[i + 1] ?? ",") === ","));
-    const rest = heard.left.map((w) => w ?? "but").join(" ");
-    const touch = laid(turned ? feltAs(readWish(rest, cat, lexicon).feel) : {}, heard.touch);
-    if (!isEmptyTouch(touch)) return change(touch, unknown);
-    // "like Boards of Canada": a manner, laid on what plays
-    const manner = isEmptyWish(wish) ? touchOf(readIdea(words, []).style ?? "") : null;
+    // "like Boards of Canada", "make it cinematic": a manner, laid on what plays
+    const manner =
+      !sounds && isEmptyWish(readWish(line, cat, { ...lexicon, means: {} }))
+        ? touchOf(readIdea(words, []).style ?? "")
+        : null;
     if (manner) return change(manner);
-    if (isThis && !isOffer) return nothing;
+    const rest = heard.left.map((w) => w ?? "but").join(" ");
+    // what comes nearest to jazz is a piece, not something this one can be turned into
+    const felt = turned && !wish.absent ? feltAs(readWish(rest, cat, lexicon).feel) : {};
+    const touch = laid(felt, heard.touch);
+    if (!isEmptyTouch(touch)) return change(touch, unknown);
+    if ((isThis || (turned && wish.absent)) && !isOffer)
+      return { ...nothing, unknown: unknown.length ? unknown : (wish.absent ?? all) };
   }
   if (!isEmptyWish(wish) || (sounds && (isAsk || !o.loaded))) {
     const f: Partial<Find> = {};
@@ -271,8 +287,16 @@ export function answerFind(
 ): Track[] {
   const without = new Set(o.without ?? []);
   const suits = o.suits ?? (() => 0.5);
-  const known =
+  const by =
     f.wish.like.length && !f.title ? new Set(findTracks(cat, f.wish.like.join(" "))) : null;
+  // "like Satie", "clair de lune": what sounds like it follows; "nocturne by Chopin" is only by Chopin
+  const titles = new Set(f.title ? [] : f.wish.titles);
+  const heart = titles.size
+    ? cat.tracks.filter((t) => titles.has(t.id))
+    : f.wish.akin && by
+      ? [...by]
+      : [];
+  const known = f.wish.akin ? null : by;
   const than = Object.entries(f.than ?? {}) as [Than, -1 | 1][];
   // "something slower" is slower than what is there; "a slow beat" is slow by itself
   const beside = f.beat === undefined ? o.beside : null;
@@ -287,6 +311,7 @@ export function answerFind(
   const line = wordsOf(f.words).join(" ");
   const isNamed = (t: Track) => {
     if (f.title) return ` ${wordsOf(t.title).join(" ")} `.startsWith(` ${line} `) ? 1 : 0;
+    if (heart.length) return titles.has(t.id) || (!titles.size && by?.has(t)) ? 1 : 0;
     const title = wordsOf(t.title).filter((w) => w.length > 2);
     return known && title.length ? title.filter((w) => said.has(w)).length / title.length : 0;
   };
@@ -303,7 +328,13 @@ export function answerFind(
         f.bpm && bpm
           ? Math.min(...[0.5, 1, 2].map((k) => Math.abs(Math.log2((bpm * k) / (f.bpm as number)))))
           : 0;
-      const wished = asked ? wishScore(f.wish, t) : 0.5;
+      const wished = heart.length
+        ? (closeness(t, heart) + wishScore(f.wish, t)) / 2
+        : asked
+          ? wishScore(f.wish, t)
+          : 0.5;
+      // "for a party" is with a beat; asked for by itself (`f.beat`) nothing else is shown
+      const moves = f.wish.beat === undefined || f.wish.beat === (t.sound?.steady ?? 0) >= LOCKS;
       const further = more(t).reduce((n, m) => n + Math.max(-1, Math.min(1, 2 * m)), 0);
       return {
         t,
@@ -312,6 +343,7 @@ export function answerFind(
           0.4 * suits(t) +
           0.35 * further +
           0.6 * isNamed(t) -
+          (moves ? 0 : 0.3) -
           (f.bpm ? (bpm ? 2 * off : 1) : 0),
       };
     })

@@ -5,10 +5,11 @@ import { DEFAULT_AUTH_LABELS } from "./labels.js";
  * Five copies of these sentences in five repositories would drift the way
  * every copied list in the fleet has; one here cannot.
  *
- * German is written the Swiss way (ss, never ß). Romansh (Rumantsch Grischun)
+ * German is written the Swiss way (ss, never ß) and says "Sie"; a product that
+ * says "du" passes `{ informal: true }`. Romansh (Rumantsch Grischun)
  * still wants a native reader's pass. A product whose roles have other names
  * overrides `account.roles` and nothing else (Heidi calls its customers
- * learners). The role names here are the package's generic ones.
+ * learners); a role whose name is "" is not shown. The role names here are the package's generic ones.
  */
 const de = {
     passwordVisibility: {
@@ -92,7 +93,7 @@ const de = {
         EMAIL_NOT_VERIFIED: "Bestätigen Sie zuerst Ihre E-Mail-Adresse — der Link ist in Ihrem Posteingang.",
         USER_ALREADY_EXISTS: "Mit dieser Adresse gibt es schon ein Konto. Melden Sie sich stattdessen an.",
         USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Mit dieser Adresse gibt es schon ein Konto. Melden Sie sich stattdessen an.",
-        PASSWORD_TOO_SHORT: "Bitte gib ein Passwort ein.",
+        PASSWORD_TOO_SHORT: "Bitte geben Sie ein Passwort ein.",
         PASSWORD_TOO_LONG: "Das Passwort darf höchstens 128 Zeichen haben.",
         INVALID_EMAIL: "Das sieht nicht nach einer E-Mail-Adresse aus.",
         INVALID_CODE: "Dieser Code stimmt nicht oder ist abgelaufen. Nehmen Sie den neuesten.",
@@ -138,6 +139,68 @@ const de = {
         deleteConfirm: "Um Ihr Konto und alles darin zu löschen, tippen Sie {word}",
         deleteWord: "löschen",
         delete: "Mein Konto löschen",
+    },
+};
+/** The same for a product that says "du" to people. A test holds that no "Sie" is left. */
+const deInformal = {
+    ...de,
+    recovery: {
+        ...de.recovery,
+        sent: "Falls ein Konto mit dieser Adresse wiederhergestellt werden kann, kommt bald ein Link. Schau auch im Spamordner nach.",
+        invalidToken: "Dieser Link ist ungültig oder abgelaufen. Fordere einen neuen an.",
+        success: "Dein Passwort wurde geändert. Melde dich mit dem neuen Passwort an.",
+    },
+    displayNameHint: "Freiwillig. Irgendetwas — es muss nicht dein echter Name sein.",
+    checkInbox: "Wir haben einen Link an {email} geschickt. Öffne ihn auf diesem Gerät. Er gilt 10 Minuten.",
+    codePrompt: "Auf einem anderen Gerät? Gib hier den 6-stelligen Code aus derselben E-Mail ein.",
+    lightning: {
+        ...de.lightning,
+        prompt: "Scanne dies mit deiner Lightning-Wallet oder öffne es in einer Wallet auf diesem Gerät. Es wird nichts bezahlt.",
+        qr: "QR-Code für deine Lightning-Wallet",
+    },
+    code: {
+        ...de.code,
+        invalid: "Dieser Code ist nicht gültig. Prüfe ihn oder melde dich mit deiner E-Mail an.",
+        needsAnotherMethod: "Dieses Konto hat eine Anmeldung in zwei Schritten. Melde dich mit E-Mail und Passwort oder einem Passkey an.",
+    },
+    claim: {
+        ...de.claim,
+        verifyEmail: "Wir haben einen Link an {email} geschickt. Öffne ihn, um deine Adresse zu bestätigen, und melde dich dann an.",
+        signIn: "Dein Konto ist verknüpft. Melde dich an, um mit deinem zweiten Schritt abzuschliessen.",
+        alreadyClaimed: "Zu diesem Code gibt es schon ein Konto. Melde dich an oder setze das Passwort zurück.",
+        emailTaken: "Diese Adresse gehört zu einem anderen Konto. Nimm eine andere Adresse oder melde dich zuerst dort an.",
+        emailNeedsRecovery: "Zu dieser Adresse gibt es ein Konto ohne Passwort. Setze sein Passwort über «Passwort vergessen?» und komm dann zurück.",
+        linkPasswordMismatch: "Zu dieser Adresse gibt es schon ein Konto. Gib dessen Passwort ein, um beide zu verknüpfen.",
+        verifiedEmailMismatch: "Dieser Zugang gehört zu einer anderen, bestätigten Adresse. Verwende diese Adresse.",
+        emailInvalid: "Gib eine E-Mail-Adresse an, die Post empfangen kann.",
+    },
+    confirmInbox: "Wir haben einen Link an {email} geschickt. Öffne ihn, um die Adresse zu bestätigen und das Konto fertig einzurichten.",
+    totpPrompt: "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
+    backupPrompt: "Gib einen der Backup-Codes ein, die du beim Einrichten gespeichert hast.",
+    errors: {
+        ...de.errors,
+        rateLimited: "Zu viele Versuche. Warte ein paar Minuten und versuche es dann nochmals.",
+        unavailable: "Konten sind gerade nicht verfügbar. Versuche es etwas später nochmals.",
+        generic: "Das hat nicht geklappt. Versuche es nochmals oder wähle einen anderen Weg.",
+        emailFirst: "Gib zuerst deine E-Mail-Adresse ein.",
+        INVALID_EMAIL_OR_PASSWORD: "E-Mail und Passwort passen nicht zusammen. Prüfe beides oder melde dich mit einem Link an.",
+        EMAIL_NOT_VERIFIED: "Bestätige zuerst deine E-Mail-Adresse — der Link ist in deinem Posteingang.",
+        USER_ALREADY_EXISTS: "Mit dieser Adresse gibt es schon ein Konto. Melde dich stattdessen an.",
+        USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Mit dieser Adresse gibt es schon ein Konto. Melde dich stattdessen an.",
+        PASSWORD_TOO_SHORT: "Bitte gib ein Passwort ein.",
+        INVALID_CODE: "Dieser Code stimmt nicht oder ist abgelaufen. Nimm den neuesten.",
+        INVALID_TWO_FACTOR_CODE: "Dieser Code stimmt nicht oder ist abgelaufen. Nimm den neuesten.",
+        SESSION_EXPIRED: "Melde dich zur Sicherheit erneut an, bevor du das änderst.",
+    },
+    account: {
+        ...de.account,
+        noEmail: "keine — füge eine Anmeldung mit Passwort hinzu, um E-Mail zu nutzen",
+        twoFactorOn: "Ein. Bei der Anmeldung wird ein Code aus deiner Authenticator-App verlangt.",
+        twoFactorOff: "Aus. Schalte sie ein, um bei jeder Anmeldung einen Code zu verlangen.",
+        currentPasswordHint: "Nötig, wenn dein Konto ein Passwort hat. Ohne Passwort zuerst neu anmelden.",
+        scan: "Füge dieses Konto deiner Authenticator-App hinzu und gib dann den angezeigten Code ein.",
+        backupCodes: "Bewahre diese Backup-Codes sicher auf. Jeder funktioniert einmal, falls du dein Telefon verlierst.",
+        deleteConfirm: "Um dein Konto und alles darin zu löschen, tippe {word}",
     },
 };
 const fr = {
@@ -927,12 +990,20 @@ const BY_LANGUAGE = {
 };
 /** The languages with a full set of labels. */
 export const AUTH_LABEL_LOCALES = Object.keys(BY_LANGUAGE);
+/** Where a language has two ways to address somebody and the package has both. */
+const INFORMAL = {
+    de: deInformal,
+    gsw: deInformal,
+};
 /**
  * The labels for a locale such as `de`, `de-CH` or `fr`. Unknown languages
- * get English, which is the package's own default.
+ * get English, which is the package's own default. With `informal`, German says
+ * "du"; a language with one set of labels gives that one.
  */
-export function authLabelsFor(locale) {
+export function authLabelsFor(locale, options = {}) {
     const language = (locale ?? "").toLowerCase().split(/[-_]/)[0] ?? "";
-    return BY_LANGUAGE[language] ?? DEFAULT_AUTH_LABELS;
+    return ((options.informal ? INFORMAL[language] : undefined) ??
+        BY_LANGUAGE[language] ??
+        DEFAULT_AUTH_LABELS);
 }
 //# sourceMappingURL=translations.js.map

@@ -10,6 +10,7 @@ import type { Track } from "./catalogue.js";
 import { GROOVES, grooveFor, type Beat } from "./beat.js";
 import type { Deck } from "./deck.js";
 import type { Desk } from "./desk.js";
+import { folded } from "./letters.js";
 import { EFFECTS, type DeckState, type Effect, type Mixer } from "./mixer.js";
 import { PADS, type Pad } from "./pads.js";
 import { STYLES } from "./styles.js";
@@ -79,9 +80,16 @@ export const TOUCHES: Record<string, Touch> = {
   drums: { beat: true },
   percussion: { beat: true },
   rhythm: { beat: true },
+  groove: { beat: true },
+  groovy: { beat: true },
   bass: { bass: true },
   sub: { bass: true },
   distort: { effects: { drive: 0.6 } },
+  // on a mixer; "a night drive" is something else
+  "more drive": { effects: { drive: 0.6 } },
+  "add drive": { effects: { drive: 0.6 } },
+  "some drive": { effects: { drive: 0.4 } },
+  overdrive: { effects: { drive: 0.7 } },
   distorted: { effects: { drive: 0.6 } },
   distortion: { effects: { drive: 0.6 } },
   dirty: { effects: { drive: 0.6 } },
@@ -157,16 +165,6 @@ export const NO = small("no not without remove stop less off out away drop kill 
 const YES = small("but with add more plus");
 const LITTLE = small("little slightly subtle gently touch");
 const LOTS = small("very lots lot heavy heavily really extremely much massive");
-
-/** Letters as people type them: small, no accents, straight apostrophes. */
-export const folded = (s: string): string =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ß/g, "ss")
-    .replace(/œ/g, "oe")
-    .replace(/[’`´]/g, "'");
 
 const lists = new WeakMap<TouchWords, Map<string, Touch | TouchGrade>>();
 /** The words of a table as they are compared. */

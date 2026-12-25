@@ -1,0 +1,267 @@
+/**
+ * Which pieces somebody means by a name: a title, a kind of work, a number or a
+ * composer, in the languages people ask in, with a slip of the finger forgiven.
+ * "The fifth sonata", "Mondscheinsonate", "gymnopdie", "Beethoven's fifth".
+ */
+import type { Track } from "./catalogue.js";
+import { folded } from "./letters.js";
+
+/** A sentence as it is compared: small letters, no accents, one space between words. */
+export const plain = (s: string) =>
+  folded(s)
+    .replace(/[^\p{L}\p{N}#&'-]+/gu, " ")
+    .trim();
+const ORDINALS: Record<string, string> = {
+  first: "1",
+  second: "2",
+  third: "3",
+  fourth: "4",
+  fifth: "5",
+  sixth: "6",
+  seventh: "7",
+  eighth: "8",
+  ninth: "9",
+  erste: "1",
+  zweite: "2",
+  dritte: "3",
+  vierte: "4",
+  funfte: "5",
+  sechste: "6",
+  siebte: "7",
+  achte: "8",
+  neunte: "9",
+  ersten: "1",
+  zweiten: "2",
+  dritten: "3",
+  vierten: "4",
+  funften: "5",
+  sechsten: "6",
+  siebten: "7",
+  achten: "8",
+  neunten: "9",
+  premiere: "1",
+  deuxieme: "2",
+  troisieme: "3",
+  quatrieme: "4",
+  cinquieme: "5",
+  sixieme: "6",
+  septieme: "7",
+  huitieme: "8",
+  neuvieme: "9",
+  primera: "1",
+  segunda: "2",
+  tercera: "3",
+  cuarta: "4",
+  quinta: "5",
+  sexta: "6",
+  septima: "7",
+  octava: "8",
+  novena: "9",
+  primeira: "1",
+  terceira: "3",
+  quarta: "4",
+  setima: "7",
+  oitava: "8",
+  nona: "9",
+  "1st": "1",
+  "2nd": "2",
+  "3rd": "3",
+  "4th": "4",
+  "5th": "5",
+  "6th": "6",
+  "7th": "7",
+  "8th": "8",
+  "9th": "9",
+};
+/** Names a piece has in other languages, as the catalogue says it. */
+const SAID: Record<string, string> = {
+  mondscheinsonate: "moonlight",
+  mondschein: "moonlight",
+  luar: "moonlight",
+  schwan: "swan",
+  cygne: "swan",
+  cisne: "swan",
+  hiver: "winter",
+  invierno: "winter",
+  inverno: "winter",
+  kanon: "canon",
+  turkischer: "turkish",
+  turque: "turkish",
+  turca: "turkish",
+  marsch: "march",
+  marche: "march",
+  marcha: "march",
+  nocturno: "nocturne",
+  noturno: "nocturne",
+  notturno: "nocturne",
+  regentropfen: "raindrop",
+  vier: "four",
+  quatre: "four",
+  cuatro: "four",
+  quatro: "four",
+  ...Object.fromEntries(
+    (
+      [
+        ["waltz", "waltzes walzer valse valses vals valsa valsas"],
+        ["prelude", "praludium praludien preludio preludios"],
+        ["overture", "ouverture obertura abertura"],
+        ["variation", "variations variationen variacion variaciones variacao variacoes"],
+        ["elegy", "elegie elegia"],
+        ["hymn", "hymne himno hino"],
+        ["seasons", "jahreszeiten saisons estaciones estacoes"],
+      ] as const
+    ).flatMap(([k, l]) => l.split(" ").map((w) => [w, k])),
+  ),
+};
+/** Kinds of work, in the languages people ask in. Someone who says "the fifth sonata" may mean the symphony. */
+const WORKS: Record<string, string> = Object.fromEntries(
+  (
+    [
+      ["symphony", "symphony symphonie sinfonie sinfonia"],
+      ["sonata", "sonata sonate"],
+      ["concerto", "concerto konzert concierto"],
+      ["quartet", "quartet quartett quatuor cuarteto quarteto"],
+    ] as const
+  ).flatMap(([k, l]) => l.split(" ").map((w) => [w, k])),
+);
+/** A word of a name as it is compared: "fifth" is 5, "Sinfonie" a symphony, "Schwan" a swan. */
+export const nameWord = (w: string): string => ORDINALS[w] ?? WORKS[w] ?? SAID[w] ?? w;
+
+function slips(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++)
+      next[j] = Math.min(
+        (row[j] as number) + 1,
+        (next[j - 1] as number) + 1,
+        (row[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    row = next;
+  }
+  return row[b.length] as number;
+}
+
+type Index = {
+  /** Everything a piece may be called by, and its title alone, as single words. */
+  words: ReadonlySet<string>[];
+  titles: ReadonlySet<string>[];
+  /** The numbers it has within its kind: 5 of "Symphony No. 5". */
+  numbered: ReadonlySet<string>[];
+  /** How much a word says: one that many pieces have says little. */
+  rare: (w: string) => number;
+};
+const indexes = new WeakMap<readonly Track[], Index>();
+const forms = new Set(Object.values(WORKS));
+/** Is it a kind of work, "sonata"? */
+export const isWork = (w: string): boolean => forms.has(w);
+function indexOf(tracks: readonly Track[]): Index {
+  const old = indexes.get(tracks);
+  if (old) return old;
+  const words = tracks.map((t) => {
+    const l = plain(
+      [
+        t.title,
+        t.work,
+        t.composer,
+        t.performer,
+        ...(t.instruments ?? []),
+        t.id.replace(/-/g, " "),
+      ].join(" "),
+    ).replace(/['#-]/g, " ");
+    return new Set(l.split(/\s+/).flatMap((w) => [w, nameWord(w)]));
+  });
+  const titles = tracks.map(
+    (t) =>
+      new Set(
+        plain(t.title)
+          .split(/[\s-]+/)
+          .flatMap((w) => [w, nameWord(w)]),
+      ),
+  );
+  const numbered = tracks.map(
+    (t) =>
+      new Set(
+        [...plain(`${t.title} ; ${t.work}`).matchAll(/(\p{L}+) (?:(?:no|nr) )?(\d)(?= |$)/gu)]
+          .filter((m) => isWork(WORKS[m[1] as string] ?? ""))
+          .map((m) => m[2] as string),
+      ),
+  );
+  const seen = new Map<string, number>();
+  const rare = (w: string) => {
+    let n = seen.get(w);
+    if (n === undefined) seen.set(w, (n = words.filter((l) => l.has(w)).length));
+    return Math.log(1 + tracks.length / (1 + n));
+  };
+  const index = { words, titles, numbered, rare };
+  indexes.set(tracks, index);
+  return index;
+}
+
+/** How near a word is to one of a piece: 1 is the word itself, less the beginning of one or a slip of the finger. */
+function nearness(w: string, l: ReadonlySet<string>, strict: boolean): number {
+  if (l.has(w)) return 1;
+  if (w.length < 4) return 0;
+  for (const x of l) {
+    if (x.length < 4) continue;
+    if (strict) {
+      // in the middle of a sentence "lake" is no slip for "lark": only longer words, that begin alike
+      if (w.length < 6 || x[0] !== w[0] || Math.abs(x.length - w.length) > 1) continue;
+      if (slips(x, w) <= (w.length > 8 ? 2 : 1)) return 0.7;
+      continue;
+    }
+    if (x.startsWith(w) || w.startsWith(x)) return 0.8;
+    if (Math.abs(x.length - w.length) <= 1 && slips(x, w) <= (w.length > 6 ? 2 : 1)) return 0.7;
+  }
+  return 0;
+}
+
+export type Named = {
+  /** The pieces that have any of the words, the best first. */
+  found: { t: Track; score: number }[];
+  /** What a piece that had them all would score. */
+  all: number;
+  /** Has the piece this word, or one next to it? */
+  has: (t: Track, w: string) => boolean;
+};
+/**
+ * The pieces that are called so. `words` are plain and went through `nameWord`.
+ * `strict` is for words out of a whole sentence, where most are no names.
+ */
+export function piecesNamed(
+  words: readonly string[],
+  tracks: readonly Track[],
+  strict = false,
+): Named {
+  const index = indexOf(tracks);
+  const { rare } = index;
+  const number = words.find((w) => /^\d$/.test(w));
+  const found = tracks
+    .map((t, i) => {
+      const [called, title, numbers] = [index.words[i], index.titles[i], index.numbered[i]] as [
+        ReadonlySet<string>,
+        ReadonlySet<string>,
+        ReadonlySet<string>,
+      ];
+      let score = 0;
+      let hit = 0;
+      for (const w of words) {
+        const n = nearness(w, called, strict);
+        score += n * rare(w);
+        // a word of the title says more than the same word among the instruments
+        if (n === 1 && title.has(w)) score += 0.15 * rare(w);
+        if (n) hit++;
+        else if (isWork(w) && numbers.has(number ?? "")) score += 0.5 * rare(w);
+      }
+      // "the fifth": the one that is number five of its kind, not the fifth of a set
+      if (number && hit && numbers.has(number)) score += 0.6 * rare(number);
+      return { t, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score);
+  return {
+    found,
+    all: words.reduce((a, w) => a + rare(w), 0),
+    has: (t, w) => nearness(w, index.words[tracks.indexOf(t)] ?? new Set(), strict) > 0,
+  };
+}

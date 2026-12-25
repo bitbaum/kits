@@ -4,6 +4,15 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.40.0 — 2026-12-25
+
+- New: `authLabelsFor("de", { informal: true })`: every label with "du", for a
+  product that speaks so. Klangy says "du" everywhere and its sign-in page said
+  "Sie".
+- New: a role whose name is `""` in `account.roles` is not shown on the account
+  page. Where everybody has the same one, "Role: Customer" says nothing.
+- Fixed: one formal German sentence said "gib". A test now holds the two apart.
+
 ## 0.39.0 — 2026-12-25
 
 - New: every label in Portuguese (`authLabelsFor("pt-BR")`, `"pt"`), written

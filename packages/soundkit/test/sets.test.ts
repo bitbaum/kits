@@ -107,7 +107,9 @@ const answer = (s: string) => answerWish(base, wish(s)).tracks.map((t) => t.id);
 
 test("ask: feelings, demands, refusals and time out of plain words", () => {
   const w = wish("Something melancholic for a rainy night, piano, no singing, an hour");
-  assert.deepEqual(w.feel, { Melancholic: 1, Rain: 1, Night: 1 });
+  // rain is gentle as well, and it is no storm
+  assert.deepEqual(w.feel, { Melancholic: 1, Rain: 1, Dreamlike: 0.4, Tender: 0.3, Night: 1 });
+  assert.equal(w.energy, 0.3);
   assert.deepEqual(w.must, { instrument: ["piano"], instrumental: ["1"] });
   assert.equal(w.minutes, 60);
   assert.deepEqual(w.unknown, []);
