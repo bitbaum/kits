@@ -59,7 +59,8 @@ function forDevice(message: StoredMessage): StoredMessage {
  *
  * Layout (versioned): `<key>:v1` holds the list, `<key>:v1:<id>` each chat's
  * messages — so one long chat can be evicted without losing the others. When
- * the quota is reached the OLDEST chats are dropped until the write fits.
+ * the quota is reached the OLDEST chats are dropped until the write fits, the
+ * pinned ones last.
  */
 export function localConversationStore({
   key = "ck-chat",
@@ -147,11 +148,18 @@ export function localConversationStore({
     return messages;
   };
 
+  /** What goes first when there is no room: the oldest, a pinned one last. */
+  const oldest = (list: ConversationSummary[], keep: string | null) => {
+    const others = list.filter((c) => c.id !== keep);
+    return others.filter((c) => !c.pinned).at(-1) ?? others.at(-1);
+  };
+
   /** Write, evicting the oldest other chats while the quota says no. */
   const persist = (keep: string | null) => {
     const list = sortConversations(loadIndex());
     while (list.length > limit) {
-      const gone = list.pop()!;
+      const gone = oldest(list, keep)!;
+      list.splice(list.indexOf(gone), 1);
       chats.delete(gone.id);
       drop(chatKey(gone.id));
     }
@@ -162,7 +170,7 @@ export function localConversationStore({
       return write(chatKey(keep), loadChat(keep));
     };
     for (let result = fits(); result === "quota"; result = fits()) {
-      const victim = [...list].reverse().find((c) => c.id !== keep);
+      const victim = oldest(list, keep);
       if (!victim) {
         // Nothing left to give up: this chat stays in memory for the page.
         if (keep !== null) drop(chatKey(keep));
@@ -212,6 +220,10 @@ export function localConversationStore({
       if (!touch(id, { title })) return;
       persist(null);
     },
+    async pin(id, pinned) {
+      if (!touch(id, { pinned })) return;
+      persist(null);
+    },
     async remove(id) {
       index = loadIndex().filter((c) => c.id !== id);
       chats.delete(id);
@@ -234,6 +246,9 @@ export type HttpConversationStoreOptions = {
    * is never stored twice.
    */
   serverWritesTurns?: boolean;
+  /** The server keeps `{ pinned }` from a PATCH and returns it with the list.
+   *  Only then is a pin offered: one that is gone after a reload is worse. */
+  pins?: boolean;
 };
 
 /**
@@ -245,6 +260,7 @@ export type HttpConversationStoreOptions = {
  *   GET    {base}/{id}            → { conversation, messages: [...] }   404 = gone
  *   POST   {base}/{id}/messages { message } → 2xx
  *   PATCH  {base}/{id}  { title } → 2xx
+ *   PATCH  {base}/{id}  { pinned } → 2xx                  only with `pins`
  *   DELETE {base}/{id}            → 2xx
  *
  * A failed request throws an Error naming the call; ChatApp shows it in words.
@@ -254,6 +270,7 @@ export function httpConversationStore({
   headers,
   fetch: fetchImpl,
   serverWritesTurns = false,
+  pins = false,
 }: HttpConversationStoreOptions): ConversationStore {
   const base = baseUrl.replace(/\/+$/, "");
   const call = async (method: string, path: string, body?: unknown): Promise<Response> => {
@@ -291,6 +308,7 @@ export function httpConversationStore({
         typeof r.updatedAt === "string" || typeof r.updatedAt === "number"
           ? r.updatedAt
           : new Date().toISOString(),
+      ...(r.pinned === true ? { pinned: true } : {}),
     };
   };
   const enc = encodeURIComponent;
@@ -327,5 +345,12 @@ export function httpConversationStore({
     async remove(id) {
       await call("DELETE", `/${enc(id)}`);
     },
+    ...(pins
+      ? {
+          async pin(id: string, pinned: boolean) {
+            await call("PATCH", `/${enc(id)}`, { pinned });
+          },
+        }
+      : {}),
   };
 }

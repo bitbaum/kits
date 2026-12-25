@@ -29,6 +29,9 @@ export const DEFAULT_CHAT_APP_LABELS = {
     save: "Save",
     cancel: "Cancel",
     search: "Search chats",
+    pinned: "Pinned",
+    pin: "Pin",
+    unpin: "Unpin",
     today: "Today",
     yesterday: "Yesterday",
     earlier: "Earlier",
@@ -280,7 +283,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
         }, onNew: () => {
             setDrawerOpen(false);
             app.newChat();
-        }, onRename: (id, t) => void app.rename(id, t), onRemove: (id) => void app.remove(id), onRetry: app.reloadList, onClose: wide ? undefined : () => setDrawerOpen(false), search: search, locale: locale, labels: labels, slot: historySlot, empty: historyEmpty }));
+        }, onRename: (id, t) => void app.rename(id, t), onRemove: (id) => void app.remove(id), onPin: app.pin && ((id, pinned) => void app.pin?.(id, pinned)), onRetry: app.reloadList, onClose: wide ? undefined : () => setDrawerOpen(false), search: search, locale: locale, labels: labels, slot: historySlot, empty: historyEmpty }));
     const [renaming, setRenaming] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const menu = [];
@@ -296,6 +299,11 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
             onSelect: () => onShare({ id: app.activeId, title, messages: app.messages }),
         });
     if (inStored) {
+        if (app.pin)
+            menu.push({
+                label: current.pinned ? labels.unpin : labels.pin,
+                onSelect: () => void app.pin?.(current.id, !current.pinned),
+            });
         menu.push({ label: labels.rename, onSelect: () => setRenaming(true) });
         menu.push({ label: labels.delete, danger: true, onSelect: () => setDeleting(true) });
     }

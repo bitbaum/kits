@@ -20,7 +20,8 @@ export declare function memoryConversationStore(): ConversationStore;
  *
  * Layout (versioned): `<key>:v1` holds the list, `<key>:v1:<id>` each chat's
  * messages — so one long chat can be evicted without losing the others. When
- * the quota is reached the OLDEST chats are dropped until the write fits.
+ * the quota is reached the OLDEST chats are dropped until the write fits, the
+ * pinned ones last.
  */
 export declare function localConversationStore({ key, storage, limit, }?: {
     /** Namespace on the device. One per product (and per signed-out person, if
@@ -44,6 +45,9 @@ export type HttpConversationStoreOptions = {
      * is never stored twice.
      */
     serverWritesTurns?: boolean;
+    /** The server keeps `{ pinned }` from a PATCH and returns it with the list.
+     *  Only then is a pin offered: one that is gone after a reload is worse. */
+    pins?: boolean;
 };
 /**
  * Conversations on the product's server, over this REST shape (Heidi's
@@ -54,10 +58,11 @@ export type HttpConversationStoreOptions = {
  *   GET    {base}/{id}            → { conversation, messages: [...] }   404 = gone
  *   POST   {base}/{id}/messages { message } → 2xx
  *   PATCH  {base}/{id}  { title } → 2xx
+ *   PATCH  {base}/{id}  { pinned } → 2xx                  only with `pins`
  *   DELETE {base}/{id}            → 2xx
  *
  * A failed request throws an Error naming the call; ChatApp shows it in words.
  */
-export declare function httpConversationStore({ baseUrl, headers, fetch: fetchImpl, serverWritesTurns, }: HttpConversationStoreOptions): ConversationStore;
+export declare function httpConversationStore({ baseUrl, headers, fetch: fetchImpl, serverWritesTurns, pins, }: HttpConversationStoreOptions): ConversationStore;
 export {};
 //# sourceMappingURL=stores.d.ts.map

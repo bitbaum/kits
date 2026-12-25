@@ -10,6 +10,8 @@ export type ConversationSummary = {
     id: string;
     title: string;
     updatedAt: string | number;
+    /** Kept at the top of the list, whenever it was last used. */
+    pinned?: boolean;
 };
 /** A file that went with a message, as the thread shows it afterwards. */
 export type MessageAttachment = {
@@ -36,7 +38,7 @@ export type Conversation = ConversationSummary & {
 /**
  * Where conversations live. The app picks: `localConversationStore` keeps them
  * on the device (signed out), `httpConversationStore` on the product's server
- * (signed in), or the product writes its own — six methods.
+ * (signed in), or the product writes its own — six methods, and `pin` where it can.
  */
 export interface ConversationStore {
     /** Every conversation, newest first. */
@@ -49,6 +51,8 @@ export interface ConversationStore {
     append(id: string, message: StoredMessage): Promise<void>;
     rename(id: string, title: string): Promise<void>;
     remove(id: string): Promise<void>;
+    /** Keep a chat at the top, or let it go. Without it the list offers no pin. */
+    pin?(id: string, pinned: boolean): Promise<void>;
 }
 /** An id that is unique enough for a client-made message or conversation,
  *  also where `crypto.randomUUID` is missing (plain http, old WebViews). */
@@ -65,14 +69,14 @@ export declare const TITLE_MAX = 48;
 export declare function deriveTitle(text: string, max?: number): string | null;
 /** Newest first; a row with an unreadable date sinks to the bottom. */
 export declare function sortConversations<T extends ConversationSummary>(list: readonly T[]): T[];
-export type ConversationGroupKey = "today" | "yesterday" | "earlier";
+export type ConversationGroupKey = "pinned" | "today" | "yesterday" | "earlier";
 export type ConversationGroup<T extends ConversationSummary = ConversationSummary> = {
     key: ConversationGroupKey;
     items: T[];
 };
 /** Which heading a row sits under, by the reader's own calendar day. */
-export declare function conversationGroupOf(at: string | number, now?: number): ConversationGroupKey;
-/** The list under Today / Yesterday / Earlier, newest first, empty groups left out. */
+export declare function conversationGroupOf(at: string | number, now?: number): Exclude<ConversationGroupKey, "pinned">;
+/** The list under Pinned / Today / Yesterday / Earlier, newest first, empty groups left out. */
 export declare function groupConversations<T extends ConversationSummary>(list: readonly T[], now?: number): ConversationGroup<T>[];
 /**
  * The search box over the list: every word typed must appear in the title,

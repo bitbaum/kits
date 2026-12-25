@@ -459,6 +459,17 @@ export function useChatApp({ store, transport, makeTitle, conversationId, onConv
             setProblem("save");
         }
     };
+    const pin = async (id, pinned) => {
+        const mark = (to) => setList((l) => l.map((c) => (c.id === id ? { ...c, pinned: to } : c)));
+        mark(pinned);
+        try {
+            await store.pin?.(id, pinned);
+        }
+        catch {
+            mark(!pinned);
+            setProblem("save");
+        }
+    };
     const remove = async (id) => {
         controllers.current.get(id)?.abort();
         for (const m of threadsRef.current[id] ?? [])
@@ -508,6 +519,8 @@ export function useChatApp({ store, transport, makeTitle, conversationId, onConv
         newChat,
         toggleTemporary,
         rename,
+        /** Undefined where the store cannot keep a pin. */
+        pin: store.pin ? pin : undefined,
         remove,
     };
 }

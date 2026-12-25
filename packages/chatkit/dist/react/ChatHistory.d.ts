@@ -11,6 +11,8 @@ export type ChatHistoryProps = {
     onNew: () => void;
     onRename: (id: string, title: string) => void;
     onRemove: (id: string) => void;
+    /** Keep a chat at the top, or let it go. Without it the row offers no pin. */
+    onPin?: (id: string, pinned: boolean) => void;
     onRetry: () => void;
     /** The drawer's close button; absent on the always-open rail. */
     onClose?: () => void;
@@ -25,10 +27,10 @@ export type ChatHistoryProps = {
 };
 /**
  * The chat list — the same in every product: New chat, a search box, the
- * chats under Today / Yesterday / Earlier. Every row has ONE anatomy: the
- * title, the date (or "Answering…"), and one "…" that opens the row's two
- * actions, Rename and Delete, as two equal cells under it. A delete asks
+ * chats under Pinned / Today / Yesterday / Earlier. Every row has ONE anatomy: the
+ * title, the date (or "Answering…"), and one "…" that opens the row's
+ * actions, Pin (where a pin can be kept), Rename and Delete, as equal cells. A delete asks
  * once, in the row.
  */
-export declare function ChatHistory({ conversations, state, activeId, busyIds, onOpen, onNew, onRename, onRemove, onRetry, onClose, search, locale, labels, slot, empty, }: ChatHistoryProps): import("react").JSX.Element;
+export declare function ChatHistory({ conversations, state, activeId, busyIds, onOpen, onNew, onRename, onRemove, onPin, onRetry, onClose, search, locale, labels, slot, empty, }: ChatHistoryProps): import("react").JSX.Element;
 //# sourceMappingURL=ChatHistory.d.ts.map

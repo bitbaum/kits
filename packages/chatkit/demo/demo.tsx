@@ -320,6 +320,14 @@ function Demo({ empty, failed, screen }: { empty?: boolean; failed?: boolean; sc
       live={sending ? { status: "Reading the catalogue" } : null}
       onStop={() => setSending(false)}
       onRetry={() => {}}
+      another={{
+        choices: () => [
+          { id: "b", label: "Demo Large" },
+          { id: "c", label: "Demo Local, on this computer" },
+        ],
+        by: () => "Demo Small",
+        onAsk: () => {},
+      }}
       onReply={send}
     />
   );

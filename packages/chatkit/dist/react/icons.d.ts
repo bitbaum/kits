@@ -48,6 +48,7 @@ export declare const IconPlay: () => import("react").JSX.Element;
 export declare const IconAgent: () => import("react").JSX.Element;
 export declare const IconUsers: () => import("react").JSX.Element;
 export declare const IconInfo: () => import("react").JSX.Element;
+export declare const IconSwap: () => import("react").JSX.Element;
 export declare const IconPin: () => import("react").JSX.Element;
 export declare const IconBellOff: () => import("react").JSX.Element;
 export declare const IconForward: () => import("react").JSX.Element;

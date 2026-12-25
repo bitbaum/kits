@@ -11,6 +11,8 @@ export type ConversationSummary = {
   id: string;
   title: string;
   updatedAt: string | number;
+  /** Kept at the top of the list, whenever it was last used. */
+  pinned?: boolean;
 };
 
 /** A file that went with a message, as the thread shows it afterwards. */
@@ -39,7 +41,7 @@ export type Conversation = ConversationSummary & { messages: StoredMessage[] };
 /**
  * Where conversations live. The app picks: `localConversationStore` keeps them
  * on the device (signed out), `httpConversationStore` on the product's server
- * (signed in), or the product writes its own — six methods.
+ * (signed in), or the product writes its own — six methods, and `pin` where it can.
  */
 export interface ConversationStore {
   /** Every conversation, newest first. */
@@ -50,6 +52,8 @@ export interface ConversationStore {
   append(id: string, message: StoredMessage): Promise<void>;
   rename(id: string, title: string): Promise<void>;
   remove(id: string): Promise<void>;
+  /** Keep a chat at the top, or let it go. Without it the list offers no pin. */
+  pin?(id: string, pinned: boolean): Promise<void>;
 }
 
 /** An id that is unique enough for a client-made message or conversation,
@@ -99,7 +103,7 @@ export function sortConversations<T extends ConversationSummary>(list: readonly 
   return [...list].sort((a, b) => timeOf(b.updatedAt) - timeOf(a.updatedAt));
 }
 
-export type ConversationGroupKey = "today" | "yesterday" | "earlier";
+export type ConversationGroupKey = "pinned" | "today" | "yesterday" | "earlier";
 export type ConversationGroup<T extends ConversationSummary = ConversationSummary> = {
   key: ConversationGroupKey;
   items: T[];
@@ -115,7 +119,7 @@ function startOfDay(ms: number): number {
 export function conversationGroupOf(
   at: string | number,
   now: number = Date.now(),
-): ConversationGroupKey {
+): Exclude<ConversationGroupKey, "pinned"> {
   const t = timeOf(at);
   const today = startOfDay(now);
   if (t >= today) return "today";
@@ -126,14 +130,15 @@ export function conversationGroupOf(
   return "earlier";
 }
 
-/** The list under Today / Yesterday / Earlier, newest first, empty groups left out. */
+/** The list under Pinned / Today / Yesterday / Earlier, newest first, empty groups left out. */
 export function groupConversations<T extends ConversationSummary>(
   list: readonly T[],
   now: number = Date.now(),
 ): ConversationGroup<T>[] {
-  const order: ConversationGroupKey[] = ["today", "yesterday", "earlier"];
+  const order: ConversationGroupKey[] = ["pinned", "today", "yesterday", "earlier"];
   const by = new Map<ConversationGroupKey, T[]>(order.map((k) => [k, []]));
-  for (const c of sortConversations(list)) by.get(conversationGroupOf(c.updatedAt, now))!.push(c);
+  for (const c of sortConversations(list))
+    by.get(c.pinned ? "pinned" : conversationGroupOf(c.updatedAt, now))!.push(c);
   return order.filter((k) => by.get(k)!.length > 0).map((key) => ({ key, items: by.get(key)! }));
 }
 
@@ -212,6 +217,7 @@ export async function copyConversations(
     if (!full || full.messages.length === 0) continue;
     const created = await to.create({ title: full.title });
     for (const m of full.messages) await to.append(created.id, m);
+    if (summary.pinned) await to.pin?.(created.id, true);
     moved++;
   }
   return moved;
