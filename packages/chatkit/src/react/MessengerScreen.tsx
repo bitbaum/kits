@@ -801,7 +801,12 @@ export function Messenger({
         ? `@${one.handle}`
         : null
     : people.length > 1
-      ? labels.people.replace("{n}", String(people.length + 1))
+      ? // Who is in it, the viewer only if they are: a supervisor who reads a
+        // pair's messages does not make it three.
+        labels.people.replace(
+          "{n}",
+          String(people.length + (participantOf(open, viewer.id) ? 1 : 0)),
+        )
       : null;
   const subtitle = !open ? null : agentHere && people.length === 0 ? (
     <span className="ck-msgr-top-agent">

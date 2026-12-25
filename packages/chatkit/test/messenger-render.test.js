@@ -391,20 +391,23 @@ test("what the page loaded on the server is in the first paint", () => {
     visibleFrom: "thread-start",
   });
   const said = { id: "m1", threadId: "c1", authorId: "b", body: "Hello there", createdAt: at };
-  const html = renderToStaticMarkup(
-    h(Messenger, {
-      viewer: { id: "me" },
-      transport: { conversations: never, messages: never, send: never },
-      conversationId: "c1",
-      list: false,
-      initial: {
-        conversations: [
-          { id: "c1", createdAt: at, participants: [person("me", "Me"), person("b", "Selam")] },
-        ],
-        thread: { messages: [said], before: null },
-      },
-    }),
-  );
-  assert.match(html, /Hello there/);
-  assert.match(html, /Selam/);
+  const page = (viewer) =>
+    renderToStaticMarkup(
+      h(Messenger, {
+        viewer: { id: viewer },
+        transport: { conversations: never, messages: never, send: never },
+        conversationId: "c1",
+        list: false,
+        initial: {
+          conversations: [
+            { id: "c1", createdAt: at, participants: [person("me", "Me"), person("b", "Selam")] },
+          ],
+          thread: { messages: [said], before: null },
+        },
+      }),
+    );
+  assert.match(page("me"), /Hello there/);
+  assert.match(page("me"), /Selam/);
+  // Somebody who only reads along does not make a pair three.
+  assert.match(page("supervisor"), />2 people</);
 });

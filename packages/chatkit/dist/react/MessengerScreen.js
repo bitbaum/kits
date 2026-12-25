@@ -305,7 +305,9 @@ export function Messenger({ viewer, transport, agents = [], conversationId, onCo
                 ? `@${one.handle}`
                 : null
         : people.length > 1
-            ? labels.people.replace("{n}", String(people.length + 1))
+            ? // Who is in it, the viewer only if they are: a supervisor who reads a
+                // pair's messages does not make it three.
+                labels.people.replace("{n}", String(people.length + (participantOf(open, viewer.id) ? 1 : 0)))
             : null;
     const subtitle = !open ? null : agentHere && people.length === 0 ? (_jsxs("span", { className: "ck-msgr-top-agent", children: [_jsx("span", { className: "ck-speaker-kind", children: labels.agent }), _jsx("span", { className: "ck-truncate", children: agentHere })] })) : ([peopleLine, agentHere].filter(Boolean).join(" · ") || null);
     const sendCard = (body, card) => controller.send(body, [], card ? { card } : undefined);

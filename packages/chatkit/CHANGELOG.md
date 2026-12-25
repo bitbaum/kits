@@ -5,7 +5,9 @@
 AOZ's page had the messages on the server and still opened on a spinner, longest on the slow phones its readers have.
 
 - **`Messenger` `initial`**: `{ conversations, thread: { messages, before } }`, what the page already loaded. It is drawn on the server; the transport is asked once the browser has taken over.
-- For a consumer: nothing changes unless you pass it.
+- **Fixed, right to left**: the back arrow points the right way, and a message in another script keeps its full stop at its own end.
+- **Fixed**: somebody who only reads a conversation is not counted among its people.
+- For a consumer: `initial` changes nothing unless you pass it.
 
 ## 0.60.0 — 2026-12-25 — pinned chats, and another AI
 
