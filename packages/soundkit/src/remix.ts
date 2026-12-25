@@ -66,6 +66,50 @@ export type Idea = {
   rest: string;
 };
 
+const OF_KIND: Record<string, string> = {
+  House: "deep house",
+  Techno: "dub techno",
+  "Drum & Bass": "liquid drum and bass",
+  Dubstep: "dubstep",
+  IDM: "broken machines",
+  Ambient: "ambient drift",
+  Electronic: "melodic electronica",
+};
+const OF_FEELING: Record<string, string> = {
+  Melancholic: "faded tape",
+  Dreamlike: "ambient drift",
+  Dark: "dub techno",
+  Playful: "melodic electronica",
+  Passionate: "synthwave",
+  Serene: "ambient drift",
+  Sacred: "ambient drift",
+  Vast: "night drive cinema",
+  Tender: "lo-fi beats",
+  Psychedelic: "broken machines",
+};
+/**
+ * The style in which to make what was wished for, where none was named: that of
+ * the music it names ("jazz"), of the kind that suits it ("for the gym"), or of
+ * what it feels like. One of `STYLES`, always.
+ */
+export function styleFor(w: {
+  feel?: Record<string, number>;
+  kinds?: Record<string, number>;
+  manner?: string;
+}): string {
+  const first = (of: Record<string, string>, weights: Record<string, number> = {}) =>
+    Object.entries(weights)
+      .sort((a, b) => b[1] - a[1])
+      .flatMap(([v]) => of[v] ?? [])[0];
+  const kind = Object.entries(w.kinds ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+  return (
+    (w.manner && STYLES[w.manner] ? w.manner : undefined) ??
+    (kind ? OF_KIND[kind] : undefined) ??
+    first(OF_FEELING, w.feel) ??
+    "faded tape"
+  );
+}
+
 /** "make a remix of the fifth sonata a la boards of canada". `more` adds names for styles in other languages. */
 export function readIdea(
   text: string,

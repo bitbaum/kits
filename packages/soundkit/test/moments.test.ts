@@ -6,10 +6,14 @@ import {
   bare,
   defineCatalogue,
   langOf,
+  lexiconFor,
   makeSet,
   readSay,
   readWish,
   saidIn,
+  STYLES,
+  styleFor,
+  tracksCalled,
   wishScore,
   type Catalogue,
   type Track,
@@ -93,6 +97,9 @@ const cat = defineCatalogue({
       ["Passionate", "Dark"],
       { instruments: ["string orchestra", "violin"], era: "Baroque" },
     ),
+    piece("quartet", "Quartet No. 2: Lento", "Anna Holm", ["Classical"], "Deep", ["Tender"], {
+      instruments: ["string quartet"],
+    }),
     piece(
       "lament",
       "Lament for Good Friday",
@@ -210,6 +217,12 @@ test("titles: a name is found inside a sentence, and what sounds like it follows
   assert.deepEqual(wish("beethoven's fifth").titles, ["fifth"]);
   assert.deepEqual(wish("winter").titles, ["winter"]);
   assert.deepEqual(wish("ich bin müde", "de").titles, undefined);
+  // a word that means something is a title only by itself, and one that says how fast is none
+  assert.deepEqual(wish("sleep").titles, ["sleep"]);
+  assert.deepEqual(wish("music for sleep").titles, undefined);
+  assert.deepEqual(wish("something for a long winter").titles, undefined);
+  assert.deepEqual(wish("algo largo y lento", "es").titles, undefined);
+  assert.ok((wish("algo largo y lento", "es").energy as number) <= 0.2);
   const set = makeSet(cat, "Clair de lune", { minutes: 12 });
   assert.equal(set.tracks[0]?.id, "clair");
   assert.equal(set.own, 1);
@@ -218,6 +231,16 @@ test("titles: a name is found inside a sentence, and what sounds like it follows
   const his = makeSet(cat, "Beethoven", { minutes: 20 });
   assert.deepEqual(new Set(his.tracks.slice(0, his.own).map((t) => t.id)), new Set(["moonlight", "fifth"])); // prettier-ignore
   assert.ok(his.tracks.length > his.own);
+});
+
+test("while one types, a name is told from a sentence about the sound", () => {
+  const called = (words: string) => tracksCalled(cat, words).map((t) => t.id);
+  assert.deepEqual(called("clair de l"), ["clair"]);
+  assert.deepEqual(new Set(called("beeth")), new Set(["moonlight", "fifth"]));
+  assert.deepEqual(called("vivaldi win"), ["winter"]);
+  assert.deepEqual(called("dark and slow"), []);
+  assert.deepEqual(called("a night like this"), []);
+  assert.deepEqual(called("de"), []);
 });
 
 test("a wish: what would spoil it counts against it, and one good kind is enough", () => {
@@ -229,6 +252,38 @@ test("a wish: what would spoil it counts against it, and one good kind is enough
   // asked for both, a piece with both is better than one with either
   const both = wish("violin and string orchestra");
   assert.ok(wishScore(both, by("winter")) > wishScore({ ...both, must: {} }, by("winter")));
+});
+
+test("what is made anew has the manner of what was named, else of its kind, else of its feeling", () => {
+  const manner = (words: string) => styleFor(wish(words));
+  assert.equal(manner("jazz"), "lo-fi beats");
+  assert.equal(manner("something like Burial"), "night garage");
+  assert.equal(manner("for the gym"), "liquid drum and bass");
+  assert.equal(manner("a party"), "deep house");
+  assert.equal(manner("something sad"), "faded tape");
+  assert.equal(manner("hello there"), "faded tape");
+  // every manner a name brings with it is one there is
+  for (const m of Object.values(saidIn("en").lexicon.means ?? {}))
+    if (m.manner) assert.ok(STYLES[m.manner], m.manner);
+});
+
+test("the names of a catalogue are understood as the page calls them", () => {
+  const page: Record<string, string> = {
+    "string quartet": "Streichquartett",
+    Baroque: "Barockzeit",
+    Tender: "Zärtlich",
+    Rain: "Regen",
+  };
+  const lex = lexiconFor(cat, "de", (name) => page[name] ?? name);
+  const read = (words: string) => readWish(bare(words, "de"), cat, lex);
+  assert.deepEqual(read("ein Streichquartett").must, { instrument: ["string quartet"] });
+  assert.deepEqual(read("ohne Streichquartett").not, ["string quartet"]);
+  assert.deepEqual(read("etwas aus der Barockzeit").must, { era: ["Baroque"] });
+  assert.deepEqual(read("Zärtliches").feel, { Tender: 1 });
+  // rain is more than the mood that is called so
+  assert.deepEqual(read("Regen"), readWish("regen", cat, saidIn("de").lexicon));
+  // and the lists everybody shares are as they were
+  assert.equal(saidIn("de").lexicon.must["streichquartett"], undefined);
 });
 
 test("on a record that plays, a moment is no command, and a command is no moment", () => {

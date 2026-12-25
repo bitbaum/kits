@@ -4,10 +4,10 @@
 
 People say what they want music for, not how it sounds. Now that is understood.
 
-- New: moments. About 500 words in each of the five languages for what somebody
-  is doing ("cooking", "the gym", "I can't sleep"), where they are ("by the
-  sea", "in the city"), what the day is like ("fog", "Christmas"), how they are
-  ("heartbroken", "angry") and what century or country they mean. Before, all of
+- New: moments. More than 500 words in each of the five languages for what
+  somebody is doing ("cooking", "the gym", "I can't sleep"), where they are ("by
+  the sea", "in the city"), what the day is like ("fog", "Christmas"), how they
+  are ("heartbroken", "angry") and what century or country they mean. Before, all of
   these were unknown words, and unknown words gave the first pieces of the
   catalogue: "party" played a Gymnopédie. One row holds the five languages of a
   moment, so none can be added to one alone.
@@ -17,6 +17,13 @@ People say what they want music for, not how it sounds. Now that is understood.
 - New: a title is found inside a sentence and in other languages ("Clair de
   lune", "Beethoven's fifth", "die vier Jahreszeiten", "Mondscheinsonate"):
   `wish.titles`. It leads the set, and what sounds like it follows.
+- New: `tracksCalled` has the pieces that are called what somebody types, and none
+  for a sentence about the sound, so one box can take a name and a wish.
+- New: `lexiconFor` adds the names a page has for a catalogue's instruments,
+  genres, regions, eras and feelings, where nobody knew the word yet.
+- New: `styleFor` has the manner in which to make something for a wish: "jazz" as
+  lo-fi beats, the gym as liquid drum and bass. A name may bring its own
+  (`wish.manner`).
 - New: "like Satie" goes on with what sounds like Satie (`wish.akin`); "like
   Chopin, but electronic" is what sounds nearest to Chopin among the electronic.
 - New in a `Wish`: `beat` and `bpm` ("beats to relax", "174 bpm"), `kinds` (one

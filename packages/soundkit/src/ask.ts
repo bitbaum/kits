@@ -44,6 +44,8 @@ export type Wish = {
   akin?: true;
   /** Kinds of music and people the words name and this catalogue does not have. What comes nearest is in `kinds` and `feel`. */
   absent?: string[];
+  /** One of `STYLES`: the manner that comes nearest to what is named, for music that is made anew (`styleFor`). */
+  manner?: string;
   minutes?: number;
   arc?: Arc;
   /** Words that meant nothing to it. */
@@ -254,7 +256,7 @@ export const LEXICON: Lexicon = {
     "song songs playlist set mix sound sounds sounding tracks track play put make give want would like feel feeling feels mood vibe " +
     "help please maybe slowly " +
     "very really bit little more most kind sort that this but or so just please while when from into through day today now then time " +
-    "can could need let lets go going get am are was as if not too also old good nice beautiful great long short start end ending " +
+    "can could need let lets go going get getting ready am are was as if not too also old good nice beautiful great long short start end ending " +
     "pretty lovely gorgeous wonderful amazing awesome cool best better favourite favorite famous popular new random whatever special surprise " +
     "everything all any one ones who which he she they them his her their there here what how wants perfect right proper real lot lots " +
     "full during after before around about than up down out off over have has had having do does doing did makes making come comes " +
@@ -324,14 +326,23 @@ function titleIn(
   tracks: readonly Track[],
   little: (w: string) => boolean,
   common: (w: string) => boolean,
+  pace: (w: string) => boolean,
 ): { ids: string[]; at: number; length: number } | null {
   let best: { ids: string[]; at: number; length: number } | null = null;
   const lone = words.filter((w) => !little(w)).length === 1;
+  // a word that means something is a title only by itself: "winter" is Vivaldi's, "music for winter" is not.
+  // One that says how fast has to be all of it: "Sleep" is a piece, the Spanish "lento" is not
+  const plainly = (w: string | undefined, all: boolean) =>
+    !!w && ((!common(w) && !pace(w)) || (words.length === 1 && (all || !pace(w))));
   for (const { id, parts } of titlesOf(tracks)) {
     let mine: { at: number; length: number } | null = null;
     for (const part of parts) {
       const own = part.filter((w) => !little(w)).length;
-      if (!own) continue;
+      if (!own) {
+        // "Largo" is a small word in Spanish, but nobody says it alone who does not mean the piece
+        if (part.join(" ") === words.join(" ")) mine ??= { at: 0, length: part.length };
+        continue;
+      }
       for (let at = 0; at < words.length; at++) {
         let length = 0;
         while (
@@ -346,14 +357,21 @@ function titleIn(
         // A sonata is no title: there are more of them
         const whole =
           length === part.length &&
-          (real > 1 || (lone && !said.every((w) => little(w) || isWork(nameWord(w)))));
+          (real > 1 ||
+            (lone &&
+              !said.every((w) => little(w) || isWork(nameWord(w))) &&
+              plainly(
+                said.find((w) => !little(w)),
+                part === parts[0],
+              )));
         const enough = real > 1 && said.some((w) => !little(w) && !common(w));
         if ((whole || enough) && length > (mine?.length ?? 0)) mine = { at, length };
       }
       // "the swan" is The Swan, and so is "swan"
       if (!mine && lone && own === 1 && part.length === 2) {
         const at = words.findIndex((w) => !little(w));
-        if (words[at] === part.find((w) => !little(w))) mine = { at, length: 1 };
+        if (words[at] === part.find((w) => !little(w)) && plainly(words[at], true))
+          mine = { at, length: 1 };
       }
     }
     if (!mine) continue;
@@ -390,7 +408,8 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
         new RegExp(g.sleep).test(s) ? { Serene: 1, Night: 1 } : { Serene: 1 },
       );
     if (arc === "rise" && new RegExp(g.wake).test(s)) wish.feel["Morning"] = 1;
-    s = s.replace(said, " ");
+    // "waves" are the sea as well, and "eine Reise" is one
+    s = s.replace(said, (w) => (arc === "wave" && lex.means?.[w] ? w : " "));
   }
   // a small word may stand between: "pas de chant", "without any vocals"
   const unsung = new RegExp(
@@ -458,6 +477,7 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
       if (m.beat !== undefined) wish.beat ??= m.beat;
       if (m.unsung) wish.unsung = true;
       if (m.name && !wish.absent?.includes(m.name)) (wish.absent ??= []).push(m.name);
+      if (m.manner) wish.manner ??= m.manner;
     });
     refuse.set(w, () => {
       if (m.name) return; // it is not here anyway
@@ -478,7 +498,13 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
   // "Beethoven's" is Beethoven
   let words = wordsIn(s).map((w) => w.replace(/'s$/, ""));
   const little = (w: string) => lex.skip.includes(w) || turns.test(w) || goesOn.test(w);
-  const title = titleIn(words, cat.tracks, little, (w) => known.has(w) || isWork(nameWord(w)));
+  const title = titleIn(
+    words,
+    cat.tracks,
+    little,
+    (w) => known.has(w) || isWork(nameWord(w)),
+    (w) => lex.energy[w] !== undefined,
+  );
   if (title) {
     wish.titles = title.ids;
     // one word means what it means as well: "sleep" is a piece, and what it is for

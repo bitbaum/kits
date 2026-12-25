@@ -283,6 +283,13 @@ const lang = langOf(words, "de");
 makeSet(cat, bare(words, lang), { lexicon: saidIn(lang).lexicon });
 ```
 
+`lexiconFor(cat, lang, word)` adds what the page calls the catalogue's own names:
+with "Cembalo" for "harpsichord", "etwas mit Cembalo" is understood as well.
+
+While one types, `tracksCalled(cat, words)` has the pieces that are called so,
+and none for a sentence about the sound. So one box can take both, a name and a
+wish.
+
 ## A desk to play by hand
 
 `createMixer` mixes by itself. `createDesk` is for a person: two decks that

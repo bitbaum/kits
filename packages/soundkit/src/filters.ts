@@ -9,6 +9,7 @@
 import { emptyQuery, facetCounts, matches, type ListSpec, type ListQuery } from "@bitbaum/listkit";
 import { createSearch, type Searcher } from "@bitbaum/searchkit";
 import type { Catalogue, Track } from "./catalogue.js";
+import { folded } from "./letters.js";
 
 /** Facet keys, stable: they are stored in a listener's preferences and may appear in a URL. */
 export const FACETS = {
@@ -148,6 +149,22 @@ export function findTracks(cat: Catalogue, text: string, sel: Selection = {}): T
     .search(typed)
     .map((hit) => hit.item)
     .filter((t) => !among || among.has(t.id));
+}
+
+const said = (s: string) => folded(s).split(/[^a-z0-9]+/);
+/**
+ * The tracks that are called what somebody types, the best first: every word of
+ * it begins a word of the title, the composer or the player. A sentence about
+ * the sound ("dark and slow") calls none, so an app can tell a name from a wish
+ * while it is typed.
+ */
+export function tracksCalled(cat: Catalogue, text: string): Track[] {
+  const typed = said(text).filter((w) => w.length > 2);
+  if (!typed.length) return [];
+  return findTracks(cat, text).filter((t) => {
+    const names = said(`${t.title} ${t.composer} ${t.performer ?? ""}`);
+    return typed.every((w) => names.some((n) => n.startsWith(w)));
+  });
 }
 
 /** A predicate for one track, for `draw`'s `allow`. */
