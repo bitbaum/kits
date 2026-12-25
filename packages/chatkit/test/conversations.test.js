@@ -384,3 +384,49 @@ test("chat list: one anatomy per row, groups, the search, an honest empty state"
   const failed = renderToStaticMarkup(h(ChatHistory, { ...props, state: "error" }));
   assert.match(failed, /Try again/);
 });
+
+test("a chat is named by what was wanted, not by how it was asked", () => {
+  for (const [said, title] of [
+    ["Hey Virgil, can you please play some jazz?", "Play some jazz"],
+    ["hey virgil can you tell me why my laptop is slow", "Tell me why my laptop is slow"],
+    ["Could you help me write a letter to my landlord?", "Write a letter to my landlord"],
+    ["I'd like you to find a cheap flight to Porto", "Find a cheap flight to Porto"],
+    ["Hallo, kannst du mir bitte die Rechnung erklären?", "Die Rechnung erklären"],
+    ["Können Sie mir bitte einen Termin am Montag suchen", "Einen Termin am Montag suchen"],
+    ["Bonjour, pouvez-vous m’aider à écrire une lettre ?", "Écrire une lettre"],
+    ["Hola, ¿qué tiempo hace hoy en Lima?", "¿Qué tiempo hace hoy en Lima?"],
+    ["Hola, ¿puedes ayudarme a escribir una carta?", "Escribir una carta"],
+    ["¿Me puedes ayudar a escribir una carta?", "Escribir una carta"],
+    ["Hola Virgil, ¿puedes poner música tranquila?", "Poner música tranquila"],
+    ["¡Hola! Busca un vuelo barato a Lima", "Busca un vuelo barato a Lima"],
+    ["¿Puedes comer huevos crudos?", "¿Puedes comer huevos crudos?"],
+    ["Est-ce que tu peux m'aider à écrire une lettre ?", "Écrire une lettre"],
+    ["Por favor, busca un vuelo barato a Lima", "Busca un vuelo barato a Lima"],
+    ["Oi, você pode me ajudar a escrever uma carta?", "Escrever uma carta"],
+    // Left as said: too little would remain, or nothing was in the way.
+    ["Can you swim?", "Can you swim?"],
+    ["Hello", "Hello"],
+    ["please", "please"],
+    ["Hi there", "Hi there"],
+    ["Hidden files are missing here", "Hidden files are missing here"],
+    ["Okinawa in spring or autumn", "Okinawa in spring or autumn"],
+    ["Why is the sky blue?", "Why is the sky blue?"],
+    ["Can you get sick from cold pizza?", "Can you get sick from cold pizza?"],
+    ["Would you rather be rich or famous?", "Would you rather be rich or famous?"],
+    ["Kannst du ohne Noten Klavier lernen?", "Kannst du ohne Noten Klavier lernen?"],
+    ["Hello world program in Rust", "Hello world program in Rust"],
+    ["Ok Computer or Kid A, which is better?", "Ok Computer or Kid A, which is better?"],
+    ["Hi, why is the sky blue at noon?", "Why is the sky blue at noon?"],
+    ["Can you find my old photos?", "Find my old photos"],
+    // Long: the first sentence if it says something, else cut at a word.
+    [
+      "My screen stays black after sleep. It began yesterday after the update and only happens on battery.",
+      "My screen stays black after sleep",
+    ],
+    [
+      "Help! My screen stays black after sleep and I have an important talk in an hour",
+      "Help! My screen stays black after sleep and I…",
+    ],
+  ])
+    assert.equal(deriveTitle(said), title);
+});

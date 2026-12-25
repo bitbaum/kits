@@ -70,23 +70,89 @@ export function newId(prefix = ""): string {
 /** The longest title derived from a message, in characters. */
 export const TITLE_MAX = 48;
 
+// How people begin before they say what they want. "Why", "how" and "tell me
+// about" stay: they are the question.
+const HELLO =
+  "hey|hi|hello|ok|okay|hallo|hoi|guten (?:tag|morgen|abend)|bonjour|bonsoir|salut|hola|buenos días|buenas (?:tardes|noches)|oi|olá|bom dia|boa (?:tarde|noite)";
+/** Surely asked of whoever answers: "for me", "help me", "please". */
+const SURELY = [
+  "(?:can|could|would|will) you (?:please|help me(?: to)?)",
+  "(?:can|could) you(?= [^.?!]*\\b(?:me|my|us|our)\\b)",
+  "(?:i want|i need|i'd like|i would like) you to",
+  "please(?: help me(?: to)?)?|help me to",
+  "(?:kannst|könntest|würdest) du (?:(?:mir|uns)(?: bitte)?|bitte)(?: mal)?",
+  "(?:können|könnten|würden) sie (?:(?:mir|uns)(?: bitte)?|bitte)(?: mal)?",
+  "bitte",
+  "(?:est-ce que )?(?:peux-tu|pourrais-tu|tu peux|pouvez-vous|pourriez-vous|vous pouvez) m'aider à",
+  "s'il (?:te|vous) pla[iî]t",
+  "(?:puedes|podrías|puede|podría) ayudarme a|me (?:puedes|podrías|puede|podría) ayudar a",
+  "(?:você )?(?:pode|poderia) me ajudar a",
+  "por favor",
+].join("|");
 /**
- * What a chat is called before anyone names it: the first thing the person
- * said, as one line, without the markdown, cut at a word with an ellipsis.
- * `null` when there are no words (a message of only an attachment) — the
- * list then shows its "New chat" label rather than an empty row. The rule
- * is Heidi's `lib/domain/chat/title.ts`, (heidi repo), now the package's.
+ * May be a question about anyone ("can you get sick from cold pizza?"), so it
+ * goes only after a greeting or a "please", where somebody is spoken to.
+ */
+const MAYBE =
+  "(?:can|could) you|(?:kannst|könntest) du|(?:können|könnten) sie|peux-tu|pourrais-tu|tu peux|pouvez-vous|pourriez-vous|vous pouvez|puedes|podrías|você (?:pode|poderia)";
+const END = "(?=[\\s,!.:]|$)[\\s,!.:]*";
+/** Spanish opens a question or a call with these. */
+const OPEN = "[¿¡]*";
+const ASKED = new RegExp(`^${OPEN}(?:${SURELY})${END}`, "iu");
+const ASKED_TOO = new RegExp(`^${OPEN}(?:${SURELY}|${MAYBE})${END}`, "iu");
+/**
+ * "Hey, " and "Hey Virgil, ". Without a comma only before the asking itself:
+ * "Hello world program in Rust" greets nobody.
+ */
+const GREETED = new RegExp(
+  `^${OPEN}(?:${HELLO})(?:\\s*[,!.:]+\\s*(?:\\p{L}+\\s*[,!:]+\\s*)?|\\s+\\p{L}+\\s*[,!:]+\\s*|\\s+(?:\\p{L}+\\s+)?(?=${OPEN}(?:${SURELY}|${MAYBE})(?:\\s|$)))`,
+  "iu",
+);
+
+/** Fewer words than this do not say what a chat is about. */
+const ENOUGH = 3;
+const words = (line: string) => line.split(" ").filter(Boolean).length;
+
+/** The line from where it says what the person wants; the whole line in doubt. */
+function wanted(line: string): string {
+  let rest = line.replace(GREETED, "");
+  let asked = false;
+  for (;;) {
+    const next = rest.replace(rest === line ? ASKED : ASKED_TOO, "");
+    if (next === rest) break;
+    asked = true;
+    rest = next;
+  }
+  if (rest === line || words(rest) < ENOUGH) return line;
+  // "Please play some jazz?" is no question any more.
+  if (asked) rest = rest.replace(/^([^?]*?)\s*\?$/, "$1");
+  return rest.replace(/^[¿¡]*\p{L}/u, (first) => first.toUpperCase());
+}
+
+/**
+ * What a chat is called before anyone names it: what the person wanted first,
+ * as one line, without the markdown and without "Hey, can you please". A long
+ * message is named by its first sentence if that fits, else it is cut at a
+ * word with an ellipsis. `null` when there are no words (a message of only an
+ * attachment) — the list then shows its "New chat" label rather than an empty
+ * row. No AI is asked: it costs nothing and is there at once.
  */
 export function deriveTitle(text: string, max = TITLE_MAX): string | null {
-  const line = text
+  const said = text
     .replace(/```[\s\S]*?(```|$)/g, " ")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/[`*_~#>|]+/g, " ")
+    .replace(/’/g, "'")
     .replace(/\s+/g, " ")
     .trim();
-  if (!line) return null;
+  if (!said) return null;
+  const line = wanted(said);
   if (line.length <= max) return line;
+  const sentence = /^.+?[.!?](?=\s)/.exec(line)?.[0];
+  if (sentence && sentence.length <= max && words(sentence) >= ENOUGH) {
+    return sentence.replace(/\.$/, "");
+  }
   const cut = line.slice(0, max - 1);
   const space = cut.lastIndexOf(" ");
   const head = space > max * 0.5 ? cut.slice(0, space) : cut;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.63.0 — 2026-12-25 — a chat is named by what was wanted
+
+- **`deriveTitle`** leaves out how people begin ("Hey, can you please help me", "Kannst du mir bitte", "Pouvez-vous m'aider à", …) and names a long message by its first sentence if that says something. In doubt the words stay as said: "Can you get sick from cold pizza?" is not touched. Chats that have a name keep it.
+
 ## 0.62.0 — 2026-12-25 — why nobody answered, in the same words everywhere
 
 A full free allowance read "That did not go through" in every product, so people retried at once into the same wall; a product that said more said it in its own way.
