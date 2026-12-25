@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.62.0 — 2026-12-25 — a chat is named by what was wanted
+
+- **`deriveTitle`** leaves out how people begin ("Hey, can you please help me", "Kannst du mir bitte", "Pouvez-vous m'aider à", …) and names a long message by its first sentence if that says something. In doubt the words stay as said: "Can you get sick from cold pizza?" is not touched. Chats that have a name keep it.
+
 ## 0.61.0 — 2026-12-25 — the messages are there at the first paint
 
 AOZ's page had the messages on the server and still opened on a spinner, longest on the slow phones its readers have.

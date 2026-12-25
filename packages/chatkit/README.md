@@ -149,7 +149,8 @@ What it owns, so no product writes it again:
 - **New chat and Temporary chat.** A temporary chat is never written to the
   store and ends when it is left; the transport gets `temporary: true` and
   `conversationId: null`, so a server that persists turns itself knows not to.
-- **Titles**: the first message names a chat (`deriveTitle`, Heidi's rule);
+- **Titles**: what the person wanted names a chat, without "Hey, can you
+  please" (`deriveTitle`; English, German, French, Spanish, Portuguese; no AI);
   `makeTitle({ text, answer })` renames it after the first answer if you have
   something better.
 - **Reload**: the open chat comes back (`rememberKey`, device storage — never

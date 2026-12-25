@@ -60,11 +60,12 @@ export declare function newId(prefix?: string): string;
 /** The longest title derived from a message, in characters. */
 export declare const TITLE_MAX = 48;
 /**
- * What a chat is called before anyone names it: the first thing the person
- * said, as one line, without the markdown, cut at a word with an ellipsis.
- * `null` when there are no words (a message of only an attachment) — the
- * list then shows its "New chat" label rather than an empty row. The rule
- * is Heidi's `lib/domain/chat/title.ts`, (heidi repo), now the package's.
+ * What a chat is called before anyone names it: what the person wanted first,
+ * as one line, without the markdown and without "Hey, can you please". A long
+ * message is named by its first sentence if that fits, else it is cut at a
+ * word with an ellipsis. `null` when there are no words (a message of only an
+ * attachment) — the list then shows its "New chat" label rather than an empty
+ * row. No AI is asked: it costs nothing and is there at once.
  */
 export declare function deriveTitle(text: string, max?: number): string | null;
 /** Newest first; a row with an unreadable date sinks to the bottom. */
