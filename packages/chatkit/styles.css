@@ -4404,6 +4404,10 @@ a.ck-model-plan-go {
 .ck-msgr-viewport .ck-msgr-list-head {
   padding-top: calc(0.25rem + env(safe-area-inset-top, 0px));
 }
+/* Back points to where reading starts, which is the right in Arabic. */
+[dir="rtl"] .ck-msgr-top > .ck-icon-btn:first-child > svg {
+  transform: scaleX(-1);
+}
 .ck-msgr-top .ck-icon-btn {
   border-color: transparent;
   background: transparent;
@@ -4625,6 +4629,12 @@ a.ck-model-plan-go {
   /* A link in a sentence is text, not a 44px target. */
   min-width: 0;
   min-height: 0;
+}
+/* The words decide their own direction, not the page: German on an Arabic
+   page put its full stop in front. Not `dir`, which would turn the bubble. */
+.ck-msgr-bubble,
+.ck-msgr-quote-text {
+  unicode-bidi: plaintext;
 }
 .ck-msgr .ck-msgr-bubble p {
   margin-block: 0;

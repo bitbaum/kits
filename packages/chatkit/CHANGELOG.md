@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.61.0 — 2026-12-25 — the messages are there at the first paint
+
+AOZ's page had the messages on the server and still opened on a spinner, longest on the slow phones its readers have.
+
+- **`Messenger` `initial`**: `{ conversations, thread: { messages, before } }`, what the page already loaded. It is drawn on the server; the transport is asked once the browser has taken over.
+- **Fixed, right to left**: the back arrow points the right way, and a message in another script keeps its full stop at its own end.
+- **Fixed**: somebody who only reads a conversation is not counted among its people.
+- For a consumer: `initial` changes nothing unless you pass it.
+
 ## 0.60.1 — 2026-12-25 — no action of a chat is cut
 
 - **Fixed: Pin · Rename · Delete under a chat** shared three equal cells, and a longer word ("Umbenennen") was cut. Each cell is now as wide as its word, and they wrap.

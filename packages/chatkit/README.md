@@ -778,6 +778,10 @@ A page about one conversation (a client and their team, a pair) has no list:
 `list={false}` with `conversationId`, `onBack` for the arrow, and `notice` for
 what everyone in it should know (0.59). Never build that page from bubbles.
 
+A page that loads on the server passes what it has as `initial`
+(`{ conversations, thread: { messages, before } }`, 0.61): the messages are in
+the first paint instead of a spinner.
+
 **The transport is the whole integration.** `conversations`, `messages` and
 `send` are required; every other method switches a feature on by being there:
 

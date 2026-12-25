@@ -72,7 +72,7 @@ import {
   type MessengerLabels,
 } from "./messenger-labels.js";
 import { Sheet, prefersSheet } from "./Sheet.js";
-import { useMessenger } from "./use-messenger.js";
+import { useMessenger, type MessengerInitial } from "./use-messenger.js";
 import { VoiceBar, canRecordVoice } from "./VoiceRecorder.js";
 import {
   useUploads,
@@ -225,6 +225,12 @@ export type MessengerProps = {
   conversationId?: string | null;
   onConversationChange?: (id: string | null) => void;
   composer?: MessengerComposerOptions;
+  /**
+   * What the page already loaded on the server: shown at the first paint, with
+   * no spinner in between. The transport is still asked once the browser has
+   * taken over. Read once, when the Messenger starts.
+   */
+  initial?: MessengerInitial;
   /** Where unsent words are kept. Default: this tab (`sessionDrafts`). */
   drafts?: MessengerDrafts;
   /** Under the list's title. */
@@ -664,6 +670,7 @@ export function Messenger({
   agents = [],
   conversationId,
   onConversationChange,
+  initial: seeded,
   composer = {},
   drafts,
   listHeader,
@@ -691,6 +698,7 @@ export function Messenger({
     agents,
     conversationId,
     onConversationChange,
+    initial: seeded,
     agentPatienceMs,
   });
   const { state, open, thread } = controller;
@@ -793,7 +801,12 @@ export function Messenger({
         ? `@${one.handle}`
         : null
     : people.length > 1
-      ? labels.people.replace("{n}", String(people.length + 1))
+      ? // Who is in it, the viewer only if they are: a supervisor who reads a
+        // pair's messages does not make it three.
+        labels.people.replace(
+          "{n}",
+          String(people.length + (participantOf(open, viewer.id) ? 1 : 0)),
+        )
       : null;
   const subtitle = !open ? null : agentHere && people.length === 0 ? (
     <span className="ck-msgr-top-agent">
