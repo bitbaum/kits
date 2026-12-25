@@ -358,3 +358,24 @@ test("a message with nothing to draw says so, never an empty row with a time", (
   ]);
   assert.doesNotMatch(photo, /ck-msgr-empty-message/);
 });
+
+test("a page about one conversation has no list, and an arrow only when there is a way back", () => {
+  const never = () => new Promise(() => {});
+  const one = (extra) =>
+    renderToStaticMarkup(
+      h(Messenger, {
+        viewer: { id: "me" },
+        transport: { conversations: never, messages: never, send: never },
+        conversationId: "c1",
+        list: false,
+        ...extra,
+      }),
+    );
+  const alone = one({ notice: "The coordination can read this." });
+  assert.doesNotMatch(alone, /ck-msgr-side/);
+  assert.doesNotMatch(alone, new RegExp(DEFAULT_MESSENGER_LABELS.pickOne));
+  assert.doesNotMatch(alone, new RegExp(`aria-label="${DEFAULT_MESSENGER_LABELS.back}"`));
+  assert.match(alone, /ck-msgr-banner">The coordination can read this\./);
+  // Not `ck-msgr-back`: that one is hidden on a wide screen, where the list is.
+  assert.match(one({ onBack: () => {} }), /class="ck-icon-btn" aria-label="Back/);
+});

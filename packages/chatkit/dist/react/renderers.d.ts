@@ -12,6 +12,14 @@ import type { ChartBlock } from "../chart.js";
  */
 export type RichRenderers = {
     chart?: (block: ChartBlock) => ReactNode;
+    /**
+     * A formula, in TeX. chatkit finds it (`$$ … $$`, `\\[ … \\]`, `\\( … \\)`) and
+     * the app draws it, with KaTeX or whatever it has; without this, or when it
+     * returns null, the TeX itself is shown.
+     */
+    math?: (tex: string, how: {
+        display: boolean;
+    }) => ReactNode;
 };
 /** Set once at the screen (`ChatScreen renderers`), read by every answer in it. */
 export declare const RichRenderersContext: import("react").Context<RichRenderers | undefined>;
