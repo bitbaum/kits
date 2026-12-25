@@ -8,11 +8,11 @@
  */
 import { isBy, readWish, type Lexicon } from "./ask.js";
 import type { Catalogue, Track } from "./catalogue.js";
-import { changeByWords, type Changed } from "./change.js";
+import { changeByWords, keyWords, type Changed } from "./change.js";
 import { FEELINGS } from "./compose.js";
 import { readIdea, styleFor } from "./idea.js";
 import { folded } from "./letters.js";
-import { kindIn, likeWhom, mannerBy, OUT_OF } from "./like.js";
+import { isForm, kindIn, likeWhom, mannerBy, OUT_OF } from "./like.js";
 import { escaped, nameWord, plain, wordsOfName } from "./names.js";
 import { onlyParts } from "./parts.js";
 import type { Project } from "./project.js";
@@ -51,8 +51,10 @@ export type Brief =
   /**
    * Something is wanted, and nobody says what: "write something". `surprise`: whatever
    * it is ("surprise me"), so where a piece is open that one may become something else.
+   * `unknown`: what it is to be about, where those words say nothing here ("for my uncle
+   * Bob"): somebody who understands them may still answer. `also`: "slower".
    */
-  | { do: "any"; surprise?: true }
+  | { do: "any"; surprise?: true; unknown?: string[]; also?: string }
   /** Only a manner was named, and nothing is open: of whatever piece the app offers. */
   | { do: "manner"; style: string }
   | { do: "change"; changed: Changed; absent?: string[] }
@@ -89,12 +91,27 @@ const LIKENESS = / (?:like|as if|as though|wie|als ob|als|comme|como) /;
 /** The same of somebody's music: "write something after Für Elise". */
 const AFTER =
   "after|based on|inspired by|in the (?:style|spirit|manner) of|nach|inspiriert von|im stil(?:e)? von|" +
+  "variations? (?:on|of|sur|de|von)|variation(?:en)? (?:uber|zu|von)|variaciones? (?:sobre|de)|variac(?:ao|oes) (?:sobre|de)|" +
   "d'apres|inspiree? (?:de|par)|dans le style de|basado en|inspirad[oa] (?:en|por|em)|al estilo de|a la manera de|" +
   "baseado em|no estilo de|a maneira de";
 
 /** A beat of that kind is wished for, not a piece of it. */
 const OF_THE_BEAT =
   "beats?|drums?|drumming|grooves?|rhythms?|percussion|bassline|schlagzeug|trommeln|rhythmus|batterie|rythme|bateria|ritmo|percusion|percussao|batidas?";
+/** The verbs that ask for something to be made, where what is to be made follows: "make me a slow song", not "a song to make me cry". */
+const BUILDS =
+  "make|create|generate|produce|mach|mache|erzeuge|generiere|fais|faites|cree|genere|haz|hazme|crea|genera|faz|faca|crie|cria|gere";
+const A_SONG =
+  "something|etwas|was|quelque chose|algo|song|piece|track|tune|lied|stuck|song|titel|chanson|morceau|titre|cancion|pieza|tema|peca|cancao|faixa|melod(?:y|ie|ia)|uma (?:\\p{L}+ )?musica";
+/** "Music to write to", "while I write": there somebody writes, and no song is asked for. "I want you to write" asks for one. */
+const SOMEBODY_WRITES =
+  / (?:i|we|they|who|ich|wir|(?<! (?:you|want|like|love|need|try|us) )to) (?:write|compose|invent|improvise|schreibe|komponiere|erfinde|improvisiere)(?= )/gu;
+/** Whether something is asked for that is not there yet: "write me a song", "make a slow track". */
+const asksToWrite = (s: string): boolean =>
+  has(s.replace(SOMEBODY_WRITES, ""), WRITES) ||
+  has(s, `(?:${BUILDS})(?:[ -]\\p{L}+){0,6}? (?:${A_SONG}|${OF_THE_BEAT})`);
+/** "Write", "schreib", "\u00e9cris-moi": what somebody is asked to do says nothing of the music. */
+const ASKING = new RegExp(`^(?:${WRITES}|(?:${BUILDS})(?:-moi|-nous)?)$`, "u");
 /** "Something similar", "more like this": as what is open. */
 const SIMILAR =
   "similar|alike|(?:something|another(?: one)?|more|one|a (?:piece|song)) like (?:it|this|that|these)(?: one)?|" +
@@ -169,12 +186,23 @@ export function mannerAfter(theirs: readonly Track[]): { feeling: string; style:
   return { feeling: most ?? STYLES[style]?.mood ?? "Dreamlike", style };
 }
 
-/** Without the words that only ask for it: "write me", "something". */
-const saidBeside = (l: readonly string[]) =>
-  l.filter(
+const LINKS = words(
+  "about in to can on with at by is my your our and uber mit im am zum zur den dem der die das mein meine meinen meiner und ist " +
+    "sur dans avec pour mon ma mes et des sobre acerca con sin del mi mis y em com sem do da meu minha e " +
+    // "something nobody has ever heard before"
+    "nobody noone ever never before else heard has been that who was niemand je nie zuvor noch gehort hat das " +
+    "personne n'a jamais entendu qui nadie nunca jamas oido ha ninguem jamais ouviu ouvido",
+);
+/** What says nothing of the music itself: "write me a song about". */
+const FILL = [MAKES, ANY, SONG, BESIDE, UNSURE, LINKS];
+const isFill = (w: string) => FILL.some((l) => l.has(w)) || isForm(w) || ASKING.test(w);
+/** Without the words that only ask for it: "write me", "something". Nothing where no other word is left. */
+function saidBeside(l: readonly string[]): string[] {
+  const rest = l.filter(
     (w) => !MAKES.has(w) && !ANY.has(w) && !/^(?:me|us|mir|uns|after|nach|d'apres)$/.test(w),
   );
-
+  return rest.every(isFill) ? [] : rest;
+}
 /** The words that are neither the name of a piece nor a number of it; `with` is one of them before the name. */
 function beside(left: string, pieces: readonly (Track | null)[]): { also: string; with: boolean } {
   const theirs = new Set(
@@ -204,21 +232,30 @@ function by(cat: Catalogue, names: readonly string[]): Track[] {
 
 export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): Brief {
   // "ein Techno-Stück"
-  const words = text
+  const whole = text
     .trim()
     .replace(/-(?=(?:stücke?|lied|song|track|titel|musik)(?!\p{L}))/giu, " ");
   const open = o.project ?? null;
   const lang = o.lang ?? "en";
-  const said = saidIn(langOf(words, lang));
+  const said = saidIn(langOf(whole, lang));
   const lexicon = o.lexicon ?? said.lexicon;
-  const s = ` ${plain(words)} `;
+  const s = ` ${plain(whole)} `;
+  const writes = open ? has(s.replace(SOMEBODY_WRITES, ""), WRITES) : asksToWrite(s);
+  const words = writes
+    ? whole
+        .split(/\s+/)
+        .filter((x) => !ASKING.test(plain(x)))
+        .join(" ")
+    : whole;
   const idea = readIdea(words, cat.tracks, o.styles);
   const { left } = idea;
   const feels = (x: string) => readWish(bare(x, said.lang), cat, lexicon);
   const wish = feels(idea.rest || (idea.style ? "" : words));
-  const feeling = Object.entries(wish.feel)
-    .filter(([v]) => FEELINGS.includes(v))
-    .sort((a, b) => b[1] - a[1])[0]?.[0];
+  const strongest = (feel: Record<string, number>) =>
+    Object.entries(feel)
+      .filter(([v]) => FEELINGS.includes(v))
+      .sort((a, b) => b[1] - a[1])[0]?.[0];
+  const feeling = strongest(wish.feel);
 
   // "Moonlight, slower, no strings": what is said of the sound is no part of the name
   const names = hearTouch(bare(left, said.lang), said.touches)
@@ -276,18 +313,29 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
     return { do: "any", ...(surprise ? { surprise } : {}) };
 
   // whose music it is to move like: "something like Satie", "write a new Chopin", "a new piece like Für Elise"
-  const whole = feels(words);
-  const after = whole.titles
-    ? cat.tracks.filter((t) => whole.titles?.includes(t.id))
-    : by(cat, whole.like);
+  const named = feels(words);
+  const likes = named.like.filter((x) => !isForm(x));
+  const titled = cat.tracks.filter((t) => named.titles?.includes(t.id));
+  const key = new Set(keyWords(s));
+  // "a waltz in A minor", "an album", "a Chopin nocturne": there are some, and none of them is meant
+  const inTitle = wordsIn(plain(words)).filter(
+    (x) =>
+      !isFill(x) &&
+      !key.has(x) &&
+      titled.some((t) => wordsOfName(t, ["title", "work"]).has(x)) &&
+      !isBy(titled[0] as Track, [x]),
+  );
+  const after =
+    titled.length && (inTitle.length || likes.length || !writes) ? titled : by(cat, likes);
+  const isLike = LIKENESS.test(s) || has(s, AFTER);
   const isNew =
     after.length > 0 &&
-    (LIKENESS.test(s) || has(s, AFTER)
-      ? has(s, NEW) || has(s, ASKS)
-      : !whole.titles && has(s, WRITES));
+    (isLike ? has(s, NEW) || has(s, ASKS) : writes && (!inTitle.length || has(s, NEW)));
+  const isMeantAsNew = writes && !inTitle.length;
   if (
     piece &&
     !isNew &&
+    !isMeantAsNew &&
     !meant.unsure &&
     isNamed(piece) &&
     !(own.length && !changed?.unknown.length)
@@ -316,6 +364,7 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
   const isBeat = makes && has(s, OF_THE_BEAT);
   const asked =
     isNew ||
+    writes ||
     isSong ||
     isBeat ||
     has(s, ASKS) ||
@@ -336,15 +385,25 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
       return { do: "change", changed: changeByWords(open, words, lang, cat.tracks, touch) };
   }
   const kind = idea.style ?? kindIn(s) ?? (isBeat ? "lo-fi beats" : null);
-  if (feeling || (asked && (kind || after.length))) {
-    const theirs = after.length && !kind ? mannerAfter(after) : null;
-    const style = kind ?? theirs?.style ?? styleFor(wish);
-    const mood = feeling ?? theirs?.feeling ?? STYLES[style]?.mood ?? "Dreamlike";
+  const shaped = kind || after.length > 0 || Object.keys(wish.must).length > 0;
+  // "about the end of the world": whole phrases are only in the whole sentence
+  const about = feeling ?? (writes ? strongest(named.feel) : undefined);
+  if (about || (asked && shaped)) {
+    const theirs = after.length ? mannerAfter(after) : null;
+    const style = kind ?? theirs?.style ?? styleFor(feeling ? wish : named);
+    // in their own manner it feels as theirs does; "like Für Elise, as a tango" is a tango first
+    const own = theirs?.style === style ? theirs.feeling : undefined;
+    const mood = about ?? own ?? STYLES[style]?.mood ?? "Dreamlike";
     // what is said beside the feeling: "with rain, no drums"
-    const also = saidBeside(left.split(" "))
-      .filter((w) => !((readWish(w, cat, lexicon).feel[mood] ?? 0) > 0))
-      .join(" ");
+    const also = saidBeside(
+      left.split(" ").filter((x) => !((readWish(x, cat, lexicon).feel[mood] ?? 0) > 0)),
+    ).join(" ");
     return { do: "new", feeling: mood, style, ...(after.length ? { after } : {}), also, ...absent };
+  }
+  if (writes) {
+    const unknown = named.unknown.map(plain).filter((x) => !isFill(x) && !key.has(x));
+    const also = saidBeside(left.split(" ").filter((x) => !unknown.includes(x))).join(" ");
+    return { do: "any", ...(unknown.length ? { unknown } : {}), ...(also ? { also } : {}) };
   }
   if (piece)
     return {
@@ -441,14 +500,6 @@ function versionIn(
   return o.loaded ? { style, piece: null, also: left, like: !isKind } : null;
 }
 
-/** The verbs that ask for something to be made, where what is to be made follows: "make me a slow song", not "a song to make me cry". */
-const BUILDS =
-  "make|create|generate|produce|mach|mache|erzeuge|generiere|fais|faites|cree|genere|haz|hazme|crea|genera|faz|faca|crie|cria|gere";
-const A_SONG =
-  "song|piece|track|tune|lied|stuck|song|titel|chanson|morceau|titre|cancion|pieza|tema|peca|cancao|faixa|uma (?:\\p{L}+ )?musica";
-/** "Music to write to", "while I write": there somebody writes, and no song is asked for. "I want you to write" asks for one. */
-const SOMEBODY_WRITES =
-  / (?:i|we|they|who|ich|wir|(?<! (?:you|want|like|love|need|try|us) )to) (?:write|compose|invent|improvise|schreibe|komponiere|erfinde|improvisiere)(?= )/gu;
 /** It is said of what plays: "make it sound like Satie". */
 const OF_IT =
   "(?:make|turn|play|let) (?:it|this|that)|(?:mach|mache|lass|spiel|spiele) (?:es|das|dies)|" +
@@ -469,12 +520,7 @@ export function aimOf(
   o: Pick<BriefOptions, "lang" | "styles" | "lexicon"> & { loaded?: boolean } = {},
 ): Aim {
   const s = ` ${plain(text)} `;
-  const told = s.replace(SOMEBODY_WRITES, "");
-  if (
-    has(told, WRITES) ||
-    has(s, `(?:${BUILDS})(?:[ -]\\p{L}+){0,6}? (?:${A_SONG}|${OF_THE_BEAT})`)
-  )
-    return "make";
+  if (asksToWrite(s)) return "make";
   const v = readVersion(text, cat, o);
   if (v?.piece) {
     // "Chopin for strings" may be either, so there it is the title that counts
@@ -482,5 +528,5 @@ export function aimOf(
     const wish = readWish(bare(text, said.lang), cat, o.lexicon ?? said.lexicon);
     if (!v.like || wish.titles?.length) return "make";
   } else if (v && (!v.like || has(s, OF_IT))) return "remake";
-  return told === s && wantsAny(s, false) ? "any" : "find";
+  return s.search(SOMEBODY_WRITES) < 0 && wantsAny(s, false) ? "any" : "find";
 }

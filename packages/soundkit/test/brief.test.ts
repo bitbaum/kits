@@ -136,7 +136,13 @@ function told(b: Brief): string {
         .filter(Boolean)
         .join(", ");
     case "any":
-      return b.surprise ? "anything, a surprise" : "anything";
+      return [
+        b.surprise ? "anything, a surprise" : "anything",
+        b.also && `(${b.also})`,
+        b.unknown && `about ${b.unknown.join("+")}`,
+      ]
+        .filter(Boolean)
+        .join(" ");
     case "manner":
       return `as ${b.style}`;
     case "change":
@@ -380,6 +386,54 @@ test("new music is like whoever is named, and like what is open", () => {
   // new music has no recording it was made from: what it was written after counts again
   const written = { ...open, from: null, feeling: "Dark", after: ["elise"] };
   check([["en", "something similar", "new Dark as faded tape, after elise"]], written);
+});
+
+test("new music is written, whatever old music has the word in its title", () => {
+  const rows: Row[] = [
+    // the forms, each in its own manner; there is a nocturne, a toccata, a symphony and an anthem
+    ["en", "write a lullaby", "new Tender as music box"],
+    ["en", "compose a waltz", "new Melancholic as slow waltz"],
+    ["en", "write a nocturne", "new Tender as night piano"],
+    ["en", "write a toccata", "new Sacred as church organ"],
+    ["en", "write a symphony", "new Tender as evening strings"],
+    ["en", "write an anthem", "new Vast as night drive cinema"],
+    ["en", "write a hymn", "new Sacred as still choir"],
+    ["de", "komponiere einen Walzer", "new Melancholic as slow waltz"],
+    ["fr", "\u00e9cris-moi une valse", "new Melancholic as slow waltz"],
+    ["es", "escribe un vals", "new Melancholic as slow waltz"],
+    ["pt-BR", "componha uma valsa", "new Melancholic as slow waltz"],
+    // whom it is for and what it is about
+    ["en", "write a song for my mother", "new Tender as lo-fi beats"],
+    ["en", "write a song about loneliness", "new Melancholic as faded tape"],
+    ["en", "write me a song about the end of the world", "new Dark as night drive cinema"],
+    ["de", "schreib ein Lied \u00fcber Einsamkeit", "new Melancholic as faded tape"],
+    ["fr", "\u00e9cris une chanson pour ma m\u00e8re", "new Tender as lo-fi beats"],
+    ["es", "escribe una canci\u00f3n sobre la soledad", "new Melancholic as faded tape"],
+    ["pt-BR", "escreve uma m\u00fasica para minha m\u00e3e", "new Tender as lo-fi beats"],
+    // somebody's nocturne is written after theirs, unless it is that one
+    ["en", "write a Chopin nocturne", "new Tender as night piano, after nocturne"],
+    ["en", "write another Moonlight", "new Dark as slow triplets, after moonlight"],
+    ["en", "write variations on F\u00fcr Elise", "new Dark as slow triplets, after elise"],
+    ["en", "write F\u00fcr Elise for strings", "elise as evening strings"],
+    // nobody said what: anything, with what was said beside it, and what was not understood
+    ["en", "write a melody", "anything"],
+    ["en", "write me a hit", "anything"],
+    ["en", "write something nobody has ever heard before", "anything"],
+    ["en", "write a slow song", "anything (a slow song)"],
+    ["en", "write a song in C minor", "anything (a song in c minor)"],
+    ["en", "write a song for my uncle Bob", "anything about uncle+bob"],
+  ];
+  check(rows, null);
+  check(rows, open);
+  // a search stays one
+  check(
+    [
+      ["en", "a nocturne", "nocturne"],
+      ["en", "play a toccata", "toccata"],
+      ["en", "the anthem of Europe", "ode"],
+    ],
+    null,
+  );
 });
 
 test("what was said beside the names is kept", () => {

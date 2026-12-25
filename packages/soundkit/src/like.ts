@@ -39,9 +39,9 @@ const BETWEEN = `(?:(?:${or(
     "mr johann johannes js j s sebastian george georg frideric friedrich domenico francois jean philippe frederic fryderyk franz robert sergei sergey john ludwig van wolfgang amadeus joseph muzio claude maurice gabriel mikhail antonio arcangelo niccolo edvard edward samuel gustav antonin felix josef alexander richard pyotr peter ilyich piotr camille carlo thomas gregorio giovanni pierluigi alonso tomas luis william claudio dmitry arvo eric morten philip steve michael yann terry dave duke keith scott francisco isaac andres dietrich olivier cesar erik",
 )}) )*(?:[dl]')?`;
 /** What may stand beside the name: "a Chopin nocturne", "eine Sonate von Beethoven". */
-const WORK = `(?:${or(
-  "piece pieces song tune track music work score nocturne nocturnes sonata sonate sonaten sonatas symphony symphonie sinfonie sinfonia concerto konzert concierto fugue fuge fuga prelude praludium preludio waltz walzer valse vals valsa etude etudes ballade mazurka polonaise quartet quartett quatuor cuarteto quarteto madrigal motet mass messe misa missa aria invention suite stuck stucke musik morceau morceaux musique pieza musica cancion peca cancao lied chanson solo trio",
-)})`;
+const WORKS =
+  "piece pieces song tune track music work score nocturne nocturnes sonata sonate sonaten sonatas symphony symphonie sinfonie sinfonia concerto konzert concierto fugue fuge fuga prelude praludium preludio waltz walzer valse vals valsa etude etudes ballade mazurka polonaise quartet quartett quatuor cuarteto quarteto madrigal motet mass messe misa missa aria invention suite stuck stucke musik morceau morceaux musique pieza musica cancion peca cancao lied chanson solo trio";
+const WORK = `(?:${or(WORKS)})`;
 /** "If Satie had written it", and what is left standing of that. */
 const WOULD =
   "had has have wrote would hatte schrieb schriebe geschrieben avait l'avait ecrivait hubiera hubiese lo escribiera tivesse o escrevesse";
@@ -123,7 +123,48 @@ function knownNames() {
   });
 }
 
-/** A manner that is played by hand, by any of its names, wherever they stand: "a sad waltz", "something with strings". */
+/** Forms that are no manner of their own, and the one they are written in here. */
+const FORMS: readonly (readonly [string, string])[] = [
+  [
+    "night piano",
+    "nocturne nocturnes notturno nocturno noturno ballad ballads ballade ballades balada balade impromptu impromptus rhapsody rhapsodie rapsodia fantasia fantasie",
+  ],
+  ["slow waltz", "mazurka mazurkas polonaise polonaisen polonesa"],
+  [
+    "running lines",
+    "prelude preludes praludium praludien preludio fugue fugues fuge fugen fuga toccata tocata invention inventions",
+  ],
+  [
+    "sonatina",
+    "sonata sonatas sonate sonaten sonates minuet minuets menuett menuet minueto rondo rondeau divertimento march marches marsch marche marcha",
+  ],
+  ["circles", "etude etudes estudio estudo"],
+  ["water and light", "barcarolle barcarole barcarola arabesque arabeske arabesco"],
+  [
+    "evening strings",
+    "quartet quartett quatuor cuarteto quarteto symphony symphonie sinfonie sinfonia adagio",
+  ],
+  ["storm of strings", "concerto concertos konzert concierto"],
+  [
+    "still choir",
+    "hymn hymns psalm psalms psaume salmo choral chorale mass messe misa missa motet motette gloria",
+  ],
+  ["dark choir", "requiem"],
+  ["evening guitar", "serenade serenata bolero"],
+  ["ragtime", "polka"],
+];
+const formOf = new Map(FORMS.flatMap(([style, l]) => l.split(" ").map((x) => [x, style] as const)));
+const SHAPES = new Set([
+  ...WORKS.split(" "),
+  ...formOf.keys(),
+  ..."waltzes valses album albums single ep hit hits banger bangers record records tracks songs lieder chansons canciones cancoes platte schallplatte disque disques tunes jingle theme score melody melodies melodie melodien melodia duet duett duo".split(
+    " ",
+  ),
+]);
+/** Is a word one for a piece of music, and names none: "nocturne", "album"? */
+export const isForm = (w: string): boolean => SHAPES.has(w);
+
+/** A manner that is played by hand, by any of its names, wherever they stand: "a sad waltz", "something with strings"; or the one a form is written in. */
 export function kindIn(s: string): string | null {
   const [best] = knownNames()
     .all.filter((x) => byHand(x.style))
@@ -131,7 +172,9 @@ export function kindIn(s: string): string | null {
       names.filter((n) => s.includes(` ${n} `)).map((n) => ({ style, n })),
     )
     .sort((a, b) => b.n.length - a.n.length);
-  return best?.style ?? null;
+  if (best) return best.style;
+  const form = s.split(/[ -]/).find((w) => formOf.has(w));
+  return form ? (formOf.get(form) as string) : null;
 }
 
 /** What most of somebody's music is, and the manner that comes nearest to it. */

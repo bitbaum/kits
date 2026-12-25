@@ -285,8 +285,12 @@ const SOLFEGE: Record<string, string> = {
   la: "A",
   si: "B",
 };
-const KEY_SAID =
-  / ([a-h]|do|re|mi|fa|sol|la|si)(is|es|s)?[ -]?(sharp|flat|#|b|diese|bemol|sostenido|sustenido)?[ -]?(major|minor|dur|moll|majeur|mineur|mayor|menor|maior) $/;
+const A_KEY =
+  "([a-h]|do|re|mi|fa|sol|la|si)(is|es|s)?[ -]?(sharp|flat|#|b|diese|bemol|sostenido|sustenido)?[ -]?(major|minor|dur|moll|majeur|mineur|mayor|menor|maior)";
+const KEY_SAID = new RegExp(` ${A_KEY} $`);
+/** The words of a sentence, folded, that say its key: "c" and "minor". */
+export const keyWords = (s: string): string[] =>
+  [...s.matchAll(new RegExp(` ${A_KEY}(?= )`, "g"))].flatMap((m) => m[0].trim().split(/[ -]/));
 /** "In D minor", "cis-Moll", "en la menor". The German B is the B flat of the others. */
 function keySaid(w: string): Key | null {
   const m = KEY_SAID.exec(w);

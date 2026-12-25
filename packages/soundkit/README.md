@@ -169,7 +169,18 @@ const b = readBrief("make it sound like Satie", catalogue, { project, lang: "en"
 // { do: "change", changed: { style: "slow waltz", … } }: remix the same piece in that style
 // "Für Elise as a tango, slower" → { do: "piece", piece, style: "tango", also: "slower", … }
 // "something dark with strings"  → { do: "new", feeling: "Dark", style, also: "with strings" }
+// "write a waltz for my uncle Bob" → { do: "new", feeling: "Melancholic", style: "slow waltz", … }
+// "write a song for my uncle Bob"  → { do: "any", unknown: ["uncle", "bob"] }: anything, or what a model makes of Bob
 // "asdf"                         → { do: "nothing" }: an app may ask a model to say it again
+```
+
+Where music is looked for, a sentence may want some that is not there yet:
+
+```ts
+aimOf("a rainy night", catalogue); // "find": there is some, look for it
+aimOf("write me a lullaby", catalogue); // "make": new music, whatever lullabies there are
+aimOf("make it a tango", catalogue, { loaded: true }); // "remake": what plays, in another manner
+aimOf("surprise me", catalogue); // "any"
 ```
 
 A manner is a machine's or a hand's (`byHand`). By hand, a piece keeps its own

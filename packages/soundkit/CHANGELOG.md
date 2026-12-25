@@ -29,6 +29,13 @@ tune comes back, is led on, and closes.
 - `readBrief` answers `any` where somebody wants something and does not say what:
   "surprise me", "write me a song", "I don't know". "Make me a beat" and "make a techno
   track" are new music where nothing is open.
+- "Write a lullaby", "compose a waltz", "write a Chopin nocturne": what somebody asks
+  to be written is new music, in the manner its form has here (a hymn for a choir, a
+  toccata for the organ), and no longer the old piece with that word in its title. The key
+  that was said is kept ("a song in C minor"), and so is what is said beside it ("slow").
+- A song can be about more things, in five languages: loneliness, one's mother, a hero,
+  peace, home, robots, the end of the world. What says nothing here comes back in
+  `any` as `unknown`.
 - Fixed: "something like Scott Buckley" is one person, not everybody called Scott.
 - Fixed: "another piece" with a piece open made another take of its recording; it is
   another piece, as it was in the other languages.
