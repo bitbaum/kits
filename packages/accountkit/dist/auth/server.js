@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth, } from "better-auth";
+import { APIError } from "better-auth/api";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
@@ -8,6 +9,7 @@ import { decryptOAuthToken } from "better-auth/oauth2";
 import { genericOAuth, magicLink } from "better-auth/plugins";
 import { oidcClients, productGithubApp, placeholderEmail, signInMethods, } from "./methods.js";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "./password.js";
+import { acceptablePicture } from "./picture.js";
 import { DEFAULT_ROLE } from "./roles.js";
 import { authSchema } from "./schema.js";
 import { factorForAllMethods } from "./factor.js";
@@ -220,6 +222,22 @@ export function createAuthInstance(options) {
                 },
             },
             user: {
+                update: {
+                    // What a browser sends as a picture is anybody's to choose: only a
+                    // small one, or an ordinary address, is kept (./picture).
+                    // Only what the person sends: a provider's own picture at sign-in is
+                    // not theirs to be refused for.
+                    before: async (data, context) => {
+                        if (context?.path === "/update-user" &&
+                            "image" in data &&
+                            !acceptablePicture(data.image))
+                            throw new APIError("BAD_REQUEST", {
+                                code: "INVALID_PICTURE",
+                                message: "That picture cannot be kept",
+                            });
+                        return { data };
+                    },
+                },
                 create: {
                     // Runs once the person's row exists (after the sign-up's own
                     // transaction, which also stores its first sign-in method). A person

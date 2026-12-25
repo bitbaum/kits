@@ -6,7 +6,7 @@
  * missing the other's half:
  *
  *  - Loki: initials come from the NAME only. Built from an email local-part,
- *    "butaeff" becomes "B" and tells the person nothing they didn't know.
+ *    "bmiller" becomes "B" and tells the person nothing they didn't know.
  *  - OrangeCat: a display name is NEVER reconstructed from the email address.
  *    Its old chain ended in the local-part titlecased, so
  *    `firstname.lastname@…` came out as "Firstname Lastname" — a real name

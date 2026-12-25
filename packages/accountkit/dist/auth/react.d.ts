@@ -73,7 +73,8 @@ export interface AuthClientLike extends PasswordRecoveryClient {
         callbackURL?: string;
     }): Result;
     updateUser(input: {
-        name: string;
+        name?: string;
+        image?: string | null;
     }): Result;
     deleteUser(input: {
         password?: string;
@@ -123,6 +124,7 @@ export interface AuthClientLike extends PasswordRecoveryClient {
 type Passkey = {
     id: string;
     name?: string | null;
+    createdAt?: string | Date | null;
 };
 export interface AuthClasses {
     button: string;
@@ -201,7 +203,7 @@ export declare function OidcButtons({ client, methods, labels, classes, callback
  * OIDC buttons this deployment has switched on. A second factor, when the
  * account has one, is asked for on the same card.
  */
-export declare function SignInForm({ client, methods, labels, classes, locale, next, signInPath, signUpLink, initialError, codeDoor, }: Common & {
+export declare function SignInForm({ client, methods, labels, classes, locale, next, signInPath, signUpLink, initialError, codeDoor, moreWays, }: Common & {
     /** Where to land, already localised (`/de/account`). */
     next: string;
     /** This page, localised: where a failed OIDC round trip comes back to. */
@@ -211,8 +213,16 @@ export declare function SignInForm({ client, methods, labels, classes, locale, n
     initialError?: boolean;
     /** A product's own code as a way in, beside everything else (see CodeDoor). */
     codeDoor?: CodeDoor;
+    /**
+     * Show Google, Apple, GitHub, Meta and X behind an arrow while they are not
+     * connected here: greyed out, and saying so. One that gets connected moves
+     * up to the buttons by itself.
+     */
+    moreWays?: boolean;
 }): import("react").JSX.Element;
 export { PasswordRecoveryForm } from "./recovery.js";
+export { PictureField } from "./picture-field.js";
+export { MoreWays, ProviderMark, KNOWN_PROVIDERS } from "./providers.js";
 export { uiLocalesFor } from "./ui-locales.js";
 /**
  * A new account in one step. No real name is asked for — a display name is
@@ -228,7 +238,7 @@ export declare function SignUpForm({ client, methods, labels, classes, locale, n
     signInLink: ReactNode;
 }): import("react").JSX.Element;
 /** Everything about one's own account, and the way out of it. */
-export declare function AccountPanel({ client, methods, labels, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile, }: Common & {
+export declare function AccountPanel({ locale, client, methods, labels, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile, picture, moreWays, signInPath, }: Common & {
     user: {
         name: string;
         /** Null when the account has no address that can receive mail. */
@@ -236,6 +246,8 @@ export declare function AccountPanel({ client, methods, labels, classes, user, l
         emailVerified: boolean;
         role: string;
         twoFactorEnabled: boolean;
+        /** Their picture, for `picture`. */
+        image?: string | null;
     };
     /** Provider ids of the sign-in methods this account has ("credential", "orangecat", …). */
     linked: string[];
@@ -260,6 +272,15 @@ export declare function AccountPanel({ client, methods, labels, classes, user, l
      * Profile section out, so one person never has two names that drift apart.
      */
     ownProfile?: boolean;
+    /**
+     * Let the person choose a picture in the Profile section (kept in their own
+     * row, ./picture). For a product that shows `user.image` anywhere.
+     */
+    picture?: boolean;
+    /** Show the ways in that are not connected yet, as on SignInForm. */
+    moreWays?: boolean;
+    /** The sign-in page, for a second factor and for a way in that leaves this page. */
+    signInPath?: string;
 }): import("react").JSX.Element;
 export { DEFAULT_AUTH_LABELS, authErrorText, fill, type AuthError, type AuthLabels, };
 /**
