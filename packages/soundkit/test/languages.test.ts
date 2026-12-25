@@ -7,11 +7,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  bare,
   changeByWords,
   compose,
   langOf,
   projectFrom,
   readSay,
+  readWish,
   saidIn,
   type Catalogue,
 } from "@bitbaum/soundkit";
@@ -107,6 +109,61 @@ distort it | verzerr es | sature-le | distorsiónalo | distorce
 louder | lauter | plus fort | más fuerte | mais alto
 quieter | leiser | moins fort | menos fuerte | mais baixo
 `;
+/** What somebody types to get a set. The small words matter most: "ohne Klavier" once gave nothing but piano. */
+const SET = `
+a rainy night, no singing | eine Regennacht, ohne Gesang / eine Regennacht ohne Stimmen | une nuit de pluie, sans chant / une nuit de pluie, pas de voix | una noche de lluvia, sin canto / una noche de lluvia sin voces | uma noite de chuva, sem canto / uma noite de chuva sem vozes
+no piano | ohne Klavier / kein Klavier | sans piano / pas de piano | sin piano | sem piano
+no piano or organ | kein Klavier oder Orgel / ohne Klavier und ohne Orgel | ni piano ni orgue / sans piano ou orgue | sin piano u órgano / sin piano ni órgano | sem piano ou órgão / sem piano nem órgão
+no piano but organ | ohne Klavier aber Orgel | sans piano mais orgue | sin piano pero órgano | sem piano mas órgão
+the organ | die Orgel | l'orgue | el órgano | o órgão
+not sad | nicht traurig | pas triste | no triste | não triste
+wide and calm, for thinking | weit und ruhig, zum Nachdenken | vaste et calme, pour réfléchir | amplio y tranquilo, para pensar | amplo e calmo, para pensar
+dark techno, faster and faster | dunkler Techno, immer schneller | techno sombre, de plus en plus vite | techno oscuro, cada vez más rápido | techno escuro, cada vez mais rápido
+calmer and calmer | immer ruhiger | de plus en plus calme | cada vez más tranquilo | cada vez mais calmo
+an hour to fall asleep | eine Stunde zum Einschlafen | une heure pour m'endormir / une heure pour s'endormir | una hora para dormirme | uma hora para adormecer
+half an hour for sleeping | eine halbe Stunde zum Schlafen | une demi-heure pour dormir | media hora para dormir | meia hora para dormir
+an hour and a half of piano | anderthalb Stunden Klavier | une heure et demie de piano | una hora y media de piano | uma hora e meia de piano
+two hours of organ | zwei Stunden Orgel | deux heures d'orgue | dos horas de órgano | duas horas de órgão
+20 minutes of drum and bass | 20 Minuten Drum and Bass | 20 minutes de drum and bass | 20 minutos de drum and bass | 20 minutos de drum and bass
+like Satie, but stranger | wie Satie, aber seltsamer | comme Satie, mais plus étrange | como Satie, pero más extraño | como Satie, mas mais estranho
+`;
+const SHELF = {
+  tracks: [
+    {
+      title: "Gymnopédie No. 1",
+      composer: "Erik Satie",
+      instruments: ["piano", "organ"],
+      vibes: [],
+    },
+  ],
+  genres: ["Techno", "Drum & Bass"],
+  regions: [],
+  eras: [],
+  moods: ["Night", "Rain", "Morning", "Deep"],
+  vibes: ["Dark", "Dreamlike", "Melancholic", "Psychedelic", "Serene", "Vast"],
+} as unknown as Catalogue;
+
+test("a set: the same words ask for the same in five languages", () => {
+  const wish = (words: string, page: string) => {
+    const lang = langOf(words, page);
+    const w = readWish(bare(words, lang), SHELF, saidIn(lang).lexicon);
+    // a word may say a second feeling a little in one language and not in the next
+    const feel = Object.keys(w.feel).filter((f) => w.feel[f]! > 0.6);
+    return { ...w, feel: feel.filter((f) => f !== "Deep").sort(), energy: undefined };
+  };
+  for (const [english, ...others] of rowsOf(SET)) {
+    const want = wish(english![0]!, "en");
+    assert.deepEqual(want.unknown, [], english![0]);
+    others.forEach((ways, i) => {
+      for (const words of ways) assert.deepEqual(wish(words, LANGUAGES[i + 1]!), want, words);
+    });
+  }
+  // and it does ask for something
+  assert.deepEqual(wish("ohne Klavier", "de").not, ["piano"]);
+  assert.deepEqual(wish("sans chant", "fr").must, { instrumental: ["1"] });
+  assert.equal(wish("uma hora e meia de piano", "pt-BR").minutes, 90);
+});
+
 const EMPTY: Catalogue = {
   tracks: [],
   genres: [],
@@ -128,7 +185,9 @@ test("a deck: the same words ask for the same, or do the same, in five languages
       than,
       where,
       any,
-      feel: Object.keys(wish.feel).filter((f) => f !== "Morning"),
+      feel: Object.keys(wish.feel)
+        .filter((f) => f !== "Morning")
+        .sort(),
     };
   };
   for (const [english, ...others] of rowsOf(DECK)) {

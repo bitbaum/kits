@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.12.0 — 2026-12-25
+
+A map of all the music, and sentences that are not read backwards.
+
+- New: `atlasOf` gives every recording a place on a round field: its feeling
+  says which way from the middle, how lively it is how far out. Neighbours sound
+  alike, every one can be pointed at with a finger, and `around` makes a set of
+  the piece that was touched and what lies next to it. `listenInAt` is the
+  second from which a few seconds say most about a piece.
+- Fixed: a wish in German, French, Spanish or Portuguese lost its "no": "ohne
+  Klavier" gave nothing but piano and "sans chant" gave singing. Refusals, "but"
+  and "or", "half an hour", "to fall asleep" and "faster and faster" are now read
+  in all five languages, and a test holds 75 sentences to their English ones
+  (`Grammar`; a `Lexicon` brings its own, or is read with the English one).
+- Fixed: "drum and bass" was never understood, in no language, because the
+  catalogue writes it with an "&".
+- New: "wide", "endless", "for thinking", "sleeping" and their like in the other
+  languages; German compounds ("Regennacht", "Winterabend"); French words behind
+  an apostrophe ("l'orgue").
+
 ## 0.11.1 — 2026-12-24
 
 The same wish does the same in all five languages. A test holds about 280

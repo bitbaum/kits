@@ -226,6 +226,23 @@ Notes and keys for a hand that knows neither: `intoKey` moves a note to the near
 of the key, `noteName` calls it what the key calls it (G sharp in E major, A flat in F
 minor), `writtenKey` spells a key as it is printed (D flat major, not C sharp major).
 
+## A map of the music
+
+```ts
+const map = atlasOf(catalogue);
+map.places; // [{ track, feel: "Dreamlike", x, y }]: a round field, its edge at 1
+map.sectors; // [{ feel, from, to, count }]: which part of the ring is whose, in turns
+map.near(x, y)[0]; // what a finger means
+map.around(id, { minutes: 45 }); // that piece and its neighbours, in an order that flows
+```
+
+Which way a piece lies from the middle says what it feels like, how far out how
+lively it is. The ten feelings go round in an order in which neighbours are alike
+(`FEELING_RING`), and each has room for as much music as it has. A piece leans
+towards its second feeling but stays with its first, and all of them make room
+for each other. Numbers only: Klangy draws them as lights on a record.
+`listenInAt(track)` is the second from which a few seconds say most about it.
+
 ## A set from words
 
 ```ts
@@ -240,6 +257,16 @@ pieces and says which demands it had to drop (`relaxed`). `orderSet` puts them
 in an order that follows the arc and joins well. It is a word list, not a
 language model: instant, offline, testable, and honest about words it does not
 know (`wish.unknown`). An app with a model lets the model write the `Wish`.
+
+It is read in five languages. `langOf` finds the one a sentence is in, `bare`
+takes the endings off, and `saidIn(lang).lexicon` has the words and the small
+ones that decide everything (`Grammar`): "ohne", "sans", "sin" and "sem" refuse
+what comes next.
+
+```ts
+const lang = langOf(words, "de");
+makeSet(cat, bare(words, lang), { lexicon: saidIn(lang).lexicon });
+```
 
 ## A desk to play by hand
 

@@ -173,9 +173,11 @@ export {
   wishScore,
   isEmptyWish,
   LEXICON,
+  GRAMMAR,
   type Wish,
   type Arc,
   type Lexicon,
+  type Grammar,
 } from "./ask.js";
 export {
   orderSet,
@@ -190,6 +192,7 @@ export {
   type MadeSet,
   type Artist,
 } from "./playlist.js";
+export { atlasOf, listenInAt, FEELING_RING, type Atlas, type Place, type Sector } from "./atlas.js";
 export { steadyFrame } from "./frame.js";
 export { creditBlock, creditsText, type CreditsOptions } from "./credits.js";
 export {

@@ -39,6 +39,64 @@ export type Lexicon = {
   must: Record<string, string>;
   /** Words that say nothing about music. */
   skip: string[];
+  /** The small words of the language; English when there are none. */
+  grammar?: Grammar;
+};
+
+/**
+ * The small words of a language: what refuses the next one, how long it should
+ * be and where it should go. Regular expressions as text, over a sentence
+ * without accents, and without groups that capture.
+ */
+export type Grammar = {
+  /** "No", "without", "less": what comes next is not wanted. */
+  no: string;
+  /** Of those, the ones that leave nothing: "no singing" is no "less singing". */
+  none: string;
+  /** Singing, after one of them. */
+  sung: string;
+  /** Begins a new thought, so that nothing is refused any longer: "but". */
+  but: string;
+  /** Carries the refusal on: "no piano or strings". */
+  or: string;
+  hours: string;
+  minutes: string;
+  /** Times said in one go, in minutes: "half an hour". */
+  times: readonly (readonly [string, number])[];
+  numbers: Record<string, number>;
+  rise: string;
+  fall: string;
+  wave: string;
+  /** Within what falls or rises: somebody wants to sleep, or to wake up. */
+  sleep: string;
+  wake: string;
+};
+
+export const GRAMMAR: Grammar = {
+  no: "no|not|without|nothing|never|except|avoid|less",
+  none: "no|without|not",
+  sung: "singing|singers?|vocals?|voices?|words|lyrics",
+  but: "but",
+  or: "or|nor",
+  hours: "hours?|hrs?|h",
+  minutes: "minutes?|mins?",
+  times: [
+    ["half an? hour", 30],
+    ["(?:an|one) hour and a half", 90],
+  ],
+  numbers: { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 },
+  rise:
+    "build(?:s|ing)? up|rising|(?:wake|waking)(?: me)?(?: up)?|getting stronger|" +
+    "faster and faster|louder and louder|stronger and stronger|wilder and wilder|livelier and livelier|" +
+    "more and more(?! (?:calm|quiet|relaxed|slow|gentle|sleepy))",
+  fall:
+    "wind(?:ing)?(?: me)? down|calm(?:ing)?(?: me)? down|fading|slow(?:ing)? down|" +
+    "(?:fall(?:ing)?|go(?:ing)?|get(?:ting)?) (?:asleep|to sleep)|" +
+    "slower and slower|calmer and calmer|quieter and quieter|softer and softer|" +
+    "more and more (?:calm|quiet|relaxed|slow|gentle|sleepy)",
+  wave: "ups and downs|waves|journey",
+  sleep: "sleep",
+  wake: "\\bwak",
 };
 
 /** English. An app adds its own words, or another language, by passing its own. */
@@ -100,6 +158,10 @@ export const LEXICON: Lexicon = {
     meditate: { Sacred: 0.5, Serene: 1 },
     meditation: { Sacred: 0.5, Serene: 1 },
     vast: { Vast: 1 },
+    wide: { Vast: 1 },
+    spacious: { Vast: 1 },
+    endless: { Vast: 1 },
+    immense: { Vast: 1 },
     epic: { Vast: 1, Passionate: 0.5 },
     grand: { Vast: 1 },
     space: { Vast: 1 },
@@ -121,6 +183,7 @@ export const LEXICON: Lexicon = {
     sleep: { Night: 1, Serene: 1 },
     sleepy: { Night: 1, Serene: 1 },
     asleep: { Night: 1, Serene: 1 },
+    sleeping: { Night: 1, Serene: 1 },
     rain: { Rain: 1 },
     rainy: { Rain: 1 },
     autumn: { Rain: 0.7, Melancholic: 0.4 },
@@ -139,6 +202,8 @@ export const LEXICON: Lexicon = {
     studying: { Serene: 0.8 },
     concentrate: { Serene: 0.7, Deep: 0.6 },
     concentration: { Serene: 0.7, Deep: 0.6 },
+    think: { Serene: 0.7, Deep: 0.6 },
+    thinking: { Serene: 0.7, Deep: 0.6 },
     read: { Serene: 0.8 },
     reading: { Serene: 0.8 },
   },
@@ -176,6 +241,10 @@ export const LEXICON: Lexicon = {
     strings: "strings",
     orchestral: "orchestra",
     synth: "synthesizer",
+    "drum and bass": "Drum & Bass",
+    "drum n bass": "Drum & Bass",
+    dnb: "Drum & Bass",
+    jungle: "Drum & Bass",
     japan: "East Asia",
     japanese: "East Asia",
     china: "East Asia",
@@ -200,7 +269,6 @@ export const LEXICON: Lexicon = {
   ).split(" "),
 };
 
-const NO = new Set(["no", "not", "without", "nothing", "never", "except", "avoid", "less"]);
 const plain = (s: string) =>
   s
     .toLowerCase()
@@ -208,17 +276,30 @@ const plain = (s: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[’`]/g, "'");
 
-function minutesOf(s: string): number | undefined {
-  if (/\bhalf an? hour\b/.test(s)) return 30;
-  if (/\b(an|one) hour and a half\b/.test(s)) return 90;
-  const m =
-    /(\d+(?:[.,]\d+)?|\ban?|\bone|\btwo|\bthree)[\s-]*(hours?|hrs?|h|minutes?|mins?)\b/.exec(s);
-  if (!m) return undefined;
-  const word: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3 };
-  const n = word[m[1] as string] ?? Number((m[1] as string).replace(",", "."));
-  const min = /^h/.test(m[2] as string) ? n * 60 : n;
-  return Math.min(600, Math.max(5, Math.round(min)));
+/** How long, in minutes, and the sentence without it. */
+function minutesOf(s: string, g: Grammar): { minutes?: number; rest: string } {
+  for (const [said, minutes] of g.times) {
+    const time = new RegExp(`\\b(?:${said})\\b`, "g");
+    if (time.test(s)) return { minutes, rest: s.replace(time, " ") };
+  }
+  const time = new RegExp(
+    `(?:(\\d+(?:[.,]\\d+)?)[\\s-]*|\\b(${Object.keys(g.numbers).join("|")})[\\s-]+)(?:(${g.hours})|${g.minutes})\\b`,
+  );
+  const m = time.exec(s);
+  if (!m) return { rest: s };
+  const n = m[1] ? Number(m[1].replace(",", ".")) : (g.numbers[m[2] as string] ?? 1);
+  return {
+    minutes: Math.min(600, Math.max(5, Math.round(m[3] ? n * 60 : n))),
+    rest: s.replace(new RegExp(time.source, "g"), " "),
+  };
 }
+
+/** The words of a plain sentence; French ones without the letter before an apostrophe ("l'orgue"). */
+const wordsIn = (s: string): string[] =>
+  s
+    .split(/[^a-z0-9'-]+/)
+    .map((w) => w.replace(/^(?:[cdjlmnst]|qu)'(?=[a-z]{2})/, ""))
+    .filter(Boolean);
 
 /** The same word with another ending: "vertraumt" and "vertraumtes", "oscuro" and "oscura". */
 function sameWord(known: string, said: string): boolean {
@@ -232,39 +313,30 @@ function sameWord(known: string, said: string): boolean {
 /** Read a wish out of plain words, against what this catalogue holds. */
 export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): Wish {
   const wish: Wish = { must: {}, feel: {}, not: [], like: [], unknown: [] };
-  let s = ` ${plain(text)} `;
-  const minutes = minutesOf(s);
-  if (minutes !== undefined) {
-    wish.minutes = minutes;
-    s = s.replace(
-      /\bhalf an? hour\b|\b(an|one) hour and a half\b|(\d+(?:[.,]\d+)?|\ban?|\bone|\btwo|\bthree)[\s-]*(hours?|hrs?|h|minutes?|mins?)\b/g,
-      " ",
-    );
+  const g = lex.grammar ?? GRAMMAR;
+  const { minutes, rest } = minutesOf(` ${plain(text)} `, g);
+  if (minutes !== undefined) wish.minutes = minutes;
+  let s = rest;
+  for (const arc of ["rise", "fall", "wave"] as const) {
+    const said = new RegExp(`\\b(?:${g[arc]})\\b`, "g");
+    if (!said.test(s)) continue;
+    wish.arc ??= arc;
+    if (arc === "fall")
+      Object.assign(
+        wish.feel,
+        new RegExp(g.sleep).test(s) ? { Serene: 1, Night: 1 } : { Serene: 1 },
+      );
+    if (arc === "rise" && new RegExp(g.wake).test(s)) wish.feel["Morning"] = 1;
+    s = s.replace(said, " ");
   }
-  const arcs: [RegExp, Arc][] = [
-    [/\b(build(s|ing)? up|rising|wake( me)?( up)?|waking( me)?( up)?|getting stronger)\b/g, "rise"],
-    [
-      /\b(wind(ing)?( me)? down|calm(ing)?( me)? down|(fall(ing)?|go(ing)?|get(ting)?) (asleep|to sleep)|fading|slow(ing)? down)\b/g,
-      "fall",
-    ],
-    [/\b(ups and downs|waves|journey)\b/g, "wave"],
-  ];
-  for (const [re, arc] of arcs)
-    if (re.test(s)) {
-      wish.arc ??= arc;
-      if (arc === "fall")
-        Object.assign(wish.feel, /sleep/.test(s) ? { Serene: 1, Night: 1 } : { Serene: 1 });
-      if (arc === "rise" && /\bwak/.test(s)) wish.feel["Morning"] = 1;
-      s = s.replace(re, " ");
-    }
-  if (
-    /\b(no|without|not?) (singing|singers?|vocals?|voices?|words|lyrics)\b|\binstrumental\b/.test(s)
-  ) {
+  // a small word may stand between: "pas de chant", "without any vocals"
+  const unsung = new RegExp(
+    `\\b(?:${g.none}) (?:[a-z]{1,3} )?(?:${g.sung})\\b|\\binstrumental\\b`,
+    "g",
+  );
+  if (unsung.test(s)) {
     wish.must.instrumental = ["1"];
-    s = s.replace(
-      /\b(no|without|not?) (singing|singers?|vocals?|voices?|words|lyrics)\b|\binstrumental\b/g,
-      " ",
-    );
+    s = s.replace(unsung, " ");
   }
 
   // everything the catalogue can be asked for, by its own names, and the lexicon's words for it
@@ -283,9 +355,11 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
   const no = (value: string) => () => {
     if (!wish.not.includes(value)) wish.not.push(value);
   };
+  // a name as the words of a sentence have it: "Drum & Bass" is "drum bass" there
+  const named = (v: string) => wordsIn(plain(v)).join(" ");
   for (const [key, values] of facets)
     for (const v of values)
-      for (const w of [plain(v), ...Object.keys(lex.must).filter((x) => lex.must[x] === v)]) {
+      for (const w of [v, ...Object.keys(lex.must).filter((x) => lex.must[x] === v)].map(named)) {
         // "piano" is an instrument before it is a genre, so "classical piano" asks for both
         if (known.has(w)) continue;
         known.set(w, must(key, v));
@@ -309,21 +383,25 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
       for (const w of plain(who).split(/[^a-z]+/))
         if (w.length > 3 && !known.has(w) && !lex.skip.includes(w)) names.set(w, w);
 
-  const words = s.split(/[^a-z0-9'-]+/).filter(Boolean);
+  const words = wordsIn(s);
+  const only = (said: string) => new RegExp(`^(?:${said})$`);
+  const refuses = only(g.no);
+  const turns = only(g.but);
+  const goesOn = only(g.or);
   let negated = false;
   let carried = false; // "no piano or strings": the refusal carries over an "or", not over a new thought
   for (let i = 0; i < words.length; i++) {
     const w = words[i] as string;
-    if (NO.has(w)) {
+    if (refuses.test(w)) {
       negated = true;
       carried = false;
       continue;
     }
-    if (w === "but") {
+    if (turns.test(w)) {
       negated = carried = false;
       continue;
     }
-    if ((w === "or" || w === "nor") && carried) {
+    if (goesOn.test(w) && carried) {
       negated = true;
       continue;
     }
