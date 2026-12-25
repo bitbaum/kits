@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.61.0 — 2026-12-25 — the messages are there at the first paint
+
+AOZ's page had the messages on the server and still opened on a spinner, longest on the slow phones its readers have.
+
+- **`Messenger` `initial`**: `{ conversations, thread: { messages, before } }`, what the page already loaded. It is drawn on the server; the transport is asked once the browser has taken over.
+- **Fixed, right to left**: the back arrow points the right way, and a message in another script keeps its full stop at its own end.
+- **Fixed**: somebody who only reads a conversation is not counted among its people.
+- For a consumer: `initial` changes nothing unless you pass it.
+
+## 0.60.1 — 2026-12-25 — no action of a chat is cut
+
+- **Fixed: Pin · Rename · Delete under a chat** shared three equal cells, and a longer word ("Umbenennen") was cut. Each cell is now as wide as its word, and they wrap.
+
+## 0.60.0 — 2026-12-25 — pinned chats, and another AI
+
+Owner, 2026-12-25: the chat has one highest standard, and it is reached here, not in each product. Both were asked for on Virgil in Tlonix.
+
+- **Pinned chats**: Pin in a row's "…" and in the header's menu, and a group "Pinned" on top. Offered only where the pin is kept: `localConversationStore` does, `httpConversationStore` with `pins: true` once the server takes `PATCH { pinned }`, your own store with a `pin` method. On a full device a pinned chat is the last to go.
+- **`ChatThread` `another`**: "Ask another AI" beside Try again, on the same answers and under a failed one, with the name of the AI that wrote it. The product says who else there is and asks. Not in `ChatApp` yet: its stores keep one line of messages, and the first answer would be lost.
+- For a consumer: `ChatApp` on `localConversationStore` offers pins at once. `ConversationGroupKey` has a fourth value, `"pinned"`, which only a pinned chat gets. New labels with English defaults, to translate: `pinned`, `pin`, `unpin` (`ChatApp`), `another`, `anotherAsk`, `anotherClose` (thread).
+
+## 0.59.0 — 2026-12-25 — a page about one conversation
+
+Owner, 2026-12-25, on AOZ: the messages between a pair were "atrociously bad". The box was this package's, the thread was the app's own: `Messenger` always came with its list, so a page with a single conversation was built by hand.
+
+- **`Messenger` `list={false}`**: the conversation alone, at every width.
+- **`onBack`**: where its arrow leads. Without it there is no arrow.
+- **`notice`**: a line under the top bar that stays, for what everyone in the conversation should know.
+- **Fixed: a link to a conversation opens on it from the first paint.** The server's page said "Choose a conversation" until the browser took over.
+- For a consumer: nothing changes unless you pass one of them.
+
 ## 0.58.0 — 2026-12-25 — a chat in a box of another colour is readable
 
 Found in Klangy: the help chat sits in a dark panel, the panel sets `--ck-raised` and `--ck-fg`, and what the person wrote was white on white.

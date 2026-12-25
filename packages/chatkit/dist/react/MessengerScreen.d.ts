@@ -4,6 +4,7 @@ import { type ComposerLabelOverrides, type ComposerVoice } from "./Composer.js";
 import { type ConversationListProps } from "./ConversationList.js";
 import type { RenderLink } from "./Markdown.js";
 import { type MessengerLabelOverrides } from "./messenger-labels.js";
+import { type MessengerInitial } from "./use-messenger.js";
 import { type UploadOptions } from "./use-uploads.js";
 export type MessengerComposerOptions = {
     /** The microphone. Pass `{ transcribeUrl }` so it works where the browser's
@@ -65,10 +66,27 @@ export type MessengerProps = {
     conversationId?: string | null;
     onConversationChange?: (id: string | null) => void;
     composer?: MessengerComposerOptions;
+    /**
+     * What the page already loaded on the server: shown at the first paint, with
+     * no spinner in between. The transport is still asked once the browser has
+     * taken over. Read once, when the Messenger starts.
+     */
+    initial?: MessengerInitial;
     /** Where unsent words are kept. Default: this tab (`sessionDrafts`). */
     drafts?: MessengerDrafts;
     /** Under the list's title. */
     listHeader?: ReactNode;
+    /**
+     * `false` for a page about ONE conversation (a client and their team, a
+     * pair): no list beside it or behind it. Give `conversationId`, and `onBack`
+     * if the page came from somewhere.
+     */
+    list?: boolean;
+    /** With `list={false}`: the arrow in the top bar leads here, at every width. */
+    onBack?: () => void;
+    /** Under the top bar, for as long as the conversation is open: what everyone
+     *  in it should know ("The coordination can read this"). */
+    notice?: ReactNode;
     /** What the app adds to the box's "+" (see `MessengerComposerAction`). */
     actions?: readonly MessengerComposerAction[];
     /** At the end of a card, for this reader (a product's own control). */
@@ -107,5 +125,5 @@ export type MessengerProps = {
  * An app that needs its own arrangement uses the parts it is made of:
  * `useMessenger`, `ConversationList`, `MessageThread`.
  */
-export declare function Messenger({ viewer, transport, agents, conversationId, onConversationChange, composer, drafts, listHeader, actions, renderCardAction, headerActions, profileHref, search, renderLink, agentMark, fill, locale, timeZone, agentPatienceMs, labels: labelOverrides, className, }: MessengerProps): import("react").JSX.Element;
+export declare function Messenger({ viewer, transport, agents, conversationId, onConversationChange, initial: seeded, composer, drafts, listHeader, list, onBack, notice: standing, actions, renderCardAction, headerActions, profileHref, search, renderLink, agentMark, fill, locale, timeZone, agentPatienceMs, labels: labelOverrides, className, }: MessengerProps): import("react").JSX.Element;
 //# sourceMappingURL=MessengerScreen.d.ts.map

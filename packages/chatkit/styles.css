@@ -2343,6 +2343,17 @@ details.ck-thinking[open] > summary svg {
   font-size: 0.9375rem;
   cursor: pointer;
 }
+/* Three words, in any language: each cell as wide as its word needs, and a
+   line more rather than a word cut ("Umbenennen" in a 288px rail). */
+.ck-history-three {
+  display: flex;
+  flex-wrap: wrap;
+}
+.ck-history-three > button {
+  flex: 1 1 auto;
+  padding: 0 0.5rem;
+  white-space: nowrap;
+}
 .ck-history-pair > button:hover,
 .ck-history-retry:hover {
   border-color: var(--ck-line-2);
@@ -3449,6 +3460,37 @@ a.ck-turn-chip:hover {
   text-decoration: none;
 }
 
+/* "Ask another AI" under an answer: the choices are a line of their own. */
+.ck-another {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline-start: 0.5rem;
+  color: var(--ck-muted);
+  font-size: 0.8125rem;
+}
+.ck-another-choice {
+  min-height: var(--ck-target);
+  padding: 0 0.875rem;
+  border: 1px solid var(--ck-line-2);
+  border-radius: 999px;
+  background: none;
+  color: var(--ck-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.ck-another-choice:hover {
+  background: var(--ck-raised);
+}
+.ck-another-by {
+  align-self: center;
+  padding-inline: 0.5rem;
+  color: var(--ck-muted);
+  font-size: 0.8125rem;
+}
+
 /* The model button in a chat's header, and the sheet it opens (ModelSheet).
    In the full sheet: a product that offers its own model uses ChatApp or
    loads styles.css, and the embedded sheet is at its transfer budget. */
@@ -4362,6 +4404,10 @@ a.ck-model-plan-go {
 .ck-msgr-viewport .ck-msgr-list-head {
   padding-top: calc(0.25rem + env(safe-area-inset-top, 0px));
 }
+/* Back points to where reading starts, which is the right in Arabic. */
+[dir="rtl"] .ck-msgr-top > .ck-icon-btn:first-child > svg {
+  transform: scaleX(-1);
+}
 .ck-msgr-top .ck-icon-btn {
   border-color: transparent;
   background: transparent;
@@ -4583,6 +4629,12 @@ a.ck-model-plan-go {
   /* A link in a sentence is text, not a 44px target. */
   min-width: 0;
   min-height: 0;
+}
+/* The words decide their own direction, not the page: German on an Arabic
+   page put its full stop in front. Not `dir`, which would turn the bubble. */
+.ck-msgr-bubble,
+.ck-msgr-quote-text {
+  unicode-bidi: plaintext;
 }
 .ck-msgr .ck-msgr-bubble p {
   margin-block: 0;

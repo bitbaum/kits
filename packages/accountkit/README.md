@@ -432,6 +432,23 @@ AccountKit's own sign-up, reset and password endpoints answer 404 through it,
 so the product's writers stay the only ones until it adopts AccountKit's
 screens.
 
+### Everything there, connected or not
+
+```tsx
+<SignInForm … moreWays />
+<AccountPanel … moreWays picture signInPath="/sign-in" />
+```
+
+`moreWays` shows Google, Apple, GitHub, Meta and X behind an arrow while they
+are not connected: greyed out, saying "Not connected yet". Connecting one is
+done once, in the shared sign-in (`SIGNIN_*`): it publishes the provider and
+the button becomes real in every product, with no change here. `picture` lets a
+person choose one; it is kept small in `user.image`, which `AccountMenu` shows.
+
+A change that needs a fresh session (15 minutes) asks for it in place and goes
+on. `accountPath` must be the page the panel is on: a way in that leaves the
+page comes back there.
+
 When the product renders `SignInForm`, `SignUpForm` and `AccountPanel` and has
 retired its own credential writers, it passes `screens: "accountkit"`: every
 AccountKit endpoint opens (magic link, passkeys, two-factor, recovery,

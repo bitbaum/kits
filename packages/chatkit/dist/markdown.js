@@ -49,6 +49,27 @@ export function parseBlocks(text) {
             blocks.push({ kind: "code", lang, code: code.join("\n") });
             continue;
         }
+        // A formula on lines of its own, until its end mark (or the end, while it
+        // is still streaming in). A lone `$` is money, never a formula.
+        const opens = /^(\$\$|\\\[)/.exec(line);
+        if (opens) {
+            const close = opens[1] === "$$" ? "$$" : "\\]";
+            const first = line.slice(2);
+            const end = first.indexOf(close);
+            if (end < 0 || !first.slice(end + 2).trim()) {
+                list = null;
+                const tex = [end < 0 ? first : first.slice(0, end)];
+                while (end < 0 && ++i < lines.length) {
+                    const next = lines[i] ?? "";
+                    const stop = next.indexOf(close);
+                    tex.push(stop < 0 ? next : next.slice(0, stop));
+                    if (stop >= 0)
+                        break;
+                }
+                blocks.push({ kind: "math", tex: tex.join("\n").trim() });
+                continue;
+            }
+        }
         if (!line) {
             list = null;
             continue;
@@ -196,7 +217,7 @@ export function listLead(text) {
 export function isCardList(items) {
     return items.length >= 2 && items.every((it) => listLead(it.text) !== null);
 }
-const INLINE_RE = /(`[^`]+`|!\[[^\]]*\]\([^)\s]+\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\[[^\]]+\]\([^)\s]+\)|\[[A-Z]{1,2}\d{1,3}(?:,\s*[A-Z]{1,2}\d{1,3})*\]|https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
+const INLINE_RE = /(`[^`]+`|\\\(.+?\\\)|\$\$[^$]+\$\$|!\[[^\]]*\]\([^)\s]+\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\[[^\]]+\]\([^)\s]+\)|\[[A-Z]{1,2}\d{1,3}(?:,\s*[A-Z]{1,2}\d{1,3})*\]|https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
 export function parseInline(text) {
     const out = parseInlineRaw(text);
     // A citation a model writes before the full stop (`… tools [F2].`) is
@@ -232,6 +253,9 @@ function parseInlineRaw(text) {
         }
         else if (part.startsWith("`") && part.endsWith("`") && part.length > 1) {
             out.push({ kind: "code", text: part.slice(1, -1) });
+        }
+        else if (/^(\\\(.+\\\)|\$\$[^$]+\$\$)$/.test(part)) {
+            out.push({ kind: "math", tex: part.slice(2, -2).trim() });
         }
         else if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
             const inner = part.slice(2, -2);

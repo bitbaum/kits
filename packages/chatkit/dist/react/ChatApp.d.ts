@@ -27,6 +27,9 @@ export type ChatAppLabels = {
     save: string;
     cancel: string;
     search: string;
+    pinned: string;
+    pin: string;
+    unpin: string;
     today: string;
     yesterday: string;
     earlier: string;

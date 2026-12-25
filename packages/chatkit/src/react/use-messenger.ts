@@ -30,6 +30,12 @@ import {
   type MessengerThreadState,
 } from "../messenger-state.js";
 
+export type MessengerInitial = {
+  conversations: readonly MessengerConversation[];
+  /** The newest page of the conversation given as `conversationId`. */
+  thread?: { messages: readonly MessengerMessage[]; before: string | null };
+};
+
 export type UseMessengerOptions = {
   /** The id the viewer's own messages carry (`authorId`). */
   viewerId: string;
@@ -41,6 +47,12 @@ export type UseMessengerOptions = {
    */
   conversationId?: string | null;
   onConversationChange?: (id: string | null) => void;
+  /**
+   * What the page already loaded on the server: shown at the first paint, with
+   * no spinner in between. The transport is still asked once the browser has
+   * taken over. Read once, when the Messenger starts.
+   */
+  initial?: MessengerInitial;
   /** How long an agent may take before the thread says it has not answered. */
   agentPatienceMs?: number;
 };
@@ -106,7 +118,25 @@ function visible(): boolean {
  */
 export function useMessenger(options: UseMessengerOptions): MessengerController {
   const { viewerId, transport, conversationId, onConversationChange } = options;
-  const [state, dispatch] = useReducer(messengerReducer, viewerId, initialMessengerState);
+  // Open from the first paint when the app says which: opened by an effect
+  // alone, the server's page read "Choose a conversation" over a link to one.
+  const [state, dispatch] = useReducer(messengerReducer, viewerId, (id) => {
+    const { initial } = options;
+    let start = initialMessengerState(id);
+    if (initial) {
+      const conversations = initial.conversations.map(reviveConversation);
+      start = messengerReducer(start, { type: "list-loaded", conversations });
+    }
+    if (!conversationId) return start;
+    start = messengerReducer(start, { type: "open", id: conversationId });
+    if (!initial?.thread) return start;
+    return messengerReducer(start, {
+      type: "thread-loaded",
+      id: conversationId,
+      messages: initial.thread.messages.map(reviveMessage),
+      before: initial.thread.before,
+    });
+  });
 
   // The latest of everything an async path may need, so nothing below closes
   // over a render that has since been replaced.

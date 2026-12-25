@@ -17,7 +17,7 @@ export { Messenger } from "./MessengerScreen.js";
 export type { MessengerProps, MessengerComposerAction, MessengerComposerOptions, } from "./MessengerScreen.js";
 export { VoiceBar, VoiceRecorder, useVoiceRecording, VOICE_MESSAGE_MAX_MS, VOICE_MESSAGE_MIN_MS, canRecordVoice, voiceFileName, voiceMimeType, type VoiceRecording, type VoiceTake, } from "./VoiceRecorder.js";
 export { useMessenger } from "./use-messenger.js";
-export type { MessengerController, UseMessengerOptions } from "./use-messenger.js";
+export type { MessengerController, MessengerInitial, UseMessengerOptions, } from "./use-messenger.js";
 export { ConversationList } from "./ConversationList.js";
 export type { ConversationListProps } from "./ConversationList.js";
 export { MessageThread } from "./MessageThread.js";

@@ -22,7 +22,27 @@ function visible() {
  */
 export function useMessenger(options) {
     const { viewerId, transport, conversationId, onConversationChange } = options;
-    const [state, dispatch] = useReducer(messengerReducer, viewerId, initialMessengerState);
+    // Open from the first paint when the app says which: opened by an effect
+    // alone, the server's page read "Choose a conversation" over a link to one.
+    const [state, dispatch] = useReducer(messengerReducer, viewerId, (id) => {
+        const { initial } = options;
+        let start = initialMessengerState(id);
+        if (initial) {
+            const conversations = initial.conversations.map(reviveConversation);
+            start = messengerReducer(start, { type: "list-loaded", conversations });
+        }
+        if (!conversationId)
+            return start;
+        start = messengerReducer(start, { type: "open", id: conversationId });
+        if (!initial?.thread)
+            return start;
+        return messengerReducer(start, {
+            type: "thread-loaded",
+            id: conversationId,
+            messages: initial.thread.messages.map(reviveMessage),
+            before: initial.thread.before,
+        });
+    });
     // The latest of everything an async path may need, so nothing below closes
     // over a render that has since been replaced.
     const live = useRef({ state, transport, options });

@@ -32,7 +32,11 @@ export {
   type VoiceTake,
 } from "./VoiceRecorder.js";
 export { useMessenger } from "./use-messenger.js";
-export type { MessengerController, UseMessengerOptions } from "./use-messenger.js";
+export type {
+  MessengerController,
+  MessengerInitial,
+  UseMessengerOptions,
+} from "./use-messenger.js";
 export { ConversationList } from "./ConversationList.js";
 export type { ConversationListProps } from "./ConversationList.js";
 export { MessageThread } from "./MessageThread.js";

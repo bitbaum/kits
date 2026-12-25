@@ -236,17 +236,33 @@ try {
     await page.waitForSelector(".ck-turn-answer .ck-md >> text=screenshot.png");
     check(true, `${name}: a sent picture shows in the turn and reaches the transport`);
 
-    // Delete, from the list row's "…": two equal cells, then a confirmation.
+    // Pin, from the list row's "…": a group on top that a reload keeps.
+    if (phone) await page.click("[aria-label='Open your chats']");
+    const heads = () =>
+      page.$$eval(".ck-history-group-title", (hs) => hs.map((e) => e.textContent));
+    await page.locator(".ck-history-more").last().click();
+    // In the longest words we have, and in ours.
+    const cut = await page.$$eval(".ck-history-three > button", (bs) => {
+      const over = () => bs.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent);
+      const ours = bs.map((b) => b.textContent);
+      const found = over();
+      ["Nicht mehr anheften", "Umbenennen", "Löschen"].forEach((w, i) => (bs[i].textContent = w));
+      found.push(...over());
+      ours.forEach((w, i) => (bs[i].textContent = w));
+      return bs.length === 3 ? found : ["not three actions"];
+    });
+    check(cut.length === 0, `${name}: Pin · Rename · Delete, no word cut, in German too (${cut})`);
+    await page.click(".ck-history-three > button:has-text('Pin')");
+    check((await heads())[0] === "Pinned", `${name}: a pinned chat stands on top`);
+    await page.locator(".ck-history-more").first().click();
+    await page.click(".ck-history-three > button:has-text('Unpin')");
+    check(!(await heads()).includes("Pinned"), `${name}: and is let go again`);
+    if (phone) await page.keyboard.press("Escape");
+
+    // Delete, from the list row's "…": equal cells, then a confirmation.
     if (phone) await page.click("[aria-label='Open your chats']");
     const before = (await rows(page)).length;
     await page.locator(".ck-history-more").first().click();
-    const pair = await page.$$eval(".ck-history-pair > button", (bs) =>
-      bs.map((b) => Math.round(b.getBoundingClientRect().width)),
-    );
-    check(
-      pair.length === 2 && pair[0] === pair[1],
-      `${name}: Rename · Delete are two equal cells (${pair})`,
-    );
     await page.click(".ck-history-pair > button:has-text('Delete')");
     await page.click(".ck-history-confirm .ck-history-danger");
     check((await rows(page)).length === before - 1, `${name}: Delete removes the row`);

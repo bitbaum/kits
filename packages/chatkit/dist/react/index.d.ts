@@ -10,13 +10,15 @@
 export { Composer, DEFAULT_COMPOSER_LABELS } from "./Composer.js";
 export type { ComposerProps, ComposerLabels, ComposerLabelOverrides, ComposerVoice, ComposerHandle, } from "./Composer.js";
 export { ChatThread, ChatMessage, ChatReplies, ChatStarters, starterParts, ThinkingRow, ThreadDivider, formatThinkingDuration, DEFAULT_THREAD_LABELS, } from "./Thread.js";
-export type { ChatMessageData, ChatFailure, ChatFailureAction, FooterInfo, MessageChip, ChatSpeaker, LiveTurn, Starter, Thinking, ThinkingStep, ThreadLabels, } from "./Thread.js";
+export type { ChatMessageData, ChatFailure, ChatFailureAction, AnotherAnswer, FooterInfo, MessageChip, ChatSpeaker, LiveTurn, Starter, Thinking, ThinkingStep, ThreadLabels, } from "./Thread.js";
 export { DictationField, DEFAULT_DICTATION_FIELD_LABELS } from "./DictationField.js";
 export type { DictationFieldProps, DictationFieldLabels, DictationFieldInputProps, DictationFieldHandle, DictationFieldElement, DictationFieldEvent, ImproveRun, } from "./DictationField.js";
 export { CommentThread, CommentRefused, commentFailure, DEFAULT_COMMENT_THREAD_LABELS, } from "./CommentThread.js";
 export type { CommentItem, CommentTransport, CommentThreadProps, CommentThreadLabels, } from "./CommentThread.js";
 export { ChatScreen } from "./Screen.js";
 export { Markdown, SourcesRow, defaultRenderLink, defaultRenderCitation } from "./Markdown.js";
+export { CodeBlock, DEFAULT_CODE_BLOCK_LABELS } from "./CodeBlock.js";
+export type { CodeBlockLabels } from "./CodeBlock.js";
 export { AnswerActions, DEFAULT_ANSWER_ACTIONS_LABELS } from "./AnswerActions.js";
 export type { AnswerActionsLabels } from "./AnswerActions.js";
 export { useSpeech } from "./use-speech.js";

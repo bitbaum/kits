@@ -5,7 +5,12 @@ import { PasswordRecoveryForm } from "./recovery.js";
 import { unbroken } from "./unbroken.js";
 import { UI_LOCALES_PROVIDERS, uiLocalesFor } from "./ui-locales.js";
 import { DEFAULT_AUTH_LABELS, authErrorText, fill, signinButtonLabel, signinProvidersBeside, } from "./labels.js";
+import { ConfirmIdentity, needsFreshSession } from "./confirm.js";
+import { deviceName } from "./device.js";
 import { PasswordField } from "./password-field.js";
+import { PictureField } from "./picture-field.js";
+import { MoreWays, ProviderMark } from "./providers.js";
+import { QrCode } from "./qr.js";
 import { LightningLogin, lightningWords, } from "./lightning-login.js";
 /** Class names styled by @bitbaum/accountkit/styles.css on --acct-* variables. */
 export const DEFAULT_AUTH_CLASSES = {
@@ -129,7 +134,7 @@ export function OidcButtons({ client, methods, labels = DEFAULT_AUTH_LABELS, cla
     ].filter((p) => p !== null);
     if (providers.length === 0)
         return null;
-    return (_jsx("div", { className: c.stack, children: providers.map((provider) => (_jsx("button", { type: "button", className: c.buttonQuiet, disabled: busy !== null, onClick: async () => {
+    return (_jsx("div", { className: c.stack, children: providers.map((provider) => (_jsxs("button", { type: "button", className: c.buttonQuiet, disabled: busy !== null, onClick: async () => {
                 setBusy(provider.id);
                 const uiLocales = UI_LOCALES_PROVIDERS.includes(provider.id)
                     ? uiLocalesFor(locale)
@@ -146,14 +151,14 @@ export function OidcButtons({ client, methods, labels = DEFAULT_AUTH_LABELS, cla
                     onError(error);
                     setBusy(null);
                 }
-            }, children: unbroken(provider.label) }, provider.id))) }));
+            }, children: [provider.id === "github" && _jsx(ProviderMark, { id: "github" }), unbroken(provider.label)] }, provider.id))) }));
 }
 /**
  * Every way in, on one screen: password, passkey, a link by email, and the
  * OIDC buttons this deployment has switched on. A second factor, when the
  * account has one, is asked for on the same card.
  */
-export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, locale, next, signInPath, signUpLink, initialError = false, codeDoor, }) {
+export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, locale, next, signInPath, signUpLink, initialError = false, codeDoor, moreWays = false, }) {
     const c = merge(classes);
     const [step, setStep] = useState(codeDoor?.first ? "code" : "start");
     const [linkedCode, setLinkedCode] = useState();
@@ -339,10 +344,13 @@ export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, clas
     // also creates the account, so there is no separate sign-up to point to.
     const passwordless = methods.password === false;
     const passkeyButton = (className) => (_jsx("button", { type: "button", className: className, onClick: withPasskey, disabled: busy, children: unbroken(labels.withPasskey) }));
-    return (_jsxs("div", { className: c.stack, children: [passwordless && methods.passkey && passkeyButton(c.button), _jsx(OidcButtons, { client: client, methods: methods, labels: labels, classes: classes, callbackURL: next, errorCallbackURL: `${signInPath}?error=oidc&next=${encodeURIComponent(next)}`, onError: fail, locale: locale }), !passwordless && methods.passkey && passkeyButton(c.buttonQuiet), methods.lightning && client.lightning && (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: () => {
-                    setError(null);
-                    setStep("lightning");
-                }, disabled: busy, children: unbroken(lightningWords(labels).withLightning) })), (hasOidc(methods) || methods.passkey || methods.lightning) &&
+    const lightningButton = methods.lightning && client.lightning && (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: () => {
+            setError(null);
+            setStep("lightning");
+        }, disabled: busy, children: unbroken(lightningWords(labels).withLightning) }));
+    return (_jsxs("div", { className: c.stack, children: [passwordless && methods.passkey && passkeyButton(c.button), _jsx(OidcButtons, { client: client, methods: methods, labels: labels, classes: classes, callbackURL: next, errorCallbackURL: `${signInPath}?error=oidc&next=${encodeURIComponent(next)}`, onError: fail, locale: locale }), !passwordless && methods.passkey && passkeyButton(c.buttonQuiet), !moreWays && lightningButton, (hasOidc(methods) ||
+                methods.passkey ||
+                (methods.lightning && !moreWays)) &&
                 (!passwordless || methods.magicLink) && (_jsx(Divider, { label: labels.orEmail, className: c.divider })), passwordless ? (methods.magicLink ? (_jsxs("form", { onSubmit: (event) => {
                     event.preventDefault();
                     void withLink();
@@ -351,9 +359,11 @@ export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, clas
                         client.resetPassword && (_jsx("button", { type: "button", className: c.textAction, disabled: busy, onClick: () => setRecovery({}), children: unbroken((labels.recovery ?? DEFAULT_AUTH_LABELS.recovery).forgot) }))] })), codeDoor && (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: () => {
                     setError(null);
                     setStep("code");
-                }, disabled: busy, children: unbroken(codeDoor.open) })), !passwordless && (_jsxs("p", { className: c.hint, children: [labels.noAccount, " ", signUpLink] }))] }));
+                }, disabled: busy, children: unbroken(codeDoor.open) })), moreWays && (_jsx(MoreWays, { methods: methods, labels: labels, children: lightningButton })), !passwordless && (_jsxs("p", { className: c.hint, children: [labels.noAccount, " ", signUpLink] }))] }));
 }
 export { PasswordRecoveryForm } from "./recovery.js";
+export { PictureField } from "./picture-field.js";
+export { MoreWays, ProviderMark, KNOWN_PROVIDERS } from "./providers.js";
 export { uiLocalesFor } from "./ui-locales.js";
 /**
  * A new account in one step. No real name is asked for — a display name is
@@ -431,11 +441,18 @@ export function SignUpForm({ client, methods, labels = DEFAULT_AUTH_LABELS, clas
 function Section({ title, id, classes, children, }) {
     return (_jsxs("section", { className: classes.section, "aria-labelledby": id, children: [_jsx("h2", { id: id, className: classes.sectionTitle, children: title }), children] }));
 }
+/** The key inside an otpauth address, in groups of four, for typing it. */
+function secretOf(uri) {
+    const secret = /[?&]secret=([A-Z2-7]+)/i.exec(uri)?.[1];
+    return secret ? secret.replace(/(.{4})(?=.)/g, "$1 ") : null;
+}
 /** Everything about one's own account, and the way out of it. */
-export function AccountPanel({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile = false, }) {
+export function AccountPanel({ locale, client, methods, labels = DEFAULT_AUTH_LABELS, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile = false, picture = false, moreWays = false, signInPath = "/sign-in", }) {
     const c = merge(classes);
     const a = labels.account;
-    const [error, setError] = useState(null);
+    const [problem, setProblem] = useState(null);
+    const [confirming, setConfirming] = useState(null);
+    const [passkeyAdded, setPasskeyAdded] = useState(false);
     const [busy, setBusy] = useState(false);
     const [name, setName] = useState(user.name);
     const [saved, setSaved] = useState(false);
@@ -445,10 +462,41 @@ export function AccountPanel({ client, methods, labels = DEFAULT_AUTH_LABELS, cl
     const [password, setPassword] = useState("");
     const [twoFactor, setTwoFactor] = useState(user.twoFactorEnabled);
     const [confirmDelete, setConfirmDelete] = useState("");
-    const fail = (e) => {
-        setError(authErrorText(labels, e) ?? labels.errors.generic);
+    /**
+     * A failure is said where it happened, not at the top of a page the person
+     * has scrolled past. One that only needs a younger session asks for it there
+     * and then does what was asked (`again`).
+     */
+    const fail = (at, e, again) => {
         setBusy(false);
+        if (again && needsFreshSession(e)) {
+            setProblem(null);
+            setConfirming({ at, then: again });
+            return;
+        }
+        setProblem({ at, text: authErrorText(labels, e) ?? labels.errors.generic });
     };
+    const begin = () => {
+        setBusy(true);
+        setProblem(null);
+        setConfirming(null);
+        setPasskeyAdded(false);
+    };
+    async function confirmed(by) {
+        const then = confirming?.then;
+        if (by === "passkey") {
+            // The browser may have offered another account's passkey. If none of the
+            // passkeys is one this page knew, the page is about somebody else now.
+            const { data } = await client.passkey.listUserPasskeys();
+            const known = new Set((passkeys ?? []).map((p) => p.id));
+            if (!(data ?? []).some((p) => known.has(p.id)))
+                return window.location.reload();
+        }
+        setConfirming(null);
+        then?.();
+    }
+    /** What a section shows under its words: the question, or what went wrong. */
+    const answer = (at) => (_jsxs(_Fragment, { children: [_jsx(ErrorLine, { message: problem?.at === at ? problem.text : null, className: c.error }), confirming?.at === at && (_jsx(ConfirmIdentity, { client: client, methods: methods, labels: labels, classes: c, email: user.email, linked: linked, hasPasskey: (passkeys?.length ?? 0) > 0, accountPath: accountPath, signInPath: signInPath, onConfirmed: confirmed, onCancel: () => setConfirming(null) }))] }));
     const loadPasskeys = useCallback(async () => {
         const { data } = await client.passkey.listUserPasskeys();
         setPasskeys(data ?? []);
@@ -465,91 +513,108 @@ export function AccountPanel({ client, methods, labels = DEFAULT_AUTH_LABELS, cl
     }, [client]);
     async function saveName(event) {
         event.preventDefault();
-        setBusy(true);
-        setError(null);
+        begin();
         const { error: e } = await client.updateUser({ name: name.trim() });
         if (e)
-            return fail(e);
+            return fail("profile", e);
         setSaved(true);
         setBusy(false);
     }
     async function addPasskey() {
-        setBusy(true);
-        setError(null);
+        const words = { ...DEFAULT_AUTH_LABELS.passkey, ...labels.passkey };
+        begin();
+        if (typeof window.PublicKeyCredential !== "function") {
+            setProblem({ at: "passkeys", text: words.unsupported });
+            setBusy(false);
+            return;
+        }
+        const device = deviceName(navigator.userAgent, navigator.maxTouchPoints);
         const result = await client.passkey.addPasskey({
-            name: a.passkeyDefaultName,
+            name: device ? fill(words.name, device) : a.passkeyDefaultName,
         });
-        if (result?.error)
-            return fail(result.error);
+        const e = result?.error;
+        if (e) {
+            const said = e.code === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED"
+                ? words.exists
+                : e.code === "ERROR_CEREMONY_ABORTED" ||
+                    // What the browser answers when its window is closed or times out.
+                    e.code === "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"
+                    ? words.cancelled
+                    : null;
+            if (!said)
+                return fail("passkeys", e, () => void addPasskey());
+            setProblem({ at: "passkeys", text: said });
+            setBusy(false);
+            return;
+        }
         await loadPasskeys();
+        setPasskeyAdded(true);
         setBusy(false);
     }
     async function removePasskey(id) {
-        setBusy(true);
+        begin();
         const { error: e } = await client.passkey.deletePasskey({ id });
         if (e)
-            return fail(e);
+            return fail("passkeys", e, () => void removePasskey(id));
         await loadPasskeys();
         setBusy(false);
     }
     async function startTwoFactor() {
-        setBusy(true);
-        setError(null);
+        begin();
         const { data, error: e } = await client.twoFactor.enable({
             password: password || undefined,
         });
         if (e)
-            return fail(e);
+            return fail("twoFactor", e, () => void startTwoFactor());
         if (!data || !("totpURI" in data))
-            return fail({});
+            return fail("twoFactor", {});
         const setup = data;
         setTotp({ uri: setup.totpURI, backupCodes: setup.backupCodes });
         setBusy(false);
     }
     async function confirmTwoFactor(event) {
         event.preventDefault();
-        setBusy(true);
+        begin();
         const { error: e } = await client.twoFactor.verifyTotp({
-            code: code.trim(),
+            code: code.replace(/\s+/g, ""),
         });
         if (e)
-            return fail(e);
+            return fail("twoFactor", e);
         setTwoFactor(true);
         setTotp(null);
         setCode("");
         setBusy(false);
     }
     async function stopTwoFactor() {
-        setBusy(true);
-        setError(null);
+        begin();
         const { error: e } = await client.twoFactor.disable({
             password: password || undefined,
         });
         if (e)
-            return fail(e);
+            return fail("twoFactor", e, () => void stopTwoFactor());
         setTwoFactor(false);
         setBusy(false);
     }
     async function link(provider) {
-        setBusy(true);
+        begin();
         const { error: e } = await client.linkSocial({
             provider,
             callbackURL: accountPath,
         });
         if (e)
-            fail(e);
+            fail("methods", e, () => void link(provider));
     }
     async function signOut() {
         await client.signOut();
         window.location.assign(homePath);
     }
     async function deleteAccount() {
-        setBusy(true);
+        begin();
         const { error: e } = await client.deleteUser({
             password: password || undefined,
         });
         if (e)
-            return fail(e);
+            return fail("leave", e, () => void deleteAccount());
         window.location.assign(deletedPath ?? homePath);
     }
     const oidc = [
@@ -573,17 +638,27 @@ export function AccountPanel({ client, methods, labels = DEFAULT_AUTH_LABELS, cl
             ? lightningWords(labels).name
             : (oidc.find((o) => o.id === id)?.label ?? id);
     const [linkingLightning, setLinkingLightning] = useState(false);
-    return (_jsxs("div", { className: c.stack, children: [_jsx(ErrorLine, { message: error, className: c.error }), !ownProfile && (_jsx(Section, { title: a.profile, id: "acct-profile", classes: c, children: _jsxs("form", { onSubmit: saveName, className: c.stack, children: [_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-display-name", className: c.label, children: labels.displayName }), _jsx("input", { id: "acct-display-name", className: c.input, maxLength: 80, value: name, onChange: (e) => {
-                                        setName(e.target.value);
-                                        setSaved(false);
-                                    } })] }), _jsxs("dl", { className: c.hint, children: [_jsxs("div", { children: [_jsxs("dt", { style: { display: "inline" }, children: [labels.email, ": "] }), _jsxs("dd", { style: { display: "inline", margin: 0 }, children: [user.email ?? a.noEmail, user.email && !user.emailVerified && ` (${a.unverified})`] })] }), (a.roles[user.role] ?? user.role) && (_jsxs("div", { children: [_jsxs("dt", { style: { display: "inline" }, children: [a.role, ": "] }), _jsx("dd", { style: { display: "inline", margin: 0 }, children: a.roles[user.role] ?? user.role })] }))] }), _jsxs("div", { children: [_jsx("button", { type: "submit", className: c.button, disabled: busy, children: unbroken(a.save) }), " ", saved && _jsx("span", { role: "status", children: a.saved })] })] }) })), _jsxs(Section, { title: a.methods, id: "acct-methods", classes: c, children: [_jsx("ul", { className: c.hint, children: linked.map((id) => (_jsx("li", { children: methodName(id) }, id))) }), _jsxs("div", { className: c.stack, children: [oidc
+    // A link to their address is a way in too; without it the list was empty for
+    // everybody who signs in by nothing else.
+    const byLink = methods.magicLink && user.email !== null;
+    return (_jsxs("div", { className: c.stack, children: [!ownProfile && (_jsxs(Section, { title: a.profile, id: "acct-profile", classes: c, children: [picture && (_jsx(PictureField, { image: user.image ?? null, name: name, labels: labels, classes: c, onChange: async (image) => {
+                            const { error: e } = await client.updateUser({ image });
+                            return e
+                                ? (authErrorText(labels, e) ?? labels.errors.generic)
+                                : null;
+                        } })), answer("profile"), _jsxs("form", { onSubmit: saveName, className: c.stack, children: [_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-display-name", className: c.label, children: labels.displayName }), _jsx("input", { id: "acct-display-name", className: c.input, maxLength: 80, value: name, onChange: (e) => {
+                                            setName(e.target.value);
+                                            setSaved(false);
+                                        } })] }), _jsxs("dl", { className: c.hint, children: [_jsxs("div", { children: [_jsxs("dt", { style: { display: "inline" }, children: [labels.email, ": "] }), _jsxs("dd", { style: { display: "inline", margin: 0 }, children: [user.email ?? a.noEmail, user.email && !user.emailVerified && ` (${a.unverified})`] })] }), (a.roles[user.role] ?? user.role) && (_jsxs("div", { children: [_jsxs("dt", { style: { display: "inline" }, children: [a.role, ": "] }), _jsx("dd", { style: { display: "inline", margin: 0 }, children: a.roles[user.role] ?? user.role })] }))] }), _jsxs("div", { children: [_jsx("button", { type: "submit", className: c.button, disabled: busy, children: unbroken(a.save) }), " ", saved && _jsx("span", { role: "status", children: a.saved })] })] })] })), _jsxs(Section, { title: a.methods, id: "acct-methods", classes: c, children: [(linked.length > 0 || byLink) && (_jsxs("ul", { className: "acct-auth-rows", children: [byLink && !linked.includes("credential") && (_jsx("li", { children: _jsxs("span", { className: "acct-auth-row-words", children: [_jsx("span", { children: labels.email }), _jsx("span", { className: "acct-auth-row-more", children: user.email })] }) })), linked.map((id) => (_jsx("li", { children: _jsx("span", { className: "acct-auth-row-words", children: _jsx("span", { children: methodName(id) }) }) }, id)))] })), answer("methods"), _jsxs("div", { className: c.stack, children: [oidc
                                 .filter((o) => o.on && !linked.includes(o.id))
                                 .map((o) => (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: () => link(o.id), disabled: busy, children: unbroken(fill(a.link, { method: o.label })) }, o.id))), methods.lightning &&
                                 client.lightning &&
                                 !linked.includes("lightning") &&
-                                (linkingLightning ? (_jsx(LightningLogin, { client: client.lightning, labels: labels, classes: c, purpose: "link", onDone: () => window.location.reload(), onBack: () => setLinkingLightning(false) })) : (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: () => setLinkingLightning(true), disabled: busy, children: unbroken(fill(a.link, { method: lightningWords(labels).name })) })))] })] }), _jsxs(Section, { title: a.passkeys, id: "acct-passkeys", classes: c, children: [_jsx("p", { className: c.hint, children: a.passkeysLede }), passkeys && passkeys.length > 0 && (_jsx("ul", { className: c.stack, children: passkeys.map((p) => (_jsxs("li", { children: [_jsx("span", { children: p.name || a.passkeyDefaultName }), " ", _jsx("button", { type: "button", className: c.buttonQuiet, onClick: () => removePasskey(p.id), disabled: busy, children: unbroken(a.remove) })] }, p.id))) })), _jsx("button", { type: "button", className: c.button, onClick: addPasskey, disabled: busy, children: unbroken(a.addPasskey) })] }), _jsxs(Section, { title: a.twoFactor, id: "acct-two-factor", classes: c, children: [_jsx("p", { className: c.hint, children: twoFactor ? a.twoFactorOn : a.twoFactorOff }), linked.includes("credential") && (_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-current-password", className: c.label, children: a.currentPassword }), _jsx("input", { id: "acct-current-password", type: "password", className: c.input, autoComplete: "current-password", value: password, onChange: (e) => setPassword(e.target.value), "aria-describedby": "acct-current-password-hint" }), _jsx("p", { id: "acct-current-password-hint", className: c.hint, children: a.currentPasswordHint })] })), totp ? (_jsxs("form", { onSubmit: confirmTwoFactor, className: c.stack, children: [_jsx("p", { className: c.notice, children: a.scan }), _jsx("a", { href: totp.uri, className: c.link, children: a.openAuthenticator }), _jsx("p", { className: c.hint, children: a.backupCodes }), _jsx("ul", { className: c.hint, children: totp.backupCodes.map((backup) => (_jsx("li", { children: _jsx("code", { children: backup }) }, backup))) }), _jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-totp", className: c.label, children: labels.totpCode }), _jsx("input", { id: "acct-totp", className: c.input, inputMode: "numeric", autoComplete: "one-time-code", value: code, onChange: (e) => setCode(e.target.value), required: true })] }), _jsx("button", { type: "submit", className: c.button, disabled: busy, children: unbroken(a.turnOn) })] })) : twoFactor ? (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: stopTwoFactor, disabled: busy, children: unbroken(a.turnOff) })) : (_jsx("button", { type: "button", className: c.button, onClick: startTwoFactor, disabled: busy, children: unbroken(a.setUp) }))] }), _jsx(Section, { title: a.leave, id: "acct-leave", classes: c, children: _jsxs("div", { className: c.stack, children: [_jsx("button", { type: "button", className: c.buttonQuiet, onClick: signOut, children: unbroken(a.signOut) }), deletion ?? (_jsxs(_Fragment, { children: [_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-confirm-delete", className: c.label, children: fill(a.deleteConfirm, { word: a.deleteWord }) }), _jsx("input", { id: "acct-confirm-delete", className: c.input, value: confirmDelete, onChange: (e) => setConfirmDelete(e.target.value) })] }), _jsx("button", { type: "button", className: c.buttonQuiet, onClick: deleteAccount, disabled: busy ||
-                                        confirmDelete.trim().toLowerCase() !==
-                                            a.deleteWord.toLowerCase(), children: unbroken(a.delete) })] }))] }) })] }));
+                                (linkingLightning ? (_jsx(LightningLogin, { client: client.lightning, labels: labels, classes: c, purpose: "link", onDone: () => window.location.reload(), onBack: () => setLinkingLightning(false) })) : (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: () => setLinkingLightning(true), disabled: busy, children: unbroken(fill(a.link, { method: lightningWords(labels).name })) }))), moreWays && _jsx(MoreWays, { methods: methods, labels: labels })] })] }), _jsxs(Section, { title: a.passkeys, id: "acct-passkeys", classes: c, children: [_jsx("p", { className: c.hint, children: a.passkeysLede }), passkeys && passkeys.length > 0 && (_jsx("ul", { className: "acct-auth-rows", children: passkeys.map((p) => (_jsxs("li", { children: [_jsxs("span", { className: "acct-auth-row-words", children: [_jsx("span", { children: p.name || a.passkeyDefaultName }), p.createdAt && (_jsx("time", { className: "acct-auth-row-more", dateTime: new Date(p.createdAt).toISOString(), children: new Date(p.createdAt).toLocaleDateString(locale, {
+                                                dateStyle: "medium",
+                                            }) }))] }), _jsx("button", { type: "button", className: "acct-auth-row-action", onClick: () => removePasskey(p.id), disabled: busy, children: unbroken(a.remove) })] }, p.id))) })), passkeyAdded && (_jsx("p", { className: c.hint, role: "status", children: labels.passkey?.added ?? DEFAULT_AUTH_LABELS.passkey.added })), answer("passkeys"), confirming?.at !== "passkeys" && (_jsx("button", { type: "button", className: c.button, onClick: addPasskey, disabled: busy, children: unbroken(a.addPasskey) }))] }), _jsxs(Section, { title: a.twoFactor, id: "acct-two-factor", classes: c, children: [_jsx("p", { className: c.hint, children: twoFactor ? a.twoFactorOn : a.twoFactorOff }), linked.includes("credential") && (_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-current-password", className: c.label, children: a.currentPassword }), _jsx("input", { id: "acct-current-password", type: "password", className: c.input, autoComplete: "current-password", value: password, onChange: (e) => setPassword(e.target.value), "aria-describedby": "acct-current-password-hint" }), _jsx("p", { id: "acct-current-password-hint", className: c.hint, children: a.currentPasswordHint })] })), answer("twoFactor"), confirming?.at === "twoFactor" ? null : totp ? (_jsxs("form", { onSubmit: confirmTwoFactor, className: c.stack, children: [_jsx("p", { className: c.notice, children: a.scan }), _jsx(QrCode, { text: totp.uri, title: a.scanQr ?? DEFAULT_AUTH_LABELS.account.scanQr }), secretOf(totp.uri) && (_jsxs("p", { className: c.hint, children: [a.secret ?? DEFAULT_AUTH_LABELS.account.secret, " ", _jsx("code", { className: "acct-auth-secret", children: secretOf(totp.uri) })] })), _jsx("a", { href: totp.uri, className: c.link, children: a.openAuthenticator }), _jsx("p", { className: c.hint, children: a.backupCodes }), _jsx("ul", { className: c.hint, children: totp.backupCodes.map((backup) => (_jsx("li", { children: _jsx("code", { children: backup }) }, backup))) }), _jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-totp", className: c.label, children: labels.totpCode }), _jsx("input", { id: "acct-totp", className: c.input, inputMode: "numeric", autoComplete: "one-time-code", value: code, onChange: (e) => setCode(e.target.value), required: true })] }), _jsx("button", { type: "submit", className: c.button, disabled: busy, children: unbroken(a.turnOn) })] })) : twoFactor ? (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: stopTwoFactor, disabled: busy, children: unbroken(a.turnOff) })) : (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: startTwoFactor, disabled: busy, children: unbroken(a.setUp) }))] }), _jsx(Section, { title: a.leave, id: "acct-leave", classes: c, children: _jsxs("div", { className: c.stack, children: [_jsx("button", { type: "button", className: c.buttonQuiet, onClick: signOut, children: unbroken(a.signOut) }), answer("leave"), deletion ?? (_jsxs("details", { className: "acct-auth-more", children: [_jsxs("summary", { children: [_jsx("span", { children: a.delete }), _jsx("svg", { viewBox: "0 0 24 24", width: "18", height: "18", "aria-hidden": "true", focusable: "false", children: _jsx("path", { d: "M6 9l6 6 6-6", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round" }) })] }), _jsxs("div", { className: "acct-auth-more-body", children: [_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-confirm-delete", className: c.label, children: fill(a.deleteConfirm, { word: a.deleteWord }) }), _jsx("input", { id: "acct-confirm-delete", className: c.input, value: confirmDelete, onChange: (e) => setConfirmDelete(e.target.value) })] }), _jsx("button", { type: "button", className: c.buttonQuiet, onClick: deleteAccount, disabled: busy ||
+                                                confirmDelete.trim().toLowerCase() !==
+                                                    a.deleteWord.toLowerCase(), children: unbroken(a.delete) })] })] }))] }) })] }));
 }
 export { DEFAULT_AUTH_LABELS, authErrorText, fill, };
 /**

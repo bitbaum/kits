@@ -138,3 +138,25 @@ test("versions and Edit are there when the product can do them, and only then", 
   );
   assert.doesNotMatch(live, /ck-branch-nav|aria-label="Edit"|Try again/, "not while he answers");
 });
+
+test("another AI: offered where Try again is, with the name of who answered", () => {
+  const another = {
+    choices: (m) => (m.id === "a2" ? [] : [{ id: "opus", label: "Claude Opus" }]),
+    onAsk() {},
+    by: () => "Haiku 4.5",
+  };
+  const draw = (props) =>
+    renderToStaticMarkup(h(ChatThread, { messages, onRetry() {}, another, ...props }));
+  const last = draw({});
+  assert.equal(last.match(/Ask another AI/g).length, 1, "the last answer only");
+  assert.match(last, /ck-another-by">Haiku 4.5</);
+  const all = draw({ onVersion() {} });
+  assert.equal(all.match(/ck-another-by/g).length, 2);
+  assert.equal(all.match(/Ask another AI/g).length, 1, "nobody else to ask: no button");
+  assert.doesNotMatch(draw({ live: { text: "" } }), /Ask another AI/);
+  const failed = draw({
+    messages: [messages[0], { id: "f", role: "assistant", content: "", failed: true }],
+  });
+  assert.match(failed, /Ask another AI/, "most useful when the usual one failed");
+  assert.doesNotMatch(failed, /ck-another-by/, "nobody wrote it");
+});

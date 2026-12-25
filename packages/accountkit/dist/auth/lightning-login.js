@@ -1,30 +1,13 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { encode } from "uqr";
 import { DEFAULT_AUTH_LABELS } from "./labels.js";
+import { QrCode } from "./qr.js";
 import { unbroken } from "./unbroken.js";
 /** Lightning login's words; every one has an English default. */
 export function lightningWords(labels) {
     const d = DEFAULT_AUTH_LABELS.lightning;
     return { ...d, ...labels.lightning };
-}
-/** A QR code as one SVG path: no script, no image request, any CSP. */
-function QrCode({ text, title }) {
-    const { data, size } = encode(text, { border: 2, ecc: "L" });
-    let d = "";
-    data.forEach((row, y) => row.forEach((on, x) => {
-        if (on)
-            d += `M${x} ${y}h1v1h-1z`;
-    }));
-    return (_jsx("svg", { role: "img", "aria-label": title, viewBox: `0 0 ${size} ${size}`, shapeRendering: "crispEdges", style: {
-            width: "100%",
-            maxWidth: 264,
-            aspectRatio: "1",
-            margin: "0 auto",
-            display: "block",
-            background: "#fff",
-        }, children: _jsx("path", { d: d, fill: "#000" }) }));
 }
 /**
  * Show a challenge, then wait for the wallet. `purpose: "link"` adds the

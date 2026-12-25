@@ -116,6 +116,38 @@ export interface AuthLabels {
     verifiedEmailMismatch: string;
     emailInvalid: string;
   };
+  /**
+   * The ways in behind the arrow (./providers), shown when a product passes
+   * `moreWays`. Optional; English when absent.
+   */
+  ways?: { more: string; notYet: string };
+  /**
+   * Confirming who one is before a change that needs a fresh session
+   * (./confirm). {email} Optional; English when absent.
+   */
+  confirm?: {
+    title: string;
+    why: string;
+    withPasskey: string;
+    byEmail: string;
+    code: string;
+    cancel: string;
+  };
+  /** What adding a passkey can answer. {browser} {system} Optional; English when absent. */
+  passkey?: {
+    name: string;
+    added: string;
+    cancelled: string;
+    exists: string;
+    unsupported: string;
+  };
+  /** A person's picture (PictureField). Optional; English when absent. */
+  picture?: {
+    choose: string;
+    change: string;
+    remove: string;
+    unreadable: string;
+  };
   confirmInbox: string;
   back: string;
   totpPrompt: string;
@@ -169,6 +201,9 @@ export interface AuthLabels {
     currentPasswordHint: string;
     scan: string;
     openAuthenticator: string;
+    /** The QR code's name, and the line over the same secret in letters. Optional; English when absent. */
+    scanQr?: string;
+    secret?: string;
     backupCodes: string;
     turnOn: string;
     turnOff: string;
@@ -242,6 +277,32 @@ export const DEFAULT_AUTH_LABELS: AuthLabels = {
       "This identity is tied to another confirmed address. Use that address.",
     emailInvalid: "Enter an email address that can receive mail.",
   },
+  ways: {
+    more: "More ways to sign in",
+    notYet: "Not connected yet",
+  },
+  confirm: {
+    title: "First, confirm it is you",
+    why: "You signed in a while ago. Changing how you sign in asks again, so nobody else can do it on an open computer.",
+    withPasskey: "Confirm with a passkey",
+    byEmail: "Send a code to {email}",
+    code: "The 6-digit code we sent to {email}",
+    cancel: "Not now",
+  },
+  passkey: {
+    name: "{browser} on {system}",
+    added: "Passkey added.",
+    cancelled:
+      "No passkey was added: the window was closed, or it ran out of time. If this computer has no fingerprint reader, choose your phone in that window and scan the code with it.",
+    exists: "This device already has a passkey for this account.",
+    unsupported: "This browser cannot make passkeys. Another one can.",
+  },
+  picture: {
+    choose: "Choose a picture",
+    change: "Change the picture",
+    remove: "Remove",
+    unreadable: "That file is not a picture this browser can read.",
+  },
   confirmInbox:
     "We sent a link to {email}. Open it to confirm your address and finish creating your account.",
   back: "Back",
@@ -313,6 +374,8 @@ export const DEFAULT_AUTH_LABELS: AuthLabels = {
       "Needed if your account has a password. Without one, sign in again first.",
     scan: "Add this account to your authenticator app, then enter the code it shows.",
     openAuthenticator: "Open in your authenticator app",
+    scanQr: "QR code for your authenticator app",
+    secret: "Or type this key in the app:",
     backupCodes:
       "Keep these backup codes somewhere safe. Each one works once if you lose your phone.",
     turnOn: "Turn on",
