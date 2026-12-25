@@ -43,6 +43,29 @@ test("embedded stylesheet includes shared chat surfaces and excludes ChatApp chr
   assert.ok(source.slice(appBoundary).includes(".ck-app-rail"), "full ChatApp styling remains");
 });
 
+test("no default on the root is made of another token of the package", () => {
+  const start = source.indexOf(":where(:root)");
+  const root = source.slice(start, source.indexOf("\n}", start)).replace(/\/\*[\s\S]*?\*\//g, "");
+  const derived = root.match(/--ck-[\w-]+:[^;]*var\(--ck-[^;]*;/g) ?? [];
+  assert.deepEqual(
+    derived,
+    [],
+    "worked out once, on the root: a container that sets the other token keeps the page's colour. Give it as the fallback where it is used",
+  );
+  for (const [token, from] of [
+    ["--ck-bubble", "--ck-raised"],
+    ["--ck-focus", "--ck-fg-2"],
+    ["--ck-accent-soft", "--ck-accent"],
+    ["--ck-danger-soft", "--ck-danger"],
+  ]) {
+    const uses = source.match(new RegExp(`var\\(${token}\\b[^;]*`, "g")) ?? [];
+    assert.ok(uses.length > 0, `${token} is used`);
+    for (const use of uses) {
+      assert.ok(use.includes(`var(${from})`), `${token} falls back to ${from}: ${use}`);
+    }
+  }
+});
+
 test("embedded stylesheet stays within its compressed transfer budget", () => {
   assert.ok(
     gzipSync(embedded).byteLength <= 11_000,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 — 2026-12-25
+
+- The tint of an inserted passage and of the list of problems follows the
+  colours of the place they stand in, and does not need chatkit's root to name
+  them (chatkit 0.58.0 no longer does).
+
 ## 0.6.0 — 2026-12-08: lossless visual-block model for articles
 
 - **Lossless rich blocks (`parseRichBlocks`, `serializeRichBlocks`, `createEmptyBlock`, `defaultChartSpec`).**

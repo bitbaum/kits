@@ -59,7 +59,7 @@
   place-items: center;
   border: 2px solid var(--ck-accent);
   border-radius: 999px;
-  background: var(--ck-accent-soft);
+  background: var(--ck-accent-soft, color-mix(in srgb, var(--ck-accent) 14%, transparent));
   cursor: pointer;
 }
 .ck-voicemode-orb:disabled {
@@ -401,7 +401,7 @@ a.ck-model-plan-go {
 }
 .ck-model-vendor:has(input:focus-visible),
 .ck-model-row:has(input:focus-visible) {
-  outline: 2px solid var(--ck-focus);
+  outline: 2px solid var(--ck-focus, var(--ck-fg-2));
   outline-offset: 1px;
 }
 /* The list scrolls and would cut a line drawn outside the row. */
@@ -495,7 +495,7 @@ a.ck-model-plan-go {
   font-family: var(--ck-mono);
 }
 .ck-model-input:focus-visible {
-  outline: 2px solid var(--ck-focus);
+  outline: 2px solid var(--ck-focus, var(--ck-fg-2));
   outline-offset: 1px;
 }
 .ck-model-link {

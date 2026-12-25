@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.58.0 — 2026-12-25 — a chat in a box of another colour is readable
+
+Found in Klangy: the help chat sits in a dark panel, the panel sets `--ck-raised` and `--ck-fg`, and what the person wrote was white on white.
+
+- **Fixed: colours made of other colours follow the container.** `--ck-bubble`, `--ck-focus`, `--ck-accent-soft` and `--ck-danger-soft` were worked out once, on the root, so a container that set `--ck-raised` or `--ck-accent` kept the page's bubble and tints. They are now worked out where they are used.
+- `test/styles.test.js` fails when a default on the root is made of another `--ck-*` one.
+- For a consumer: setting any of the four works as before, on the root or on a container. Only a product whose own CSS _reads_ one of them without setting it has to give a fallback, as writingkit 0.6.1 does.
+
 ## 0.57.0 — 2026-12-24 — code, formulas, other words, and every version
 
 Owner, 2026-12-24, on Virgil in Tlonix: the chat should work the way ChatGPT works, with any AI behind it. What was missing is missing in every chat, so it is here.
