@@ -156,6 +156,8 @@ export type Project = {
   from: string | null;
   /** The feeling it was made from, when it was not made from a piece. */
   feeling?: string;
+  /** The ids of the recordings it moves like, where it was written after some (`compose`, `after`). */
+  after?: string[];
   sections: Section[];
   sounds: Record<string, Recipe>;
   tracks: StudioTrack[];
@@ -187,6 +189,11 @@ export function checkProject(p: Project): string[] {
     say(p.tracks.length <= LIMITS.tracks, `more than ${LIMITS.tracks} tracks`);
     say(new Set(p.tracks.map((t) => t.id)).size === p.tracks.length, "two tracks with one id");
     say(!p.bend || (within(p.bend.x, -1, 1) && within(p.bend.y, -1, 1)), "bent out of bounds");
+    say(
+      !p.after ||
+        (p.after.length <= 32 && p.after.every((x) => typeof x === "string" && x.length < 200)),
+      "written after too much",
+    );
     for (const [id, r] of Object.entries(p.sounds)) {
       say(within(r.semitones, -24, 24), `sound ${id}: pitch out of bounds`);
       if (r.make === "loop")

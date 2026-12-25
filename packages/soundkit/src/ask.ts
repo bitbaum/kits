@@ -518,7 +518,7 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
   for (let i = 0; i < words.length; i++) {
     const w = words[i] as string;
     // several words that mean one thing, a refusal among them: "I cannot sleep"
-    const several = [3, 2].find(
+    const several = [4, 3, 2].find(
       (n) => words.length >= i + n && known.has(words.slice(i, i + n).join(" ")),
     );
     if (!several && refuses.test(w)) {
@@ -535,7 +535,7 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
       continue;
     }
     let hit = "";
-    for (const n of [3, 2, 1]) {
+    for (const n of [4, 3, 2, 1]) {
       const phrase = words.slice(i, i + n).join(" ");
       const forms = [phrase, phrase.replace(/s$/, "")];
       const found = forms.find((p) => known.has(p));
@@ -750,7 +750,8 @@ export function answerWish(cat: Catalogue, w: Wish): Answer {
     more: scored.slice(at).map((x) => x.t),
   };
 }
-const isBy = (t: Track, names: readonly string[]) => {
+/** Whether one of these names, as a wish has them in `like`, is somebody's who wrote or plays it. */
+export const isBy = (t: Track, names: readonly string[]) => {
   const who = plain(`${t.composer} ${t.performer ?? ""}`).split(/[^a-z]+/);
   return names.some((n) => who.includes(n));
 };

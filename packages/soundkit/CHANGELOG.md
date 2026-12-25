@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.17.0 — 2026-12-26
+
+New music is written after recordings: it goes from chord to chord as they do, and its
+tune comes back, is led on, and closes.
+
+- New: `habitsOf` counts the formula of a recording, small enough to keep for a whole
+  library; `standsOut` says what is unlike the rest in somebody's music, `waysOf`
+  gives the chords that carry it and the ways between them on the circle of fifths,
+  `chordsHeard` the chords as they go by and `chordName` what a sheet calls them.
+- New: `compose({ after })` writes with those chances. Counted against 76 old recordings
+  in 22 ways, 36% of what it does lies outside what nine in ten of them do; without
+  them it was 64%, and any one recording has 20%. The tune is silent in 18% of the bars
+  instead of 42%.
+- New: `learnFrom` chooses the recordings for a feeling, a manner and a number, and
+  `mannerAfter` the feeling and the manner for some recordings.
+- New: `compose({ style, metre, tune, minor })`: the groove and the metre of a manner, pieces
+  in three, another tune over the same chords, and a minor key or a major one.
+- New music for a machine is laid out as its manner is, line by line (`Score.lines`): the
+  tune, the drop, a break with held chords, and a hiss that swells before the drums come
+  back. The manner's own bass and chords play under it.
+- `readBrief` says whose music the new one is to move like (`after`): "something like
+  Satie", "a new piece like Für Elise", "something similar".
+- New: `aimOf` tells, where music is found, whether a sentence is a search (`find`), wants
+  something that has to be made first (`make`: "write me a song", "Für Elise as a
+  tango"), wants what plays made anew (`remake`: "make it a tango") or takes whatever
+  comes (`any`: "surprise me").
+- `readBrief` answers `any` where somebody wants something and does not say what:
+  "surprise me", "write me a song", "I don't know". "Make me a beat" and "make a techno
+  track" are new music where nothing is open.
+- "Write a lullaby", "compose a waltz", "write a Chopin nocturne": what somebody asks
+  to be written is new music, in the manner its form has here (a hymn for a choir, a
+  toccata for the organ), and no longer the old piece with that word in its title. A key is
+  kept (`minor`: "in C minor", "in Dur"), and so is what is said beside it ("slow").
+- A song can be about more things, in five languages: loneliness, one's mother, a hero,
+  peace, home, robots, the end of the world. What says nothing here comes back in
+  `any` as `unknown`.
+- Fixed: "something like Scott Buckley" is one person, not everybody called Scott.
+- Fixed: "another piece" with a piece open made another take of its recording; it is
+  another piece, as it was in the other languages.
+
 ## 0.16.0 — 2026-12-25
 
 A piece can be heard while it is still being made, so a version of a record comes

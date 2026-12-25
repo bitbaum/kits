@@ -139,6 +139,21 @@ export {
   type DeckOutput,
 } from "./mixer.js";
 export {
+  chordName,
+  chordsHeard,
+  habitsOf,
+  learnFrom,
+  onCircle,
+  standsOut,
+  TRAIT_NAMES,
+  waysOf,
+  type Habits,
+  type Spot,
+  type Standing,
+  type Trait,
+  type Ways,
+} from "./habits.js";
+export {
   compose,
   checkScore,
   playScore,
@@ -309,7 +324,16 @@ export {
 } from "./project.js";
 export { STYLES, STYLE_NAMES, byHand, type Style } from "./styles.js";
 export { handsOf } from "./cover.js";
-export { readBrief, readVersion, type Brief, type BriefOptions, type Version } from "./brief.js";
+export {
+  mannerAfter,
+  readBrief,
+  readVersion,
+  type Brief,
+  type BriefOptions,
+  type Version,
+  aimOf,
+  type Aim,
+} from "./brief.js";
 export { readIdea, styleFor, type Idea } from "./idea.js";
 export { remix, projectFrom, creditsFor, mannersFor, nextTake, retaken, takesOf } from "./remix.js";
 export type { RemixOptions, Retake } from "./writing.js";
