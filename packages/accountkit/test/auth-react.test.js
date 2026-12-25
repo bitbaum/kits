@@ -167,6 +167,34 @@ test("the account page names the methods a person has", () => {
   assert.ok(html.includes(DEFAULT_AUTH_LABELS.account.noEmail));
 });
 
+test("the account page leaves out a role that has no name", () => {
+  const { account } = DEFAULT_AUTH_LABELS;
+  const page = (role, roles) =>
+    renderToString(
+      h(AccountPanel, {
+        client,
+        methods: all,
+        labels: { ...DEFAULT_AUTH_LABELS, account: { ...account, roles } },
+        user: {
+          name: "Ada",
+          email: "ada@example.invalid",
+          emailVerified: true,
+          role,
+          twoFactorEnabled: false,
+        },
+        linked: ["credential"],
+        accountPath: "/account",
+        homePath: "/",
+      }),
+    );
+  const line = `>${account.role}<`; // the term of the line, before its colon
+  assert.ok(page("customer", account.roles).includes(line));
+  assert.ok(
+    !page("customer", { ...account.roles, customer: "" }).includes(line),
+  );
+  assert.ok(page("admin", { ...account.roles, customer: "" }).includes(line));
+});
+
 test("the account page shows a product's own way out in place of deletion", () => {
   const props = {
     client,

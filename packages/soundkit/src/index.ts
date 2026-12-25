@@ -107,13 +107,13 @@ export {
   type Drum,
   type Groove,
 } from "./beat.js";
+export { folded } from "./letters.js";
 export {
   readTouch,
   applyTouch,
   applyTouchToDeck,
   tuneBeat,
   isEmptyTouch,
-  folded,
   laid,
   touchOf,
   TOUCHES,
@@ -172,6 +172,7 @@ export {
   answerWish,
   wishScore,
   isEmptyWish,
+  type Answer,
   LEXICON,
   GRAMMAR,
   type Wish,

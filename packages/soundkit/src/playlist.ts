@@ -3,7 +3,7 @@
  * small enough to travel in a link.
  */
 import type { Catalogue, Track } from "./catalogue.js";
-import { answerWish, readWish, type Arc, type Lexicon, type Wish } from "./ask.js";
+import { answerWish, readWish, wishScore, type Arc, type Lexicon, type Wish } from "./ask.js";
 import { smoothOrder } from "./match.js";
 import { mixCost } from "./mix.js";
 import { drawSeed, seeded } from "./order.js";
@@ -84,9 +84,19 @@ export function orderSet(
   );
 }
 
-export type MadeSet = { tracks: Track[]; wish: Wish; relaxed: string[] };
+export type MadeSet = {
+  tracks: Track[];
+  wish: Wish;
+  relaxed: string[];
+  /** How many of them, at the beginning, are what was asked for. What follows is what comes nearest, up to the length. */
+  own: number;
+};
 
-/** "Something melancholic for a rainy night, no singing, an hour" → a set, in order. `day` and `take` vary it. */
+/**
+ * "Something melancholic for a rainy night, no singing, an hour" → a set, in
+ * order. `day` and `take` vary it: pieces that answer equally well change
+ * places from day to day, so the same words are not always the same first piece.
+ */
 export function makeSet(
   cat: Catalogue,
   words: string,
@@ -104,36 +114,70 @@ export function makeSet(
 ): MadeSet {
   const wish = o.wish ?? readWish(words, cat, o.lexicon);
   const seconds = (wish.minutes ?? o.minutes ?? 45) * 60;
-  const { tracks, relaxed } = answerWish(cat, wish);
-  const answers = tracks.filter((t) => !o.hidden?.includes(t.id));
-  // the best answers first; what this listener likes moves up, and "another one" really is another
+  const { tracks, relaxed, more } = answerWish(cat, wish);
+  const shown = (t: Track) => !o.hidden?.includes(t.id);
+  const answers = tracks.filter(shown);
   const take = o.take ?? 0;
   const dice = drawSeed(o.day ?? 0, take);
-  const place = new Map(
-    answers.map((t, i) => [
-      t,
-      i / Math.max(12, answers.length) -
-        0.35 * Math.log(Math.max(0.05, o.odds?.(t) ?? 1)) +
-        (take ? 0.9 * seeded(dice + i * 104729) : 0),
-    ]),
-  );
+  // what was called by its title leads; then the best answers. What this listener likes moves up,
+  // and "another one" really is another
+  const titled = new Map((wish.titles ?? []).map((id, i) => [id, i]));
+  const scores = answers.map((t) => wishScore(wish, t));
+  const place = new Map<Track, number>();
+  for (let i = 0; i < answers.length;) {
+    // they stand in the order of their scores; those that are as good as each other are drawn
+    let n = 1;
+    while (
+      i + n < answers.length &&
+      Math.abs((scores[i + n] as number) - (scores[i] as number)) < 1e-6
+    )
+      n++;
+    for (let j = i; j < i + n; j++) {
+      const t = answers[j] as Track;
+      const at = titled.get(t.id);
+      place.set(
+        t,
+        at !== undefined
+          ? at - 100 + (take ? 20 * seeded(dice + j * 7919) : 0)
+          : (i + n * seeded(dice + j * 104729)) / Math.max(12, answers.length) -
+              0.35 * Math.log(Math.max(0.05, o.odds?.(t) ?? 1)) +
+              (take ? 0.9 * seeded(dice + j * 7919) : 0),
+      );
+    }
+    i += n;
+  }
   const usable = answers.sort((x, y) => (place.get(x) as number) - (place.get(y) as number));
   // half as much again as is needed, so that the order has a choice, but not so much that the feeling thins out
-  let sum = 0;
-  const pool = usable.filter((t) => {
-    const room = sum < seconds * 1.5;
-    sum += t.seconds;
-    return room;
-  });
-  return {
-    tracks: orderSet(pool, {
+  const upTo = (list: readonly Track[], length: number) => {
+    let sum = 0;
+    return list.filter((t) => {
+      const room = sum < length;
+      sum += t.seconds;
+      return room;
+    });
+  };
+  const lengthOf = (list: readonly Track[]) => list.reduce((n, t) => n + t.seconds, 0);
+  const pool = upTo(usable, seconds * 1.5);
+  const missing = seconds - lengthOf(pool);
+  const rest = missing > 60 ? upTo(more.filter(shown), missing) : [];
+  // the first thing one hears is the best answer; where a set rises or falls, its beginning is what it rises from
+  const first = wish.titles?.length || !wish.arc || wish.arc === "steady" ? pool[0]?.id : undefined;
+  const order = (list: readonly Track[], length: number, from?: string) =>
+    orderSet(list, {
       arc: wish.arc,
-      seconds,
-      seed: drawSeed(o.day ?? 0, o.take ?? 0),
+      seconds: length,
+      seed: dice,
+      ...(from ? { from } : {}),
       ...(o.cost ? { cost: o.cost } : {}),
-    }),
+    });
+  // a set that rises or falls does so as a whole; any other plays first what was asked for
+  const whole = !!wish.arc && wish.arc !== "steady" && rest.length > 0;
+  const own = whole ? order([...pool, ...rest], seconds, first) : order(pool, seconds, first);
+  return {
+    tracks: whole || !rest.length ? own : [...own, ...order(rest, missing)],
     wish,
     relaxed,
+    own: own.length,
   };
 }
 

@@ -9,7 +9,11 @@
  */
 import type { Catalogue, Track } from "./catalogue.js";
 import { instrumentsOf, selectTracks, type Selection } from "./filters.js";
-import { energyOf } from "./sound.js";
+import { LOCKS } from "./fit.js";
+import { folded as plain } from "./letters.js";
+import { meansIn, type Means } from "./moments.js";
+import { isWork, nameWord, piecesNamed } from "./names.js";
+import { energyOf, soundDistance } from "./sound.js";
 
 export type Arc = "steady" | "rise" | "fall" | "wave";
 
@@ -18,12 +22,28 @@ export type Wish = {
   must: Selection;
   /** Should feel so, with weights: vibes and moods. */
   feel: Record<string, number>;
+  /** What would spoil it, with weights: said by nobody, but nobody wants a lament at a wedding. */
+  less?: Record<string, number>;
+  /** Genres, instruments, regions and eras that would do, with weights: the best one a piece has counts. */
+  kinds?: Record<string, number>;
   /** 0 (still) to 1 (stirring), when the words say. */
   energy?: number;
+  /** With a beat one can move to, or without one; undefined when nothing was said about it. */
+  beat?: boolean;
+  /** How fast, in beats a minute. */
+  bpm?: number;
+  /** Better without singing: for what needs the words in one's own head. */
+  unsung?: true;
   /** Values the words refuse ("not dark", "without piano"). */
   not: string[];
-  /** Names or titles the words mention: a composer, a player, a piece. */
+  /** Names the words mention: a composer, a player. */
   like: string[];
+  /** The pieces that are meant by their title, by id. */
+  titles?: string[];
+  /** "Like Satie": also what sounds like it, not only what is by them. */
+  akin?: true;
+  /** Kinds of music and people the words name and this catalogue does not have. What comes nearest is in `kinds` and `feel`. */
+  absent?: string[];
   minutes?: number;
   arc?: Arc;
   /** Words that meant nothing to it. */
@@ -37,6 +57,8 @@ export type Lexicon = {
   energy: Record<string, number>;
   /** Word or phrase → one of the catalogue's genres, regions, eras or instruments. */
   must: Record<string, string>;
+  /** What people say who do not say how it sounds: an occasion, a place, the weather, a kind of music, somebody's name. */
+  means?: Record<string, Means>;
   /** Words that say nothing about music. */
   skip: string[];
   /** The small words of the language; English when there are none. */
@@ -70,10 +92,12 @@ export type Grammar = {
   /** Within what falls or rises: somebody wants to sleep, or to wake up. */
   sleep: string;
   wake: string;
+  /** "Like": what comes next is an example. */
+  akin?: string;
 };
 
 export const GRAMMAR: Grammar = {
-  no: "no|not|without|nothing|never|except|avoid|less",
+  no: "no|not|without|nothing|never|except|avoid|less|don't|doesn't|didn't|won't|isn't",
   none: "no|without|not",
   sung: "singing|singers?|vocals?|voices?|words|lyrics",
   but: "but",
@@ -97,6 +121,8 @@ export const GRAMMAR: Grammar = {
   wave: "ups and downs|waves|journey",
   sleep: "sleep",
   wake: "\\bwak",
+  // "I would like some Satie" asks for Satie
+  akin: "(?<!\\b(?:would|i|we|you|'d) )like(?! to)|similar to|(?:in the )?style of|reminds? me of|along the lines of",
 };
 
 /** English. An app adds its own words, or another language, by passing its own. */
@@ -106,12 +132,6 @@ export const LEXICON: Lexicon = {
     passion: { Passionate: 1 },
     intense: { Passionate: 1 },
     ardent: { Passionate: 1 },
-    "in love": { Passionate: 0.8, Tender: 0.8 },
-    love: { Tender: 0.8, Passionate: 0.6 },
-    romantic: { Tender: 0.8, Passionate: 0.8 },
-    heartbroken: { Melancholic: 1, Passionate: 0.6 },
-    heartbreak: { Melancholic: 1, Passionate: 0.6 },
-    angry: { Passionate: 1, Dark: 0.6 },
     psychedelic: { Psychedelic: 1 },
     trippy: { Psychedelic: 1 },
     weird: { Psychedelic: 1 },
@@ -136,8 +156,6 @@ export const LEXICON: Lexicon = {
     gently: { Tender: 1 },
     softly: { Tender: 1 },
     warm: { Tender: 1 },
-    cosy: { Tender: 1 },
-    cozy: { Tender: 1 },
     soft: { Tender: 0.8, Serene: 0.6 },
     calm: { Serene: 1 },
     calming: { Serene: 1 },
@@ -148,15 +166,10 @@ export const LEXICON: Lexicon = {
     relax: { Serene: 1 },
     relaxed: { Serene: 1 },
     relaxing: { Serene: 1 },
-    tired: { Serene: 1, Night: 0.4 },
-    stressed: { Serene: 1 },
-    anxious: { Serene: 1, Tender: 0.6 },
     sacred: { Sacred: 1 },
     spiritual: { Sacred: 1 },
     holy: { Sacred: 1 },
     prayer: { Sacred: 1 },
-    meditate: { Sacred: 0.5, Serene: 1 },
-    meditation: { Sacred: 0.5, Serene: 1 },
     vast: { Vast: 1 },
     wide: { Vast: 1 },
     spacious: { Vast: 1 },
@@ -164,8 +177,6 @@ export const LEXICON: Lexicon = {
     immense: { Vast: 1 },
     epic: { Vast: 1, Passionate: 0.5 },
     grand: { Vast: 1 },
-    space: { Vast: 1 },
-    cosmic: { Vast: 1, Psychedelic: 0.5 },
     dark: { Dark: 1 },
     gloomy: { Dark: 1, Melancholic: 0.5 },
     haunting: { Dark: 0.8, Melancholic: 0.6 },
@@ -176,36 +187,18 @@ export const LEXICON: Lexicon = {
     cheerful: { Playful: 1, Morning: 0.6 },
     light: { Playful: 0.7, Morning: 0.5 },
     bright: { Playful: 0.7, Morning: 0.7 },
-    hopeful: { Morning: 1, Tender: 0.4 },
     night: { Night: 1 },
     evening: { Night: 0.8 },
     midnight: { Night: 1, Deep: 0.6 },
+    tonight: { Night: 1 },
     sleep: { Night: 1, Serene: 1 },
     sleepy: { Night: 1, Serene: 1 },
     asleep: { Night: 1, Serene: 1 },
     sleeping: { Night: 1, Serene: 1 },
-    rain: { Rain: 1 },
-    rainy: { Rain: 1 },
-    autumn: { Rain: 0.7, Melancholic: 0.4 },
-    winter: { Deep: 0.7, Night: 0.5 },
     morning: { Morning: 1 },
     sunrise: { Morning: 1 },
     dawn: { Morning: 1 },
-    spring: { Morning: 0.8 },
-    summer: { Morning: 0.7 },
     deep: { Deep: 1 },
-    work: { Serene: 0.7, Deep: 0.4 },
-    working: { Serene: 0.7, Deep: 0.4 },
-    focus: { Serene: 0.7, Deep: 0.6 },
-    coding: { Serene: 0.5, Deep: 0.6, Psychedelic: 0.3 },
-    study: { Serene: 0.8 },
-    studying: { Serene: 0.8 },
-    concentrate: { Serene: 0.7, Deep: 0.6 },
-    concentration: { Serene: 0.7, Deep: 0.6 },
-    think: { Serene: 0.7, Deep: 0.6 },
-    thinking: { Serene: 0.7, Deep: 0.6 },
-    read: { Serene: 0.8 },
-    reading: { Serene: 0.8 },
   },
   energy: {
     sleep: 0.05,
@@ -217,19 +210,16 @@ export const LEXICON: Lexicon = {
     slow: 0.15,
     relax: 0.2,
     relaxing: 0.2,
-    meditation: 0.1,
-    focus: 0.35,
-    work: 0.4,
-    working: 0.4,
-    coding: 0.45,
     lively: 0.8,
     fast: 0.9,
     energetic: 0.9,
     energy: 0.8,
-    dance: 0.95,
     awake: 0.7,
     intense: 0.75,
     epic: 0.8,
+    happy: 0.55,
+    joyful: 0.55,
+    cheerful: 0.55,
   },
   must: {
     renaissance: "Renaissance",
@@ -237,9 +227,7 @@ export const LEXICON: Lexicon = {
     baroque: "Baroque",
     choral: "choir",
     choir: "choir",
-    flute: "flute",
-    strings: "strings",
-    orchestral: "orchestra",
+    choirs: "choir",
     synth: "synthesizer",
     "drum and bass": "Drum & Bass",
     "drum n bass": "Drum & Bass",
@@ -260,21 +248,20 @@ export const LEXICON: Lexicon = {
     indonesian: "Southeast Asia",
     bali: "Southeast Asia",
   },
+  means: meansIn("en"),
   skip: (
     "a an and the of to for with in on at by it is be i i'm im me my we us you your some something anything music piece pieces " +
     "song songs playlist set mix sound sounds sounding tracks track play put make give want would like feel feeling feels mood vibe " +
     "help please maybe slowly " +
     "very really bit little more most kind sort that this but or so just please while when from into through day today now then time " +
-    "can could need let lets go going get am are was as if not too also old good nice beautiful great long short start end ending"
+    "can could need let lets go going get am are was as if not too also old good nice beautiful great long short start end ending " +
+    "pretty lovely gorgeous wonderful amazing awesome cool best better favourite favorite famous popular new random whatever special surprise " +
+    "everything all any one ones who which he she they them his her their there here what how wants perfect right proper real lot lots " +
+    "full during after before around about than up down out off over have has had having do does doing did makes making come comes " +
+    "can't cannot couldn't i've it's that's there's let's know year years times days week weekend lately still where's late session glass cup " +
+    "style genre type should must might other another different again listen listening hear show find search looking look ideas idea stuff thing things kinda"
   ).split(" "),
 };
-
-const plain = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[’`]/g, "'");
 
 /** How long, in minutes, and the sentence without it. */
 function minutesOf(s: string, g: Grammar): { minutes?: number; rest: string } {
@@ -310,13 +297,89 @@ function sameWord(known: string, said: string): boolean {
   return same > 4 && /^[aeos]?$/.test(a) && /^(e[mnrs]?|[ao]?s?|n(es?)?|x|les)$/.test(b);
 }
 
-/** Read a wish out of plain words, against what this catalogue holds. */
+const BPM =
+  /(?:^|[^\d.,])(\d{2,3})\s*(?:bpm|beats? (?:per|a) minute|schlage (?:pro|die) minute|(?:battements|pulsations) par minute|(?:pulsaciones|latidos) por minuto|batidas por minuto)\b/;
+
+/** The words of every part of every title: "Peer Gynt Suite No. 1: Morning Mood" is also "Morning Mood". */
+type Titled = { id: string; parts: string[][] };
+const titles = new WeakMap<readonly Track[], Titled[]>();
+function titlesOf(tracks: readonly Track[]): Titled[] {
+  let all = titles.get(tracks);
+  if (!all)
+    titles.set(
+      tracks,
+      (all = tracks.map((t) => {
+        const parts = t.title.split(/[:;,()“”"]| – /).map((p) => wordsIn(plain(p)));
+        return { id: t.id, parts: [wordsIn(plain(t.title)), ...parts].filter((p) => p.length) };
+      })),
+    );
+  return all;
+}
+/**
+ * The pieces whose title was said, all of it or a part that stands by itself,
+ * and where in the sentence. `little` are words that do not make a title.
+ */
+function titleIn(
+  words: readonly string[],
+  tracks: readonly Track[],
+  little: (w: string) => boolean,
+  common: (w: string) => boolean,
+): { ids: string[]; at: number; length: number } | null {
+  let best: { ids: string[]; at: number; length: number } | null = null;
+  const lone = words.filter((w) => !little(w)).length === 1;
+  for (const { id, parts } of titlesOf(tracks)) {
+    let mine: { at: number; length: number } | null = null;
+    for (const part of parts) {
+      const own = part.filter((w) => !little(w)).length;
+      if (!own) continue;
+      for (let at = 0; at < words.length; at++) {
+        let length = 0;
+        while (
+          at + length < words.length &&
+          length < part.length &&
+          words[at + length] === part[length]
+        )
+          length++;
+        const said = words.slice(at, at + length);
+        const real = said.filter((w) => !little(w)).length;
+        // all of it; or two words of it that mean nothing else ("cathédrale engloutie").
+        // A sonata is no title: there are more of them
+        const whole =
+          length === part.length &&
+          (real > 1 || (lone && !said.every((w) => little(w) || isWork(nameWord(w)))));
+        const enough = real > 1 && said.some((w) => !little(w) && !common(w));
+        if ((whole || enough) && length > (mine?.length ?? 0)) mine = { at, length };
+      }
+      // "the swan" is The Swan, and so is "swan"
+      if (!mine && lone && own === 1 && part.length === 2) {
+        const at = words.findIndex((w) => !little(w));
+        if (words[at] === part.find((w) => !little(w))) mine = { at, length: 1 };
+      }
+    }
+    if (!mine) continue;
+    if (!best || mine.length > best.length) best = { ids: [id], ...mine };
+    else if (mine.length === best.length && mine.at === best.at) best.ids.push(id);
+  }
+  return best;
+}
+
+/**
+ * Read a wish out of plain words, against what this catalogue holds. What it
+ * does not hold is read as what comes nearest, and named in `absent`.
+ */
 export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): Wish {
   const wish: Wish = { must: {}, feel: {}, not: [], like: [], unknown: [] };
   const g = lex.grammar ?? GRAMMAR;
-  const { minutes, rest } = minutesOf(` ${plain(text)} `, g);
+  let s = ` ${plain(text)} `;
+  const tempo = BPM.exec(s);
+  if (tempo) {
+    wish.bpm = Math.min(240, Math.max(40, Number(tempo[1])));
+    wish.beat = true;
+    s = s.replace(BPM, " ");
+  }
+  const { minutes, rest } = minutesOf(s, g);
   if (minutes !== undefined) wish.minutes = minutes;
-  let s = rest;
+  s = rest;
   for (const arc of ["rise", "fall", "wave"] as const) {
     const said = new RegExp(`\\b(?:${g[arc]})\\b`, "g");
     if (!said.test(s)) continue;
@@ -355,6 +418,12 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
   const no = (value: string) => () => {
     if (!wish.not.includes(value)) wish.not.push(value);
   };
+  const stir = (e: number | undefined) => {
+    if (e !== undefined) wish.energy = wish.energy === undefined ? e : (wish.energy + e) / 2;
+  };
+  const most = (of: Record<string, number>, more: Record<string, number> = {}) => {
+    for (const [v, n] of Object.entries(more)) of[v] = Math.max(of[v] ?? 0, n);
+  };
   // a name as the words of a sentence have it: "Drum & Bass" is "drum bass" there
   const named = (v: string) => wordsIn(plain(v)).join(" ");
   for (const [key, values] of facets)
@@ -365,34 +434,68 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
         known.set(w, must(key, v));
         refuse.set(w, no(v));
       }
-  for (const [w, f] of Object.entries({
-    ...lex.feel,
-    ...Object.fromEntries([...(cat.vibes ?? []), ...cat.moods].map((v) => [plain(v), { [v]: 1 }])),
-  })) {
-    if (known.has(w)) continue;
-    known.set(w, () => {
-      for (const [v, n] of Object.entries(f)) wish.feel[v] = Math.max(wish.feel[v] ?? 0, n);
-    });
+  const feels = (w: string, f: Record<string, number>) => {
+    if (known.has(w)) return;
+    known.set(w, () => most(wish.feel, f));
     const main = Object.entries(f).sort((a, b) => b[1] - a[1])[0]?.[0];
     if (main) refuse.set(w, no(main));
-  }
+  };
+  for (const [w, f] of Object.entries(lex.feel)) feels(w, f);
   // names: every word of a composer's or player's name of four letters or more
-  const names = new Map<string, string>();
+  const people = new Set<string>();
   for (const t of cat.tracks)
     for (const who of [t.composer, t.performer ?? ""])
-      for (const w of plain(who).split(/[^a-z]+/))
-        if (w.length > 3 && !known.has(w) && !lex.skip.includes(w)) names.set(w, w);
+      for (const w of plain(who).split(/[^a-z]+/)) if (w.length > 3) people.add(w);
+  for (const [w, m] of Object.entries(lex.means ?? {})) {
+    const by = m.by?.filter((n) => people.has(n));
+    if (known.has(w) || (by && !by.length)) continue;
+    known.set(w, () => {
+      if (by) wish.like.push(...by);
+      most(wish.feel, m.feel);
+      if (m.less) most((wish.less ??= {}), m.less);
+      if (m.kinds) most((wish.kinds ??= {}), m.kinds);
+      stir(m.energy);
+      if (m.beat !== undefined) wish.beat ??= m.beat;
+      if (m.unsung) wish.unsung = true;
+      if (m.name && !wish.absent?.includes(m.name)) (wish.absent ??= []).push(m.name);
+    });
+    refuse.set(w, () => {
+      if (m.name) return; // it is not here anyway
+      const kinds = Object.entries(m.kinds ?? {}).filter(([, n]) => n === 1);
+      const main = Object.entries(m.feel ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+      if (kinds.length && !m.feel) for (const [v] of kinds) no(v)();
+      else if (m.beat) wish.beat = false;
+      else if (main) no(main)();
+    });
+  }
+  for (const v of [...(cat.vibes ?? []), ...cat.moods]) feels(plain(v), { [v]: 1 });
+  const names = new Set([...people].filter((w) => !known.has(w) && !lex.skip.includes(w)));
 
-  const words = wordsIn(s);
   const only = (said: string) => new RegExp(`^(?:${said})$`);
   const refuses = only(g.no);
   const turns = only(g.but);
   const goesOn = only(g.or);
+  // "Beethoven's" is Beethoven
+  let words = wordsIn(s).map((w) => w.replace(/'s$/, ""));
+  const little = (w: string) => lex.skip.includes(w) || turns.test(w) || goesOn.test(w);
+  const title = titleIn(words, cat.tracks, little, (w) => known.has(w) || isWork(nameWord(w)));
+  if (title) {
+    wish.titles = title.ids;
+    // one word means what it means as well: "sleep" is a piece, and what it is for
+    const alone = words.slice(title.at, title.at + title.length).filter((w) => !little(w));
+    if (alone.length > 1 || !known.has(alone[0] as string))
+      words = [...words.slice(0, title.at), ...words.slice(title.at + title.length)];
+  }
+  const numbers: string[] = [];
   let negated = false;
   let carried = false; // "no piano or strings": the refusal carries over an "or", not over a new thought
   for (let i = 0; i < words.length; i++) {
     const w = words[i] as string;
-    if (refuses.test(w)) {
+    // several words that mean one thing, a refusal among them: "I cannot sleep"
+    const several = [3, 2].find(
+      (n) => words.length >= i + n && known.has(words.slice(i, i + n).join(" ")),
+    );
+    if (!several && refuses.test(w)) {
       negated = true;
       carried = false;
       continue;
@@ -422,17 +525,41 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
       if (negated) refuse.get(hit)?.();
       else {
         known.get(hit)?.();
-        const e = lex.energy[hit];
-        if (e !== undefined) wish.energy = wish.energy === undefined ? e : (wish.energy + e) / 2;
+        stir(lex.energy[hit]);
       }
       carried = negated;
       negated = false;
-    } else if (lex.energy[w] !== undefined && !negated) {
-      const e = lex.energy[w] as number;
-      wish.energy = wish.energy === undefined ? e : (wish.energy + e) / 2;
-    } else if (names.has(w) && !negated) wish.like.push(w);
-    else if (!lex.skip.includes(w) && !/^\d+$/.test(w)) wish.unknown.push(w);
+    } else if (lex.energy[w] !== undefined && !negated) stir(lex.energy[w]);
+    else if (names.has(w) && !negated) wish.like.push(w);
+    else if (/^\d+$/.test(nameWord(w)))
+      numbers.push(w); // "the fifth" says something only next to a name
+    else if (!lex.skip.includes(w)) wish.unknown.push(w);
   }
+
+  // what nothing else knows may be a name all the same: "Beethoven's fifth", "a sonata", "Mondscheinsonate".
+  // One such word next to others that do mean something is none ("a calm soul"), unless it is all of a title
+  if (!wish.titles && (wish.unknown.length || (wish.like.length && numbers.length))) {
+    const said = [...wish.like, ...wish.unknown, ...numbers].map(nameWord);
+    const { found, all, has } = piecesNamed(said, cat.tracks, true);
+    const best = found[0];
+    const is = (w: string) => !!best && has(best.t, nameWord(w));
+    const called = wish.unknown.filter((x) => x.length > 2 && is(x));
+    const byThem = wish.like.some(is);
+    const whole = () =>
+      wordsIn(plain((best as { t: Track }).t.title)).every((w) => little(w) || said.includes(w));
+    if (
+      best &&
+      best.score >= 0.55 * all &&
+      (called.length > 1 ||
+        (called.length === 1 && (byThem || isEmptyWish(wish) || whole())) ||
+        (byThem && numbers.some(is)))
+    ) {
+      wish.titles = found.filter((x) => x.score >= 0.85 * best.score).map((x) => x.t.id);
+      wish.unknown = wish.unknown.filter((w) => !is(w));
+    }
+  }
+  if ((wish.titles || wish.like.length) && g.akin && new RegExp(`\\b(?:${g.akin})\\b`).test(s))
+    wish.akin = true;
   return wish;
 }
 
@@ -440,9 +567,12 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
 export function isEmptyWish(w: Wish): boolean {
   return (
     !Object.keys(w.feel).length &&
+    !Object.keys(w.kinds ?? {}).length &&
     !w.not.length &&
     !w.like.length &&
+    !w.titles?.length &&
     w.energy === undefined &&
+    w.beat === undefined &&
     !Object.values(w.must).some((v) => v?.length)
   );
 }
@@ -454,8 +584,19 @@ function values(t: Track): string[] {
     ...t.genres,
     ...(t.region ? [t.region] : []),
     t.era,
+    `${t.era} era`, // "Classical" is a kind of music as well as a time
     ...(t.instruments ?? []),
   ];
+}
+
+/** A beat one can move to: steady, and struck. A held chord that swells in time has none. */
+const hasBeat = (t: Track) => (t.sound?.steady ?? 0) >= LOCKS && (t.sound?.punch ?? 1) >= 0.4;
+/** 0–1: how near a piece is to a tempo; twice as fast and half as fast are felt as the same. */
+function pace(t: Track, bpm: number): number {
+  if (!t.sound?.bpm || !hasBeat(t)) return 0;
+  const own = t.sound.bpm;
+  const off = Math.min(...[0.5, 1, 2].map((k) => Math.abs(Math.log2((own * k) / bpm))));
+  return Math.max(0, 1 - off / 0.25);
 }
 
 /** How well a piece answers the feeling of a wish, 0–1. The musts are not looked at. */
@@ -464,45 +605,125 @@ export function wishScore(w: Wish, t: Track): number {
   if (w.not.some((v) => has.has(v))) return 0;
   const feel = Object.entries(w.feel);
   const total = feel.reduce((s, [, n]) => s + n, 0);
-  const felt = total ? feel.reduce((s, [v, n]) => s + (has.has(v) ? n : 0), 0) / total : 0.5;
+  const felt = feel.reduce((s, [v, n]) => s + (has.has(v) ? n : 0), 0) / (total || 1);
+  const kinds = Object.entries(w.kinds ?? {});
+  const kind = Math.max(0, ...kinds.map(([v, n]) => (has.has(v) ? n : 0)));
+  const spoilt = Object.entries(w.less ?? {}).reduce((s, [v, n]) => s + (has.has(v) ? n : 0), 0);
   const energy = w.energy === undefined ? 0.5 : 1 - Math.abs(energyOf(t) - w.energy);
-  return total ? 0.8 * felt + 0.2 * energy : energy;
+  // for sleeping or running it matters more how much happens than for a dinner
+  const pull = 0.2 + 0.4 * Math.abs((w.energy ?? 0.5) - 0.5);
+  const told = Math.max(
+    0,
+    (total && kinds.length ? (felt + kind) / 2 : total ? felt : kind) - 0.4 * spoilt,
+  );
+  let score = total || kinds.length ? (1 - pull) * told + pull * energy : energy;
+  // "violin and piano": one of them will do, both are better
+  const wanted = Object.values(w.must).filter((v) => (v?.length ?? 0) > 1) as string[][];
+  for (const all of wanted)
+    score = 0.6 * score + (0.4 * all.filter((v) => has.has(v)).length) / all.length;
+  return w.bpm ? 0.4 * score + 0.6 * pace(t, w.bpm) : score;
 }
+
+/** 0–1: how close a piece is to the closest of some others, by ear where both are measured. */
+export function closeness(t: Track, to: readonly Track[]): number {
+  return Math.max(
+    0,
+    ...to.map((x) => {
+      if (x.id === t.id) return 1;
+      const far = soundDistance(t, x);
+      // two pieces chosen at random are about 0.45 apart, the nearest fifteen within 0.25
+      if (far !== null) return 1 - far / 0.4;
+      const [a, b] = [new Set(values(t)), new Set(values(x))];
+      return [...a].filter((v) => b.has(v)).length / new Set([...a, ...b]).size;
+    }),
+  );
+}
+
+export type Answer = {
+  /** The pieces that answer it, the best first. */
+  tracks: Track[];
+  /** The demands that had to be dropped, by the catalogue's names; "beat" when none has one, or none is without. */
+  relaxed: string[];
+  /** What comes after them, the nearest first: for a set that is longer than its answers. */
+  more: Track[];
+};
 
 /**
  * The pieces that answer a wish, best first. What must be so is kept as long as
  * anything is left; `relaxed` names the demands that had to be dropped, so an
  * app can say so instead of pretending.
  */
-export function answerWish(cat: Catalogue, w: Wish): { tracks: Track[]; relaxed: string[] } {
+export function answerWish(cat: Catalogue, w: Wish): Answer {
   const relaxed: string[] = [];
   let must: Selection = { ...w.must };
+  let beat = w.beat;
   const refused = (t: Track) => values(t).some((v) => w.not.includes(v));
-  const find = () => selectTracks(cat, must).filter((t) => !refused(t));
+  const find = () =>
+    selectTracks(cat, must).filter(
+      (t) => !refused(t) && (beat === undefined || !t.sound || hasBeat(t) === beat),
+    );
   let pool = find();
-  for (const key of ["era", "region", "genre", "instrument", "instrumental"] as const) {
+  for (const key of ["era", "region", "beat", "genre", "instrument", "instrumental"] as const) {
     if (pool.length) break;
-    if (!must[key]) continue;
-    relaxed.push(...(must[key] ?? []));
-    const { [key]: _gone, ...rest } = must;
-    void _gone;
-    must = rest;
+    if (key === "beat") {
+      if (beat === undefined) continue;
+      relaxed.push("beat");
+      beat = undefined;
+    } else {
+      if (!must[key]) continue;
+      relaxed.push(...(must[key] ?? []));
+      const { [key]: _gone, ...rest } = must;
+      void _gone;
+      must = rest;
+    }
     pool = find();
   }
-  if (w.like.length) {
-    const named = pool.filter((t) => {
-      const who = plain(`${t.composer} ${t.performer ?? ""}`).split(/[^a-z]+/);
-      return w.like.some((n) => who.includes(n));
-    });
-    if (named.length) pool = named;
+  if (w.unsung && !must.instrumental) {
+    const quiet = pool.filter((t) => t.vocals !== true);
+    if (quiet.length) pool = quiet;
   }
-  const scored = pool.map((t, i) => ({ t, i, s: wishScore(w, t) }));
-  const best = Math.max(0, ...scored.map((x) => x.s));
-  return {
-    tracks: scored
-      .filter((x) => x.s >= best * 0.6)
+  const all = pool;
+  let named: Track[] = [];
+  if (w.titles?.length) {
+    // a title is meant, whatever else the words say
+    const byId = new Map(cat.tracks.map((t) => [t.id, t]));
+    named = w.titles.flatMap((id) => byId.get(id) ?? []);
+    const by = named.filter((t) => isBy(t, w.like));
+    if (by.length) named = by;
+  } else if (w.like.length) named = pool.filter((t) => isBy(t, w.like));
+  // "like Chopin, but electronic": nothing of theirs is, so what comes nearest to them among what is
+  const heart = named.length || !w.like.length ? named : cat.tracks.filter((t) => isBy(t, w.like));
+  const best = (tracks: readonly Track[], score: (t: Track) => number) =>
+    tracks
+      .map((t, i) => ({ t, i, s: score(t) }))
       .sort((a, b) => b.s - a.s || a.i - b.i)
-      .map((x) => x.t),
+      .filter((x) => x.s > 0);
+  if (heart.length) {
+    const asked = !isEmptyWish({ ...w, like: [], titles: [], must: {} });
+    const near = (t: Track) =>
+      asked ? 0.5 * closeness(t, heart) + 0.5 * wishScore(w, t) : closeness(t, heart);
+    const own = best(named, (t) => wishScore(w, t));
+    const top = own[0]?.s ?? 0;
+    const first = w.titles ? own : own.filter((x) => x.s >= top * 0.6);
+    const has = new Set(first.map((x) => x.t));
+    const others = best(
+      all.filter((t) => !has.has(t)),
+      near,
+    ).map((x) => x.t);
+    // "like Satie": what is nearest to it belongs to the answer
+    const akin = w.akin || !first.length ? others.splice(0, Math.max(6, 12 - first.length)) : [];
+    return { tracks: [...first.map((x) => x.t), ...akin], relaxed, more: others };
+  }
+  const scored = best(all, (t) => wishScore(w, t));
+  const cut = scored.findIndex((x) => x.s < (scored[0]?.s ?? 0) * 0.6);
+  const at = cut < 0 ? scored.length : cut;
+  return {
+    tracks: scored.slice(0, at).map((x) => x.t),
     relaxed,
+    more: scored.slice(at).map((x) => x.t),
   };
 }
+const isBy = (t: Track, names: readonly string[]) => {
+  const who = plain(`${t.composer} ${t.performer ?? ""}`).split(/[^a-z]+/);
+  return names.some((n) => who.includes(n));
+};

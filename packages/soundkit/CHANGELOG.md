@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.14.0 — 2026-12-25
+
+People say what they want music for, not how it sounds. Now that is understood.
+
+- New: moments. About 500 words in each of the five languages for what somebody
+  is doing ("cooking", "the gym", "I can't sleep"), where they are ("by the
+  sea", "in the city"), what the day is like ("fog", "Christmas"), how they are
+  ("heartbroken", "angry") and what century or country they mean. Before, all of
+  these were unknown words, and unknown words gave the first pieces of the
+  catalogue: "party" played a Gymnopédie. One row holds the five languages of a
+  moment, so none can be added to one alone.
+- New: names for what a catalogue does not have. "Jazz", "lo-fi", "like Burial",
+  "Einaudi" find what comes nearest, and `wish.absent` has the name, so that an
+  app says "there is no jazz here" and does not pretend.
+- New: a title is found inside a sentence and in other languages ("Clair de
+  lune", "Beethoven's fifth", "die vier Jahreszeiten", "Mondscheinsonate"):
+  `wish.titles`. It leads the set, and what sounds like it follows.
+- New: "like Satie" goes on with what sounds like Satie (`wish.akin`); "like
+  Chopin, but electronic" is what sounds nearest to Chopin among the electronic.
+- New in a `Wish`: `beat` and `bpm` ("beats to relax", "174 bpm"), `kinds` (one
+  good genre or instrument is enough), `less` (what would spoil it: no lament at
+  a wedding), `unsung` (better without singing, for reading or writing).
+- Changed: a set is as long as was asked for. When the answers run out, what
+  comes nearest follows (`answerWish().more`), and `makeSet().own` says how many
+  are answers. The first piece is the best answer, and answers that are equally
+  good change places from day to day.
+- Changed: how much happens in a piece counts for more where a wish is far from
+  the middle, for sleeping or for running.
+- Fixed: "nocturne by Chopin" among results, "groovy" and "more drive" on a
+  record that plays, and "œ" in a wish.
+- Under the hood: finding a piece by its name is one module (`names.ts`) for
+  wishes and for remixes, and letters are folded in one place (`letters.ts`).
+
 ## 0.13.0 — 2026-12-25
 
 The play button means what it says.

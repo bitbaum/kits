@@ -1405,12 +1405,15 @@ export function AccountPanel({
                   {user.email && !user.emailVerified && ` (${a.unverified})`}
                 </dd>
               </div>
-              <div>
-                <dt style={{ display: "inline" }}>{a.role}: </dt>
-                <dd style={{ display: "inline", margin: 0 }}>
-                  {a.roles[user.role] ?? user.role}
-                </dd>
-              </div>
+              {/* A product whose people all have the same role names it "": the line would say nothing. */}
+              {(a.roles[user.role] ?? user.role) && (
+                <div>
+                  <dt style={{ display: "inline" }}>{a.role}: </dt>
+                  <dd style={{ display: "inline", margin: 0 }}>
+                    {a.roles[user.role] ?? user.role}
+                  </dd>
+                </div>
+              )}
             </dl>
             <div>
               <button type="submit" className={c.button} disabled={busy}>

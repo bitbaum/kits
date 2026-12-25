@@ -38,6 +38,27 @@ test("German is written the Swiss way", () => {
   }
 });
 
+test("German has a full set that says du, and neither set mixes the two", () => {
+  const du = authLabelsFor("de-CH", { informal: true });
+  const formal = /\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihnen)\b/;
+  const informal =
+    /\b(du|dir|dich|dein|deine|deinen|deinem|deiner|gib|nimm|prüfe|öffne)\b/i;
+  assert.deepEqual(
+    leaves(du).map(([key]) => key),
+    leaves(authLabelsFor("de")).map(([key]) => key),
+  );
+  for (const [key, text] of leaves(du)) {
+    assert.ok(!formal.test(text), `du ${key}: ${text}`);
+    assert.ok(!text.includes("ß"), `du ${key}: ${text}`);
+    assert.deepEqual(placeholders(text), placeholders(reference.get(key)), key);
+  }
+  for (const [key, text] of leaves(authLabelsFor("de"))) {
+    assert.ok(!informal.test(text), `de ${key}: ${text}`);
+  }
+  // one set where a language has one
+  assert.equal(authLabelsFor("fr", { informal: true }), authLabelsFor("fr"));
+});
+
 test("regions and unknown languages resolve sensibly", () => {
   assert.equal(authLabelsFor("de-CH"), authLabelsFor("de"));
   assert.equal(authLabelsFor("gsw"), authLabelsFor("de"));

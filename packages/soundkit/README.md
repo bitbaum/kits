@@ -258,6 +258,21 @@ in an order that follows the arc and joins well. It is a word list, not a
 language model: instant, offline, testable, and honest about words it does not
 know (`wish.unknown`). An app with a model lets the model write the `Wish`.
 
+Most people do not say how it should sound. They say what it is for, where they
+are, or a name, and `moments.ts` has those words:
+
+| said                             | read as                                                                                 |
+| -------------------------------- | --------------------------------------------------------------------------------------- |
+| "for the gym", "I can't sleep"   | feelings, how much happens, `beat`; `kinds` of music, one of which is enough            |
+| "a wedding", "Christmas"         | the same, and `less`: what would spoil it                                               |
+| "studying", "writing"            | also `unsung`: better without singing                                                   |
+| "jazz", "like Burial", "Einaudi" | what comes nearest here; the name is in `absent`, so say that there is none             |
+| "Clair de lune", "Beethoven's 5th" | `titles`: that piece leads, and what sounds like it follows                           |
+| "like Satie, but stranger"       | `akin`: theirs, and what is nearest to it by ear                                        |
+
+A set is as long as was asked for. `own` says how many pieces, from the first,
+are what was asked for; the rest is what comes nearest.
+
 It is read in five languages. `langOf` finds the one a sentence is in, `bare`
 takes the endings off, and `saidIn(lang).lexicon` has the words and the small
 ones that decide everything (`Grammar`): "ohne", "sans", "sin" and "sem" refuse
