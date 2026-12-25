@@ -108,6 +108,41 @@ export interface AuthLabels {
         verifiedEmailMismatch: string;
         emailInvalid: string;
     };
+    /**
+     * The ways in behind the arrow (./providers), shown when a product passes
+     * `moreWays`. Optional; English when absent.
+     */
+    ways?: {
+        more: string;
+        notYet: string;
+    };
+    /**
+     * Confirming who one is before a change that needs a fresh session
+     * (./confirm). {email} Optional; English when absent.
+     */
+    confirm?: {
+        title: string;
+        why: string;
+        withPasskey: string;
+        byEmail: string;
+        code: string;
+        cancel: string;
+    };
+    /** What adding a passkey can answer. {browser} {system} Optional; English when absent. */
+    passkey?: {
+        name: string;
+        added: string;
+        cancelled: string;
+        exists: string;
+        unsupported: string;
+    };
+    /** A person's picture (PictureField). Optional; English when absent. */
+    picture?: {
+        choose: string;
+        change: string;
+        remove: string;
+        unreadable: string;
+    };
     confirmInbox: string;
     back: string;
     totpPrompt: string;
@@ -161,6 +196,9 @@ export interface AuthLabels {
         currentPasswordHint: string;
         scan: string;
         openAuthenticator: string;
+        /** The QR code's name, and the line over the same secret in letters. Optional; English when absent. */
+        scanQr?: string;
+        secret?: string;
         backupCodes: string;
         turnOn: string;
         turnOff: string;

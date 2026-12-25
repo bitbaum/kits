@@ -4,6 +4,32 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.41.0 — 2026-12-25
+
+The account screens are complete before every provider is connected.
+
+- Fixed: "Add a passkey" (and removing one, two-step sign-in, linking a way in,
+  deleting the account) for somebody signed in for more than 15 minutes. The
+  server rightly asks for a younger session; the panel said "That did not work.
+  Try again", at the top of the page, and trying again could never work. It now
+  asks "First, confirm it is you" where the button was pressed, with the ways in
+  that account has, and then does what was asked.
+- Fixed: a failure is said in the section it happened in.
+- New: `moreWays` on `SignInForm` and `AccountPanel`: Google, Apple, GitHub,
+  Meta and X behind an arrow, greyed out and marked "Not connected yet". One
+  the shared sign-in publishes moves up to the real buttons by itself.
+- New: `picture` on `AccountPanel`, and `PictureField` by itself: a picture is
+  cut to a small square in the browser (where it was taken is left behind) and
+  kept in the person's own row. The server refuses anything larger.
+- New: two-step sign-in shows a QR code and the key in letters. It was a link
+  that opens nothing on a computer.
+- New: a passkey is named after its device ("Chrome on Linux") and shows its
+  date; three of them were three times "Passkey". Closing the window, a second
+  passkey on the same device and a browser that cannot make one each have their
+  own sentence.
+- Changed: "Ways to sign in" lists the email link for those who use it, and
+  deleting the account is behind an arrow.
+
 ## 0.40.0 — 2026-12-25
 
 - New: `authLabelsFor("de", { informal: true })`: every label with "du", for a

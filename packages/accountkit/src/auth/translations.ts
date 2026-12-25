@@ -87,6 +87,33 @@ const de = {
       "Dieser Zugang gehört zu einer anderen, bestätigten Adresse. Verwenden Sie diese Adresse.",
     emailInvalid: "Geben Sie eine E-Mail-Adresse an, die Post empfangen kann.",
   },
+  ways: {
+    more: "Weitere Wege zur Anmeldung",
+    notYet: "Noch nicht verbunden",
+  },
+  confirm: {
+    title: "Bestätigen Sie zuerst, dass Sie es sind",
+    why: "Ihre Anmeldung ist schon eine Weile her. Wer ändert, wie Sie sich anmelden, wird nochmals gefragt, damit das niemand sonst an einem offenen Computer tut.",
+    withPasskey: "Mit einem Passkey bestätigen",
+    byEmail: "Code an {email} schicken",
+    code: "Der 6-stellige Code, den wir an {email} geschickt haben",
+    cancel: "Jetzt nicht",
+  },
+  passkey: {
+    name: "{browser} auf {system}",
+    added: "Passkey hinzugefügt.",
+    cancelled:
+      "Es wurde kein Passkey hinzugefügt: Das Fenster wurde geschlossen oder die Zeit lief ab. Hat dieser Computer keinen Fingerabdruckleser, wählen Sie in jenem Fenster Ihr Telefon und scannen Sie damit den Code.",
+    exists: "Dieses Gerät hat schon einen Passkey für dieses Konto.",
+    unsupported:
+      "Dieser Browser kann keine Passkeys erstellen. Ein anderer kann es.",
+  },
+  picture: {
+    choose: "Bild auswählen",
+    change: "Bild ändern",
+    remove: "Entfernen",
+    unreadable: "Diese Datei ist kein Bild, das dieser Browser lesen kann.",
+  },
   confirmInbox:
     "Wir haben einen Link an {email} geschickt. Öffnen Sie ihn, um die Adresse zu bestätigen und das Konto fertig einzurichten.",
   back: "Zurück",
@@ -163,6 +190,8 @@ const de = {
       "Nötig, wenn Ihr Konto ein Passwort hat. Ohne Passwort zuerst neu anmelden.",
     scan: "Fügen Sie dieses Konto Ihrer Authenticator-App hinzu und geben Sie dann den angezeigten Code ein.",
     openAuthenticator: "In der Authenticator-App öffnen",
+    scanQr: "QR-Code für die Authenticator-App",
+    secret: "Oder diesen Schlüssel in der App eingeben:",
     backupCodes:
       "Bewahren Sie diese Backup-Codes sicher auf. Jeder funktioniert einmal, falls Sie Ihr Telefon verlieren.",
     turnOn: "Einschalten",
@@ -223,6 +252,16 @@ const deInformal: AuthLabels = {
     verifiedEmailMismatch:
       "Dieser Zugang gehört zu einer anderen, bestätigten Adresse. Verwende diese Adresse.",
     emailInvalid: "Gib eine E-Mail-Adresse an, die Post empfangen kann.",
+  },
+  confirm: {
+    ...de.confirm,
+    title: "Bestätige zuerst, dass du es bist",
+    why: "Deine Anmeldung ist schon eine Weile her. Wer ändert, wie du dich anmeldest, wird nochmals gefragt, damit das niemand sonst an einem offenen Computer tut.",
+  },
+  passkey: {
+    ...de.passkey,
+    cancelled:
+      "Es wurde kein Passkey hinzugefügt: Das Fenster wurde geschlossen oder die Zeit lief ab. Hat dieser Computer keinen Fingerabdruckleser, wähle in jenem Fenster dein Telefon und scanne damit den Code.",
   },
   confirmInbox:
     "Wir haben einen Link an {email} geschickt. Öffne ihn, um die Adresse zu bestätigen und das Konto fertig einzurichten.",
@@ -345,6 +384,33 @@ const fr: AuthLabels = {
       "Cet accès est lié à une autre adresse confirmée. Utilisez cette adresse.",
     emailInvalid: "Indiquez une adresse e-mail qui peut recevoir du courrier.",
   },
+  ways: {
+    more: "Autres façons de se connecter",
+    notYet: "Pas encore relié",
+  },
+  confirm: {
+    title: "Confirmez d’abord que c’est bien vous",
+    why: "Votre connexion date un peu. Pour changer la façon de se connecter, nous redemandons, afin que personne d’autre ne le fasse sur un ordinateur laissé ouvert.",
+    withPasskey: "Confirmer avec une clé d’accès",
+    byEmail: "Envoyer un code à {email}",
+    code: "Le code à 6 chiffres envoyé à {email}",
+    cancel: "Pas maintenant",
+  },
+  passkey: {
+    name: "{browser} sur {system}",
+    added: "Clé d’accès ajoutée.",
+    cancelled:
+      "Aucune clé d’accès n’a été ajoutée : la fenêtre a été fermée ou le temps est écoulé. Si cet ordinateur n’a pas de lecteur d’empreintes, choisissez votre téléphone dans cette fenêtre et scannez le code avec lui.",
+    exists: "Cet appareil a déjà une clé d’accès pour ce compte.",
+    unsupported:
+      "Ce navigateur ne peut pas créer de clé d’accès. Un autre le peut.",
+  },
+  picture: {
+    choose: "Choisir une image",
+    change: "Changer l’image",
+    remove: "Retirer",
+    unreadable: "Ce fichier n’est pas une image que ce navigateur sait lire.",
+  },
   confirmInbox:
     "Nous avons envoyé un lien à {email}. Ouvrez-le pour confirmer votre adresse et terminer la création du compte.",
   back: "Retour",
@@ -420,6 +486,8 @@ const fr: AuthLabels = {
       "Nécessaire si votre compte a un mot de passe. Sans mot de passe, reconnectez-vous d'abord.",
     scan: "Ajoutez ce compte à votre application d'authentification, puis saisissez le code affiché.",
     openAuthenticator: "Ouvrir dans l'application d'authentification",
+    scanQr: "Code QR pour votre application d’authentification",
+    secret: "Ou saisissez cette clé dans l’application :",
     backupCodes:
       "Conservez ces codes de secours en lieu sûr. Chacun fonctionne une fois si vous perdez votre téléphone.",
     turnOn: "Activer",
@@ -504,6 +572,32 @@ const it: AuthLabels = {
       "Questo accesso è legato a un altro indirizzo confermato. Usa quell’indirizzo.",
     emailInvalid: "Indica un indirizzo e-mail che possa ricevere posta.",
   },
+  ways: {
+    more: "Altri modi per accedere",
+    notYet: "Non ancora collegato",
+  },
+  confirm: {
+    title: "Prima conferma che sei tu",
+    why: "Hai effettuato l’accesso un po’ di tempo fa. Per cambiare il modo di accedere lo chiediamo di nuovo, così nessun altro può farlo su un computer lasciato aperto.",
+    withPasskey: "Conferma con una passkey",
+    byEmail: "Invia un codice a {email}",
+    code: "Il codice di 6 cifre inviato a {email}",
+    cancel: "Non ora",
+  },
+  passkey: {
+    name: "{browser} su {system}",
+    added: "Passkey aggiunta.",
+    cancelled:
+      "Nessuna passkey aggiunta: la finestra è stata chiusa o il tempo è scaduto. Se questo computer non ha un lettore di impronte, scegli il telefono in quella finestra e scansiona il codice.",
+    exists: "Questo dispositivo ha già una passkey per questo account.",
+    unsupported: "Questo browser non può creare passkey. Un altro sì.",
+  },
+  picture: {
+    choose: "Scegli un’immagine",
+    change: "Cambia l’immagine",
+    remove: "Rimuovi",
+    unreadable: "Questo file non è un’immagine che il browser può leggere.",
+  },
   confirmInbox:
     "Abbiamo inviato un link a {email}. Aprilo per confermare l'indirizzo e completare la creazione dell'account.",
   back: "Indietro",
@@ -578,6 +672,8 @@ const it: AuthLabels = {
       "Necessaria se il tuo account ha una password. Senza, accedi prima di nuovo.",
     scan: "Aggiungi questo account alla tua app di autenticazione, poi inserisci il codice che mostra.",
     openAuthenticator: "Apri nell'app di autenticazione",
+    scanQr: "Codice QR per l’app di autenticazione",
+    secret: "Oppure inserisci questa chiave nell’app:",
     backupCodes:
       "Conserva questi codici di riserva in un posto sicuro. Ognuno funziona una volta se perdi il telefono.",
     turnOn: "Attiva",
@@ -666,6 +762,33 @@ const rm: AuthLabels = {
       "Quest access è collià cun in’autra adressa confermada. Utilisai quella adressa.",
     emailInvalid: "Indicai in’adressa dad e-mail che po retschaiver posta.",
   },
+  ways: {
+    more: "Autras modas da s’annunziar",
+    notYet: "Anc betg collià",
+  },
+  confirm: {
+    title: "Confermai l’emprim che Vus essas quai",
+    why: "Vossa annunzia è gia in pau veglia. Per midar co che Vus As annunziais dumandain nus anc ina giada, uschia che nagin auter na po far quai vid in computer avert.",
+    withPasskey: "Confermar cun ina passkey",
+    byEmail: "Trametter in code a {email}",
+    code: "Il code da 6 cifras che nus avain tramess a {email}",
+    cancel: "Betg ussa",
+  },
+  passkey: {
+    name: "{browser} sin {system}",
+    added: "Passkey agiuntada.",
+    cancelled:
+      "Nagina passkey è vegnida agiuntada: la fanestra è vegnida serrada u il temp è scadì. Sche quest computer n’ha nagin lectur da l’impronta dal det, tschernì Voss telefonin en quella fanestra e scannai il code.",
+    exists: "Quest apparat ha gia ina passkey per quest conto.",
+    unsupported: "Quest navigatur na po betg crear passkeys. In auter po.",
+  },
+  picture: {
+    choose: "Tscherner in maletg",
+    change: "Midar il maletg",
+    remove: "Allontanar",
+    unreadable:
+      "Questa datoteca n’è betg in maletg che quest navigatur po leger.",
+  },
   confirmInbox:
     "Nus avain tramess ina colliaziun a {email}. L'avri per confermar l'adressa e terminar il conto.",
   back: "Enavos",
@@ -739,6 +862,8 @@ const rm: AuthLabels = {
       "Necessari sche voss conto ha in pled-clav. Senza, s'annunziai l'emprim danovamain.",
     scan: "Agiuntai quest conto a voss app d'autentificaziun ed endatai lura il code mussà.",
     openAuthenticator: "Avrir en l'app d'autentificaziun",
+    scanQr: "Code QR per l’app d’autentificaziun",
+    secret: "U endatai questa clav en l’app:",
     backupCodes:
       "Conservai quests codes da reserva en in lieu segir. Mintgin funcziuna ina giada, sche vus perdais voss telefon.",
     turnOn: "Activar",
@@ -823,6 +948,33 @@ const ru: AuthLabels = {
     emailInvalid:
       "Укажите адрес электронной почты, на который приходят письма.",
   },
+  ways: {
+    more: "Другие способы входа",
+    notYet: "Пока не подключено",
+  },
+  confirm: {
+    title: "Сначала подтвердите, что это вы",
+    why: "Вы вошли уже давно. Чтобы изменить способ входа, мы спрашиваем ещё раз: так никто другой не сделает этого на открытом компьютере.",
+    withPasskey: "Подтвердить ключом доступа",
+    byEmail: "Отправить код на {email}",
+    code: "Код из 6 цифр, отправленный на {email}",
+    cancel: "Не сейчас",
+  },
+  passkey: {
+    name: "{browser} на {system}",
+    added: "Ключ доступа добавлен.",
+    cancelled:
+      "Ключ доступа не добавлен: окно закрыли или время вышло. Если у этого компьютера нет сканера отпечатков, выберите в том окне телефон и отсканируйте им код.",
+    exists: "На этом устройстве уже есть ключ доступа для этого аккаунта.",
+    unsupported:
+      "Этот браузер не умеет создавать ключи доступа. Другой сможет.",
+  },
+  picture: {
+    choose: "Выбрать картинку",
+    change: "Сменить картинку",
+    remove: "Убрать",
+    unreadable: "Этот браузер не может прочитать такой файл как картинку.",
+  },
   confirmInbox:
     "Мы отправили ссылку на {email}. Откройте её, чтобы подтвердить адрес и завершить создание аккаунта.",
   back: "Назад",
@@ -893,6 +1045,8 @@ const ru: AuthLabels = {
       "Нужен, если у аккаунта есть пароль. Без пароля сначала войдите заново.",
     scan: "Добавьте этот аккаунт в приложение-аутентификатор и введите показанный код.",
     openAuthenticator: "Открыть в приложении-аутентификаторе",
+    scanQr: "QR-код для приложения-аутентификатора",
+    secret: "Или введите этот ключ в приложении:",
     backupCodes:
       "Храните эти резервные коды в надёжном месте. Каждый сработает один раз, если вы потеряете телефон.",
     turnOn: "Включить",
@@ -969,6 +1123,32 @@ const es: AuthLabels = {
     verifiedEmailMismatch:
       "Este acceso está vinculado a otra dirección confirmada. Usa esa dirección.",
     emailInvalid: "Indica una dirección de correo que pueda recibir mensajes.",
+  },
+  ways: {
+    more: "Más formas de iniciar sesión",
+    notYet: "Aún sin conectar",
+  },
+  confirm: {
+    title: "Primero, confirma que eres tú",
+    why: "Iniciaste sesión hace un rato. Para cambiar cómo entras volvemos a preguntar, así nadie más puede hacerlo en un ordenador abierto.",
+    withPasskey: "Confirmar con una passkey",
+    byEmail: "Enviar un código a {email}",
+    code: "El código de 6 cifras que enviamos a {email}",
+    cancel: "Ahora no",
+  },
+  passkey: {
+    name: "{browser} en {system}",
+    added: "Passkey añadida.",
+    cancelled:
+      "No se añadió ninguna passkey: la ventana se cerró o se acabó el tiempo. Si este ordenador no tiene lector de huellas, elige tu teléfono en esa ventana y escanea el código con él.",
+    exists: "Este dispositivo ya tiene una passkey para esta cuenta.",
+    unsupported: "Este navegador no puede crear passkeys. Otro sí.",
+  },
+  picture: {
+    choose: "Elegir una imagen",
+    change: "Cambiar la imagen",
+    remove: "Quitar",
+    unreadable: "Ese archivo no es una imagen que este navegador pueda leer.",
   },
   confirmInbox:
     "Hemos enviado un enlace a {email}. Ábralo para confirmar su dirección y terminar de crear la cuenta.",
@@ -1056,6 +1236,8 @@ const es: AuthLabels = {
       "Hace falta si su cuenta tiene contraseña. Si no, inicie sesión de nuevo antes.",
     scan: "Añada esta cuenta a su aplicación de autenticación y luego introduzca el código que muestra.",
     openAuthenticator: "Abrir en su aplicación de autenticación",
+    scanQr: "Código QR para tu aplicación de autenticación",
+    secret: "O escribe esta clave en la aplicación:",
     backupCodes:
       "Guarde estos códigos de respaldo en un lugar seguro. Cada uno sirve una vez si pierde el teléfono.",
     turnOn: "Activar",
@@ -1139,6 +1321,32 @@ const pt: AuthLabels = {
       "Este acesso está ligado a outro endereço confirmado. Use esse endereço.",
     emailInvalid: "Informe um endereço de e-mail que possa receber mensagens.",
   },
+  ways: {
+    more: "Mais formas de entrar",
+    notYet: "Ainda não conectado",
+  },
+  confirm: {
+    title: "Primeiro, confirme que é você",
+    why: "Você entrou há algum tempo. Para mudar a forma de entrar, perguntamos de novo, para que ninguém mais faça isso em um computador aberto.",
+    withPasskey: "Confirmar com uma chave de acesso",
+    byEmail: "Enviar um código para {email}",
+    code: "O código de 6 dígitos que enviamos para {email}",
+    cancel: "Agora não",
+  },
+  passkey: {
+    name: "{browser} no {system}",
+    added: "Chave de acesso adicionada.",
+    cancelled:
+      "Nenhuma chave de acesso foi adicionada: a janela foi fechada ou o tempo acabou. Se este computador não tem leitor de digitais, escolha seu celular nessa janela e escaneie o código com ele.",
+    exists: "Este aparelho já tem uma chave de acesso para esta conta.",
+    unsupported: "Este navegador não cria chaves de acesso. Outro cria.",
+  },
+  picture: {
+    choose: "Escolher uma imagem",
+    change: "Trocar a imagem",
+    remove: "Remover",
+    unreadable: "Este arquivo não é uma imagem que este navegador consiga ler.",
+  },
   confirmInbox:
     "Enviamos um link para {email}. Abra-o para confirmar seu endereço e terminar de criar a conta.",
   back: "Voltar",
@@ -1210,6 +1418,8 @@ const pt: AuthLabels = {
       "Necessária se sua conta tem uma senha. Sem senha, entre de novo antes.",
     scan: "Adicione esta conta ao seu aplicativo autenticador e depois digite o código que ele mostra.",
     openAuthenticator: "Abrir no aplicativo autenticador",
+    scanQr: "Código QR para o aplicativo autenticador",
+    secret: "Ou digite esta chave no aplicativo:",
     backupCodes:
       "Guarde estes códigos de reserva em um lugar seguro. Cada um funciona uma vez se você perder o celular.",
     turnOn: "Ativar",

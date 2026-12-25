@@ -59,7 +59,7 @@ test("with the timeout off, the caller's own signal is passed as it is", async (
 test("signed in and signed out bodies come back as they were sent", async () => {
   const signedIn = {
     signedIn: true,
-    user: { name: "George", handle: "cato", image: null },
+    user: { name: "Grace", handle: "cato", image: null },
     owner: false,
     links: { signOut: "https://loki.orangecat.ch/sign-out" },
   };

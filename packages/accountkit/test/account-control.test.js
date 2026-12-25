@@ -100,7 +100,7 @@ test("signed in: the same markup as AccountMenu with the same props", () => {
     align: "start",
     className: "site-account",
   };
-  const user = { name: "George Botsmann", handle: "cato", image: "/me.png" };
+  const user = { name: "Grace Builder", handle: "cato", image: "/me.png" };
   assert.equal(
     renderToStaticMarkup(
       h(AccountControl, { state: user, signIn: { href: "/x" }, ...props }),
