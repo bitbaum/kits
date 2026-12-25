@@ -21,7 +21,14 @@ import {
   type Recipe,
   type StudioNote,
 } from "./project.js";
-import { openStage, soundKey, type Samples, type Sounds, type Stage } from "./stage.js";
+import {
+  notesNeeded,
+  openStage,
+  soundKey,
+  type Samples,
+  type Sounds,
+  type Stage,
+} from "./stage.js";
 
 export type StudioOptions = {
   /** Makes a sound: `makeSound` in a worker, with the recording it needs. */
@@ -209,6 +216,7 @@ export function createStudio(o: StudioOptions) {
   let metronome = false;
   let take: Take | null = null;
   let wanted = 0;
+  let coming: [string, Recipe][] = []; // what the project that was asked for last needs
   const made = new Map<string, Promise<AudioBuffer>>();
   const ready = new Map<string, AudioBuffer>();
   type Held = { track: string; note: number; at: number | null; loud: number; end: () => void };
@@ -216,6 +224,11 @@ export function createStudio(o: StudioOptions) {
   const listeners = new Set<() => void>();
   const tell = () => listeners.forEach((f) => f());
   const beat = () => 60 / (project?.bpm ?? 100);
+  /** Everything a project sounds with: its own sounds, and the notes its instruments need. */
+  const needed = (p: Project): [string, Recipe][] => [
+    ...Object.entries(p.sounds),
+    ...notesNeeded(p),
+  ];
 
   function context(): AudioContext {
     ctx ??= o.context?.() ?? new AudioContext({ latencyHint: "interactive" });
@@ -239,10 +252,12 @@ export function createStudio(o: StudioOptions) {
       b.catch(() => made.delete(key));
       made.set(key, b);
       // tempos that were tried and left do not stay in memory for ever
-      if (made.size > 48) {
-        const keep = new Set(Object.values(project?.sounds ?? {}).map((x) => soundKey(x, bpm)));
+      if (made.size > 96) {
+        const keep = new Set(
+          [...coming, ...(project ? needed(project) : [])].map(([, x]) => soundKey(x, bpm)),
+        );
         for (const k of made.keys())
-          if (made.size > 32 && k !== key && !keep.has(k)) {
+          if (made.size > 64 && k !== key && !keep.has(k)) {
             made.delete(k);
             ready.delete(k);
           }
@@ -253,7 +268,7 @@ export function createStudio(o: StudioOptions) {
 
   /** Every sound of a project; those that are there are not made again. */
   async function soundsOf(p: Project, told?: (done: number, of: number) => void): Promise<Sounds> {
-    const list = Object.entries(p.sounds);
+    const list = needed(p);
     let done = 0;
     const out = new Map<string, AudioBuffer>();
     await Promise.all(
@@ -271,9 +286,10 @@ export function createStudio(o: StudioOptions) {
    */
   async function set(next: Project): Promise<void> {
     const mine = ++wanted;
-    const missing = Object.values(next.sounds).some((r) => !ready.has(soundKey(r, next.bpm)));
+    const list = (coming = needed(next));
+    const missing = list.some(([, r]) => !ready.has(soundKey(r, next.bpm)));
     if (missing) {
-      making = { done: 0, of: Object.keys(next.sounds).length };
+      making = { done: 0, of: list.length };
       tell();
     }
     let sounds: Sounds;
@@ -284,12 +300,7 @@ export function createStudio(o: StudioOptions) {
             making = { done, of };
             tell();
           })
-        : new Map(
-            Object.entries(next.sounds).map(([id, r]) => [
-              id,
-              ready.get(soundKey(r, next.bpm)) as AudioBuffer,
-            ]),
-          );
+        : new Map(list.map(([id, r]) => [id, ready.get(soundKey(r, next.bpm)) as AudioBuffer]));
     } finally {
       if (mine === wanted) making = null;
     }

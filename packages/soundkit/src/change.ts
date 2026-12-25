@@ -18,8 +18,10 @@ import {
   type Role,
   type StudioTrack,
 } from "./project.js";
+import { readIdea } from "./idea.js";
 import { plain } from "./names.js";
-import { isLent, nextTake, readIdea, type Lent, type Retake } from "./remix.js";
+import { isLent, nextTake, type Lent } from "./remix.js";
+import type { Retake } from "./writing.js";
 import { bare, feltIn, langOf, saidIn, type Lang } from "./said.js";
 import { STYLES } from "./styles.js";
 import { hearTouch, isEmptyTouch, NO, type Touch } from "./touch.js";

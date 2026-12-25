@@ -7,23 +7,22 @@
  *
  * Rules and a seed, no model: the same sentence and number make the same track.
  */
-import { DRUMS, GROOVES, grooveBass, grooveHit, type Groove } from "./beat.js";
+import { GROOVES, type Groove } from "./beat.js";
 import type { Track } from "./catalogue.js";
 import type { Score } from "./compose.js";
-import type { Heard } from "./hear.js";
+import { cover, coverOf } from "./cover.js";
+import { harmonyOf, scaleOf, type Harmony } from "./harmony.js";
+import type { Heard, TuneNote } from "./hear.js";
+import { parseKey } from "./keys.js";
 import { parseLicence } from "./licence.js";
 import { layerOver } from "./match.js";
-import { isWork, nameWord, piecesNamed, plain } from "./names.js";
-import { seeded } from "./order.js";
 import {
   NAMES,
-  PLAIN,
   arranged,
   freshId,
   shiftKey,
   transpose,
   type Clip,
-  type Fx,
   type Hit,
   type Knob,
   type Move,
@@ -33,126 +32,22 @@ import {
   type StudioNote,
   type StudioTrack,
 } from "./project.js";
-import { STYLES, type Style } from "./styles.js";
-
-const chanceFrom = (seed: number) => {
-  let i = 0;
-  return () => seeded(Math.imul(seed + 17, 2654435761) + i++ * 7919);
-};
-const fxOf = (x: Partial<Fx>): Fx => {
-  const out = { ...PLAIN };
-  for (const k of Object.keys(PLAIN) as Knob[]) if (x[k] !== undefined) out[k] = x[k] as number;
-  return out;
-};
-
-// ---- what a sentence asks for
-
-const JOINS = / (?:with|and|plus|x|meets|over|mit|und|avec|et|con|y|com|e) /;
-const FILLER = new Set(
-  "a an the of in on to for and or with my me us our i we want would like please make create do give produce add put play load find search hear listen there now remix rework version edit cover flip turn into sound sounds sounding like style styled manner way la le les der die das ein eine von zu im wie mach mache aus spiel spiele lade such suche finde hor leg lege auf dazu hinzu fuge stil de du des un une et en el los las una y con como estilo haz hazme do da dos das um uma e com faz no number nr n op track song piece music tune something some it its this that as if by from together both mash mashup mix combine einen einem eines dem den von vom zum zur bitte zusammen mische einmal ma mon mes du au aux fais ensemble avec comme maniere facon un hazme juntas juntos del al remezcla remezclar remixar juntas como joue mets ajoute cherche trouve ecoute pon ponme toca anade busca escucha agrega toque poe ponha coloca adiciona adicione procura another other else different new again next andere anderes anderer neue neues nochmal autre autres nouvelle nouveau encore otra otro nueva nuevo outra outro nova novo over under top on drunter druber daruber dessus encima cima".split(
-    " ",
-  ),
-);
-
-export type Idea = {
-  style: string | null;
-  /** The piece meant, and the next likely ones; empty when none was named. */
-  tracks: Track[];
-  /** The other piece of "this with that", when two are named. */
-  second: Track | null;
-  /** True when the sentence names something no piece here answers to. */
-  unsure: boolean;
-  /** The words that were not about the style. */
-  rest: string;
-};
-
-const OF_KIND: Record<string, string> = {
-  House: "deep house",
-  Techno: "dub techno",
-  "Drum & Bass": "liquid drum and bass",
-  Dubstep: "dubstep",
-  IDM: "broken machines",
-  Ambient: "ambient drift",
-  Electronic: "melodic electronica",
-};
-const OF_FEELING: Record<string, string> = {
-  Melancholic: "faded tape",
-  Dreamlike: "ambient drift",
-  Dark: "dub techno",
-  Playful: "melodic electronica",
-  Passionate: "synthwave",
-  Serene: "ambient drift",
-  Sacred: "ambient drift",
-  Vast: "night drive cinema",
-  Tender: "lo-fi beats",
-  Psychedelic: "broken machines",
-};
-/**
- * The style in which to make what was wished for, where none was named: that of
- * the music it names ("jazz"), of the kind that suits it ("for the gym"), or of
- * what it feels like. One of `STYLES`, always.
- */
-export function styleFor(w: {
-  feel?: Record<string, number>;
-  kinds?: Record<string, number>;
-  manner?: string;
-}): string {
-  const first = (of: Record<string, string>, weights: Record<string, number> = {}) =>
-    Object.entries(weights)
-      .sort((a, b) => b[1] - a[1])
-      .flatMap(([v]) => of[v] ?? [])[0];
-  const kind = Object.entries(w.kinds ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
-  return (
-    (w.manner && STYLES[w.manner] ? w.manner : undefined) ??
-    (kind ? OF_KIND[kind] : undefined) ??
-    first(OF_FEELING, w.feel) ??
-    "faded tape"
-  );
-}
-
-/** "make a remix of the fifth sonata a la boards of canada". `more` adds names for styles in other languages. */
-export function readIdea(
-  text: string,
-  tracks: readonly Track[],
-  more: Record<string, string> = {},
-): Idea {
-  let s = ` ${plain(text)} `;
-  const names: [string, string][] = Object.entries(STYLES).flatMap(([k, v]) =>
-    [k, ...v.called].map((n): [string, string] => [plain(n), k]),
-  );
-  names.push(["drumnbass", "liquid drum and bass"], ["rhythmnsound", "dub techno"]);
-  for (const [n, k] of Object.entries(more)) if (STYLES[k]) names.push([plain(n), k]);
-  names.sort((a, b) => b[0].length - a[0].length);
-  let style: string | null = null;
-  for (const [n, k] of names)
-    if (s.includes(` ${n} `)) {
-      style ??= k;
-      s = s.replace(` ${n} `, " ");
-      // a second style word ("dub techno, dark") only helps to say it: the longest won
-    }
-  const asked = s
-    .split(" ")
-    .filter((w) => w && !FILLER.has(w))
-    .map(nameWord);
-  if (!asked.length) return { style, tracks: [], second: null, unsure: false, rest: "" };
-  // "this with that": both halves must name a piece clearly, or it is one title with a joining word in it
-  const halves = s.split(JOINS);
-  if (halves.length === 2) {
-    const [a, b] = halves.map((x) => readIdea(x, tracks)) as [Idea, Idea];
-    if (a.tracks[0] && b.tracks[0] && !a.unsure && !b.unsure && a.tracks[0].id !== b.tracks[0].id)
-      return { ...a, style, second: b.tracks[0], rest: asked.join(" ") };
-  }
-  const { found, all, has } = piecesNamed(asked, tracks);
-  const best = found[0];
-  return {
-    style,
-    tracks: found.slice(0, 5).map((x) => x.t),
-    second: null,
-    // asked for a sonata and only the symphony is here: play it, but say so
-    unsure: !best || best.score < all * 0.55 || asked.some((w) => isWork(w) && !has(best.t, w)),
-    rest: asked.join(" "),
-  };
-}
+import { STYLES, byHand, type Style } from "./styles.js";
+import { liftFor, sung } from "./sung.js";
+import {
+  chanceFrom,
+  drumLoop,
+  grooveAt,
+  layer,
+  mannerOf,
+  motif,
+  noiseUnder,
+  tempoNear,
+  writtenOver,
+  type Playing,
+  type RemixOptions,
+  type Retake,
+} from "./writing.js";
 
 // ---- the arrangement
 
@@ -183,7 +78,7 @@ const part = (
   lead: rest.includes("l"),
   cloud: rest.includes("o"),
 });
-const FORMS: Record<Style["form"], Part[]> = {
+const FORMS: Record<Exclude<Style["form"], "played">, Part[]> = {
   song: [
     part("Intro", 1, "far", 0, "o"),
     part("Tune", 1, "A", 0, "oc"),
@@ -191,7 +86,7 @@ const FORMS: Record<Style["form"], Part[]> = {
     part("Full", 2, "A", 2, "bcl"),
     part("Other side", 1, "B", 2, "bc"),
     part("Break", 1, "far", 0, "oc"),
-    part("Cut up", 1, "chop", 3, "bc"),
+    part("Cut up", 1, "chop", 3, "bcl"),
     part("Everything", 2, "A", 3, "bclo"),
     part("Outro", 1, "far", 0, "oc"),
   ],
@@ -199,7 +94,7 @@ const FORMS: Record<Style["form"], Part[]> = {
     part("Intro", 1, "far", 0, "oc"),
     part("Beat", 1, null, 1, "o"),
     part("Build", 1, "chop", 1, "c"),
-    part("Drop", 2, "chop", 3, "bc"),
+    part("Drop", 2, "chop", 3, "bcl"),
     part("Tune", 1, "A", 2, "bcl"),
     part("Break", 1, "A", 0, "oc"),
     part("Rise", 1, "B", 1, "oc"),
@@ -240,331 +135,9 @@ const alongside = (x: Part, role: Role): Part =>
           : {}),
       };
 
-type Harmony = { root: number; tones: number[] }; // per bar: the bass, and the classes that sound, strongest first
-
-/** The bars of a phrase as harmony, already moved by the style's shift. */
-function harmonyOf(h: Heard, from: number, beats: number, shift: number): Harmony[] {
-  const out: Harmony[] = [];
-  for (let b = 0; b < beats; b += h.metre) {
-    const sum = new Array<number>(12).fill(0);
-    const lows = new Array<number>(12).fill(0);
-    for (let i = b; i < b + h.metre; i++) {
-      const at = Math.min(h.chroma.length - 1, from + i);
-      (h.chroma[at] as number[]).forEach((x, k) => (sum[k] = (sum[k] as number) + x));
-      lows[h.low[at] as number] = (lows[h.low[at] as number] as number) + (i === b ? 1.6 : 1);
-    }
-    const top = Math.max(...sum) || 1;
-    // the chord that explains most of what sounds, the bass counting extra
-    let best: number[] = [0, 4, 7];
-    let score = -Infinity;
-    for (let r = 0; r < 12; r++)
-      for (const shape of [
-        [0, 4, 7],
-        [0, 3, 7],
-        [0, 3, 6],
-      ]) {
-        const t = shape.map((x) => (r + x) % 12);
-        const s =
-          t.reduce((a, x) => a + (sum[x] as number) / top, 0) -
-          0.34 * sum.reduce((a, x, k) => a + (t.includes(k) ? 0 : x / top), 0) +
-          (0.3 * (lows[r] as number)) / h.metre -
-          (shape[2] === 6 ? 0.25 : 0);
-        if (s > score) {
-          score = s;
-          best = t;
-        }
-      }
-    const deep = lows.indexOf(Math.max(...lows));
-    // a seventh or a ninth only where the recording itself has it
-    const more = sum
-      .map((x, k) => ({ x: x / top, k }))
-      .filter(({ x, k }) => x > 0.72 && !best.includes(k))
-      .sort((a, b) => b.x - a.x)
-      .slice(0, 1);
-    const move = (k: number) => (((k + shift) % 12) + 12) % 12;
-    out.push({
-      root: move(best.includes(deep) ? deep : (best[0] as number)),
-      tones: [...best, ...more.map((m) => m.k)].map(move),
-    });
-  }
-  return out;
-}
-
-/** Each chord near the hands' last place. */
-function voiced(chords: Harmony[], middle = 60): number[][] {
-  let hands: number[] = [];
-  return chords.map(({ tones }) => {
-    const centre = hands.length ? hands.reduce((a, b) => a + b, 0) / hands.length : middle;
-    const aim = (centre * 2 + middle) / 3;
-    hands = [...new Set(tones)].map((t, i) => {
-      const goal = aim + (i - (tones.length - 1) / 2) * 4;
-      return t + 12 * Math.round((goal - t) / 12);
-    });
-    return (hands = [...new Set(hands)].sort((a, b) => a - b));
-  });
-}
-
-export type RemixOptions = {
-  heard: Heard;
-  style: string;
-  seed: number;
-  /** The recording's id and words for it. */
-  source: { id: string; title: string; credits: string[] };
-  /** About how long, in seconds. */
-  seconds?: number;
-  /** A second recording to play over it. */
-  over?: { heard: Heard; source: { id: string; title: string; credits: string[] } };
-} & Retake;
-
-/** Parts of a piece that are not as its manner has them. */
-export type Retake = {
-  /** Played as another manner plays them: `{ drums: "jungle", bass: "dub techno" }`. */
-  parts?: Partial<Record<Role, string>>;
-  /** Other notes or hits over the same harmony, counted up. For "original", another passage of the recording. */
-  turns?: Partial<Record<Role, number>>;
-  /** Parts that play all along, wherever the form would have them: one that was asked for wants to be heard. */
-  wide?: readonly Role[];
-};
-
-/** A manner with some of its parts from others. */
-function mannerOf(style: string, parts: Retake["parts"] = {}): Style {
-  const own = STYLES[style];
-  if (!own) throw new Error(`no style called ${style}`);
-  const of = (r: Role): Style => STYLES[parts[r] ?? style] ?? own;
-  const { grooves, kit, drums, swing, loose } = of("drums");
-  return {
-    ...own,
-    ...{ grooves, kit, drums, swing, loose },
-    original: of("original").original,
-    cloud: of("cloud").cloud,
-    bass: of("bass").bass,
-    chords: of("chords").chords,
-    lead: of("lead").lead,
-    noise: of("noise").noise,
-  };
-}
-
-/** How a groove runs over a tempo: as it is, twice as fast, or half; and how far out of its range that still is, in octaves. */
-export function paceOf(g: Groove, bpm: number): { pace: 0.5 | 1 | 2; off: number } {
-  let best: { pace: 0.5 | 1 | 2; off: number } = { pace: 1, off: Infinity };
-  for (const pace of [1, 2, 0.5] as const) {
-    const x = bpm * pace;
-    const off = Math.max(0, Math.log2(g.range[0] / x), Math.log2(x / g.range[1]));
-    if (off < best.off - 1e-9) best = { pace, off };
-  }
-  return best;
-}
-/** The groove of a manner that takes a tempo best. */
-function grooveAt(
-  style: string,
-  bpm: number,
-): { groove: Groove; pace: 0.5 | 1 | 2; off: number } | null {
-  return (
-    (STYLES[style]?.grooves ?? [])
-      .map((n) => GROOVES[n] as Groove)
-      .map((groove) => ({ groove, ...paceOf(groove, bpm) }))
-      .sort((a, b) => a.off - b.off)[0] ?? null
-  );
-}
-/** The step of a two-bar pattern on step `g` of a loop, in bars of `metre`: each bar begins where a bar of the pattern does. */
-const patternStep = (g: number, metre: number) =>
-  ((Math.floor(g / (metre * 4)) % 2) * 16 + (g % (metre * 4))) % 32;
-
-type Playing = {
-  st: Style;
-  metre: number;
-  bpm: number;
-  groove: Groove | null;
-  pace: 0.5 | 1 | 2;
-  chance: () => number;
-  seed: number;
-};
-
-/** Puts parts into a piece, marked with their manner and their take where these are not the piece's own. */
-const layer =
-  (tracks: StudioTrack[], style: string, take: Retake) =>
-  (
-    id: string,
-    name: string,
-    role: Role,
-    clips: Clip[],
-    x: Partial<Fx> & { gain: number },
-    more: Partial<StudioTrack> = {},
-  ) => {
-    if (!clips.length) return;
-    const as = take.parts?.[role];
-    const turn = take.turns?.[role];
-    tracks.push({
-      id,
-      name,
-      role,
-      gain: x.gain,
-      made: x.gain,
-      pan: 0,
-      mute: false,
-      solo: false,
-      fx: fxOf(x),
-      clips,
-      ...more,
-      ...(as && as !== style ? { as } : {}),
-      ...(turn ? { turn } : {}),
-      ...(take.wide?.includes(role) ? { wide: true } : {}),
-    });
-  };
-
-/** Four bars of drums: 1 thin, 2 as the groove has it, 3 with more in the gaps. */
-function drumLoop(by: Playing, level: 1 | 2 | 3): Hit[] | null {
-  const { st, metre, bpm, groove, pace, chance } = by;
-  if (!groove) return null;
-  const hits: Hit[] = [];
-  const lean = () => ((chance() - 0.35) * st.loose * bpm) / 60000;
-  const steps = metre * 4 * pace; // in a bar of the piece
-  for (let bar = 0; bar < 4; bar++)
-    for (let k = 0; k < steps; k++)
-      for (const drum of DRUMS) {
-        const s = (bar * steps + k) % (metre * 4);
-        let v = grooveHit(groove, drum, patternStep(bar * steps + k, metre));
-        const backbone = drum === "kick" || drum === "snare" || drum === "clap";
-        if (
-          level === 1 &&
-          !(drum === "hat" || drum === "kick" || drum === "rim" || drum === "ride")
-        )
-          v = 0;
-        if (level === 1 && drum === "kick" && st.form !== "club" && s % 4) v = 0;
-        if (level === 3 && !v && drum === "hat" && s % 2 && chance() < 0.4) v = 0.3;
-        if (level === 3 && !v && drum === "rim" && s % 4 === 3 && chance() < 0.3) v = 0.4;
-        // the last bar of four turns round
-        if (level > 1 && bar === 3 && k >= steps - 4 * pace) {
-          if (drum === "snare" && chance() < 0.45) v = Math.max(v, 0.35 + 0.15 * (s % 4));
-          if (drum === "open" && k === steps - 2) v = 0.6;
-        }
-        if (!v) continue;
-        const at = bar * metre + k / (4 * pace) + (backbone && s % 4 === 0 ? 0 : lean());
-        hits.push({
-          drum,
-          at: Math.max(0, at),
-          loud: Math.min(1, Math.max(0.08, v * (0.86 + chance() * 0.2))),
-        });
-      }
-  return hits.sort((a, b) => a.at - b.at);
-}
-
-/** Bass, chords and a tune over a harmony, the way a manner plays them. `barBeats` is how long one harmony lasts. */
-function writtenOver(chords: Harmony[], barBeats: number, by: Playing, idea: Motif) {
-  const { st, metre, groove, pace, chance, seed } = by;
-  const len = chords.length * barBeats;
-  const hands = voiced(chords, st.chords?.play === "stab" ? 57 : 61);
-  const bass: StudioNote[] = [];
-  const chordNotes: StudioNote[] = [];
-  const lead: StudioNote[] = [];
-  const bars = Math.max(1, Math.round(len / metre));
-  for (let bar = 0; bar < bars; bar++) {
-    const at = bar * metre;
-    const i = Math.min(chords.length - 1, Math.floor(at / barBeats + 1e-6));
-    const c = chords[i] as Harmony;
-    const fresh = !bar || i !== Math.floor((at - metre) / barBeats + 1e-6);
-    const root = 24 + ((c.root + 5) % 12) + 7; // B0 to Bb1 lifted into 31–42
-    // without drums there is no groove to follow
-    const how = st.bass?.how === "groove" && !groove ? "long" : st.bass?.how;
-    if (how === "long") {
-      if (fresh)
-        bass.push({ at, beats: Math.min(barBeats, len - at) - 0.1, note: root, loud: 0.85 });
-      else if (chance() < 0.35)
-        bass.push({
-          at: at + metre - 1,
-          beats: 0.9,
-          note: root + (chance() < 0.5 ? 12 : 7),
-          loud: 0.55,
-        });
-    } else if (how === "pulse")
-      for (let x = 0; x < metre * 2; x++)
-        bass.push({
-          at: at + x / 2,
-          beats: 0.42,
-          note: root + (x % 8 === 7 || x % 4 === 3 ? 12 : 0),
-          loud: x % 2 ? 0.62 : 0.85,
-        });
-    else if (how === "offbeat")
-      for (let x = 0; x < metre; x++)
-        bass.push({
-          at: at + x + 0.5,
-          beats: 0.4,
-          note: root,
-          loud: x === metre - 1 ? 0.65 : 0.85,
-        });
-    else if (how === "groove" && groove)
-      for (let s = 0; s < metre * 4 * pace; s++) {
-        const hit = grooveBass(groove, patternStep(bar * metre * 4 * pace + s, metre));
-        if (!hit) continue;
-        // the fifth only where it belongs to the harmony
-        const up = hit.semitones === 7 && !c.tones.includes((c.root + 7) % 12) ? 12 : hit.semitones;
-        bass.push({
-          at: at + s / (4 * pace),
-          beats: Math.min(hit.steps / (4 * pace), metre - s / (4 * pace)) * 0.94,
-          note: root + up,
-          loud: 0.85,
-        });
-      }
-    const hand = hands[i] as number[];
-    const ch = st.chords?.how;
-    if ((ch === "held" || ch === "swell") && fresh)
-      for (const n of hand)
-        chordNotes.push({
-          at,
-          beats: Math.min(barBeats, len - at) + (ch === "swell" ? 0 : 0.25),
-          note: n,
-          loud: 0.6,
-        });
-    else if (ch === "stabs") {
-      const where =
-        metre === 3
-          ? [0.5, 1.75]
-          : ([[0.75, 2.5], [1.5, 3.25], [0.5, 1.5, 3.75], [1.75]][(seed + bar) % 4] as number[]);
-      for (const x of where)
-        for (const n of hand) chordNotes.push({ at: at + x, beats: 0.4, note: n, loud: 0.62 });
-    } else if (ch === "arp")
-      for (let x = 0; x < metre * 4; x++)
-        chordNotes.push({
-          at: at + x / 4,
-          beats: 0.22,
-          note: (hand[x % hand.length] as number) + (x % 8 >= 4 ? 12 : 0),
-          loud: x % 4 ? 0.45 : 0.62,
-        });
-  }
-  // the tune answers the recording: its idea, on the notes that sound there
-  const ladder = (c: Harmony) => {
-    const l: number[] = [];
-    for (let n = 60; n <= 86; n++) if (c.tones.includes(n % 12)) l.push(n);
-    return l;
-  };
-  for (let two = 0; two * 2 < bars; two++) {
-    if (two % 4 === 3 && chance() < 0.6) continue; // room to breathe
-    for (const m of idea) {
-      const at = two * metre * 2 + m.at * (metre / 4);
-      if (at >= len) continue;
-      const l = ladder(chords[Math.min(chords.length - 1, Math.floor(at / barBeats))] as Harmony);
-      const n =
-        l[
-          Math.min(
-            l.length - 1,
-            Math.max(0, Math.floor(l.length / 2) + m.step + (two % 2 ? m.turn : 0)),
-          )
-        ];
-      if (n)
-        lead.push({
-          at,
-          beats: Math.min(m.beats, len - at),
-          note: n,
-          loud: 0.55 + chance() * 0.25,
-        });
-    }
-  }
-  return { len, bass, chords: chordNotes, lead };
-}
-type Motif = ReturnType<typeof motif>;
-
 /** A whole arrangement from a heard recording. */
 export function remix(o: RemixOptions): Project {
+  if (byHand(o.style)) return cover(o);
   const st = mannerOf(o.style, o.parts);
   const h = o.heard;
   const chance = chanceFrom(o.seed);
@@ -573,22 +146,7 @@ export function remix(o: RemixOptions): Project {
   const shift = pick(st.shift);
   const metre = h.metre;
 
-  // the tempo: the style's, bent towards the recording's, so that it is stretched as little as can be
-  const [slow, fast] = st.bpm;
-  let bpm = slow + (fast - slow) * (0.3 + chance() * 0.4);
-  let per = 1;
-  let least = Infinity;
-  for (const k of [0.5, 1, 2, 4]) {
-    const near = Math.min(fast, Math.max(slow, h.bpm * k));
-    const bend =
-      Math.abs(Math.log2(near / (h.bpm * k))) + (k === 4 ? 0.35 : 0) + (k === 0.5 ? 0.3 : 0);
-    if (bend < least) {
-      least = bend;
-      per = k;
-      bpm = near;
-    }
-  }
-  bpm = Math.round(bpm * 2) / 2;
+  const { bpm, per } = tempoNear(h.bpm, st.bpm, chance);
 
   const phrases = h.phrases.length ? h.phrases : [{ from: 0, beats: 4, score: 0 }];
   const A = phrases[turnOf("original") % phrases.length] as Heard["phrases"][number];
@@ -620,7 +178,7 @@ export function remix(o: RemixOptions): Project {
   const loop = A.beats * per; // beats of the new piece one phrase takes
   // a loop of the arrangement is four bars or more, whole phrases
   const unit = loop * Math.max(1, Math.ceil((metre * 4) / loop));
-  const form = FORMS[st.form].map((x) => (o.wide ?? []).reduce(alongside, x));
+  const form = FORMS[st.form as keyof typeof FORMS].map((x) => (o.wide ?? []).reduce(alongside, x));
   const loops = form.reduce((a, p) => a + p.loops, 0);
   const wanted = o.seconds ?? 165;
   const times = Math.max(1, Math.round(wanted / ((loops * unit * 60) / bpm)));
@@ -641,17 +199,6 @@ export function remix(o: RemixOptions): Project {
     beats: cloudBeats,
     seed: o.seed + turnOf("cloud"),
   };
-  if (st.noise)
-    sounds.noise = {
-      name: st.noise,
-      source: "",
-      semitones: 0,
-      make: "noise",
-      kind: st.noise,
-      seconds: 12,
-      seed: o.seed,
-    };
-
   const own = st.grooves.length ? (GROOVES[pick(st.grooves)] as Groove) : null;
   // drums of another manner keep the piece's tempo: jungle at 84 is jungle at 168
   const given = o.parts?.drums ? grooveAt(o.parts.drums, bpm) : null;
@@ -660,7 +207,8 @@ export function remix(o: RemixOptions): Project {
   const play = (r?: Role): Playing => {
     const turn = r ? turnOf(r) : 0;
     const own = turn ? chanceFrom(o.seed + turn * 7919) : chance;
-    return { st, metre, bpm, groove, pace, chance: own, seed: o.seed + turn };
+    const scale = scaleOf({ ...h.key, root: h.key.root + shift });
+    return { st, metre, bpm, groove, pace, chance: own, seed: o.seed + turn, scale };
   };
   const sections: Project["sections"] = [];
   const clips: Record<Role, Clip[]> = {
@@ -681,6 +229,21 @@ export function remix(o: RemixOptions): Project {
   const busy = st.lead?.busy ?? 0.4;
   const idea = motif(chance, busy);
   const written = { A: over(chordsA), B: over(chordsB) };
+  // where the recording is cut up or silent, somebody else has its tune
+  const singer = { sings: 76, ...st.lead };
+  const [tuneA, tuneB] = [A, B].map((x) =>
+    (h.tune ?? []).filter((n) => n.at >= x.from && n.at < x.from + x.beats),
+  ) as [TuneNote[], TuneNote[]];
+  const lift = liftFor([...tuneA, ...tuneB], shift, singer);
+  const real = ([A, B] as const).map((x) =>
+    sung(h, { from: x.from, beats: x.beats, per, second: 60 / bpm, shift, lift }, singer),
+  );
+  const tuneOn = (side: "A" | "B", mode: Part["original"]) => {
+    const own = real[side === "A" ? 0 : 1] as StudioNote[];
+    const alone = mode === "chop" || mode === null || st.lead?.sings !== undefined;
+    const first = !turnOf("lead") || st.lead?.sings !== undefined;
+    return alone && first && own.length > 3 ? own : written[side].lead;
+  };
   function over(chords: Harmony[]) {
     const w = writtenOver(chords, barBeats, play(), idea);
     for (const r of ["bass", "chords", "lead"] as const)
@@ -735,8 +298,9 @@ export function remix(o: RemixOptions): Project {
       add("bass", { kind: "notes", at, beats, loop: w.len, notes: w.bass });
     if (p.chords && w.chords.length)
       add("chords", { kind: "notes", at, beats, loop: w.len, notes: w.chords });
-    if (p.lead && st.lead && w.lead.length)
-      add("lead", { kind: "notes", at, beats, loop: w.len, notes: w.lead });
+    const tune = tuneOn(side, p.original);
+    if (p.lead && st.lead && tune.length)
+      add("lead", { kind: "notes", at, beats, loop: w.len, notes: tune });
     // a held breath before the beat comes in: the melted recording backwards
     const next = form[index + 1];
     if (next && next.drums > p.drums && st.form !== "drift")
@@ -870,21 +434,8 @@ export function remix(o: RemixOptions): Project {
     });
   }
 
-  if (st.noise)
-    for (let x = 0; x < total - 0.01;) {
-      const len = Math.min(total - x, (12 * bpm) / 60 - 0.5);
-      add("noise", {
-        kind: "sound",
-        sound: "noise",
-        at: x,
-        beats: len,
-        from: 0,
-        gain: 1,
-        in: x ? 0.25 : 2,
-        out: total - x - len < 0.01 ? 4 : 0.25,
-      });
-      x += len;
-    }
+  const noise = noiseUnder(st, total, bpm, o.seed);
+  if (noise) sounds.noise = noise.sound;
   const tracks: StudioTrack[] = [];
   const put = layer(tracks, o.style, o);
   put("original", "Recording", "original", clips.original, st.original, {
@@ -932,13 +483,7 @@ export function remix(o: RemixOptions): Project {
     st.bass ? { instrument: st.bass.play } : {},
   );
   put("drums", "Drums", "drums", clips.drums, st.drums, { kit: st.kit });
-  put(
-    "noise",
-    { crackle: "Crackle", hiss: "Tape hiss", rain: "Rain" }[st.noise ?? "hiss"],
-    "noise",
-    clips.noise,
-    { gain: 0.35 },
-  );
+  if (noise) put("noise", noise.name, "noise", noise.clips, { gain: 0.35 });
   if (!clips.cloud.length) delete sounds.cloud;
   if (![...clips.original, ...far].some((c) => c.kind === "sound" && c.sound === "B"))
     delete sounds.B;
@@ -967,28 +512,13 @@ export function remix(o: RemixOptions): Project {
 const joined = (l: Move[] | undefined): Move[] =>
   (l ?? []).filter((m, i, a) => !i || m.to !== (a[i - 1] as Move).to || m.to !== a[i + 1]?.to);
 
-function motif(chance: () => number, busy: number) {
-  const slots = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7];
-  const list: { at: number; beats: number; step: number; turn: number }[] = [];
-  let step = Math.floor(chance() * 3) - 1;
-  for (const at of slots) {
-    if (at && chance() > busy * (at % 1 ? 0.5 : 0.9)) continue;
-    if (!at && chance() < 0.3) continue;
-    list.push({ at, beats: 0.5, step, turn: chance() < 0.4 ? 1 : 0 });
-    step += chance() < 0.7 ? (chance() < 0.5 ? 1 : -1) : chance() < 0.5 ? 2 : -2;
-    step = Math.max(-3, Math.min(4, step));
-  }
-  if (!list.length) list.push({ at: 0, beats: 2, step: 0, turn: 1 });
-  list.forEach((m, i) => (m.beats = Math.min(3, ((list[i + 1]?.at ?? 8) - m.at) * 0.95)));
-  return list;
-}
-
 /**
  * A score from `compose` as a project in a style: new music that can be opened,
  * changed and mixed like a remix. A part in another take, or in another
  * manner, is written anew over the score's own chords.
  */
 export function projectFrom(s: Score, style: string, name: string, o: Retake = {}): Project {
+  if (byHand(style)) return coverOf(s, style, name, o);
   const st = mannerOf(style, o.parts);
   const chance = chanceFrom(s.seed);
   const beats = s.bars * 4;
@@ -1002,7 +532,9 @@ export function projectFrom(s: Score, style: string, name: string, o: Retake = {
   const play = (r: Role): Playing => {
     const turn = o.turns?.[r] ?? 0;
     const own = turn ? chanceFrom(s.seed + turn * 7919) : chance;
-    return { st, metre: 4, bpm: s.bpm, groove, pace, chance: own, seed: s.seed + turn };
+    const key = parseKey(s.key) ?? { tonic: 0, minor: false };
+    const scale = scaleOf({ root: key.tonic, minor: key.minor });
+    return { st, metre: 4, bpm: s.bpm, groove, pace, chance: own, seed: s.seed + turn, scale };
   };
   const sections = Array.from(
     { length: Math.ceil(beats / quarter) },
@@ -1058,33 +590,8 @@ export function projectFrom(s: Score, style: string, name: string, o: Retake = {
       drums.push({ id: freshId("c"), kind: "drums", at: x.at, beats: x.beats, loop: 16, hits });
     });
   const sounds: Record<string, Recipe> = {};
-  const noise: Clip[] = [];
-  if (st.noise) {
-    sounds.noise = {
-      name: st.noise,
-      source: "",
-      semitones: 0,
-      make: "noise",
-      kind: st.noise,
-      seconds: 12,
-      seed: s.seed,
-    };
-    for (let x = 0; x < beats - 0.01;) {
-      const len = Math.min(beats - x, (12 * s.bpm) / 60 - 0.5);
-      noise.push({
-        id: freshId("c"),
-        kind: "sound",
-        sound: "noise",
-        at: x,
-        beats: len,
-        from: 0,
-        gain: 1,
-        in: x ? 0.25 : 2,
-        out: 0.25,
-      });
-      x += len;
-    }
-  }
+  const noise = noiseUnder(st, beats, s.bpm, s.seed);
+  if (noise) sounds.noise = noise.sound;
   const tracks: StudioTrack[] = [];
   const put = layer(tracks, style, o);
   const tune = st.lead ?? { gain: 0.5, echo: s.echo, space: 0.4, play: s.voice };
@@ -1116,13 +623,7 @@ export function projectFrom(s: Score, style: string, name: string, o: Retake = {
     { ...st.drums, gain: Math.max(0.75, st.drums.gain) },
     { kit: st.kit },
   );
-  put(
-    "noise",
-    { crackle: "Crackle", hiss: "Tape hiss", rain: "Rain" }[st.noise ?? "hiss"],
-    "noise",
-    noise,
-    { gain: 0.35 },
-  );
+  if (noise) put("noise", noise.name, "noise", noise.clips, { gain: 0.35 });
   return {
     v: 1,
     name,

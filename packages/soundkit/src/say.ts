@@ -22,7 +22,7 @@ import type { Catalogue, Track } from "./catalogue.js";
 import { findTracks, selectTracks } from "./filters.js";
 import { LOCKS } from "./fit.js";
 import { folded } from "./letters.js";
-import { readIdea } from "./remix.js";
+import { readIdea } from "./idea.js";
 import { bare, feltAs, type Lang } from "./said.js";
 import {
   hearTouch,

@@ -2,15 +2,23 @@
  * Ways of making a track, as recipes: how fast, which drums, which bass, what
  * happens to the recording, and in what order the parts come and go.
  *
+ * Two families. With a beat, the recording itself is cut, turned and built upon.
+ * Played by hand (`form: "played"`), its tune and its harmony are played anew, as
+ * somebody else would have written them down, and the recording is far away.
+ *
  * A manner of making music belongs to nobody, so people may ask for one by the
  * name of somebody known for it. The names here are only ears for that: nothing
  * of theirs is copied, and the app shows the plain name of the style.
  */
+import type { Figure, Line } from "./hands.js";
+import type { Colour } from "./harmony.js";
 import type { Fx, Instrument, Kit } from "./project.js";
 
 export type Style = {
   /** What people may call it, lower case; the first is not shown either: the key of the table is. */
   called: readonly string[];
+  /** Names that are a piece here as well: they mean the manner only after "like". */
+  like?: readonly string[];
   bpm: readonly [number, number];
   /** Semitones the recording is moved by; one is drawn. */
   shift: readonly number[];
@@ -23,13 +31,39 @@ export type Style = {
     | (Partial<Fx> & {
         gain: number;
         play: Instrument;
-        how: "groove" | "long" | "pulse" | "offbeat";
+        how: "groove" | "long" | "pulse" | "offbeat" | Line;
+        /** Its lowest note. */
+        deep?: number;
       })
     | null;
   chords:
-    | (Partial<Fx> & { gain: number; play: Instrument; how: "held" | "stabs" | "arp" | "swell" })
+    | (Partial<Fx> & {
+        gain: number;
+        play: Instrument;
+        how: "held" | "stabs" | "arp" | "swell" | Figure;
+        /** Where the hand lies. */
+        middle?: number;
+      })
     | null;
-  lead: (Partial<Fx> & { gain: number; play: Instrument; busy: number }) | null;
+  lead:
+    | (Partial<Fx> & {
+        gain: number;
+        play: Instrument;
+        busy: number;
+        /** It has the recording's own tune, about this high. */
+        sings?: number;
+        /** Seconds from one note of it to the next, at least: a choir does not run. */
+        least?: number;
+      })
+    | null;
+  /** What it adds to the harmony. */
+  colour?: Colour;
+  /** Where the second half of a beat begins: 0.5 is even, 0.64 swings. */
+  lilt?: number;
+  /** How many of the tune's long notes get a short one before them, 0–1. */
+  graces?: number;
+  /** Beats to a bar when new music is written in it. */
+  metre?: 3;
   noise: "crackle" | "hiss" | "rain" | null;
   /** How much the held, melted recording is heard. */
   cloud: number;
@@ -38,8 +72,23 @@ export type Style = {
   /** How far drums and notes lean off the grid, in milliseconds. */
   loose: number;
   master: { drive: number; tone: number; wow: number; space: number; echo: number };
-  form: "song" | "club" | "drift" | "beat";
+  form: "song" | "club" | "drift" | "beat" | "played";
 };
+
+/** What is the same for all that is played by hand: no drums, no tape, the old recording far away. */
+const BY_HAND = {
+  shift: [0],
+  grooves: [],
+  swing: 0.5,
+  kit: "brush",
+  original: { gain: 0.62, tone: -0.3, cut: 0.12, wow: 0.12, space: 0.6 },
+  drums: { gain: 0 },
+  noise: null,
+  cloud: 0,
+  chop: 0,
+  loose: 14,
+  form: "played",
+} as const satisfies Partial<Style>;
 
 export const STYLES: Record<string, Style> = {
   "faded tape": {
@@ -558,5 +607,313 @@ export const STYLES: Record<string, Style> = {
     master: { drive: 0.12, tone: -0.08, wow: 0.16, space: 1, echo: 0.6 },
     form: "drift",
   },
+
+  // ---- played by hand
+
+  "slow waltz": {
+    ...BY_HAND,
+    called: ["gymnopedie style", "bare piano"],
+    like: ["satie", "erik satie", "gymnopedie", "gnossienne", "a gymnopedie", "a gnossienne"],
+    bpm: [62, 86],
+    colour: "sevenths",
+    bass: { gain: 0.8, play: "felt", how: "low", deep: 35, space: 0.3 },
+    chords: { gain: 0.7, play: "felt", how: "waltz", middle: 57, space: 0.34 },
+    lead: { gain: 1, play: "felt", busy: 0.3, sings: 75, space: 0.36, least: 0.3 },
+    loose: 16,
+    metre: 3,
+    master: { drive: 0.05, tone: -0.04, wow: 0.03, space: 0.5, echo: 0 },
+  },
+  "running lines": {
+    ...BY_HAND,
+    called: ["baroque", "harpsichord", "cembalo", "clavecin", "clavicembalo", "counterpoint"],
+    like: [
+      "bach",
+      "johann sebastian bach",
+      "js bach",
+      "handel",
+      "scarlatti",
+      "couperin",
+      "a fugue",
+      "an invention",
+    ],
+    bpm: [70, 96],
+    bass: { gain: 0.66, play: "harpsichord", how: "steps", deep: 41, space: 0.2 },
+    chords: { gain: 0.52, play: "harpsichord", how: "runs", middle: 61, space: 0.2 },
+    lead: { gain: 0.8, play: "harpsichord", busy: 0.8, sings: 76, space: 0.22 },
+    graces: 0.35,
+    loose: 5,
+    master: { drive: 0.04, tone: 0, wow: 0, space: 0.35, echo: 0 },
+  },
+  "night piano": {
+    ...BY_HAND,
+    called: ["romantic piano", "piano solo", "solo piano"],
+    like: [
+      "chopin",
+      "frederic chopin",
+      "a nocturne",
+      "nocturne",
+      "john field",
+      "schumann",
+      "liszt",
+      "franz liszt",
+      "brahms",
+      "rachmaninoff",
+      "rachmaninov",
+      "schubert",
+    ],
+    bpm: [50, 80],
+    bass: { gain: 0.8, play: "piano", how: "low", deep: 33, space: 0.26 },
+    chords: { gain: 0.66, play: "piano", how: "broken", middle: 57, space: 0.3 },
+    lead: { gain: 1, play: "piano", busy: 0.5, sings: 77, space: 0.32 },
+    graces: 0.3,
+    loose: 18,
+    master: { drive: 0.05, tone: -0.02, wow: 0, space: 0.45, echo: 0 },
+  },
+  "slow triplets": {
+    ...BY_HAND,
+    called: ["moonlight style"],
+    like: [
+      "beethoven",
+      "ludwig van beethoven",
+      "moonlight sonata",
+      "the moonlight sonata",
+      "moonlight",
+    ],
+    bpm: [46, 66],
+    bass: { gain: 0.78, play: "piano", how: "octaves", deep: 36, tone: -0.12, space: 0.34 },
+    chords: { gain: 0.66, play: "piano", how: "triplets", middle: 58, tone: -0.12, space: 0.38 },
+    lead: { gain: 0.98, play: "piano", busy: 0.3, sings: 73, tone: -0.05, space: 0.4, least: 0.32 },
+    loose: 13,
+    master: { drive: 0.05, tone: -0.08, wow: 0, space: 0.55, echo: 0 },
+  },
+  "water and light": {
+    ...BY_HAND,
+    called: ["impressionist", "impressionism", "impressionistic", "harp"],
+    like: ["debussy", "claude debussy", "ravel", "maurice ravel", "clair de lune"],
+    bpm: [48, 72],
+    colour: "sixths",
+    bass: { gain: 0.7, play: "piano", how: "octaves", deep: 36, space: 0.42 },
+    chords: { gain: 0.72, play: "harp", how: "ripples", middle: 64, space: 0.5 },
+    lead: { gain: 0.92, play: "piano", busy: 0.4, sings: 79, space: 0.48 },
+    cloud: 0.25,
+    loose: 20,
+    master: { drive: 0.04, tone: 0.02, wow: 0.03, space: 0.75, echo: 0.1 },
+  },
+  "storm of strings": {
+    ...BY_HAND,
+    called: ["string orchestra", "chamber orchestra", "violins", "orchestral strings"],
+    like: ["vivaldi", "antonio vivaldi", "four seasons", "the four seasons", "corelli"],
+    bpm: [88, 116],
+    bass: { gain: 0.72, play: "strings", how: "beats", deep: 36, space: 0.24 },
+    chords: { gain: 0.5, play: "strings", how: "tremolo", middle: 65, space: 0.3 },
+    lead: { gain: 0.86, play: "violin", busy: 0.8, sings: 79, space: 0.34 },
+    graces: 0.15,
+    loose: 9,
+    master: { drive: 0.08, tone: 0, wow: 0, space: 0.45, echo: 0 },
+  },
+  "dark choir": {
+    ...BY_HAND,
+    called: [
+      "choir",
+      "a cappella",
+      "acappella",
+      "renaissance",
+      "madrigal",
+      "madrigals",
+      "monks",
+      "gregorian",
+      "plainchant",
+      "chor",
+      "choeur",
+      "coro",
+      "coral",
+    ],
+    like: [
+      "gesualdo",
+      "carlo gesualdo",
+      "tallis",
+      "thomas tallis",
+      "allegri",
+      "palestrina",
+      "lobo",
+      "alonso lobo",
+      "monteverdi",
+      "purcell",
+    ],
+    bpm: [44, 60],
+    colour: "chromatic",
+    bass: { gain: 0.86, play: "choir", how: "long", deep: 40, space: 0.55 },
+    chords: { gain: 0.68, play: "choir", how: "held", middle: 58, space: 0.6 },
+    lead: { gain: 0.92, play: "choir", busy: 0.2, sings: 71, space: 0.6, least: 0.55 },
+    loose: 26,
+    master: { drive: 0.05, tone: -0.05, wow: 0, space: 1, echo: 0 },
+  },
+  "music box": {
+    ...BY_HAND,
+    called: ["musicbox", "toy piano", "celesta", "lullaby box", "carillon"],
+    like: [
+      "tchaikovsky",
+      "pyotr tchaikovsky",
+      "sugar plum fairy",
+      "the sugar plum fairy",
+      "sugar plum",
+      "nutcracker",
+      "the nutcracker",
+    ],
+    bpm: [72, 104],
+    bass: { gain: 0.62, play: "harp", how: "oom", deep: 48, space: 0.3 },
+    chords: { gain: 0.6, play: "harp", how: "plucks", middle: 69, space: 0.32 },
+    lead: { gain: 0.9, play: "music box", busy: 0.6, sings: 87, space: 0.4, least: 0.2 },
+    graces: 0.1,
+    loose: 7,
+    metre: 3,
+    master: { drive: 0.03, tone: 0, wow: 0.05, space: 0.5, echo: 0.08 },
+  },
+  circles: {
+    ...BY_HAND,
+    called: [
+      "philip glass",
+      "steve reich",
+      "terry riley",
+      "john adams",
+      "michael nyman",
+      "nyman",
+      "einaudi",
+      "ludovico einaudi",
+      "yann tiersen",
+      "minimalist",
+      "minimalism",
+      "amelie",
+    ],
+    like: ["glass", "reich", "in circles"],
+    bpm: [92, 124],
+    bass: { gain: 0.7, play: "piano", how: "octaves", deep: 36, space: 0.28 },
+    chords: { gain: 0.7, play: "piano", how: "circles", middle: 61, space: 0.3 },
+    lead: { gain: 0.62, play: "strings", busy: 0.3, sings: 76, space: 0.5, least: 0.4 },
+    loose: 6,
+    master: { drive: 0.06, tone: 0.02, wow: 0, space: 0.5, echo: 0.1 },
+  },
+  "jazz trio": {
+    ...BY_HAND,
+    called: [
+      "jazz",
+      "jazzy",
+      "jazz piano",
+      "bebop",
+      "be bop",
+      "bill evans",
+      "miles davis",
+      "coltrane",
+      "john coltrane",
+      "thelonious monk",
+      "duke ellington",
+      "oscar peterson",
+      "keith jarrett",
+      "chet baker",
+      "dave brubeck",
+      "brubeck",
+      "cool jazz",
+      "smooth jazz",
+      "swing music",
+    ],
+    bpm: [96, 140],
+    grooves: ["jazz"],
+    kit: "brush",
+    colour: "jazz",
+    lilt: 0.64,
+    drums: { gain: 0.62, space: 0.16 },
+    bass: { gain: 0.92, play: "double bass", how: "walk", deep: 29, space: 0.1 },
+    chords: { gain: 0.62, play: "piano", how: "comping", middle: 58, space: 0.2 },
+    lead: { gain: 0.92, play: "piano", busy: 0.8, sings: 76, space: 0.22 },
+    graces: 0.25,
+    loose: 15,
+    master: { drive: 0.1, tone: -0.06, wow: 0, space: 0.32, echo: 0 },
+  },
+  tango: {
+    ...BY_HAND,
+    called: [
+      "piazzolla",
+      "astor piazzolla",
+      "gardel",
+      "carlos gardel",
+      "milonga",
+      "bandoneon",
+      "accordion",
+      "akkordeon",
+      "accordeon",
+      "acordeon",
+      "acordeao",
+      "buenos aires",
+    ],
+    bpm: [104, 126],
+    bass: { gain: 0.86, play: "double bass", how: "tango", deep: 31, space: 0.12 },
+    chords: { gain: 0.62, play: "piano", how: "marcato", middle: 59, space: 0.2 },
+    lead: { gain: 0.8, play: "accordion", busy: 0.7, sings: 74, space: 0.3 },
+    graces: 0.3,
+    loose: 10,
+    master: { drive: 0.1, tone: -0.02, wow: 0, space: 0.4, echo: 0 },
+  },
+  "evening guitar": {
+    ...BY_HAND,
+    called: [
+      "guitar",
+      "spanish guitar",
+      "classical guitar",
+      "acoustic guitar",
+      "acoustic",
+      "unplugged",
+      "flamenco",
+      "campfire",
+      "fingerpicking",
+      "folk",
+      "gitarre",
+      "guitare",
+      "guitarra",
+      "violao",
+    ],
+    like: [
+      "tarrega",
+      "francisco tarrega",
+      "albeniz",
+      "isaac albeniz",
+      "segovia",
+      "paco de lucia",
+      "rodrigo",
+    ],
+    bpm: [58, 90],
+    bass: { gain: 0.8, play: "guitar", how: "oom", deep: 40, space: 0.2 },
+    chords: { gain: 0.66, play: "guitar", how: "fingers", middle: 57, space: 0.22 },
+    lead: { gain: 0.95, play: "guitar", busy: 0.6, sings: 71, space: 0.26 },
+    graces: 0.2,
+    loose: 14,
+    master: { drive: 0.06, tone: -0.02, wow: 0, space: 0.38, echo: 0 },
+  },
+  "church organ": {
+    ...BY_HAND,
+    called: [
+      "organ",
+      "pipe organ",
+      "cathedral",
+      "church",
+      "orgel",
+      "orgue",
+      "organo",
+      "orgao",
+      "kirche",
+      "eglise",
+      "iglesia",
+      "igreja",
+    ],
+    like: ["buxtehude", "messiaen", "franck", "cesar franck"],
+    bpm: [54, 78],
+    bass: { gain: 0.8, play: "organ", how: "long", deep: 36, space: 0.4 },
+    chords: { gain: 0.52, play: "organ", how: "held", middle: 60, space: 0.45 },
+    lead: { gain: 0.72, play: "organ", busy: 0.4, sings: 74, space: 0.45, least: 0.24 },
+    graces: 0.15,
+    loose: 4,
+    master: { drive: 0.05, tone: -0.04, wow: 0, space: 1, echo: 0 },
+  },
 };
 export const STYLE_NAMES = Object.keys(STYLES);
+/** Whether a manner is played by hand: the tune and the harmony of a piece, and no beat under them. */
+export const byHand = (style: string): boolean => STYLES[style]?.form === "played";

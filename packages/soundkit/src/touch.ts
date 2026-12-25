@@ -55,7 +55,14 @@ const SPED = Math.pow(2, 3 / 12);
 
 /** English. An app adds its own words, or another language. */
 export const TOUCHES: Record<string, Touch> = {
-  ...Object.fromEntries(Object.keys(GROOVES).map((g) => [g, { beat: g }])),
+  ...Object.fromEntries(
+    Object.keys(GROOVES).map((g) => [g === "jazz" ? "jazz drums" : g, { beat: g }]),
+  ),
+  // jazz itself is music to be found
+  "jazz beat": { beat: "jazz" },
+  "swing drums": { beat: "jazz" },
+  "swing beat": { beat: "jazz" },
+  brushes: { beat: "jazz" },
   dnb: { beat: "drum and bass" },
   "drum n bass": { beat: "drum and bass" },
   "drum & bass": { beat: "drum and bass" },
@@ -318,10 +325,10 @@ export const laid = (under: Touch, over: Touch): Touch => ({
   ...(under.pads || over.pads ? { pads: { ...under.pads, ...over.pads } } : {}),
 });
 
-/** A manner of making music, laid on what plays: its drums, its bass and its sound. */
+/** A manner of making music, laid on what plays: its drums, its bass and its sound. What is played by hand has none of them. */
 export function touchOf(style: string): Touch | null {
   const s = Object.hasOwn(STYLES, style) ? STYLES[style] : undefined;
-  if (!s) return null;
+  if (!s || s.form === "played") return null;
   const { drive = 0, echo = 0, space = 0, tone = 0, wow = 0 } = s.original;
   return {
     beat: s.grooves[0] ?? false,
