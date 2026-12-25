@@ -236,17 +236,29 @@ try {
     await page.waitForSelector(".ck-turn-answer .ck-md >> text=screenshot.png");
     check(true, `${name}: a sent picture shows in the turn and reaches the transport`);
 
-    // Delete, from the list row's "…": two equal cells, then a confirmation.
+    // Pin, from the list row's "…": a group on top that a reload keeps.
+    if (phone) await page.click("[aria-label='Open your chats']");
+    const heads = () =>
+      page.$$eval(".ck-history-group-title", (hs) => hs.map((e) => e.textContent));
+    await page.locator(".ck-history-more").last().click();
+    const three = await page.$$eval(".ck-history-three > button", (bs) =>
+      bs.map((b) => [Math.round(b.getBoundingClientRect().width), b.scrollWidth > b.clientWidth]),
+    );
+    check(
+      three.length === 3 && three.every(([w, cut]) => Math.abs(w - three[0][0]) <= 1 && !cut),
+      `${name}: Pin · Rename · Delete are three equal cells, no word cut (${three})`,
+    );
+    await page.click(".ck-history-three > button:has-text('Pin')");
+    check((await heads())[0] === "Pinned", `${name}: a pinned chat stands on top`);
+    await page.locator(".ck-history-more").first().click();
+    await page.click(".ck-history-three > button:has-text('Unpin')");
+    check(!(await heads()).includes("Pinned"), `${name}: and is let go again`);
+    if (phone) await page.keyboard.press("Escape");
+
+    // Delete, from the list row's "…": equal cells, then a confirmation.
     if (phone) await page.click("[aria-label='Open your chats']");
     const before = (await rows(page)).length;
     await page.locator(".ck-history-more").first().click();
-    const pair = await page.$$eval(".ck-history-pair > button", (bs) =>
-      bs.map((b) => Math.round(b.getBoundingClientRect().width)),
-    );
-    check(
-      pair.length === 2 && pair[0] === pair[1],
-      `${name}: Rename · Delete are two equal cells (${pair})`,
-    );
     await page.click(".ck-history-pair > button:has-text('Delete')");
     await page.click(".ck-history-confirm .ck-history-danger");
     check((await rows(page)).length === before - 1, `${name}: Delete removes the row`);

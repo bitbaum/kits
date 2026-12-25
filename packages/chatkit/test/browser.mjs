@@ -931,6 +931,23 @@ try {
     );
     await page.close();
   }
+  // The same question to another AI: the choices open under the row, fit a
+  // phone, and one press asks and closes.
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(base.replace("index.html", "screen.html"));
+    await page.locator(".ck-action:has-text('Ask another AI')").last().click();
+    const sizes = await page.$$eval(".ck-another-choice", (bs) =>
+      bs.map((b) => [b.getBoundingClientRect().height, b.getBoundingClientRect().right]),
+    );
+    check(
+      sizes.length === 2 && sizes.every(([h, right]) => h >= 44 && right <= 390),
+      `another AI: two choices, 44px, on the page (${sizes.join(" / ")})`,
+    );
+    await page.locator(".ck-another-choice").first().click();
+    check((await page.locator(".ck-another").count()) === 0, "another AI: one press closes it");
+    await page.close();
+  }
 } finally {
   await browser.close();
   server.close();

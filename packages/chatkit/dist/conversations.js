@@ -66,12 +66,12 @@ export function conversationGroupOf(at, now = Date.now()) {
         return "yesterday";
     return "earlier";
 }
-/** The list under Today / Yesterday / Earlier, newest first, empty groups left out. */
+/** The list under Pinned / Today / Yesterday / Earlier, newest first, empty groups left out. */
 export function groupConversations(list, now = Date.now()) {
-    const order = ["today", "yesterday", "earlier"];
+    const order = ["pinned", "today", "yesterday", "earlier"];
     const by = new Map(order.map((k) => [k, []]));
     for (const c of sortConversations(list))
-        by.get(conversationGroupOf(c.updatedAt, now)).push(c);
+        by.get(c.pinned ? "pinned" : conversationGroupOf(c.updatedAt, now)).push(c);
     return order.filter((k) => by.get(k).length > 0).map((key) => ({ key, items: by.get(key) }));
 }
 function fold(s) {
@@ -139,6 +139,8 @@ export async function copyConversations(from, to) {
         const created = await to.create({ title: full.title });
         for (const m of full.messages)
             await to.append(created.id, m);
+        if (summary.pinned)
+            await to.pin?.(created.id, true);
         moved++;
     }
     return moved;

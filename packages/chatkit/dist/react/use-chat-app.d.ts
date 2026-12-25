@@ -130,6 +130,8 @@ export declare function useChatApp({ store, transport, makeTitle, conversationId
     newChat: () => void;
     toggleTemporary: () => void;
     rename: (id: string, title: string) => Promise<void>;
+    /** Undefined where the store cannot keep a pin. */
+    pin: ((id: string, pinned: boolean) => Promise<void>) | undefined;
     remove: (id: string) => Promise<void>;
 };
 export type ChatAppController = ReturnType<typeof useChatApp>;

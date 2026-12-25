@@ -162,6 +162,37 @@
   text-decoration: none;
 }
 
+/* "Ask another AI" under an answer: the choices are a line of their own. */
+.ck-another {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline-start: 0.5rem;
+  color: var(--ck-muted);
+  font-size: 0.8125rem;
+}
+.ck-another-choice {
+  min-height: var(--ck-target);
+  padding: 0 0.875rem;
+  border: 1px solid var(--ck-line-2);
+  border-radius: 999px;
+  background: none;
+  color: var(--ck-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.ck-another-choice:hover {
+  background: var(--ck-raised);
+}
+.ck-another-by {
+  align-self: center;
+  padding-inline: 0.5rem;
+  color: var(--ck-muted);
+  font-size: 0.8125rem;
+}
+
 /* The model button in a chat's header, and the sheet it opens (ModelSheet).
    In the full sheet: a product that offers its own model uses ChatApp or
    loads styles.css, and the embedded sheet is at its transfer budget. */

@@ -24,6 +24,8 @@ import {
   IconFile,
   IconPencil,
   IconRetry,
+  IconSwap,
+  IconX,
   IconStop,
 } from "./icons.js";
 
@@ -137,7 +139,24 @@ export function formatThinkingDuration(ms: number): string {
   return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
 }
 
+/**
+ * The same question to another AI. The product says which there are and asks;
+ * the row, the choice and its words are the package's.
+ */
+export type AnotherAnswer = {
+  /** Who else can answer this one. Leave out the AI that wrote it. */
+  choices: (answer: ChatMessageData) => readonly { id: string; label: string }[];
+  /** Ask it: for this one answer. What the person usually uses stays. */
+  onAsk: (answer: ChatMessageData, id: string) => void;
+  /** Who wrote this answer, by name, shown at the end of the row. */
+  by?: (answer: ChatMessageData) => string | null | undefined;
+};
+
 export type ThreadLabels = AnswerActionsLabels & {
+  /** "Ask another AI", what stands before the choices, and the way back. */
+  another?: string;
+  anotherAsk?: string;
+  anotherClose?: string;
   /** "Thought for {time}" — `{time}` is replaced; without a duration, `thought`. */
   thoughtFor: string;
   thought: string;
@@ -317,6 +336,7 @@ function QuestionEditor({
 export function ChatMessage({
   message,
   onRetry,
+  another,
   renderLink = defaultRenderLink,
   showSpeaker = true,
   footer,
@@ -348,6 +368,8 @@ export function ChatMessage({
   /** The latest answer: its actions stay visible (they are what you want next). */
   last?: boolean;
   onRetry?: () => void;
+  /** "Ask another AI" in the row under this answer. */
+  another?: AnotherAnswer;
   renderLink?: RenderLink;
   /** Hide the name when only one agent ever speaks. */
   showSpeaker?: boolean;
@@ -443,7 +465,7 @@ export function ChatMessage({
       )}
       {footer}
       {message.failed ? (
-        (message.failure?.action || (onRetry && message.failure?.retry !== false)) && (
+        (message.failure?.action || another || (onRetry && message.failure?.retry !== false)) && (
           <div className="ck-turn-actions">
             {message.failure?.action && (
               <a className="ck-action ck-failure-action" href={message.failure.action.href}>
@@ -456,6 +478,7 @@ export function ChatMessage({
                 <span>{labels.retry}</span>
               </button>
             )}
+            {another && <Another message={message} another={another} labels={labels} />}
           </div>
         )
       ) : (
@@ -469,12 +492,71 @@ export function ChatMessage({
           onFeedback={onFeedback}
         >
           <Versions message={message} onVersion={onVersion} labels={labels} />
+          {another && <Another message={message} another={another} labels={labels} />}
         </AnswerActions>
       )}
       {last && onReply && !message.failed && replies.length > 0 && (
         <ChatReplies replies={replies} onPick={onReply} label={labels.replies} />
       )}
     </div>
+  );
+}
+
+/** "Ask another AI" in the row under an answer, and who wrote this one. */
+function Another({
+  message,
+  another,
+  labels,
+}: {
+  message: ChatMessageData;
+  another: AnotherAnswer;
+  labels: ThreadLabels;
+}) {
+  const [open, setOpen] = useState(false);
+  const choices = another.choices(message);
+  const by = message.failed ? null : another.by?.(message);
+  return (
+    <>
+      {choices.length > 0 && (
+        <button
+          type="button"
+          className="ck-action"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <IconSwap />
+          <span>{labels.another ?? "Ask another AI"}</span>
+        </button>
+      )}
+      {by && <span className="ck-another-by">{by}</span>}
+      {open && choices.length > 0 && (
+        <div className="ck-another" role="group" aria-label={labels.another ?? "Ask another AI"}>
+          <span>{labels.anotherAsk ?? "Ask"}</span>
+          {choices.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className="ck-another-choice"
+              onClick={() => {
+                setOpen(false);
+                another.onAsk(message, c.id);
+              }}
+            >
+              {c.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="ck-action"
+            aria-label={labels.anotherClose ?? "Close"}
+            title={labels.anotherClose ?? "Close"}
+            onClick={() => setOpen(false)}
+          >
+            <IconX />
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -636,6 +718,7 @@ export function ChatThread({
   unanswered = false,
   onStop,
   onRetry,
+  another,
   onReply,
   onEdit,
   onVersion,
@@ -682,6 +765,8 @@ export function ChatThread({
    * handed over). A failed one is always offered.
    */
   onRetry?: (answer?: ChatMessageData) => void;
+  /** "Ask another AI" beside Try again, on the same answers; also on a failed one. */
+  another?: AnotherAnswer;
   /**
    * The person sends one of their messages again in other words. The product
    * asks anew from there; with `onVersion` the first wording stays reachable.
@@ -758,6 +843,7 @@ export function ChatThread({
                     ? () => onRetry(m)
                     : undefined
                 }
+                another={(onVersion || m.id === lastAnswer?.id) && !live ? another : undefined}
                 onEdit={onEdit && !live ? (text) => onEdit(m, text) : undefined}
                 onVersion={live ? undefined : onVersion}
                 renderLink={renderLink}
