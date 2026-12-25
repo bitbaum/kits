@@ -9,6 +9,10 @@ AOZ's page had the messages on the server and still opened on a spinner, longest
 - **Fixed**: somebody who only reads a conversation is not counted among its people.
 - For a consumer: `initial` changes nothing unless you pass it.
 
+## 0.60.1 — 2026-12-25 — no action of a chat is cut
+
+- **Fixed: Pin · Rename · Delete under a chat** shared three equal cells, and a longer word ("Umbenennen") was cut. Each cell is now as wide as its word, and they wrap.
+
 ## 0.60.0 — 2026-12-25 — pinned chats, and another AI
 
 Owner, 2026-12-25: the chat has one highest standard, and it is reached here, not in each product. Both were asked for on Virgil in Tlonix.

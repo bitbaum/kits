@@ -2331,12 +2331,6 @@ details.ck-thinking[open] > summary svg {
   gap: 0.5rem;
   padding: 0.25rem 0.5rem 0.5rem;
 }
-.ck-history-three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.ck-history-three > button {
-  padding: 0 0.25rem;
-}
 .ck-history-pair > button,
 .ck-history-retry {
   min-height: var(--ck-target);
@@ -2348,6 +2342,17 @@ details.ck-thinking[open] > summary svg {
   font: inherit;
   font-size: 0.9375rem;
   cursor: pointer;
+}
+/* Three words, in any language: each cell as wide as its word needs, and a
+   line more rather than a word cut ("Umbenennen" in a 288px rail). */
+.ck-history-three {
+  display: flex;
+  flex-wrap: wrap;
+}
+.ck-history-three > button {
+  flex: 1 1 auto;
+  padding: 0 0.5rem;
+  white-space: nowrap;
 }
 .ck-history-pair > button:hover,
 .ck-history-retry:hover {
