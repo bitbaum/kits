@@ -4,6 +4,11 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.41.1 — 2026-12-25
+
+- Fixed: a long email address on `AccountPanel` pushed the whole page sideways
+  on a phone. It breaks across lines now.
+
 ## 0.41.0 — 2026-12-25
 
 The account screens are complete before every provider is connected.
