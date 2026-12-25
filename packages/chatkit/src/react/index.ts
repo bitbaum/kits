@@ -118,7 +118,13 @@ export type {
 } from "./ChatApp.js";
 export { ChatHistory } from "./ChatHistory.js";
 export type { ChatHistoryProps } from "./ChatHistory.js";
-export { useChatApp, isTemporaryId, ChatTurnError, chatTurnFailure } from "./use-chat-app.js";
+export {
+  useChatApp,
+  isTemporaryId,
+  ChatTurnError,
+  chatTurnFailure,
+  turnFailureError,
+} from "./use-chat-app.js";
 export {
   ToolTimeline,
   ReasoningBlock,

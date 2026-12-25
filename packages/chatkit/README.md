@@ -237,6 +237,8 @@ box and takes it off the address. A link never sends for someone: only with
 // /chat?q=How%20do%20invoices%20expire → the box says it; the person sends.
 ```
 
+**Why nobody answered, in the same words everywhere.** When the server runs its turn with `@bitbaum/ai-kit` `runTurn`, the route passes what it throws to `turnFailureResponse(error)` and returns that; the transport reads it with `readTurnFailure(res)` and throws `turnFailureError(why, labels)` (`/react`). The failed bubble then says whether everything is full (and for how long), broke, or the picked model is gone. `TurnFailureLabels` holds the five sentences to translate.
+
 **Why a turn failed, per turn.** Throw `ChatTurnError(message, { kind })`
 from the transport: that bubble shows `message` and keeps `failure.kind`
 (for a footer to link the fix). Two failures in one chat keep their own

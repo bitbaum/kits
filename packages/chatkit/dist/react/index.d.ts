@@ -51,7 +51,7 @@ export { ChatApp, DEFAULT_CHAT_APP_LABELS, takeDeepLink } from "./ChatApp.js";
 export type { ChatAppProps, ChatAppLabels, ChatAppHandle, ChatAppFooterInfo, ChatListState, InitialMessage, } from "./ChatApp.js";
 export { ChatHistory } from "./ChatHistory.js";
 export type { ChatHistoryProps } from "./ChatHistory.js";
-export { useChatApp, isTemporaryId, ChatTurnError, chatTurnFailure } from "./use-chat-app.js";
+export { useChatApp, isTemporaryId, ChatTurnError, chatTurnFailure, turnFailureError, } from "./use-chat-app.js";
 export { ToolTimeline, ReasoningBlock, ScreenSuggestionCard, ApprovalCard, ContextMeter, ModelEscalationBar, ContextPills, BranchNavigator, } from "./AgentPrimitives.js";
 export { ScreenContextProvider, useScreenContext, useReportScreenContext, ChatDock, } from "./ChatDock.js";
 export type { ChatDockTurn, ChatDockReply, ChatDockProps } from "./ChatDock.js";
