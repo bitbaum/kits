@@ -21,7 +21,12 @@ import {
   type AuthError,
   type AuthLabels,
 } from "./labels.js";
+import { ConfirmIdentity, needsFreshSession } from "./confirm.js";
+import { deviceName } from "./device.js";
 import { PasswordField } from "./password-field.js";
+import { PictureField } from "./picture-field.js";
+import { MoreWays, ProviderMark } from "./providers.js";
+import { QrCode } from "./qr.js";
 import {
   LightningLogin,
   lightningWords,
@@ -84,7 +89,7 @@ export interface AuthClientLike extends PasswordRecoveryClient {
   };
   signOut(): Result;
   sendVerificationEmail(input: { email: string; callbackURL?: string }): Result;
-  updateUser(input: { name: string }): Result;
+  updateUser(input: { name?: string; image?: string | null }): Result;
   deleteUser(input: { password?: string }): Result;
   linkSocial(input: { provider: string; callbackURL?: string }): Result;
   twoFactor: {
@@ -112,7 +117,11 @@ export interface AuthClientLike extends PasswordRecoveryClient {
   };
 }
 
-type Passkey = { id: string; name?: string | null };
+type Passkey = {
+  id: string;
+  name?: string | null;
+  createdAt?: string | Date | null;
+};
 
 export interface AuthClasses {
   button: string;
@@ -432,6 +441,8 @@ export function OidcButtons({
             }
           }}
         >
+          {/* The shared button names several; only a single one has its mark. */}
+          {provider.id === "github" && <ProviderMark id="github" />}
           {unbroken(provider.label)}
         </button>
       ))}
@@ -457,6 +468,7 @@ export function SignInForm({
   signUpLink,
   initialError = false,
   codeDoor,
+  moreWays = false,
 }: Common & {
   /** Where to land, already localised (`/de/account`). */
   next: string;
@@ -467,6 +479,12 @@ export function SignInForm({
   initialError?: boolean;
   /** A product's own code as a way in, beside everything else (see CodeDoor). */
   codeDoor?: CodeDoor;
+  /**
+   * Show Google, Apple, GitHub, Meta and X behind an arrow while they are not
+   * connected here: greyed out, and saying so. One that gets connected moves
+   * up to the buttons by itself.
+   */
+  moreWays?: boolean;
 }) {
   const c = merge(classes);
   const [step, setStep] = useState<Step>(codeDoor?.first ? "code" : "start");
@@ -803,6 +821,20 @@ export function SignInForm({
     </button>
   );
 
+  const lightningButton = methods.lightning && client.lightning && (
+    <button
+      type="button"
+      className={c.buttonQuiet}
+      onClick={() => {
+        setError(null);
+        setStep("lightning");
+      }}
+      disabled={busy}
+    >
+      {unbroken(lightningWords(labels).withLightning)}
+    </button>
+  );
+
   return (
     <div className={c.stack}>
       {passwordless && methods.passkey && passkeyButton(c.button)}
@@ -817,20 +849,10 @@ export function SignInForm({
         locale={locale}
       />
       {!passwordless && methods.passkey && passkeyButton(c.buttonQuiet)}
-      {methods.lightning && client.lightning && (
-        <button
-          type="button"
-          className={c.buttonQuiet}
-          onClick={() => {
-            setError(null);
-            setStep("lightning");
-          }}
-          disabled={busy}
-        >
-          {unbroken(lightningWords(labels).withLightning)}
-        </button>
-      )}
-      {(hasOidc(methods) || methods.passkey || methods.lightning) &&
+      {!moreWays && lightningButton}
+      {(hasOidc(methods) ||
+        methods.passkey ||
+        (methods.lightning && !moreWays)) &&
         (!passwordless || methods.magicLink) && (
           <Divider label={labels.orEmail} className={c.divider} />
         )}
@@ -952,6 +974,11 @@ export function SignInForm({
           {unbroken(codeDoor.open)}
         </button>
       )}
+      {moreWays && (
+        <MoreWays methods={methods} labels={labels}>
+          {lightningButton}
+        </MoreWays>
+      )}
       {!passwordless && (
         <p className={c.hint}>
           {labels.noAccount} {signUpLink}
@@ -962,6 +989,8 @@ export function SignInForm({
 }
 
 export { PasswordRecoveryForm } from "./recovery.js";
+export { PictureField } from "./picture-field.js";
+export { MoreWays, ProviderMark, KNOWN_PROVIDERS } from "./providers.js";
 export { uiLocalesFor } from "./ui-locales.js";
 
 /**
@@ -1179,8 +1208,17 @@ function Section({
   );
 }
 
+type PanelPart = "profile" | "methods" | "passkeys" | "twoFactor" | "leave";
+
+/** The key inside an otpauth address, in groups of four, for typing it. */
+function secretOf(uri: string): string | null {
+  const secret = /[?&]secret=([A-Z2-7]+)/i.exec(uri)?.[1];
+  return secret ? secret.replace(/(.{4})(?=.)/g, "$1 ") : null;
+}
+
 /** Everything about one's own account, and the way out of it. */
 export function AccountPanel({
+  locale,
   client,
   methods,
   labels = DEFAULT_AUTH_LABELS,
@@ -1192,6 +1230,9 @@ export function AccountPanel({
   deletedPath,
   deletion,
   ownProfile = false,
+  picture = false,
+  moreWays = false,
+  signInPath = "/sign-in",
 }: Common & {
   user: {
     name: string;
@@ -1200,6 +1241,8 @@ export function AccountPanel({
     emailVerified: boolean;
     role: string;
     twoFactorEnabled: boolean;
+    /** Their picture, for `picture`. */
+    image?: string | null;
   };
   /** Provider ids of the sign-in methods this account has ("credential", "orangecat", …). */
   linked: string[];
@@ -1224,10 +1267,27 @@ export function AccountPanel({
    * Profile section out, so one person never has two names that drift apart.
    */
   ownProfile?: boolean;
+  /**
+   * Let the person choose a picture in the Profile section (kept in their own
+   * row, ./picture). For a product that shows `user.image` anywhere.
+   */
+  picture?: boolean;
+  /** Show the ways in that are not connected yet, as on SignInForm. */
+  moreWays?: boolean;
+  /** The sign-in page, for a second factor and for a way in that leaves this page. */
+  signInPath?: string;
 }) {
   const c = merge(classes);
   const a = labels.account;
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{
+    at: PanelPart;
+    text: string;
+  } | null>(null);
+  const [confirming, setConfirming] = useState<{
+    at: PanelPart;
+    then: () => void;
+  } | null>(null);
+  const [passkeyAdded, setPasskeyAdded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState(user.name);
   const [saved, setSaved] = useState(false);
@@ -1241,10 +1301,65 @@ export function AccountPanel({
   const [twoFactor, setTwoFactor] = useState(user.twoFactorEnabled);
   const [confirmDelete, setConfirmDelete] = useState("");
 
-  const fail = (e: AuthError) => {
-    setError(authErrorText(labels, e) ?? labels.errors.generic);
+  /**
+   * A failure is said where it happened, not at the top of a page the person
+   * has scrolled past. One that only needs a younger session asks for it there
+   * and then does what was asked (`again`).
+   */
+  const fail = (at: PanelPart, e: AuthError, again?: () => void) => {
     setBusy(false);
+    if (again && needsFreshSession(e)) {
+      setProblem(null);
+      setConfirming({ at, then: again });
+      return;
+    }
+    setProblem({ at, text: authErrorText(labels, e) ?? labels.errors.generic });
   };
+  const begin = () => {
+    setBusy(true);
+    setProblem(null);
+    setConfirming(null);
+    setPasskeyAdded(false);
+  };
+
+  async function confirmed(by: "passkey" | "other") {
+    const then = confirming?.then;
+    if (by === "passkey") {
+      // The browser may have offered another account's passkey. If none of the
+      // passkeys is one this page knew, the page is about somebody else now.
+      const { data } = await client.passkey.listUserPasskeys();
+      const known = new Set((passkeys ?? []).map((p) => p.id));
+      if (!(data ?? []).some((p) => known.has(p.id)))
+        return window.location.reload();
+    }
+    setConfirming(null);
+    then?.();
+  }
+
+  /** What a section shows under its words: the question, or what went wrong. */
+  const answer = (at: PanelPart) => (
+    <>
+      <ErrorLine
+        message={problem?.at === at ? problem.text : null}
+        className={c.error}
+      />
+      {confirming?.at === at && (
+        <ConfirmIdentity
+          client={client}
+          methods={methods}
+          labels={labels}
+          classes={c}
+          email={user.email}
+          linked={linked}
+          hasPasskey={(passkeys?.length ?? 0) > 0}
+          accountPath={accountPath}
+          signInPath={signInPath}
+          onConfirmed={confirmed}
+          onCancel={() => setConfirming(null)}
+        />
+      )}
+    </>
+  );
 
   const loadPasskeys = useCallback(async () => {
     const { data } = await client.passkey.listUserPasskeys();
@@ -1262,41 +1377,60 @@ export function AccountPanel({
 
   async function saveName(event: FormEvent) {
     event.preventDefault();
-    setBusy(true);
-    setError(null);
+    begin();
     const { error: e } = await client.updateUser({ name: name.trim() });
-    if (e) return fail(e);
+    if (e) return fail("profile", e);
     setSaved(true);
     setBusy(false);
   }
 
   async function addPasskey() {
-    setBusy(true);
-    setError(null);
+    const words = { ...DEFAULT_AUTH_LABELS.passkey!, ...labels.passkey };
+    begin();
+    if (typeof window.PublicKeyCredential !== "function") {
+      setProblem({ at: "passkeys", text: words.unsupported });
+      setBusy(false);
+      return;
+    }
+    const device = deviceName(navigator.userAgent, navigator.maxTouchPoints);
     const result = await client.passkey.addPasskey({
-      name: a.passkeyDefaultName,
+      name: device ? fill(words.name, device) : a.passkeyDefaultName,
     });
-    if (result?.error) return fail(result.error);
+    const e = result?.error;
+    if (e) {
+      const said =
+        e.code === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED"
+          ? words.exists
+          : e.code === "ERROR_CEREMONY_ABORTED" ||
+              // What the browser answers when its window is closed or times out.
+              e.code === "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"
+            ? words.cancelled
+            : null;
+      if (!said) return fail("passkeys", e, () => void addPasskey());
+      setProblem({ at: "passkeys", text: said });
+      setBusy(false);
+      return;
+    }
     await loadPasskeys();
+    setPasskeyAdded(true);
     setBusy(false);
   }
 
   async function removePasskey(id: string) {
-    setBusy(true);
+    begin();
     const { error: e } = await client.passkey.deletePasskey({ id });
-    if (e) return fail(e);
+    if (e) return fail("passkeys", e, () => void removePasskey(id));
     await loadPasskeys();
     setBusy(false);
   }
 
   async function startTwoFactor() {
-    setBusy(true);
-    setError(null);
+    begin();
     const { data, error: e } = await client.twoFactor.enable({
       password: password || undefined,
     });
-    if (e) return fail(e);
-    if (!data || !("totpURI" in data)) return fail({});
+    if (e) return fail("twoFactor", e, () => void startTwoFactor());
+    if (!data || !("totpURI" in data)) return fail("twoFactor", {});
     const setup = data as { totpURI: string; backupCodes: string[] };
     setTotp({ uri: setup.totpURI, backupCodes: setup.backupCodes });
     setBusy(false);
@@ -1304,11 +1438,11 @@ export function AccountPanel({
 
   async function confirmTwoFactor(event: FormEvent) {
     event.preventDefault();
-    setBusy(true);
+    begin();
     const { error: e } = await client.twoFactor.verifyTotp({
-      code: code.trim(),
+      code: code.replace(/\s+/g, ""),
     });
-    if (e) return fail(e);
+    if (e) return fail("twoFactor", e);
     setTwoFactor(true);
     setTotp(null);
     setCode("");
@@ -1316,23 +1450,22 @@ export function AccountPanel({
   }
 
   async function stopTwoFactor() {
-    setBusy(true);
-    setError(null);
+    begin();
     const { error: e } = await client.twoFactor.disable({
       password: password || undefined,
     });
-    if (e) return fail(e);
+    if (e) return fail("twoFactor", e, () => void stopTwoFactor());
     setTwoFactor(false);
     setBusy(false);
   }
 
   async function link(provider: string) {
-    setBusy(true);
+    begin();
     const { error: e } = await client.linkSocial({
       provider,
       callbackURL: accountPath,
     });
-    if (e) fail(e);
+    if (e) fail("methods", e, () => void link(provider));
   }
 
   async function signOut() {
@@ -1341,11 +1474,11 @@ export function AccountPanel({
   }
 
   async function deleteAccount() {
-    setBusy(true);
+    begin();
     const { error: e } = await client.deleteUser({
       password: password || undefined,
     });
-    if (e) return fail(e);
+    if (e) return fail("leave", e, () => void deleteAccount());
     window.location.assign(deletedPath ?? homePath);
   }
 
@@ -1374,13 +1507,29 @@ export function AccountPanel({
         ? lightningWords(labels).name
         : (oidc.find((o) => o.id === id)?.label ?? id);
   const [linkingLightning, setLinkingLightning] = useState(false);
+  // A link to their address is a way in too; without it the list was empty for
+  // everybody who signs in by nothing else.
+  const byLink = methods.magicLink && user.email !== null;
 
   return (
     <div className={c.stack}>
-      <ErrorLine message={error} className={c.error} />
-
       {!ownProfile && (
         <Section title={a.profile} id="acct-profile" classes={c}>
+          {picture && (
+            <PictureField
+              image={user.image ?? null}
+              name={name}
+              labels={labels}
+              classes={c}
+              onChange={async (image) => {
+                const { error: e } = await client.updateUser({ image });
+                return e
+                  ? (authErrorText(labels, e) ?? labels.errors.generic)
+                  : null;
+              }}
+            />
+          )}
+          {answer("profile")}
           <form onSubmit={saveName} className={c.stack}>
             <div className={c.field}>
               <label htmlFor="acct-display-name" className={c.label}>
@@ -1426,11 +1575,26 @@ export function AccountPanel({
       )}
 
       <Section title={a.methods} id="acct-methods" classes={c}>
-        <ul className={c.hint}>
-          {linked.map((id) => (
-            <li key={id}>{methodName(id)}</li>
-          ))}
-        </ul>
+        {(linked.length > 0 || byLink) && (
+          <ul className="acct-auth-rows">
+            {byLink && !linked.includes("credential") && (
+              <li>
+                <span className="acct-auth-row-words">
+                  <span>{labels.email}</span>
+                  <span className="acct-auth-row-more">{user.email}</span>
+                </span>
+              </li>
+            )}
+            {linked.map((id) => (
+              <li key={id}>
+                <span className="acct-auth-row-words">
+                  <span>{methodName(id)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {answer("methods")}
         <div className={c.stack}>
           {oidc
             .filter((o) => o.on && !linked.includes(o.id))
@@ -1469,19 +1633,32 @@ export function AccountPanel({
                 )}
               </button>
             ))}
+          {moreWays && <MoreWays methods={methods} labels={labels} />}
         </div>
       </Section>
 
       <Section title={a.passkeys} id="acct-passkeys" classes={c}>
         <p className={c.hint}>{a.passkeysLede}</p>
         {passkeys && passkeys.length > 0 && (
-          <ul className={c.stack}>
+          <ul className="acct-auth-rows">
             {passkeys.map((p) => (
               <li key={p.id}>
-                <span>{p.name || a.passkeyDefaultName}</span>{" "}
+                <span className="acct-auth-row-words">
+                  <span>{p.name || a.passkeyDefaultName}</span>
+                  {p.createdAt && (
+                    <time
+                      className="acct-auth-row-more"
+                      dateTime={new Date(p.createdAt).toISOString()}
+                    >
+                      {new Date(p.createdAt).toLocaleDateString(locale, {
+                        dateStyle: "medium",
+                      })}
+                    </time>
+                  )}
+                </span>
                 <button
                   type="button"
-                  className={c.buttonQuiet}
+                  className="acct-auth-row-action"
                   onClick={() => removePasskey(p.id)}
                   disabled={busy}
                 >
@@ -1491,14 +1668,22 @@ export function AccountPanel({
             ))}
           </ul>
         )}
-        <button
-          type="button"
-          className={c.button}
-          onClick={addPasskey}
-          disabled={busy}
-        >
-          {unbroken(a.addPasskey)}
-        </button>
+        {passkeyAdded && (
+          <p className={c.hint} role="status">
+            {labels.passkey?.added ?? DEFAULT_AUTH_LABELS.passkey!.added}
+          </p>
+        )}
+        {answer("passkeys")}
+        {confirming?.at !== "passkeys" && (
+          <button
+            type="button"
+            className={c.button}
+            onClick={addPasskey}
+            disabled={busy}
+          >
+            {unbroken(a.addPasskey)}
+          </button>
+        )}
       </Section>
 
       <Section title={a.twoFactor} id="acct-two-factor" classes={c}>
@@ -1524,9 +1709,20 @@ export function AccountPanel({
             </p>
           </div>
         )}
-        {totp ? (
+        {answer("twoFactor")}
+        {confirming?.at === "twoFactor" ? null : totp ? (
           <form onSubmit={confirmTwoFactor} className={c.stack}>
             <p className={c.notice}>{a.scan}</p>
+            <QrCode
+              text={totp.uri}
+              title={a.scanQr ?? DEFAULT_AUTH_LABELS.account.scanQr!}
+            />
+            {secretOf(totp.uri) && (
+              <p className={c.hint}>
+                {a.secret ?? DEFAULT_AUTH_LABELS.account.secret}{" "}
+                <code className="acct-auth-secret">{secretOf(totp.uri)}</code>
+              </p>
+            )}
             <a href={totp.uri} className={c.link}>
               {a.openAuthenticator}
             </a>
@@ -1568,7 +1764,7 @@ export function AccountPanel({
         ) : (
           <button
             type="button"
-            className={c.button}
+            className={c.buttonQuiet}
             onClick={startTwoFactor}
             disabled={busy}
           >
@@ -1582,32 +1778,54 @@ export function AccountPanel({
           <button type="button" className={c.buttonQuiet} onClick={signOut}>
             {unbroken(a.signOut)}
           </button>
+          {answer("leave")}
           {deletion ?? (
-            <>
-              <div className={c.field}>
-                <label htmlFor="acct-confirm-delete" className={c.label}>
-                  {fill(a.deleteConfirm, { word: a.deleteWord })}
-                </label>
-                <input
-                  id="acct-confirm-delete"
-                  className={c.input}
-                  value={confirmDelete}
-                  onChange={(e) => setConfirmDelete(e.target.value)}
-                />
+            <details className="acct-auth-more">
+              <summary>
+                <span>{a.delete}</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M6 9l6 6 6-6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </summary>
+              <div className="acct-auth-more-body">
+                <div className={c.field}>
+                  <label htmlFor="acct-confirm-delete" className={c.label}>
+                    {fill(a.deleteConfirm, { word: a.deleteWord })}
+                  </label>
+                  <input
+                    id="acct-confirm-delete"
+                    className={c.input}
+                    value={confirmDelete}
+                    onChange={(e) => setConfirmDelete(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={c.buttonQuiet}
+                  onClick={deleteAccount}
+                  disabled={
+                    busy ||
+                    confirmDelete.trim().toLowerCase() !==
+                      a.deleteWord.toLowerCase()
+                  }
+                >
+                  {unbroken(a.delete)}
+                </button>
               </div>
-              <button
-                type="button"
-                className={c.buttonQuiet}
-                onClick={deleteAccount}
-                disabled={
-                  busy ||
-                  confirmDelete.trim().toLowerCase() !==
-                    a.deleteWord.toLowerCase()
-                }
-              >
-                {unbroken(a.delete)}
-              </button>
-            </>
+            </details>
           )}
         </div>
       </Section>

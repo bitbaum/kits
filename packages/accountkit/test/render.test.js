@@ -22,7 +22,7 @@ test("the trigger names the person, announces a menu, and starts closed", () => 
 
 test("no name and no photo: a person glyph, not a letter from the email", () => {
   const html = renderToStaticMarkup(
-    h(AccountMenu, { user: { email: "butaeff@gmail.com" }, onSignOut: noop }),
+    h(AccountMenu, { user: { email: "bmiller@example.com" }, onSignOut: noop }),
   );
   assert.match(html, /class="acct-glyph"/);
   assert.ok(!/>B</.test(html));

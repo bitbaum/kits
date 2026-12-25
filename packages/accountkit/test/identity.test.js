@@ -11,7 +11,7 @@ import {
 
 test("the display name is the name the person chose", () => {
   assert.equal(
-    displayNameFor({ name: "Cato", email: "butaeff@gmail.com" }),
+    displayNameFor({ name: "Cato", email: "bmiller@example.com" }),
     "Cato",
   );
 });
@@ -29,12 +29,12 @@ test("a name is NEVER reconstructed from the email address", () => {
   assert.ok(!/firstname|lastname/i.test(shown));
 });
 
-// Loki's rule. "butaeff" → "B" tells the person nothing.
+// Loki's rule. "bmiller" → "B" tells the person nothing.
 test("initials come from the name only — never from the email", () => {
-  assert.equal(initialsFor({ name: "George Botsmann" }), "GB");
+  assert.equal(initialsFor({ name: "Grace Builder" }), "GB");
   assert.equal(initialsFor({ name: "Cato" }), "C");
   assert.equal(
-    initialsFor({ email: "butaeff@gmail.com" }),
+    initialsFor({ email: "bmiller@example.com" }),
     null,
     "glyph, not a letter",
   );

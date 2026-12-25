@@ -1206,6 +1206,7 @@ try {
     });
     await page.goto(`${base}?${mode}`);
     const panel = page.locator("#auth-panel");
+    await panel.locator("summary", { hasText: "Delete my account" }).click();
     await panel.locator("#acct-confirm-delete").fill("delete");
     await panel.getByRole("button", { name: "Delete my account" }).click();
     await page.waitForFunction(() => location.hash !== "");
@@ -1224,6 +1225,53 @@ try {
       (await page.evaluate(() => location.hash)) === "#home",
       `[${mode}] signing out leads to #home`,
     );
+    await page.close();
+  }
+
+  // Signed in a while ago: "Add a passkey" asks who one is, where it was
+  // pressed, and then adds it without being pressed again.
+  for (const width of [390, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 } });
+    await page.goto(`${base}?panel=stale`);
+    const panel = page.locator("#auth-panel");
+    await panel.getByRole("button", { name: "Add a passkey" }).click();
+    const ask = panel.getByRole("group", { name: "First, confirm it is you" });
+    await ask.waitFor();
+    const box = await ask.boundingBox();
+    check(
+      box &&
+        box.y < 844 &&
+        box.y + box.height > 0 &&
+        box.x + box.width <= width,
+      `[stale ${width}] the question is on the screen, where the button was`,
+    );
+    await ask.getByRole("button", { name: /Send a code to/ }).click();
+    await ask.getByRole("textbox").fill("000000");
+    await ask.getByRole("button", { name: "Verify" }).click();
+    await ask.getByRole("alert").waitFor();
+    check(
+      (await panel.locator("#acct-passkeys ~ .acct-auth-rows li").count()) ===
+        0,
+      `[stale ${width}] a wrong code adds nothing`,
+    );
+    await ask.getByRole("textbox").fill("123 456");
+    await ask.getByRole("button", { name: "Verify" }).click();
+    await panel.getByText("Passkey added.").waitFor();
+    check(
+      /Chrome on/.test(
+        await panel.locator("#acct-passkeys ~ .acct-auth-rows li").innerText(),
+      ),
+      `[stale ${width}] the passkey is added and named after its device`,
+    );
+    await panel.locator("summary", { hasText: "More ways" }).click();
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth - innerWidth,
+    );
+    check(wide <= 0, `[stale ${width}] nothing scrolls sideways (${wide}px)`);
+    if (process.env.SHOTS)
+      await panel.screenshot({
+        path: `${process.env.SHOTS}/panel-${width}.png`,
+      });
     await page.close();
   }
 } finally {
