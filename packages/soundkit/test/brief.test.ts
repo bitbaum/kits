@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   byHand,
   FEELINGS,
+  mannerAfter,
   readBrief,
   readIdea,
   readVersion,
@@ -425,6 +426,46 @@ test("beside a record: the same piece in another manner, or something else", () 
     assert.deepEqual([v?.style, v?.also], ["tango", "slower, add a beat"], text);
   }
   assert.equal(readVersion("add a house beat, darker", cat, { loaded: true }), null);
+});
+
+test("whose music the new one comes after also says how it is made", () => {
+  const by = (composer: string, instruments: string[], vibes: string[], genres: string[] = []) => ({
+    ...t(`${composer}-${vibes}`, "A piece", composer, instruments, genres),
+    vibes: vibes as Track["vibes"],
+  });
+  const chopin = [
+    by("Fr\u00e9d\u00e9ric Chopin", ["piano"], ["Tender", "Melancholic"]),
+    by("Fr\u00e9d\u00e9ric Chopin", ["cello"], ["Melancholic"]),
+  ];
+  assert.deepEqual(mannerAfter(chopin), { feeling: "Melancholic", style: "night piano" });
+  // whom nobody has written down here: what most of it is
+  assert.deepEqual(mannerAfter([by("Ann Other", ["synthesizer"], ["Dark"], ["Techno"])]), {
+    feeling: "Dark",
+    style: "dub techno",
+  });
+  // of several people nobody is the one it is like
+  assert.equal(
+    mannerAfter([...chopin, by("Ann Other", ["choir"], ["Sacred"])]).style,
+    "faded tape",
+  );
+  assert.ok(FEELINGS.includes(mannerAfter([]).feeling));
+
+  // a name of two words is one person, two names are two
+  const scotts = [
+    by("Scott Buckley", ["synthesizer"], ["Vast"], ["Ambient"]),
+    by("Derek Scott", ["synthesizer"], ["Dark"], ["Techno"]),
+  ];
+  const more = { ...cat, tracks: [...tracks, ...scotts, ...chopin] } as Catalogue;
+  const after = (words: string) => {
+    const b = readBrief(words, more);
+    return b.do === "new" ? [...new Set(b.after?.map((x) => x.composer))].sort() : b.do;
+  };
+  assert.deepEqual(after("something like Scott Buckley"), ["Scott Buckley"]);
+  assert.deepEqual(after("something like Scott"), ["Derek Scott", "Scott Buckley"]);
+  assert.deepEqual(after("something like Chopin and Derek"), [
+    "Derek Scott",
+    "Fr\u00e9d\u00e9ric Chopin",
+  ]);
 });
 
 test("a record can be had in every manner, by every name it has", () => {

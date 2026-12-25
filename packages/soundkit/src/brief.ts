@@ -140,6 +140,21 @@ function wantsAny(s: string, open: boolean): boolean {
   );
 }
 
+/**
+ * How new music after some recordings is made, where nobody said it: as most of them
+ * feel, in the manner of whoever wrote them, or in the one that comes nearest.
+ */
+export function mannerAfter(theirs: readonly Track[]): { feeling: string; style: string } {
+  const feel: Record<string, number> = {};
+  for (const t of theirs)
+    for (const v of t.vibes ?? []) if (FEELINGS.includes(v)) feel[v] = (feel[v] ?? 0) + 1;
+  const [who, ...others] = new Set(theirs.map((t) => t.composer));
+  const own = who && !others.length ? likeWhom(` like ${plain(who)} `, theirs) : null;
+  const style = own?.style ?? mannerBy(theirs) ?? styleFor({ feel });
+  const most = Object.entries(feel).sort((a, b) => b[1] - a[1])[0]?.[0];
+  return { feeling: most ?? STYLES[style]?.mood ?? "Dreamlike", style };
+}
+
 /** The words that are neither the name of a piece nor a number of it; `with` is one of them before the name. */
 function beside(left: string, pieces: readonly (Track | null)[]): { also: string; with: boolean } {
   const theirs = new Set(
@@ -159,6 +174,12 @@ function beside(left: string, pieces: readonly (Track | null)[]): { also: string
     also: words.filter((x) => !isName(x)).join(" "),
     with: words.slice(0, Math.max(0, first)).some((x) => /^(?:with|mit|avec|con|com)$/.test(x)),
   };
+}
+
+/** Whose name has all the words, or where nobody's has, any of them: "Scott Buckley" is one person, "Satie and Chopin" are two. */
+function by(cat: Catalogue, names: readonly string[]): Track[] {
+  const one = cat.tracks.filter((t) => names.length && names.every((n) => isBy(t, [n])));
+  return one.length ? one : cat.tracks.filter((t) => isBy(t, names));
 }
 
 export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): Brief {
@@ -236,7 +257,7 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
   const whole = feels(words);
   const after = whole.titles
     ? cat.tracks.filter((t) => whole.titles?.includes(t.id))
-    : cat.tracks.filter((t) => isBy(t, whole.like));
+    : by(cat, whole.like);
   const isNew =
     after.length > 0 &&
     (LIKENESS.test(s) ? has(s, NEW) || has(s, ASKS) : !whole.titles && has(s, WRITES));
@@ -292,8 +313,9 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
   }
   const kind = idea.style ?? kindIn(s) ?? (isBeat ? "lo-fi beats" : null);
   if (feeling || (asked && (kind || after.length))) {
-    const style = kind ?? mannerBy(after) ?? styleFor(wish);
-    const mood = feeling ?? STYLES[style]?.mood ?? "Dreamlike";
+    const theirs = after.length && !kind ? mannerAfter(after) : null;
+    const style = kind ?? theirs?.style ?? styleFor(wish);
+    const mood = feeling ?? theirs?.feeling ?? STYLES[style]?.mood ?? "Dreamlike";
     // what is said beside the feeling: "with rain, no drums"
     const also = left
       .split(" ")

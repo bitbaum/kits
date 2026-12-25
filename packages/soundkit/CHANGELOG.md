@@ -6,14 +6,15 @@ New music is written after recordings: it goes from chord to chord as they do, a
 tune comes back, is led on, and closes.
 
 - New: `habitsOf` counts the formula of a recording, small enough to keep for a whole
-  library; `standsOut` says what is unlike the rest in somebody's music, `waysOf` and
-  `numeral` give the chords that carry it and the ways between them, and `chordsHeard`
-  the chords as they go by.
+  library; `standsOut` says what is unlike the rest in somebody's music, `waysOf`
+  gives the chords that carry it and the ways between them on the circle of fifths,
+  `chordsHeard` the chords as they go by and `chordName` what a sheet calls them.
 - New: `compose({ after })` writes with those chances. Counted against 76 old recordings
   in 22 ways, 36% of what it does lies outside what nine in ten of them do; without
   them it was 64%, and any one recording has 20%. The tune is silent in 18% of the bars
   instead of 42%.
-- New: `learnFrom` chooses the recordings for a feeling, a manner and a number.
+- New: `learnFrom` chooses the recordings for a feeling, a manner and a number, and
+  `mannerAfter` the feeling and the manner for some recordings.
 - New: `compose({ style, metre, tune })`: the groove and the metre of a manner, pieces in
   three, and another tune over the same chords.
 - New music for a machine is laid out as its manner is, line by line (`Score.lines`): the
@@ -24,6 +25,7 @@ tune comes back, is led on, and closes.
 - `readBrief` answers `any` where somebody wants something and does not say what:
   "surprise me", "write me a song", "I don't know". "Make me a beat" and "make a techno
   track" are new music where nothing is open.
+- Fixed: "something like Scott Buckley" is one person, not everybody called Scott.
 - Fixed: "another piece" with a piece open made another take of its recording; it is
   another piece, as it was in the other languages.
 

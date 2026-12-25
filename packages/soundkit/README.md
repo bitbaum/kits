@@ -78,8 +78,9 @@ own tempo, and `tapTempo` and `restart` let a person set tempo and downbeat.
 const habits = Object.fromEntries(library.map((x) => [x.id, habitsOf(x.heard)]));
 
 standsOut(hers, all); // [{ trait: "steps", more: true, own: 0.45, usual: 0.32, sure: 2.7 }, …]
-waysOf(hers); // the chords that carry it and the ways between them, for a picture
+waysOf(hers); // the chords that carry it and the ways between them, on the circle of fifths, for a picture
 chordsHeard(heard); // [{ at: 0, chord: "0" }, { at: 2.1, chord: "5" }, …], to follow it there while it plays
+chordName("5", { tonic: 7, minor: false }); // "C": what that is in G major
 
 const like = learnFrom(catalogue.tracks, { feeling: "Melancholic", style: "slow waltz", seed: 3 });
 const score = compose("Melancholic", {
@@ -87,6 +88,8 @@ const score = compose("Melancholic", {
   style: "slow waltz",
   after: like.map((t) => habits[t.id]),
 });
+// or the other way round: some recordings, and how new music after them is made
+const { feeling, style } = mannerAfter(satie); // "Melancholic", "slow waltz"
 const file = toWav(await renderScore(score, { progress: (p) => show(p) }));
 ```
 

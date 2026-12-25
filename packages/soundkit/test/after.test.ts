@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  chordName,
   chordsHeard,
   FEELINGS,
   STYLES,
@@ -11,7 +12,6 @@ import {
   compose,
   habitsOf,
   learnFrom,
-  numeral,
   projectFrom,
   seeded,
   standsOut,
@@ -115,7 +115,7 @@ test("which chord follows which is counted, as steps of the key, and how the tun
   const h = rocking[0] as Habits;
   assert.deepEqual(Object.keys(h.moves).sort(), ["0", "5"]);
   assert.equal(Object.keys(h.moves["5"] ?? {}).join(), "0");
-  assert.deepEqual([h.minor, h.metre, h.busy, h.off, h.long], [false, 3, 3, 0, 1]);
+  assert.deepEqual([h.minor, h.metre, h.busy, h.off], [false, 3, 3, 0]);
   assert.ok(h.changes > 0.9 && h.rich === 0 && h.outside < 0.02, JSON.stringify(h));
   assert.ok(Math.abs(h.steps.reduce((a, b) => a + b, 0) - 1) < 0.05);
   assert.ok((dark[0] as Habits).minor);
@@ -148,31 +148,46 @@ test("the chords of a recording can be followed while it plays", () => {
   assert.deepEqual(chordsHeard({ ...h, beats: [0], downs: [] }), []);
 });
 
-test("the ways between chords can be drawn, home first", () => {
+test("the ways between chords can be drawn on the circle of fifths, every key on one map", () => {
   const w = waysOf(songs);
-  assert.equal(w.minor, false);
-  assert.deepEqual(w.chords.map((x) => numeral(x.chord, false)).sort(), ["I", "IV", "V"]);
-  assert.equal(w.chords[0]?.chord, "0");
+  assert.deepEqual(w.chords.map((x) => chordName(x.chord)).sort(), ["C", "F", "G"]);
+  assert.deepEqual(w.chords.map((x) => [chordName(x.chord), x.turn, x.ring]).sort(), [
+    ["C", 0, 0],
+    ["F", 11, 0],
+    ["G", 1, 0],
+  ]);
+  assert.ok(Math.abs(w.chords.reduce((x, y) => x + y.share, 0) - 1) < 0.001);
   assert.ok(Math.abs(w.ways.reduce((x, y) => x + y.share, 0) - 1) < 0.001);
   assert.ok(w.ways.some((x) => x.from === "7" && x.to === "0"));
-  assert.deepEqual(
-    ["0m", "3", "5m", "7", "8", "10", "2o"].map((c) => numeral(c, true)),
-    ["i", "III", "iv", "V", "VI", "VII", "ii\u00b0"],
-  );
-  assert.deepEqual(
-    ["10", "6o", "9m"].map((c) => numeral(c, false)),
-    ["\u266dVII", "\u266fiv\u00b0", "vi"],
-  );
-  assert.deepEqual(waysOf([]), { minor: false, chords: [], ways: [] });
+  assert.equal(w.minor, 0);
+  // what is at home in minor lies under it, not somewhere else
+  const m = waysOf(dark);
+  assert.equal(m.minor, 1);
+  const home = m.chords.find((x) => chordName(x.chord) === "Am");
+  assert.deepEqual([home?.turn, home?.ring], [0, 1]);
+  assert.ok(home && home.share > 0.1);
+  assert.deepEqual(waysOf([]), { chords: [], ways: [], minor: 0 });
+});
+
+test("a chord is spelled as on a sheet", () => {
+  const all = (kind: string, key?: { tonic: number; minor: boolean }) =>
+    Array.from({ length: 12 }, (_, i) => chordName(`${i}${kind}`, key)).join(" ");
+  assert.equal(all(""), "C D\u266d D E\u266d E F F\u266f G A\u266d A B\u266d B");
+  assert.equal(all("m"), "Cm C\u266fm Dm E\u266dm Em Fm F\u266fm Gm G\u266fm Am B\u266dm Bm");
+  assert.equal(chordName("11o"), "B\u00b0");
+  // in D major its fourth is G, its sixth B minor; in F minor the fifth is C, home F minor
+  const inD = ["0", "5", "7", "9m", "11o"].map((c) => chordName(c, { tonic: 2, minor: false }));
+  assert.deepEqual(inD, ["D", "G", "A", "Bm", "C\u266f\u00b0"]);
+  const inF = ["9m", "0", "4", "2m"].map((c) => chordName(c, { tonic: 5, minor: true }));
+  assert.deepEqual(inF, ["Fm", "A\u266d", "C", "B\u266dm"]);
 });
 
 test("what stands out is what others do not do", () => {
   const usual = Array.from({ length: 30 }, (_, i) => ({
     ...(songs[i % 3] as Habits),
     rich: (i % 10) / 20,
-    swell: 0.2 + (i % 7) / 50,
   }));
-  const rich = [0.8, 0.85, 0.9].map((x) => ({ ...(songs[0] as Habits), rich: x, swell: 0.26 }));
+  const rich = [0.8, 0.85, 0.9].map((x) => ({ ...(songs[0] as Habits), rich: x }));
   const said = standsOut(rich, [...usual, ...rich]);
   assert.equal(said[0]?.trait, "rich");
   assert.ok(said[0]?.more && said[0].own > 0.8 && said[0].usual < 0.4 && said[0].sure > 2);
@@ -187,6 +202,19 @@ test("what stands out is what others do not do", () => {
     /steps|leaps/.test(x.trait),
   );
   assert.equal(going.length, 1);
+  // how many chords it takes for most of it
+  const two = [0, 1, 2].map(() => ({
+    ...(songs[0] as Habits),
+    moves: { "0": { "0": 0.5, "5": 0.1 }, "5": { "0": 0.3 }, "7": { "0": 0.1 } },
+  }));
+  const wide = usual.map((h, i) => ({
+    ...h,
+    moves: Object.fromEntries(
+      Array.from({ length: 4 + (i % 3) }, (_, k) => [`${k * 2}`, { "0": 0.1 }]),
+    ),
+  }));
+  const few = standsOut(two, [...wide, ...two]).find((x) => x.trait === "chords");
+  assert.ok(few && !few.more && few.own === 2 && few.usual > 3, JSON.stringify(few));
 });
 
 const track = (id: string, composer: string, vibes: string[], beat = false): Track => ({

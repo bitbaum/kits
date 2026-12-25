@@ -33,16 +33,13 @@ export type Habits = {
   rich: number;
   /** The share of what sounds that does not belong to the key. */
   outside: number;
-  /** Notes of the tune to a bar; 0 where it has none. The share of them that is not on a beat, and how many beats one lasts. */
+  /** Notes of the tune to a bar; 0 where it has none. The share of them that is not on a beat. */
   busy: number;
   off: number;
-  long: number;
   /** Semitones from the tune's low notes to its high ones. */
   span: number;
   /** How often the tune goes on by 0, 1, 2 … 12 semitones, as shares of its notes. */
   steps: number[];
-  /** How far it goes from soft to loud. */
-  swell: number;
 };
 
 const nameOf = (c: Harmony, key: Key): string => {
@@ -60,11 +57,14 @@ function barsIn(h: Heard) {
   return { start, bars, chords: harmonyOf(h, start, bars * h.metre, 0, h.metre) };
 }
 
-/** The chords of a recording as it goes along: from which second, and which, as `Moves` names them. */
+/** The chords of a recording as it goes along: from which second, and which, named as in `waysOf`. */
 export function chordsHeard(h: Heard): { at: number; chord: string }[] {
   const { start, chords } = barsIn(h);
   return chords
-    .map((c, i) => ({ at: h.beats[start + i * h.metre] as number, chord: nameOf(c, h.key) }))
+    .map((c, i) => ({
+      at: h.beats[start + i * h.metre] as number,
+      chord: asInC(nameOf(c, h.key), h.key.minor),
+    }))
     .filter((x, i, all) => x.chord !== all[i - 1]?.chord);
 }
 
@@ -105,7 +105,6 @@ export function habitsOf(h: Heard): Habits | null {
   const high = tune.map((n) => n.note).sort((a, b) => a - b);
   // a note or two that were misheard make no range
   const at = (share: number) => high[Math.floor((high.length - 1) * share)] ?? 0;
-  const loud = mean(h.loud);
   return {
     bpm: short(h.bpm),
     steady: short(h.steady),
@@ -117,10 +116,9 @@ export function habitsOf(h: Heard): Habits | null {
     outside: short(beside / all),
     busy: short(tune.length / bars),
     off: short(mean(tune.map((n) => (Math.abs(n.at - Math.round(n.at)) > 0.07 ? 1 : 0)))),
-    long: short(mean(tune.map((n) => n.beats))),
+
     span: at(0.95) - at(0.05),
     steps: steps.map(short),
-    swell: short(Math.sqrt(mean(h.loud.map((x) => (x - loud) ** 2)))),
   };
 }
 
@@ -165,47 +163,85 @@ export function inCommon(list: readonly Habits[]): Common {
   };
 }
 
-/** The Roman numeral of a chord, as musicians write it: "I" is home, small ones are minor, "\u266dVII" lies a whole tone below home. */
-export function numeral(chord: string, minor: boolean): string {
-  const at = parseInt(chord, 10);
-  const own = (minor ? MINOR_STEPS : MAJOR_STEPS)[at] as string;
-  const name = own.replace(/[IV]+/, (x) => (/[mo]$/.test(chord) ? x.toLowerCase() : x));
-  return chord.endsWith("o") ? `${name}\u00b0` : name;
+/** How much of a recording each of its chords has, the most first. */
+function sharesOf(moves: Moves): [string, number][] {
+  const each = Object.entries(moves).map(([chord, next]): [string, number] => [
+    chord,
+    Object.values(next).reduce((a, b) => a + b, 0),
+  ]);
+  const all = each.reduce((a, x) => a + x[1], 0) || 1;
+  return each.map(([chord, n]): [string, number] => [chord, n / all]).sort((a, b) => b[1] - a[1]);
 }
-const MAJOR_STEPS = "I \u266dII II \u266dIII III IV \u266fIV V \u266dVI VI \u266dVII VII".split(
-  " ",
-);
-const MINOR_STEPS = "I \u266dII II III \u266fIII IV \u266fIV V VI \u266fVI VII \u266fVII".split(
-  " ",
-);
 
-/** The ways between the chords of some recordings, for a picture of them. */
+/** Every recording on one map, whatever its key: a major one as if in C, a minor one as if in A minor. */
+const asInC = (chord: string, minor: boolean): string =>
+  chord.replace(/^\d+/, (at) => String(mod(Number(at) + (minor ? 9 : 0))));
+
+/**
+ * Where a chord lies on the circle of fifths. At its top are C and A minor, the two
+ * homes; one step round is a chord that shares nearly all its notes, six steps is as far
+ * as one can go. Major chords lie on the outer ring, minor ones inside, diminished ones
+ * inside those, each beside the chords it is mostly heard with.
+ */
+export type Spot = { /** 0\u201311, clockwise. */ turn: number; ring: 0 | 1 | 2 };
+export function onCircle(chord: string): Spot {
+  const at = parseInt(chord, 10);
+  // A minor lies under C; the seventh step without its root is part of the fifth
+  const [ring, up] = chord.endsWith("m")
+    ? ([1, 3] as const)
+    : /o$/.test(chord)
+      ? ([2, 8] as const)
+      : ([0, 0] as const);
+  return { turn: (mod(at + up) * 7) % 12, ring };
+}
+
+/**
+ * What is written on a chord sheet: "C", "F\u266fm", "B\u00b0". `chord` is named as in `waysOf`;
+ * with a key it is the chord that sounds in it.
+ */
+export function chordName(
+  chord: string,
+  key: { tonic: number; minor: boolean } = { tonic: 0, minor: false },
+): string {
+  const { turn, ring } = onCircle(chord);
+  // counted in fifths from C, as notes are spelled: sharps lie above, flats below. What lies
+  // farthest from home is F sharp where it is major and E flat where it is minor.
+  const near = (n: number, most = 6) => (n > most ? n - 12 : n);
+  const home = near((mod(key.tonic + (key.minor ? 3 : 0)) * 7) % 12);
+  let root = home + near(turn, ring ? 5 : 6) + [0, 3, 4][ring]!;
+  if (root > 10) root -= 12;
+  if (root < -6) root += 12;
+  const signs = Math.floor((root + 1) / 7);
+  const letter = "FCGDAEB"[root + 1 - 7 * signs] as string;
+  return (
+    letter + (signs < 0 ? "\u266d" : "\u266f").repeat(Math.abs(signs)) + ["", "m", "\u00b0"][ring]!
+  );
+}
+
+/** The ways between the chords of some recordings, for a picture of them on the circle of fifths. */
 export type Ways = {
-  minor: boolean;
-  /** The chords that carry it, home first, with their share of the bars. */
-  chords: { chord: string; share: number }[];
+  /** The chords that carry it, the most heard first, with their share of the bars. */
+  chords: ({ chord: string; share: number } & Spot)[];
   /** From one to another, the most walked first, with their share of all steps between these. */
   ways: { from: string; to: string; share: number }[];
+  /** The share of the recordings that are at home in A minor, and not in C. */
+  minor: number;
 };
 
-/** Of the mode that more of them are in; `most` chords, and none that is hardly there. */
-export function waysOf(list: readonly Habits[], most = 7): Ways {
-  const common = inCommon(list);
-  const minor = common.minor > 0.5;
-  const moves = common.moves[minor ? 1 : 0];
-  const count = new Map<string, number>();
-  let all = 0;
-  for (const [a, next] of Object.entries(moves))
-    for (const n of Object.values(next)) {
-      count.set(a, (count.get(a) ?? 0) + n);
-      all += n;
-    }
-  const home = minor ? "0m" : "0";
-  const chords = [...count]
-    .map(([chord, n]) => ({ chord, share: n / (all || 1) }))
-    .filter((x) => x.chord === home || x.share > 0.03)
-    .sort((a, b) => Number(b.chord === home) - Number(a.chord === home) || b.share - a.share)
-    .slice(0, most);
+/** Of so many chords at most, and none that is hardly there. Each recording counts the same. */
+export function waysOf(list: readonly Habits[], most = 12): Ways {
+  const moves: Moves = {};
+  for (const h of list)
+    for (const [a, next] of Object.entries(h.moves))
+      for (const [b, n] of Object.entries(next)) {
+        const from = (moves[asInC(a, h.minor)] ??= {});
+        const to = asInC(b, h.minor);
+        from[to] = (from[to] ?? 0) + n;
+      }
+  const chords = sharesOf(moves)
+    .filter((x) => x[1] > 0.015)
+    .slice(0, most)
+    .map(([chord, share]) => ({ chord, share, ...onCircle(chord) }));
   const there = new Set(chords.map((x) => x.chord));
   const ways = Object.entries(moves).flatMap(([from, next]) =>
     Object.entries(next)
@@ -214,10 +250,18 @@ export function waysOf(list: readonly Habits[], most = 7): Ways {
   );
   const sum = ways.reduce((x, y) => x + y.share, 0) || 1;
   return {
-    minor,
     chords,
     ways: ways.map((x) => ({ ...x, share: x.share / sum })).sort((a, b) => b.share - a.share),
+    minor: list.length ? mean(list.map((h) => (h.minor ? 1 : 0))) : 0,
   };
+}
+
+/** How many chords it takes for four fifths of a recording. */
+function carriedBy(h: Habits): number {
+  let left = 0.8;
+  const l = sharesOf(h.moves);
+  for (const [i, x] of l.entries()) if ((left -= x[1]) <= 0) return i + 1;
+  return l.length;
 }
 
 /**
@@ -231,6 +275,8 @@ const TRAITS = {
   /** The beat stands like a clock, or breathes. */
   steady: (h) => h.steady,
   minor: (h) => (h.minor ? 1 : 0),
+  /** A few chords that carry nearly all of it, or many. */
+  chords: (h) => carriedBy(h),
   /** Another chord with every bar, or one that stays. */
   changes: (h) => h.changes,
   /** Chords of four notes, or plain ones. */
@@ -247,13 +293,16 @@ const TRAITS = {
   leaps: (h) => (h.busy ? h.steps.slice(5).reduce((a, b) => a + b, 0) : null),
   /** It says a note again. */
   same: (h) => (h.busy ? (h.steps[0] ?? 0) : null),
-  /** From very soft to very loud, or level. */
-  swell: (h) => h.swell,
 } satisfies Record<string, (h: Habits) => number | null>;
 export type Trait = keyof typeof TRAITS;
 export const TRAIT_NAMES = Object.keys(TRAITS) as Trait[];
 /** Of two that say nearly the same only the one that says it louder is told. */
-const KIN: Partial<Record<Trait, string>> = { steps: "going on", leaps: "going on" };
+const KIN: Partial<Record<Trait, string>> = {
+  steps: "going on",
+  leaps: "going on",
+  chords: "colour",
+  outside: "colour",
+};
 
 export type Standing = {
   trait: Trait;
@@ -261,7 +310,7 @@ export type Standing = {
   more: boolean;
   /** Where they lie among all: 0 has less of it than every other, 1 more, 0.5 is the middle. */
   place: number;
-  /** The middle of these recordings, and of all: a share, a tempo, notes a second, semitones. */
+  /** The middle of these recordings, and of all: a share, a tempo, notes a second, semitones, how many chords. */
   own: number;
   usual: number;
   /** How far beyond what so many recordings taken at random would do; from 2 on it is hardly chance. */
