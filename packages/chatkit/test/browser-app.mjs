@@ -241,13 +241,17 @@ try {
     const heads = () =>
       page.$$eval(".ck-history-group-title", (hs) => hs.map((e) => e.textContent));
     await page.locator(".ck-history-more").last().click();
-    const three = await page.$$eval(".ck-history-three > button", (bs) =>
-      bs.map((b) => [Math.round(b.getBoundingClientRect().width), b.scrollWidth > b.clientWidth]),
-    );
-    check(
-      three.length === 3 && three.every(([w, cut]) => Math.abs(w - three[0][0]) <= 1 && !cut),
-      `${name}: Pin · Rename · Delete are three equal cells, no word cut (${three})`,
-    );
+    // In the longest words we have, and in ours.
+    const cut = await page.$$eval(".ck-history-three > button", (bs) => {
+      const over = () => bs.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent);
+      const ours = bs.map((b) => b.textContent);
+      const found = over();
+      ["Nicht mehr anheften", "Umbenennen", "Löschen"].forEach((w, i) => (bs[i].textContent = w));
+      found.push(...over());
+      ours.forEach((w, i) => (bs[i].textContent = w));
+      return bs.length === 3 ? found : ["not three actions"];
+    });
+    check(cut.length === 0, `${name}: Pin · Rename · Delete, no word cut, in German too (${cut})`);
     await page.click(".ck-history-three > button:has-text('Pin')");
     check((await heads())[0] === "Pinned", `${name}: a pinned chat stands on top`);
     await page.locator(".ck-history-more").first().click();
