@@ -4,10 +4,12 @@ import {
   byHand,
   checkProject,
   compose,
+  handsOf,
   makeSound,
   nextTake,
   projectFrom,
   projectSeconds,
+  readIdea,
   remix,
   retaken,
   seeded,
@@ -191,4 +193,18 @@ test("every instrument that is worked out sounds, clean and in tune", () => {
       const beside = Math.max(loudest(hz * 2 ** (1 / 12)), loudest(hz / 2 ** (1 / 12)));
       assert.ok(loudest(hz) > 3 * beside, `${play} ${note} is in tune`);
     }
+});
+
+test("what the hands do can be drawn, and a name on a button means the same in a sentence", () => {
+  for (const style of STYLE_NAMES) {
+    const hands = handsOf(style);
+    assert.equal(!!hands, byHand(style), style);
+    const { after } = STYLES[style]!;
+    if (after) assert.equal(readIdea(`like ${after}`, []).style, style, after);
+    if (!hands) continue;
+    assert.equal(hands.beats % (STYLES[style]!.metre ?? 4), 0);
+    assert.ok(hands.bass.length + hands.chords.length >= 6, style);
+    for (const n of [...hands.bass, ...hands.chords]) assert.ok(n.at >= 0 && n.at < hands.beats);
+  }
+  assert.equal(handsOf("no such manner"), null);
 });

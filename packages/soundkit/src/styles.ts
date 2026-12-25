@@ -19,9 +19,11 @@ export type Style = {
   called: readonly string[];
   /**
    * Names that may as well mean a piece or a part: they are the manner only where it is
-   * said so, "like Chopin", "for strings", "in the style of a nocturne". See idea.ts.
+   * said so, "like Chopin", "for strings", "in the style of a nocturne". See like.ts.
    */
   like?: readonly string[];
+  /** The composer it comes nearest to, by the name people know: a word for a button. */
+  after?: string;
   bpm: readonly [number, number];
   /** Semitones the recording is moved by; one is drawn. */
   shift: readonly number[];
@@ -634,6 +636,7 @@ export const STYLES: Record<string, Style> = {
   "slow waltz": {
     ...BY_HAND,
     mood: "Melancholic",
+    after: "Satie",
     called: ["bare piano", "felt piano"],
     like: [
       "satie",
@@ -658,6 +661,7 @@ export const STYLES: Record<string, Style> = {
   "running lines": {
     ...BY_HAND,
     mood: "Playful",
+    after: "Bach",
     called: [
       "baroque",
       "harpsichord",
@@ -695,6 +699,7 @@ export const STYLES: Record<string, Style> = {
   "night piano": {
     ...BY_HAND,
     mood: "Tender",
+    after: "Chopin",
     called: [
       "romantic piano",
       "piano solo",
@@ -718,10 +723,6 @@ export const STYLES: Record<string, Style> = {
       "schumann",
       "liszt",
       "brahms",
-      "rachmaninoff",
-      "rachmaninov",
-      "rachmaninow",
-      "scriabin",
       "schubert",
       "lysenko",
       "nocturne",
@@ -746,6 +747,7 @@ export const STYLES: Record<string, Style> = {
   "slow triplets": {
     ...BY_HAND,
     mood: "Dark",
+    after: "Beethoven",
     called: [],
     like: ["beethoven", "moonlight sonata", "mondscheinsonate", "sonate au clair de lune"],
     bpm: [46, 66],
@@ -758,12 +760,13 @@ export const STYLES: Record<string, Style> = {
   sonatina: {
     ...BY_HAND,
     mood: "Playful",
+    after: "Mozart",
     called: ["alberti bass", "sonatine"],
     like: ["mozart", "haydn", "clementi", "sonata facile", "viennese classic", "wiener klassik"],
     bpm: [92, 132],
-    bass: { gain: 0.5, play: "piano", how: "low", deep: 41, space: 0.16 },
-    chords: { gain: 0.62, play: "piano", how: "alberti", middle: 58, space: 0.18 },
-    lead: { gain: 0.6, play: "piano", busy: 0.8, sings: 77, space: 0.2 },
+    bass: { gain: 0.98, play: "piano", how: "low", deep: 41, space: 0.16 },
+    chords: { gain: 0.72, play: "piano", how: "alberti", middle: 58, space: 0.18 },
+    lead: { gain: 0.61, play: "piano", busy: 0.8, sings: 77, space: 0.2 },
     graces: 0.4,
     loose: 7,
     master: { drive: 0.04, tone: 0, wow: 0, space: 0.3, echo: 0 },
@@ -771,6 +774,7 @@ export const STYLES: Record<string, Style> = {
   "water and light": {
     ...BY_HAND,
     mood: "Dreamlike",
+    after: "Debussy",
     called: [
       "impressionist",
       "impressionism",
@@ -801,9 +805,51 @@ export const STYLES: Record<string, Style> = {
     loose: 20,
     master: { drive: 0.04, tone: 0.02, wow: 0.03, space: 0.75, echo: 0.1 },
   },
+  "great bells": {
+    ...BY_HAND,
+    mood: "Dark",
+    after: "Rachmaninoff",
+    called: [
+      "big chords",
+      "heavy chords",
+      "grosse akkorde",
+      "schwere akkorde",
+      "grands accords",
+      "grandes acordes",
+    ],
+    like: [
+      "rachmaninoff",
+      "rachmaninov",
+      "rachmaninow",
+      "rachmaninof",
+      "rajmaninov",
+      "sergei rachmaninoff",
+      "scriabin",
+      "skrjabin",
+      "scriabine",
+      "alexander scriabin",
+      "mussorgsky",
+      "mussorgski",
+      "moussorgski",
+      "musorgski",
+      "piano concerto",
+      "klavierkonzert",
+      "concerto pour piano",
+      "concierto para piano",
+      "concerto para piano",
+    ],
+    bpm: [52, 76],
+    colour: "sevenths",
+    bass: { gain: 0.78, play: "piano", how: "octaves", deep: 31, space: 0.4 },
+    chords: { gain: 0.36, play: "piano", how: "bells", middle: 53, space: 0.42 },
+    lead: { gain: 0.56, play: "piano", busy: 0.3, sings: 77, space: 0.42, least: 0.22 },
+    loose: 16,
+    master: { drive: 0.06, tone: -0.05, wow: 0, space: 0.62, echo: 0 },
+  },
   "storm of strings": {
     ...BY_HAND,
     mood: "Passionate",
+    after: "Vivaldi",
     called: [],
     like: [
       "vivaldi",
@@ -826,6 +872,7 @@ export const STYLES: Record<string, Style> = {
   "evening strings": {
     ...BY_HAND,
     mood: "Tender",
+    after: "Grieg",
     called: [
       "string orchestra",
       "chamber orchestra",
@@ -886,15 +933,16 @@ export const STYLES: Record<string, Style> = {
       "violoncelo",
     ],
     bpm: [48, 72],
-    bass: { gain: 1, play: "strings", how: "long", deep: 36, space: 0.36 },
-    chords: { gain: 0.62, play: "strings", how: "swell", middle: 60, space: 0.42 },
-    lead: { gain: 0.72, play: "strings", busy: 0.4, sings: 75, space: 0.4, least: 0.22 },
+    bass: { gain: 1.0, play: "strings", how: "long", deep: 36, space: 0.36 },
+    chords: { gain: 0.46, play: "strings", how: "swell", middle: 60, space: 0.42 },
+    lead: { gain: 0.56, play: "strings", busy: 0.4, sings: 75, space: 0.4, least: 0.22 },
     loose: 26,
     master: { drive: 0.06, tone: -0.03, wow: 0, space: 0.65, echo: 0 },
   },
   "dark choir": {
     ...BY_HAND,
     mood: "Dark",
+    after: "Gesualdo",
     called: ["madrigal", "madrigals", "madrigale", "madrigaux", "madrigales", "madrigais"],
     like: ["gesualdo"],
     bpm: [44, 60],
@@ -908,6 +956,7 @@ export const STYLES: Record<string, Style> = {
   "still choir": {
     ...BY_HAND,
     mood: "Sacred",
+    after: "Tallis",
     called: [
       "a cappella",
       "acappella",
@@ -972,9 +1021,9 @@ export const STYLES: Record<string, Style> = {
       "voices alone",
     ],
     bpm: [46, 64],
-    bass: { gain: 0.93, play: "choir", how: "long", deep: 40, space: 0.6 },
-    chords: { gain: 0.52, play: "choir", how: "held", middle: 60, space: 0.66 },
-    lead: { gain: 0.6, play: "choir", busy: 0.2, sings: 74, space: 0.66, least: 0.5 },
+    bass: { gain: 0.66, play: "choir", how: "long", deep: 40, space: 0.6 },
+    chords: { gain: 0.31, play: "choir", how: "held", middle: 60, space: 0.66 },
+    lead: { gain: 0.42, play: "choir", busy: 0.2, sings: 74, space: 0.66, least: 0.5 },
     loose: 24,
     master: { drive: 0.04, tone: 0, wow: 0, space: 1, echo: 0 },
   },
@@ -1111,7 +1160,7 @@ export const STYLES: Record<string, Style> = {
     kit: "brush",
     colour: "jazz",
     lilt: 0.64,
-    drums: { gain: 0.9, space: 0.16 },
+    drums: { gain: 0.9, space: 0.16, tone: -0.35 },
     bass: { gain: 0.76, play: "double bass", how: "walk", deep: 29, space: 0.1 },
     chords: { gain: 0.65, play: "piano", how: "comping", middle: 58, space: 0.2 },
     lead: { gain: 0.58, play: "piano", busy: 0.8, sings: 76, space: 0.22 },
@@ -1123,6 +1172,7 @@ export const STYLES: Record<string, Style> = {
   ragtime: {
     ...BY_HAND,
     mood: "Playful",
+    after: "Joplin",
     called: [
       "rag time",
       "stride piano",
@@ -1139,9 +1189,9 @@ export const STYLES: Record<string, Style> = {
     ],
     like: ["joplin", "rag", "old saloon"],
     bpm: [84, 116],
-    bass: { gain: 0.9, play: "piano", how: "oom", deep: 36, space: 0.1 },
-    chords: { gain: 0.75, play: "piano", how: "plucks", middle: 58, space: 0.12 },
-    lead: { gain: 0.6, play: "piano", busy: 0.9, sings: 77, space: 0.14 },
+    bass: { gain: 1.05, play: "piano", how: "oom", deep: 36, space: 0.1 },
+    chords: { gain: 0.83, play: "piano", how: "plucks", middle: 58, space: 0.12 },
+    lead: { gain: 0.57, play: "piano", busy: 0.9, sings: 77, space: 0.14 },
     graces: 0.2,
     pushes: 0.4,
     loose: 9,

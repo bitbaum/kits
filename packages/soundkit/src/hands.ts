@@ -98,6 +98,24 @@ const FIGURE = {
         i % 4 ? 0.34 : 0.42,
       );
   },
+  /** Great chords that swing between two places and ring on, one over the other. */
+  bells(s, put) {
+    const per = parts(s, 1.9, [1, 2]);
+    const n = s.beats * per;
+    const roll = 0.014 / s.beat;
+    for (let i = 0; i < n; i++) {
+      const at = i / per;
+      const high = i % 2 === 1;
+      s.hand.forEach((note, k) =>
+        put(
+          at + k * roll,
+          Math.min(2.4 / per, s.beats - at) - k * roll,
+          note + (high ? 12 : 0),
+          high ? 0.36 : i ? 0.42 : 0.5,
+        ),
+      );
+    }
+  },
   /** Three notes that lie close, round and round. */
   triplets(s, put) {
     const per = parts(s, 3.4, [3, 6]);

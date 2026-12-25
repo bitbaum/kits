@@ -208,7 +208,7 @@ export {
 } from "./player.js";
 export { fft, warp, cloud, resample, even, type TimeMap } from "./dsp.js";
 export { hear, keyOf, type Heard, type TuneNote } from "./hear.js";
-export { tuneOf } from "./tune.js";
+export { tuneOf, packTune, unpackTune } from "./tune.js";
 export { pulseOf, EVEN, type Pulse } from "./pulse.js";
 export {
   fitOver,
@@ -308,6 +308,7 @@ export {
   type History,
 } from "./project.js";
 export { STYLES, STYLE_NAMES, byHand, type Style } from "./styles.js";
+export { handsOf } from "./cover.js";
 export { readBrief, type Brief, type BriefOptions } from "./brief.js";
 export { readIdea, styleFor, type Idea } from "./idea.js";
 export { remix, projectFrom, creditsFor, mannersFor, nextTake, retaken, takesOf } from "./remix.js";

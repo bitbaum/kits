@@ -109,12 +109,8 @@ const heard: Heard = {
   key: { root: 0, minor: false },
   phrases: [0, 5, 11].map((b) => ({ from: b * 4, beats: 16, score: 1 })),
 };
-const open = remix({
-  heard,
-  style: "faded tape",
-  seed: 1,
-  source: { id: "moonlight", title: "Moonlight", credits: ["X"] },
-});
+const SOURCE = { id: "moonlight", title: "Moonlight", credits: ["X"] };
+const open = remix({ heard, style: "faded tape", seed: 1, source: SOURCE });
 
 /** What was understood, in one line. */
 function told(b: Brief): string {
@@ -249,6 +245,18 @@ test("a part is a part, and what else is said is done as well", () => {
     ],
     open,
   );
+});
+
+test("who plays a part is told in the person's own word", () => {
+  const strings = remix({ heard, style: "evening strings", seed: 1, source: SOURCE });
+  const words = (s: string, lang: string, project = open) => {
+    const b = readBrief(s, cat, { lang, project });
+    return b.do === "change" ? b.changed.did.map((d) => `${d.what} ${d.words}`) : [];
+  };
+  assert.deepEqual(words("add a guitar", "en"), ["with guitar"]);
+  assert.deepEqual(words("mit Streichern", "de"), ["with Streichern"]);
+  assert.deepEqual(words("adiciona um violão", "pt"), ["with violão"]);
+  assert.deepEqual(words("ohne Streicher", "de", strings), ["without Streicher"]);
 });
 
 test("another piece, another version, new music, or nothing at all", () => {

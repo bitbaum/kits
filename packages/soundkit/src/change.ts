@@ -315,6 +315,17 @@ const OURS = new Set(
   ].flatMap((l) => l.flatMap((w) => flat(w).split(" "))),
 );
 
+/** One of these words, with its capitals and accents, as it stands in what somebody wrote. */
+function asWritten(raw: string, words: readonly string[]): string {
+  const said = raw.split(/[^\p{L}\p{N}'’-]+/u).filter(Boolean);
+  for (const long of [3, 2, 1])
+    for (let i = 0; i + long <= said.length; i++) {
+      const x = said.slice(i, i + long).join(" ");
+      if (words.includes(flat(x))) return x;
+    }
+  return words[0] as string;
+}
+
 /** One thing that was done, for an app to say in its own words. */
 export type Did = {
   /**
@@ -326,7 +337,8 @@ export type Did = {
    * The whole: "tempo", "slower", "faster" (`bpm`), "key", "higher", "lower"
    * (`key`), "swing" and "less swing", "break" and "drop", "shorter",
    * "longer", "all" (every part is back), "reset", "style", "other" (another
-   * version), "else" (another piece).
+   * version), "else" (another piece). Where a part was called by who plays it
+   * ("a guitar", "ohne Streicher"), its `words` are that.
    */
   what: string;
   parts?: (Role | Drum)[];
@@ -676,15 +688,19 @@ export function changeByWords(
     delete picture.low;
     const manner = mannerIn(w);
     const called = partsIn(w);
+    /** Parts that were called by who plays them, and the word for that as it was written. */
+    const players = new Map<Role, string>();
     // "strings" are the part they play, or are to play; where they are not one, they are in the recording
     for (const [r, by, n] of PLAYED) {
       if (!has(w, n)) continue;
       const play = STYLES[by]?.[r as "lead"]?.play;
       const there = now.tracks.find((t) => t.instrument === play);
-      if (there) called.push(there.role);
-      else if (adding && !has(w, OTHER)) {
+      if (there) {
+        called.push(there.role);
+        players.set(there.role, asWritten(raw, n));
+      } else if (adding && !has(w, OTHER)) {
         retake([r], by);
-        did.push({ what: "with", parts: [r] });
+        did.push({ what: "with", parts: [r], words: asWritten(raw, n) });
       } else if (!called.length) called.push("original");
     }
     if (did.length > before) {
@@ -914,7 +930,10 @@ export function changeByWords(
       }
       const drums = kit.flat();
       const single = kit.map((d) => d[0] as Drum);
-      const say = (what: Verb, parts: (Role | Drum)[]) => did.push({ what, parts });
+      const say = (what: Verb, parts: (Role | Drum)[]) => {
+        const words = parts.length === 1 ? players.get(parts[0] as Role) : undefined;
+        did.push({ what, parts, ...(words ? { words } : {}) });
+      };
       if (does === "only" && (roles.length || drums.length)) {
         const with_ = drums.length ? [...roles, "drums" as const] : roles;
         eachOf(null, (t) => ({ ...t, solo: false, mute: !with_.includes(t.role) }));

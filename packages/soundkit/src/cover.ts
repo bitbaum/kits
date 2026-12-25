@@ -21,7 +21,7 @@ import {
   type StudioNote,
   type StudioTrack,
 } from "./project.js";
-import { STYLES, type Style } from "./styles.js";
+import { STYLES, byHand, type Style } from "./styles.js";
 import { liftFor, sung, tuneBegins } from "./sung.js";
 import {
   chanceFrom,
@@ -425,6 +425,38 @@ export function cover(o: RemixOptions): Project {
     master: { ...st.master, gain: 1 },
     credits: [...new Set([...o.source.credits, ...(o.over?.source.credits ?? [])])],
   };
+}
+
+/**
+ * What the hands do in a manner, over a chord and its fifth in turn: for a picture of
+ * it. Null for a manner that is played by a machine.
+ */
+export function handsOf(
+  style: string,
+  bars = 2,
+): { beats: number; bass: StudioNote[]; chords: StudioNote[] } | null {
+  if (!STYLES[style] || !byHand(style)) return null;
+  const st = STYLES[style] as Style;
+  const metre = st.metre ?? 4;
+  const over = Array.from({ length: bars }, (_, i) =>
+    i % 2 ? { root: 7, tones: [7, 11, 2] } : { root: 0, tones: [0, 4, 7] },
+  );
+  const { bass, chords } = writtenOver(
+    over,
+    metre,
+    {
+      st,
+      metre,
+      bpm: (st.bpm[0] + st.bpm[1]) / 2,
+      groove: null,
+      pace: 1,
+      chance: chanceFrom(1),
+      seed: 1,
+      scale: scaleOf({ root: 0, minor: false }),
+    },
+    [],
+  );
+  return { beats: bars * metre, bass, chords };
 }
 
 /** The classes of the notes the tune has there, the longest first; none that only passes. */
