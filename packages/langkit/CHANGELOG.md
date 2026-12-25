@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — 2026-12-25
+
+- **Portuguese**: `pt` and `pt-BR`. Klangy speaks Brazilian Portuguese and
+  langkit could not name it. A reader who asks for `pt` or `pt-PT` gets
+  `pt-BR` when that is the only form an app has.
+
 ## 0.3.0 — 2026-12-19
 
 For a static site, first the Tlonix site (`bitbaum/tlonix` `site/`), which

@@ -39,6 +39,25 @@ return <DevelopmentPage profile={profile} section="roadmap" />;
 
 In Next.js add both files to `outputFileTracingIncludes`. Changelog entries
 need a date in their heading (`## 2026-12-23`); one without is not published.
+What a bullet opens with in bold stays bold, and `###` groups keep their
+heading.
+
+### In the reader's language
+
+The records stay in the words they were written in. Everything around them is
+the product's to say:
+
+```tsx
+<DevelopmentPage
+  profile={profile}
+  section="changelog"
+  labels={{ changelog: "Was neu ist", beta: "" }} // an empty word is not drawn
+  linkLabels={{ advances: "Bringt voran", deliveredIn: "Gekommen am" }}
+  statusLabels={{ "in progress": "in Arbeit" }}
+  headingLabels={{ Added: "Neu", Fixed: "Behoben" }}
+  formatDate={(date) => new Date(date).toLocaleDateString("de-CH", { dateStyle: "long" })}
+/>
+```
 
 ### Linking the roadmap and the changelog
 

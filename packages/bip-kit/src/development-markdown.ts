@@ -271,6 +271,10 @@ export function developmentFromMarkdown(
       targetDate: goal.targetDate,
       milestones: goal.milestones,
     })),
-    changelog: parseChangelogMarkdown(files.changelog).map(({ date, done }) => ({ date, done })),
+    changelog: parseChangelogMarkdown(files.changelog).map(({ date, done, sections }) => ({
+      date,
+      done,
+      sections,
+    })),
   };
 }

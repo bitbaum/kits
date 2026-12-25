@@ -4,6 +4,13 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.39.0 — 2026-12-25
+
+- New: every label in Portuguese (`authLabelsFor("pt-BR")`, `"pt"`), written
+  as in Brazil. Klangy speaks it and its sign-in page did not.
+- Fixed: a button whose words take two lines on a narrow phone keeps clear of
+  its edge ("Stattdessen einen Link per E-Mail senden" at 390 px).
+
 ## 0.38.0 — 2026-12-23
 
 - New: `@bitbaum/accountkit/auth/usage`. `accountUsage(run)` reads everybody

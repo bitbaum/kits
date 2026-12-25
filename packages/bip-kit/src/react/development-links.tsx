@@ -36,10 +36,12 @@ const join = (base: string, anchor: string) => `${safeHref(base) ?? ""}#${anchor
 export function RoadmapTrail({
   goal,
   changelogHref = "/changelog",
+  formatDate = (date) => date,
   labels: supplied,
 }: {
   goal: LinkedGoal;
   changelogHref?: string;
+  formatDate?: (isoDate: string) => string;
   labels?: Partial<typeof developmentLinkLabels>;
 }): JSX.Element | null {
   const labels = { ...developmentLinkLabels, ...supplied };
@@ -71,7 +73,7 @@ export function RoadmapTrail({
                         href={join(changelogHref, c.anchor)}
                         title={c.line}
                       >
-                        <time dateTime={c.date}>{c.date}</time>
+                        <time dateTime={c.date}>{formatDate(c.date)}</time>
                       </a>
                     ))}
                 </span>

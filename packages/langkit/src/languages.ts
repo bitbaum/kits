@@ -31,7 +31,8 @@ export interface LanguageInfo {
 /**
  * Every language some app in the fleet serves (docs/survey.md, 2026-11-29).
  * `gsw` (Swiss German, the spoken language) is a language with its own table;
- * `de-CH` (Swiss Standard German) is German respelled.
+ * `de-CH` (Swiss Standard German) is German respelled. `pt-BR` has its own
+ * table too: Brazil and Portugal differ in words, not only in spelling.
  */
 export const LANGUAGES = {
   en: { name: "English", english: "English", dir: "ltr" },
@@ -48,6 +49,8 @@ export const LANGUAGES = {
   it: { name: "Italiano", english: "Italian", dir: "ltr" },
   rm: { name: "Rumantsch", english: "Romansh", dir: "ltr" },
   es: { name: "Español", english: "Spanish", dir: "ltr" },
+  pt: { name: "Português", english: "Portuguese", dir: "ltr" },
+  "pt-BR": { name: "Português (Brasil)", english: "Brazilian Portuguese", dir: "ltr" },
   ru: { name: "Русский", english: "Russian", dir: "ltr" },
   uk: { name: "Українська", english: "Ukrainian", dir: "ltr" },
   tr: { name: "Türkçe", english: "Turkish", dir: "ltr" },

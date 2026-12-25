@@ -5,7 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { parseChangelogMarkdown, parseRoadmapMarkdown } from "../dist/index.js";
+import {
+  developmentFromMarkdown,
+  linkDevelopment,
+  parseChangelogMarkdown,
+  parseRoadmapMarkdown,
+} from "../dist/index.js";
 import { readDevelopment } from "../dist/node/index.js";
 import { DevelopmentPage } from "../dist/react/index.js";
 
@@ -92,4 +97,35 @@ test("a product draws its own files, linked both ways, with no dead profile link
   assert.doesNotMatch(roadmap, /\{#/);
   assert.match(page({ section: "changelog" }), /href="\/roadmap#step-ask"/);
   assert.match(page({ section: "roadmap", profileHref: "/p" }), /href="\/p"/);
+});
+
+test("a change keeps its bold first words, its heading, and is dated in the reader's words", () => {
+  const profile = developmentFromMarkdown(
+    { slug: "acme", name: "Acme" },
+    { roadmap: ROADMAP, changelog: CHANGELOG },
+  );
+  const [asked] = linkDevelopment(profile).changes[0].lines;
+  assert.deepEqual(
+    [asked.lead, asked.heading, asked.text],
+    ["Ask a neighbour.", "Added", "Ask a neighbour. In your own words."],
+  );
+  const page = (props) =>
+    renderToStaticMarkup(createElement(DevelopmentPage, { profile, ...props }));
+  const changelog = page({ section: "changelog" });
+  assert.match(changelog, /<h3>Added<\/h3>/);
+  assert.match(changelog, /<strong>Ask a neighbour\.<\/strong> In your own words\./);
+  const german = {
+    labels: { beta: "" },
+    linkLabels: { advances: "Bringt voran", deliveredIn: "Gekommen am" },
+    statusLabels: { "in progress": "in Arbeit" },
+    headingLabels: { Added: "Neu" },
+    formatDate: (date) => date.split("-").reverse().join("."),
+  };
+  assert.match(
+    page({ section: "changelog", ...german }),
+    /23\.12\.2026.*<h3>Neu<\/h3>.*Bringt voran/,
+  );
+  const roadmap = page({ section: "roadmap", ...german });
+  assert.match(roadmap, /in Arbeit.*Gekommen am.*23\.12\.2026/);
+  assert.doesNotMatch(roadmap, /Beta|in progress/);
 });

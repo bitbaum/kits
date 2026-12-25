@@ -292,7 +292,7 @@ describe("the shared sign-in's button names only what the service publishes", ()
       signinButtonLabel(authLabelsFor("fr"), ["Google", "Discord"]),
       "Continuer avec Google ou Discord",
     );
-    for (const locale of ["de", "fr", "it", "rm", "ru", "es", "en"]) {
+    for (const locale of ["de", "fr", "it", "rm", "ru", "es", "pt", "en"]) {
       const label = signinButtonLabel(authLabelsFor(locale), ["GitLab"]);
       assert.match(label, /GitLab$/, locale);
       assert.doesNotMatch(label, /Apple|Google/, locale);
@@ -318,7 +318,7 @@ describe("the shared sign-in's button names only what the service publishes", ()
   });
 
   test("no default label names a paid provider", () => {
-    for (const locale of ["de", "fr", "it", "rm", "ru", "es", "en"])
+    for (const locale of ["de", "fr", "it", "rm", "ru", "es", "pt", "en"])
       assert.doesNotMatch(
         authLabelsFor(locale).withSignin,
         /Apple|\bX\b/,

@@ -1,7 +1,12 @@
-import type { JSX } from "react";
+import { Fragment, type JSX } from "react";
 import type { DevelopmentProfile } from "../development.js";
-import { linkDevelopment } from "../development-links.js";
-import { ChangeAdvances, RoadmapTrail, linkedText } from "./development-links.js";
+import { linkDevelopment, type LinkedChangeLine } from "../development-links.js";
+import {
+  ChangeAdvances,
+  RoadmapTrail,
+  linkedText,
+  type developmentLinkLabels,
+} from "./development-links.js";
 import { safeHref } from "./inline.js";
 
 export const developmentLabels = {
@@ -19,6 +24,17 @@ export const developmentLabels = {
   target: "Target",
 };
 
+/** Lines that follow each other under one heading. */
+function underHeadings(lines: LinkedChangeLine[]) {
+  const groups: { heading: string | null; lines: LinkedChangeLine[] }[] = [];
+  for (const line of lines) {
+    const last = groups.at(-1);
+    if (last?.heading === line.heading) last.lines.push(line);
+    else groups.push({ heading: line.heading, lines: [line] });
+  }
+  return groups;
+}
+
 export function DevelopmentPage({
   profile,
   section,
@@ -27,6 +43,10 @@ export function DevelopmentPage({
   roadmapHref = "/roadmap",
   changelogHref = "/changelog",
   labels: suppliedLabels,
+  linkLabels,
+  statusLabels = {},
+  headingLabels = {},
+  formatDate = (date) => date,
 }: {
   profile: DevelopmentProfile | null;
   section: "roadmap" | "changelog";
@@ -35,7 +55,15 @@ export function DevelopmentPage({
   profileHref?: string;
   roadmapHref?: string;
   changelogHref?: string;
+  /** The page's own words. An empty one is not drawn. */
   labels?: Partial<typeof developmentLabels>;
+  /** The words between a goal and the changes that delivered it. */
+  linkLabels?: Partial<typeof developmentLinkLabels>;
+  /** The word for each status of a goal: `{ "in progress": "in Arbeit" }`. */
+  statusLabels?: Record<string, string>;
+  /** The word for each `###` heading of the changelog: `{ Added: "Neu" }`. */
+  headingLabels?: Record<string, string>;
+  formatDate?: (isoDate: string) => string;
 }): JSX.Element | null {
   const labels = { ...developmentLabels, ...suppliedLabels };
   const linked = profile ? linkDevelopment(profile) : null;
@@ -46,7 +74,7 @@ export function DevelopmentPage({
         {profile && <p className="bp-development-name">{profile.name}</p>}
         <h1>{labels[section]}</h1>
         {profile?.what && <p>{profile.what}</p>}
-        <p className="bp-development-meta">{labels.beta}</p>
+        {labels.beta && <p className="bp-development-meta">{labels.beta}</p>}
         <nav aria-label={labels.profile}>
           <a
             href={safeHref(roadmapHref) ?? "/roadmap"}
@@ -72,11 +100,16 @@ export function DevelopmentPage({
               <li key={goal.anchor} id={goal.anchor}>
                 <h2>{goal.title}</h2>
                 <p className="bp-development-meta">
-                  {goal.status}
+                  {goal.status && (statusLabels[goal.status] ?? goal.status)}
                   {goal.percent !== null && ` · ${goal.percent}% ${labels.progress}`}
                   {goal.targetDate && ` · ${labels.target}: ${goal.targetDate}`}
                 </p>
-                <RoadmapTrail goal={goal} changelogHref={changelogHref} />
+                <RoadmapTrail
+                  goal={goal}
+                  changelogHref={changelogHref}
+                  formatDate={formatDate}
+                  labels={linkLabels}
+                />
                 {goal.source && (
                   <p>
                     <a href={safeHref(goal.source) ?? "#"}>Where this comes from</a>
@@ -93,13 +126,23 @@ export function DevelopmentPage({
           {linked.changes.map((change) => (
             <li key={change.anchor} id={change.anchor}>
               <h2>
-                <time dateTime={change.date}>{change.date}</time>
+                <time dateTime={change.date}>{formatDate(change.date)}</time>
               </h2>
-              {change.lines.map((line, j) => (
-                <p key={j} className="bp-development-entry">
-                  {linkedText(line.text)}
-                  <ChangeAdvances advances={line.advances} roadmapHref={roadmapHref} />
-                </p>
+              {underHeadings(change.lines).map(({ heading, lines }, i) => (
+                <Fragment key={i}>
+                  {heading && <h3>{headingLabels[heading] ?? heading}</h3>}
+                  {lines.map((line, j) => (
+                    <p key={j} className="bp-development-entry">
+                      {line.lead && <strong>{line.lead}</strong>}
+                      {linkedText(line.text.slice(line.lead?.length ?? 0))}
+                      <ChangeAdvances
+                        advances={line.advances}
+                        roadmapHref={roadmapHref}
+                        labels={linkLabels}
+                      />
+                    </p>
+                  ))}
+                </Fragment>
               ))}
             </li>
           ))}
