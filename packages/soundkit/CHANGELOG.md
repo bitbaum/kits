@@ -18,6 +18,13 @@ in beside it after a few seconds, not when all of it is done.
   empty side "like Satie" may be a wish for another piece.
 - Fixed: `readVersion` finds the version wherever it stands in the sentence:
   "slower, add a beat, as a tango".
+- Fixed: `readVersion` threw an error for a manner with a hyphen in its name ("as
+  lo-fi").
+- Fixed: the words of a title are the title's. "Music for Piano, Koto and Tape" was
+  another piece on a piano, and "like Gymnopédie No. 1" a version of whatever has a
+  "No. 1". Now that is Satie's way of writing.
+- Fixed: "minimal music" is no longer "minimal", nor a "jazz cellar" somebody whose
+  name begins so: the longer name is meant. "In a techno mood" names no piece.
 - Changed: every drum has one panner for all its hits; every hit had one of its own.
 
 ## 0.15.0 — 2026-12-25

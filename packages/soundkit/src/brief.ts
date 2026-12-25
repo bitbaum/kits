@@ -13,7 +13,7 @@ import { FEELINGS } from "./compose.js";
 import { readIdea, styleFor } from "./idea.js";
 import { folded } from "./letters.js";
 import { kindIn, likeWhom, OUT_OF } from "./like.js";
-import { nameWord, plain, wordsOfName } from "./names.js";
+import { escaped, nameWord, plain, wordsOfName } from "./names.js";
 import { onlyParts } from "./parts.js";
 import type { Project } from "./project.js";
 import { bare, feltAs, langOf, saidIn } from "./said.js";
@@ -249,7 +249,7 @@ export function readVersion(
   const whole = versionIn(text, cat, o);
   if (whole || has(` ${plain(text)} `, ASKS)) return whole;
   // "slower, add a beat, as a tango": what else is wished for stands beside it
-  const said = text.split(/[,;]|[.!?](?=\s|$)/).filter((x) => x.trim());
+  const said = text.split(/[,;!?]|\.(?=\s+\p{Lu}|\s*$)/u).filter((x) => x.trim());
   for (const x of said.length > 1 ? said : []) {
     const v = versionIn(x, cat, o);
     if (!v) continue;
@@ -277,7 +277,7 @@ function versionIn(
     .concat(Object.entries(o.styles ?? {}).flatMap(([n, k]) => (k === style ? [n] : [])))
     .map(plain)
     .filter((n) => s.includes(` ${n} `))
-    .map((n) => n.replace(/[^\p{L}\p{N} ]/gu, "\\$&"))
+    .map(escaped)
     .join("|");
   const isKind =
     names &&

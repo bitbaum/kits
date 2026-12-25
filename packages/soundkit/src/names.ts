@@ -185,6 +185,43 @@ const HERE = new Map(FAMOUS.flatMap(([here, l]) => l.split(", ").map((x) => [x, 
 export const asCalledHere = (s: string): string =>
   s.replace(SO_CALLED, (all, name: string) => ` ${HERE.get(name) ?? all.trim()}`);
 
+/** A name as a part of a search pattern: "lo-fi", "no. 1". */
+export const escaped = (name: string): string => name.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
+
+const titles = new WeakMap<readonly Track[], [string, Track][]>();
+/** Movements are called the same in many pieces: "first movement", "Adagio". */
+const MOVEMENT =
+  /^(?:(?:first|second|third|fourth) movement|two fragments|(?:poco |assez )?(?:adagio|allegro|allegretto|andante|largo|lento?|aria|air|prelude|notturno|overture|variation)(?: .*)?)$/;
+/**
+ * The piece whose title stands in the sentence word for word, and that title: the
+ * longest one there is. Of two words at least, for "Sleep" may be what somebody
+ * wants to do. `s` is plain, with a space at both ends.
+ */
+export function titleIn(
+  s: string,
+  tracks: readonly Track[],
+): { piece: Track; said: string } | null {
+  let all = titles.get(tracks);
+  if (!all) {
+    all = tracks
+      .flatMap((t) => {
+        // "Moonlight Sonata: first movement", "The Four Seasons, Winter: Largo", "Illusion (Original)"
+        const parts = [
+          t.title,
+          ...t.title.split(/: /),
+          ...[/ \(/, /:/, /,/].map((x) => t.title.split(x)[0]),
+        ];
+        return [...new Set(parts.map((x) => plain(x ?? "")))]
+          .filter((x) => x.includes(" ") && !MOVEMENT.test(x))
+          .map((x): [string, Track] => [x, t]);
+      })
+      .sort((a, b) => b[0].length - a[0].length);
+    titles.set(tracks, all);
+  }
+  const hit = all.find(([x]) => s.includes(` ${x} `));
+  return hit ? { piece: hit[1], said: hit[0] } : null;
+}
+
 /** Every word a piece is called by, as `plain` has it and as `nameWord` does. */
 export const wordsOfName = (
   t: Track,

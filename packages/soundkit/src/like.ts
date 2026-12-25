@@ -4,7 +4,7 @@
  * should be like. A name alone is no such thing: "Chopin" is a piece by Chopin.
  */
 import type { Track } from "./catalogue.js";
-import { plain } from "./names.js";
+import { escaped, plain } from "./names.js";
 import { byHand, STYLES } from "./styles.js";
 
 const or = (words: string) => words.replaceAll(" ", "|");
@@ -36,7 +36,7 @@ const WITH = "by|with|von|mit|durch|par|avec|dans|con|com|por|pela|pelo|no|nos|n
 /** Articles and first names may stand between, and French has its "d'" on the name itself. */
 const BETWEEN = `(?:(?:${or(
   "a an the of by from in at some just only one two three four old real zwei drei vier deux trois quatre dos tres cuatro dois duas quatro ein eine einen einem einer eines der die das dem den des von vom bei im in un une le la les de du des par del el los las una por o os as um uma do da dos das pelo pela " +
-    "mr johann johannes js sebastian george georg frideric friedrich domenico francois jean philippe frederic fryderyk franz robert sergei sergey john ludwig van wolfgang amadeus joseph muzio claude maurice gabriel mikhail antonio arcangelo niccolo edvard edward samuel gustav antonin felix josef alexander richard pyotr peter ilyich piotr camille carlo thomas gregorio giovanni pierluigi alonso tomas luis william claudio dmitry arvo eric morten philip steve michael yann terry dave duke keith scott francisco isaac andres dietrich olivier cesar erik",
+    "mr johann johannes js j s sebastian george georg frideric friedrich domenico francois jean philippe frederic fryderyk franz robert sergei sergey john ludwig van wolfgang amadeus joseph muzio claude maurice gabriel mikhail antonio arcangelo niccolo edvard edward samuel gustav antonin felix josef alexander richard pyotr peter ilyich piotr camille carlo thomas gregorio giovanni pierluigi alonso tomas luis william claudio dmitry arvo eric morten philip steve michael yann terry dave duke keith scott francisco isaac andres dietrich olivier cesar erik",
 )}) )*(?:[dl]')?`;
 /** What may stand beside the name: "a Chopin nocturne", "eine Sonate von Beethoven". */
 const WORK = `(?:${or(
@@ -56,8 +56,17 @@ const WANTED =
 const quoted = (names: readonly string[]) =>
   `(?:${[...names]
     .sort((a, b) => b.length - a.length)
-    .map((n) => n.replace(/[^\p{L}\p{N} ]/gu, "\\$&"))
+    .map(escaped)
     .join("|")})`;
+
+/** Only words that compare: "like Clair de lune", "im Stil der Gymnopédie". "For Elise" and "as a tango" do not. */
+const COMPARES =
+  "like|a la|ala|wie|comme|como|(?:style|manner|way|spirit|vein|mood) of|(?:stile?|art|geiste?|sinne|klang|manier) (?:von|vom|der|des)|(?:style|maniere|esprit|mode) d[eu']|(?:estilo|manera|espiritu|modo) del?|(?:maneira|moda|jeito|espirito|estilo) d[eoa]";
+/** What it is to be like, where that is `name`, a word of the sentence: the words that say so. */
+export const comparedWith = (s: string, name: string): string | null =>
+  new RegExp(
+    `(?: (?:in|im|dans|a|al|no|na)(?: the| dem| le| el| o| a)?)? (?:${COMPARES}) ${escaped(name)}(?= )`,
+  ).exec(s)?.[0] ?? null;
 
 /** The sentences in which one of these names is what it should be like. */
 function patterns(
@@ -168,7 +177,7 @@ export function likeWhom(
   if (out) s = s.replace(out, "");
   const { all, everybody } = knownNames();
   const played = PLAYED.exec(s)?.[0];
-  let best: { style: string; said: string } | null = null;
+  let best: { style: string; said: string; name: number } | null = null;
   const look = (
     style: string,
     names: readonly string[],
@@ -181,8 +190,12 @@ export function likeWhom(
       ...hits(p.any),
       ...(out ? hits(p.made) : []),
       ...(played ? hits(p.with) : hits(p.on).filter((x) => anywhere || s.startsWith(x))),
-    ])
-      if (m.length > (best?.said.length ?? 0)) best = { style, said: m };
+    ]) {
+      // of two that say it with as many words the longer name was meant: "a piano concerto"
+      const name = Math.max(...names.map((n) => (m.includes(n) ? n.length : 0)));
+      if (m.length > (best?.said.length ?? 0) || (m === best?.said && name > best.name))
+        best = { style, said: m, name };
+    }
   };
   for (const x of all) look(x.style, x.names, () => x.said);
   if (!best)

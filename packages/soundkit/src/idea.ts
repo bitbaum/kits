@@ -4,14 +4,14 @@
  * "like Chopin": then it is how another piece is to be played.
  */
 import type { Track } from "./catalogue.js";
-import { likeWhom, withoutName } from "./like.js";
-import { asCalledHere, isWork, nameWord, piecesNamed, plain } from "./names.js";
+import { comparedWith, likeWhom, withoutName } from "./like.js";
+import { asCalledHere, isWork, nameWord, piecesNamed, plain, titleIn } from "./names.js";
 import { onlyParts } from "./parts.js";
 import { byHand, STYLES } from "./styles.js";
 
 const JOINS = / (?:with|and|plus|x|meets|over|mit|und|avec|et|con|y|com|e) /;
 const FILLER = new Set(
-  "a an the of in on to for and or with my me us our i we want would like please make create do give produce add put play load find search hear listen there now remix rework version versao fassung variante edit cover take flip turn into sound sounds sounding like style styled manner way la le les der die das ein eine von zu im wie mach mache aus spiel spiele lade such suche finde hor leg lege auf dazu hinzu fuge stil de du des un une et en el los las una y con como estilo haz hazme do da dos das um uma e com faz no number nr n op track song piece music tune something some it its this that as if by from together both mash mashup mix combine einen einem eines dem den von vom zum zur bitte zusammen mische einmal ma mon mes du au aux fais ensemble avec comme maniere facon un hazme juntas juntos del al remezcla remezclar remixar juntas como joue mets ajoute cherche trouve ecoute pon ponme toca anade busca escucha agrega toque poe ponha coloca adiciona adicione procura had has have been written wrote writes would could played plays playing composed composes sounded hatte hat haben geschrieben komponiert gespielt klingt klingen klange lassen lass soll avait ecrit ecrivait compose joue jouee sonner sonne hubiera hubiese escrito escribiera tocado tocada compuesto suene suena sonar tivesse composto tocasse soe soar another other else different new again next andere anderes anderer neue neues nochmal autre autres nouvelle nouveau encore otra otro nueva nuevo outra outro nova novo over under top on drunter druber daruber dessus encima cima what sung sing performed arranged gesungen singen chante chantee cantado cantada compose write invent improvise komponier komponiere schreib schreibe erfinde improvisiere ecris compon escribe inventa componha escreva o os as ao aos als ob wenn dans be been was were is are etwas was irgendwas quelque chose algo alguna algun more mehr plus mas mais less weniger bit".split(
+  "a an the of in on to for and or with my me us our i we want would like please make create do give produce add put play load find search hear listen there now remix rework version versao fassung variante edit cover take flip turn into sound sounds sounding like style styled manner way la le les der die das ein eine von zu im wie mach mache aus spiel spiele lade such suche finde hor leg lege auf dazu hinzu fuge stil de du des un une et en el los las una y con como estilo haz hazme do da dos das um uma e com faz no number nr n op track song piece music tune something some it its this that as if by from together both mash mashup mix combine einen einem eines dem den von vom zum zur bitte zusammen mische einmal ma mon mes du au aux fais ensemble avec comme maniere facon un hazme juntas juntos del al remezcla remezclar remixar juntas como joue mets ajoute cherche trouve ecoute pon ponme toca anade busca escucha agrega toque poe ponha coloca adiciona adicione procura had has have been written wrote writes would could played plays playing composed composes sounded hatte hat haben geschrieben komponiert gespielt klingt klingen klange lassen lass soll avait ecrit ecrivait compose joue jouee sonner sonne hubiera hubiese escrito escribiera tocado tocada compuesto suene suena sonar tivesse composto tocasse soe soar another other else different new again next andere anderes anderer neue neues nochmal autre autres nouvelle nouveau encore otra otro nueva nuevo outra outro nova novo over under top on drunter druber daruber dessus encima cima what sung sing performed arranged gesungen singen chante chantee cantado cantada compose write invent improvise komponier komponiere schreib schreibe erfinde improvisiere ecris compon escribe inventa componha escreva o os as ao aos als ob wenn dans be been was were is are etwas was irgendwas quelque chose algo alguna algun more mehr plus mas mais less weniger bit mood moods vibe vibes stimmung laune humeur ambiance animo clima i'm i've j'ai".split(
     " ",
   ),
 );
@@ -74,6 +74,9 @@ export function styleFor(w: {
   );
 }
 
+/** Stands for a title while the rest of a sentence is read. */
+const TITLE = "\u266a";
+
 /** "No guitar", "without jazz": it is named, and not wanted. */
 const refused = (s: string, name: string) =>
   / (?:no|not|without|never|ohne|kein|keine|keinen|sans|pas de|sin|sem) (?:an? |the |le |la |el |die |das |den |der |o )?$/.test(
@@ -87,6 +90,9 @@ export function readIdea(
   more: Record<string, string> = {},
 ): Idea {
   let s = asCalledHere(` ${plain(text)} `);
+  // what stands in a title says nothing of a manner: "Music for Piano, Koto and Tape"
+  const title = titleIn(s, tracks);
+  if (title) s = s.replace(` ${title.said} `, ` ${TITLE} `);
   const names: [string, string][] = Object.entries(STYLES).flatMap(([k, v]) =>
     [k, ...v.called].map((n): [string, string] => [plain(n), k]),
   );
@@ -98,19 +104,34 @@ export function readIdea(
   names.sort((a, b) => last(a) - last(b) || b[0].length - a[0].length);
   let style: string | null = null;
   let rest = s;
-  for (const [n, k] of names)
+  // "minimal music" is not "minimal", whichever of the two has a beat
+  const there = names.filter(([n]) => s.includes(` ${n} `));
+  const named = there.filter(
+    ([n]) => !there.some(([m]) => m.length > n.length && ` ${m} `.includes(` ${n} `)),
+  );
+  for (const [n, k] of named)
     if (s.includes(` ${n} `) && !refused(s, n)) {
       style ??= k;
       s = withoutName(s, n);
       // the longest won, but "deep house, no drums" is no drums as well
       if (style === k) rest = withoutName(rest, n);
     }
+  // "like Clair de lune": the way that one is written, and no piece either
+  const model = title ? comparedWith(s, TITLE) : null;
+  if (title && model) {
+    for (const x of [title.said, plain(title.piece.composer)])
+      style ??= likeWhom(` like ${x} `, tracks, true)?.style ?? null;
+    s = s.replace(model, "");
+    rest = rest.replace(model, "");
+  }
   // "as if Satie had written it" is how it is played: he is no piece then
   const like = style ? null : likeWhom(s, tracks, tracks.length > 0);
   if (like) {
     style = like.style;
     s = rest = like.rest;
   }
+  const halves = s.split(JOINS).map((x) => (title ? x.replace(TITLE, title.said) : x));
+  if (title) [s, rest] = [s, rest].map((x) => x.replace(TITLE, title.said)) as [string, string];
   const asked = s
     .split(" ")
     // "l'hiver", "d'amour"
@@ -120,7 +141,6 @@ export function readIdea(
   const left = rest.trim().replace(/ +/g, " ");
   if (!asked.length) return { style, tracks: [], second: null, unsure: false, rest: "", left };
   // "this with that": both halves must name a piece clearly, or it is one title with a joining word in it
-  const halves = s.split(JOINS);
   if (halves.length === 2) {
     const [a, b] = halves.map((x) => readIdea(x, tracks)) as [Idea, Idea];
     // "the Swan with strings": a part of it, no second piece
@@ -131,12 +151,18 @@ export function readIdea(
   }
   const { found, all, has } = piecesNamed(asked, tracks);
   const best = found[0];
+  const whole = title && !model ? title.piece : null;
   return {
     style,
-    tracks: found.slice(0, 5).map((x) => x.t),
+    tracks: [...(whole ? [whole] : []), ...found.map((x) => x.t).filter((t) => t !== whole)].slice(
+      0,
+      5,
+    ),
     second: null,
     // asked for a sonata and only the symphony is here: play it, but say so
-    unsure: !best || best.score < all * 0.55 || asked.some((w) => isWork(w) && !has(best.t, w)),
+    unsure:
+      !whole &&
+      (!best || best.score < all * 0.55 || asked.some((w) => isWork(w) && !has(best.t, w))),
     rest: asked.join(" "),
     left,
   };

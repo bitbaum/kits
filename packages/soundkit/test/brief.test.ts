@@ -348,6 +348,33 @@ test("beside a record: the same piece in another manner, or something else", () 
   assert.equal(readVersion("add a house beat, darker", cat, { loaded: true }), null);
 });
 
+test("a record can be had in every manner, by every name it has", () => {
+  for (const style of STYLE_NAMES)
+    for (const name of [style, ...STYLES[style]!.called])
+      for (const text of [`make it ${name}`, `as ${name}, slower`, `a ${name} version`]) {
+        const v = readVersion(text, cat, { loaded: true });
+        assert.deepEqual([v?.style, v?.piece], [style, null], text);
+      }
+});
+
+test("the words of a title are the title's, whatever they mean elsewhere", () => {
+  const tape = t("tape", "Music for Piano, Koto and Tape", "Luke Gilliam", ["koto"], ["World"]);
+  const edm = t("edm", "EDM Detection Mode", "Kevin MacLeod", ["synthesizer"], ["Electronic"]);
+  const more = { ...cat, tracks: [...tracks, tape, edm] } as Catalogue;
+  for (const x of more.tracks) {
+    if (!x.title.includes(" ")) continue;
+    const idea = readIdea(x.title, more.tracks);
+    assert.deepEqual([idea.tracks[0]?.id, idea.style], [x.id, null], x.title);
+    assert.equal(readVersion(x.title, more), null, x.title);
+    assert.equal(readVersion(`${x.title} as a tango`, more)?.piece?.id, x.id, x.title);
+    // to be like it is to be the way it is written: it is not the piece that is changed
+    const like = readVersion(`make it like ${x.title}`, more, { loaded: true });
+    assert.equal(like?.piece ?? null, null, x.title);
+  }
+  assert.equal(readVersion("like Gymnopédie No. 1", cat, { loaded: true })?.style, "slow waltz");
+  assert.equal(readVersion("I'm in a techno mood", cat, { loaded: false }), null);
+});
+
 test("every manner has a feeling of its own, and no two answer to the same name", () => {
   const seen = new Map<string, string>();
   for (const style of STYLE_NAMES) {
