@@ -48,7 +48,8 @@ function forDevice(message) {
  *
  * Layout (versioned): `<key>:v1` holds the list, `<key>:v1:<id>` each chat's
  * messages — so one long chat can be evicted without losing the others. When
- * the quota is reached the OLDEST chats are dropped until the write fits.
+ * the quota is reached the OLDEST chats are dropped until the write fits, the
+ * pinned ones last.
  */
 export function localConversationStore({ key = "ck-chat", storage, limit = 200, } = {}) {
     const store = storage === undefined ? deviceStorage() : storage;
@@ -122,11 +123,17 @@ export function localConversationStore({ key = "ck-chat", storage, limit = 200, 
         chats.set(id, messages);
         return messages;
     };
+    /** What goes first when there is no room: the oldest, a pinned one last. */
+    const oldest = (list, keep) => {
+        const others = list.filter((c) => c.id !== keep);
+        return others.filter((c) => !c.pinned).at(-1) ?? others.at(-1);
+    };
     /** Write, evicting the oldest other chats while the quota says no. */
     const persist = (keep) => {
         const list = sortConversations(loadIndex());
         while (list.length > limit) {
-            const gone = list.pop();
+            const gone = oldest(list, keep);
+            list.splice(list.indexOf(gone), 1);
             chats.delete(gone.id);
             drop(chatKey(gone.id));
         }
@@ -138,7 +145,7 @@ export function localConversationStore({ key = "ck-chat", storage, limit = 200, 
             return write(chatKey(keep), loadChat(keep));
         };
         for (let result = fits(); result === "quota"; result = fits()) {
-            const victim = [...list].reverse().find((c) => c.id !== keep);
+            const victim = oldest(list, keep);
             if (!victim) {
                 // Nothing left to give up: this chat stays in memory for the page.
                 if (keep !== null)
@@ -191,6 +198,11 @@ export function localConversationStore({ key = "ck-chat", storage, limit = 200, 
                 return;
             persist(null);
         },
+        async pin(id, pinned) {
+            if (!touch(id, { pinned }))
+                return;
+            persist(null);
+        },
         async remove(id) {
             index = loadIndex().filter((c) => c.id !== id);
             chats.delete(id);
@@ -208,11 +220,12 @@ export function localConversationStore({ key = "ck-chat", storage, limit = 200, 
  *   GET    {base}/{id}            → { conversation, messages: [...] }   404 = gone
  *   POST   {base}/{id}/messages { message } → 2xx
  *   PATCH  {base}/{id}  { title } → 2xx
+ *   PATCH  {base}/{id}  { pinned } → 2xx                  only with `pins`
  *   DELETE {base}/{id}            → 2xx
  *
  * A failed request throws an Error naming the call; ChatApp shows it in words.
  */
-export function httpConversationStore({ baseUrl, headers, fetch: fetchImpl, serverWritesTurns = false, }) {
+export function httpConversationStore({ baseUrl, headers, fetch: fetchImpl, serverWritesTurns = false, pins = false, }) {
     const base = baseUrl.replace(/\/+$/, "");
     const call = async (method, path, body) => {
         const f = fetchImpl ?? globalThis.fetch;
@@ -249,6 +262,7 @@ export function httpConversationStore({ baseUrl, headers, fetch: fetchImpl, serv
             updatedAt: typeof r.updatedAt === "string" || typeof r.updatedAt === "number"
                 ? r.updatedAt
                 : new Date().toISOString(),
+            ...(r.pinned === true ? { pinned: true } : {}),
         };
     };
     const enc = encodeURIComponent;
@@ -286,6 +300,13 @@ export function httpConversationStore({ baseUrl, headers, fetch: fetchImpl, serv
         async remove(id) {
             await call("DELETE", `/${enc(id)}`);
         },
+        ...(pins
+            ? {
+                async pin(id, pinned) {
+                    await call("PATCH", `/${enc(id)}`, { pinned });
+                },
+            }
+            : {}),
     };
 }
 //# sourceMappingURL=stores.js.map

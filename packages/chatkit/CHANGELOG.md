@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.60.0 — 2026-12-25 — pinned chats, and another AI
+
+Owner, 2026-12-25: the chat has one highest standard, and it is reached here, not in each product. Both were asked for on Virgil in Tlonix.
+
+- **Pinned chats**: Pin in a row's "…" and in the header's menu, and a group "Pinned" on top. Offered only where the pin is kept: `localConversationStore` does, `httpConversationStore` with `pins: true` once the server takes `PATCH { pinned }`, your own store with a `pin` method. On a full device a pinned chat is the last to go.
+- **`ChatThread` `another`**: "Ask another AI" beside Try again, on the same answers and under a failed one, with the name of the AI that wrote it. The product says who else there is and asks. Not in `ChatApp` yet: its stores keep one line of messages, and the first answer would be lost.
+- For a consumer: `ChatApp` on `localConversationStore` offers pins at once. `ConversationGroupKey` has a fourth value, `"pinned"`, which only a pinned chat gets. New labels with English defaults, to translate: `pinned`, `pin`, `unpin` (`ChatApp`), `another`, `anotherAsk`, `anotherClose` (thread).
+
 ## 0.59.0 — 2026-12-25 — a page about one conversation
 
 Owner, 2026-12-25, on AOZ: the messages between a pair were "atrociously bad". The box was this package's, the thread was the app's own: `Messenger` always came with its list, so a page with a single conversation was built by hand.

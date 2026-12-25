@@ -76,6 +76,27 @@ test("groups: today / yesterday / earlier by the calendar day, newest first", ()
   );
 });
 
+test("pinned: a group of its own on top, however old, and copied along", async () => {
+  const list = [
+    { id: "new", title: "", updatedAt: at(2026, 10, 27, 0, 1) },
+    { id: "old", title: "", updatedAt: at(2026, 1, 1), pinned: true },
+  ];
+  assert.deepEqual(
+    groupConversations(list, NOW).map((g) => [g.key, g.items.map((c) => c.id)]),
+    [
+      ["pinned", ["old"]],
+      ["today", ["new"]],
+    ],
+  );
+  const from = memoryConversationStore();
+  const c = await from.create({ title: "keep" });
+  await from.append(c.id, { id: "1", role: "user", content: "a" });
+  await from.pin(c.id, true);
+  const to = memoryConversationStore();
+  await copyConversations(from, to);
+  assert.equal((await to.list())[0].pinned, true);
+});
+
 test("search: every word, case and accents ignored, order kept", () => {
   const list = [
     { id: "1", title: "Trip to Zürich", updatedAt: 3 },
@@ -236,6 +257,15 @@ test("local store: at most `limit` chats", async () => {
   const store = localConversationStore({ key: "l", storage: fakeStorage(), limit: 3 });
   for (let i = 0; i < 5; i++) await store.create({ title: String(i) });
   assert.equal((await store.list()).length, 3);
+  const [, , oldest] = await store.list();
+  await store.pin(oldest.id, true);
+  for (let i = 0; i < 5; i++) await store.create({ title: `later ${i}` });
+  const left = await store.list();
+  assert.equal(left.length, 3);
+  assert.ok(
+    left.some((c) => c.id === oldest.id && c.pinned),
+    "a pinned chat is the last to go",
+  );
 });
 
 test("http store: the documented REST shape", async () => {
@@ -285,6 +315,10 @@ test("http store: the documented REST shape", async () => {
     "DELETE /api/conversations/a",
     "DELETE /api/conversations/boom",
   ]);
+  assert.equal(store.pin, undefined, "no pin unless the server says it keeps them");
+  const pins = httpConversationStore({ baseUrl: "/api/conversations", fetch, pins: true });
+  await pins.pin("a", true);
+  assert.equal(calls.pop(), 'PATCH /api/conversations/a {"pinned":true}');
   const quiet = httpConversationStore({ baseUrl: "/api/c", fetch, serverWritesTurns: true });
   const before = calls.length;
   await quiet.append("a", { id: "x", role: "user", content: "" });

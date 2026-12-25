@@ -168,7 +168,8 @@ What it owns, so no product writes it again:
 update }`; call `update({ text, status, steps })` as the answer streams (the
 whole text each time); throw for a failed turn.
 
-**The store** is an adapter — six methods, `ConversationStore`:
+**The store** is an adapter — six methods, and `pin(id, pinned)` where a pin
+can be kept (without it the list offers none), `ConversationStore`:
 `list() · get(id) · create({ title }) · append(id, message) · rename(id,
 title) · remove(id)`. Two come with the package:
 
@@ -1025,6 +1026,23 @@ language, a copy button and colours.
 `onEdit` puts Copy and Edit under the person's own messages; `onVersion` shows
 "2 / 3" wherever `versions` has more than one id, and offers "Try again" on
 every answer. The product keeps the versions; the package only shows them.
+
+### Another AI, for one answer
+
+```tsx
+<ChatThread
+  another={{
+    choices: (answer) => others(answer), // [{ id, label }], without the one that wrote it
+    onAsk: (answer, id) => answerAgain(answer, { model: id }),
+    by: (answer) => nameOf(answer.model), // optional: who wrote it
+  }}
+/>
+```
+
+"Ask another AI" stands beside "Try again", on the same answers, and under a
+failed one. The product asks and keeps the answer; what the person usually uses
+stays as it is. `ChatApp` does not offer it yet: its stores keep one line of
+messages, and the first answer would be lost.
 
 The model writes a chart in the same fenced `chat_ui` JSON as every other
 block. `RICH_ANSWERS_INSTRUCTION` now says when to draw one — ranked
