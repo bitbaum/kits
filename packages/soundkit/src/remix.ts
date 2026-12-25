@@ -520,6 +520,8 @@ const joined = (l: Move[] | undefined): Move[] =>
  */
 export function projectFrom(s: Score, style: string, name: string, o: Retake = {}): Project {
   if (byHand(style)) return coverOf(s, style, name, o);
+  if (s.metre === 3) throw new Error(`a piece in three is played by hand, not as ${style}`);
+  if (s.lines) return producedFrom(s, s.lines, style, name, o);
   const st = mannerOf(style, o.parts);
   const chance = chanceFrom(s.seed);
   const beats = s.bars * 4;
@@ -568,15 +570,7 @@ export function projectFrom(s: Score, style: string, name: string, o: Retake = {
   const between = (notes: readonly StudioNote[]) =>
     notes.filter((n) => sections.some((x) => playing(x) && n.at >= x.at && n.at < x.at + x.beats));
 
-  // the chords of the score, bar by bar, for whatever is written over them
-  const harmony = Array.from({ length: s.bars }, (_, bar): Harmony => {
-    const now = s.pad
-      .filter((n) => n.at <= bar * 4 + 0.1 && n.at + n.beats > bar * 4 + 0.5)
-      .map((n) => n.note)
-      .sort((a, b) => a - b);
-    const tones = [...new Set((now.length ? now : [57]).map((n) => n % 12))];
-    return { root: tones[0] as number, tones };
-  });
+  const harmony = chordsOf(s);
   const anew = (r: Role) => !!o.parts?.[r] || !!o.turns?.[r];
   const written = (r: "bass" | "chords" | "lead") => {
     const by = play(r);
@@ -638,6 +632,192 @@ export function projectFrom(s: Score, style: string, name: string, o: Retake = {
     from: null,
     feeling: s.feeling,
     sections,
+    sounds,
+    tracks,
+    master: { ...st.master, gain: 1 },
+    credits: [],
+  };
+}
+
+/** The chords of a score, bar by bar, for whatever is written over them. */
+const chordsOf = (s: Score): Harmony[] =>
+  Array.from({ length: s.bars }, (_, bar): Harmony => {
+    const now = s.pad
+      .filter((n) => n.at <= bar * 4 + 0.1 && n.at + n.beats > bar * 4 + 0.7)
+      .map((n) => n.note)
+      .sort((a, b) => a - b);
+    const tones = [...new Set((now.length ? now : [57]).map((n) => n % 12))];
+    const root = s.roots?.[bar] ?? (tones[0] as number);
+    return { root, tones: [root, ...tones.filter((x) => x !== root)] };
+  });
+
+/**
+ * New music that was written for a machine: every line of it is a section, with the
+ * drums, the bass and the chords of the manner under its tune. Where the drums rest the
+ * chords are held, and where they come back the filter opens and a hiss swells.
+ */
+function producedFrom(
+  s: Score,
+  lines: NonNullable<Score["lines"]>,
+  style: string,
+  name: string,
+  o: Retake,
+): Project {
+  const st = mannerOf(style, o.parts);
+  const chance = chanceFrom(s.seed);
+  const given = o.parts?.drums ? grooveAt(o.parts.drums, s.bpm) : null;
+  const { groove, pace } = given ?? {
+    groove: s.drums ? (GROOVES[s.drums.groove] as Groove) : null,
+    pace: 1 as const,
+  };
+  const key = parseKey(s.key) ?? { tonic: 0, minor: false };
+  const scale = scaleOf({ root: key.tonic, minor: key.minor });
+  const play = (r: Role): Playing => {
+    const turn = o.turns?.[r] ?? 0;
+    const own = turn ? chanceFrom(s.seed + turn * 7919) : chance;
+    return { st, metre: 4, bpm: s.bpm, groove, pace, chance: own, seed: s.seed + turn, scale };
+  };
+  let at = 0;
+  const sections = lines.map((x) => {
+    const here = { ...x, at };
+    at += x.beats;
+    return here;
+  });
+  const cut = (notes: readonly StudioNote[], where: (x: Section) => boolean): Clip[] =>
+    sections.filter(where).flatMap((x) => {
+      const mine = notes
+        .filter((n) => n.at >= x.at - 0.01 && n.at < x.at + x.beats - 0.01)
+        .map((n) => ({ ...n, at: Math.max(0, n.at - x.at) }));
+      const clip = { kind: "notes" as const, at: x.at, beats: x.beats, loop: x.beats };
+      return mine.length ? [{ id: freshId("c"), ...clip, notes: mine }] : [];
+    });
+  type Section = (typeof sections)[number];
+
+  // a chord that stays for two bars is struck once
+  const harmony = chordsOf(s);
+  const same = (a: Harmony, b?: Harmony) => a.tones.join() === b?.tones.join();
+  const hold = harmony.every((c, i) => i % 2 === 0 || same(c, harmony[i - 1])) ? 2 : 1;
+  const slow = harmony.filter((_, i) => i % hold === 0);
+  const written = (r: "bass" | "chords") => {
+    const by = play(r);
+    return writtenOver(slow, 4 * hold, by, motif(by.chance, st.lead?.busy ?? 0.4))[r];
+  };
+
+  // where the next line is fuller the filter opens towards it
+  const opens = sections.map((x, i) => (sections[i + 1]?.drums ?? 0) > x.drums + (x.drums ? 1 : 0));
+  const tone = st.chords?.tone ?? 0;
+  const moves = sections.flatMap((x, i): Move[] => [
+    { at: x.at, to: opens[i] ? tone - 0.35 : tone },
+    { at: x.at + x.beats - 0.05, to: opens[i] ? tone + 0.1 : tone },
+  ]);
+  const sounds: Record<string, Recipe> = {};
+  const rises = groove ? sections.filter((_, i) => opens[i]) : [];
+  if (rises.length)
+    sounds.rise = {
+      name: "hiss",
+      source: "",
+      semitones: 0,
+      make: "noise",
+      kind: "hiss",
+      seconds: 12,
+      seed: s.seed + 1,
+    };
+  const swell = Math.min(8, Math.floor((11 * s.bpm) / 60 / 4) * 4);
+
+  const noise = noiseUnder(st, at, s.bpm, s.seed);
+  if (noise) sounds.noise = noise.sound;
+  const tracks: StudioTrack[] = [];
+  const put = layer(tracks, style, o);
+  const tune = st.lead ?? { gain: 0.5, echo: s.echo, space: 0.4, play: s.voice };
+  const middle = s.lead.reduce((x, n) => x + n.note, 0) / Math.max(1, s.lead.length);
+  const lift = st.lead?.sings ? 12 * Math.round((st.lead.sings - middle) / 12) : 0;
+  put(
+    "lead",
+    "Tune",
+    "lead",
+    cut(
+      s.lead.map((n) => ({ ...n, note: n.note + lift })),
+      () => true,
+    ),
+    { ...tune, gain: Math.max(0.55, tune.gain) },
+    { instrument: tune.play, pan: 0.1 },
+  );
+  // what is struck off the beat has nothing to lean on without one
+  const struck = st.chords?.how === "stabs";
+  if (st.chords)
+    put(
+      "chords",
+      "Chords",
+      "chords",
+      cut(written("chords"), (x) => !struck || x.drums > 0),
+      st.chords,
+      { instrument: st.chords.play, moves: { tone: joined(moves) } },
+    );
+  if (!st.chords || struck)
+    put(
+      "held",
+      "Chords, held",
+      "chords",
+      cut(s.pad, (x) => !st.chords || !x.drums),
+      { gain: 0.5, space: 0.5, ...(st.chords ? { tone: Math.min(0, tone) } : {}) },
+      { instrument: "warm pad" },
+    );
+  if (st.bass)
+    put(
+      "bass",
+      "Bass",
+      "bass",
+      cut(written("bass"), (x) => x.bass),
+      st.bass,
+      {
+        instrument: st.bass.play,
+      },
+    );
+  if (groove)
+    put(
+      "drums",
+      "Drums",
+      "drums",
+      sections.flatMap((x): Clip[] => {
+        const hits = x.drums ? drumLoop(play("drums"), x.drums) : null;
+        return hits
+          ? [{ id: freshId("c"), kind: "drums", at: x.at, beats: x.beats, loop: 16, hits }]
+          : [];
+      }),
+      st.drums,
+      { kit: st.kit },
+    );
+  put(
+    "rise",
+    "Rise",
+    "noise",
+    rises.map((x) => ({
+      id: freshId("c"),
+      kind: "sound" as const,
+      sound: "rise",
+      at: x.at + x.beats - swell,
+      beats: swell,
+      from: 0,
+      gain: 1,
+      in: swell * 0.95,
+      out: 0.04,
+    })),
+    { gain: 0.5, cut: 0.3, space: 0.3 },
+  );
+  if (noise) put("noise", noise.name, "noise", noise.clips, { gain: 0.35 });
+  return {
+    v: 1,
+    name,
+    seed: s.seed,
+    bpm: s.bpm,
+    swing: pace === 1 ? (groove?.swing ?? st.swing) : 0.5,
+    metre: 4,
+    beats: at,
+    key: s.key,
+    style,
+    from: null,
+    feeling: s.feeling,
+    sections: sections.map((x) => ({ name: x.name, at: x.at, beats: x.beats })),
     sounds,
     tracks,
     master: { ...st.master, gain: 1 },

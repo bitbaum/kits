@@ -1,8 +1,17 @@
 # Changelog
 
-## 0.62.0 — 2026-12-25 — a chat is named by what was wanted
+## 0.63.0 — 2026-12-25 — a chat is named by what was wanted
 
 - **`deriveTitle`** leaves out how people begin ("Hey, can you please help me", "Kannst du mir bitte", "Pouvez-vous m'aider à", …) and names a long message by its first sentence if that says something. In doubt the words stay as said: "Can you get sick from cold pizza?" is not touched. Chats that have a name keep it.
+
+## 0.62.0 — 2026-12-25 — why nobody answered, in the same words everywhere
+
+A full free allowance read "That did not go through" in every product, so people retried at once into the same wall; a product that said more said it in its own way.
+
+- **`turnFailureResponse(error)`** for the route: reads what `@bitbaum/ai-kit` `runTurn` throws (`TurnUnanswered`) by its shape and answers with the kind (`crowded`, `failed`, `gone`, `deferred`), when to try again and `Retry-After`. Nothing a model said leaves the server.
+- **`readTurnFailure(response)`** and **`turnFailureError(wire, labels)`** (`/react`) for the transport: the failed bubble says "Many people are asking right now. Try again in 9 seconds.", in seconds under a minute and minutes under an hour, and offers no Retry when the picked model is gone.
+- **`TurnFailureLabels`**: five whole sentences a product translates; English by default.
+- For a consumer: nothing changes until the route and the transport call these.
 
 ## 0.61.0 — 2026-12-25 — the messages are there at the first paint
 

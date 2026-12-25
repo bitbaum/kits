@@ -285,8 +285,26 @@ const SOLFEGE: Record<string, string> = {
   la: "A",
   si: "B",
 };
-const KEY_SAID =
-  / ([a-h]|do|re|mi|fa|sol|la|si)(is|es|s)?[ -]?(sharp|flat|#|b|diese|bemol|sostenido|sustenido)?[ -]?(major|minor|dur|moll|majeur|mineur|mayor|menor|maior) $/;
+const A_KEY =
+  "([a-h]|do|re|mi|fa|sol|la|si)(is|es|s)?[ -]?(sharp|flat|#|b|diese|bemol|sostenido|sustenido)?[ -]?(major|minor|dur|moll|majeur|mineur|mayor|menor|maior)";
+const KEY_SAID = new RegExp(` ${A_KEY} $`);
+/** "In Dur", "en mode mineur", "in a major key": only whether it is minor. */
+const A_MODE =
+  "(?:in|en|em)(?: an?| einer?| une?| una| uma?)?(?: mode| modo| ton| tonart| tonalite| tonalidade?)? (major|minor|dur|moll|majeur|mineur|mayor|menor|maior)(?: key)?";
+const keyIn = (s: string) =>
+  new RegExp(` ${A_KEY}(?! key)(?= )`).exec(s) ?? new RegExp(` ${A_MODE}(?= )`).exec(s);
+/** Whether a sentence, folded, wants a minor key or a major one; undefined where it says neither. */
+export function modeSaid(s: string): boolean | undefined {
+  const mode = keyIn(s)?.at(-1);
+  return mode ? /^(?:minor|moll|mineur|menor)$/.test(mode) : undefined;
+}
+/** A key with something after it: "in D major slower" are two wishes, "in a major way" is none. */
+const KEY_FIRST = new RegExp(
+  `(?<=(?:^|\\s)(?:in|en|em|to|nach|auf)\\s+)${A_KEY}(?=\\s+(?!key|way|scale|mode|mood)[^\\s,;.!?])`,
+  "gi",
+);
+/** The words that say so: "c" and "minor". */
+export const keyWords = (s: string): string[] => keyIn(s)?.[0].trim().split(/[ -]/) ?? [];
 /** "In D minor", "cis-Moll", "en la menor". The German B is the B flat of the others. */
 function keySaid(w: string): Key | null {
   const m = KEY_SAID.exec(w);
@@ -621,6 +639,7 @@ export function changeByWords(
     .replace(ALONE_NEXT, " only ")
     .replace(ALONE_LAST, " only ")
     .replace(OTHERS, " without ")
+    .replace(KEY_FIRST, "$&,")
     .split(/[,;.!?\n]/u)
     .flatMap((x) =>
       x.split(JOINED[said.lang]).reduce<string[]>((l, y) => {
@@ -749,8 +768,13 @@ export function changeByWords(
       did.push({ what: "with", parts: ["noise"], words });
       continue;
     }
-    // "another bass"
+    // "another bass"; but "another piece" is none of this one's parts
     if (asked.length && has(w, OTHER) && !KEEP.test(w)) {
+      if (asked.join() === "original" && has(w, PIECE)) {
+        other = "piece";
+        did.push({ what: "else" });
+        continue;
+      }
       retake(asked);
       did.push({ what: "another", parts: asked });
       continue;
@@ -984,7 +1008,10 @@ export function changeByWords(
         paint(felt.touch, roles);
         pictureOf(felt.touch, felt.said.join(" "), roles);
         missed(felt.said);
-      } else if (!heard.unknown.length && (has(w, OTHER) || has(w, AGAIN) || has(w, wantsAny))) {
+      } else if (
+        heard.unknown.every((x) => has(` ${flat(x)} `, OTHER) || has(` ${flat(x)} `, PIECE)) &&
+        (has(w, OTHER) || has(w, AGAIN) || has(w, wantsAny))
+      ) {
         other = has(w, PIECE) ? "piece" : "version";
         did.push({ what: other === "piece" ? "else" : "other" });
       } else missed();
