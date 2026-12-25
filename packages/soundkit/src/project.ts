@@ -9,6 +9,7 @@
  * the tempo or the key is changed.
  */
 import { DRUMS, type Drum } from "./beat.js";
+import type { Played } from "./played.js";
 import { STYLES } from "./styles.js";
 
 export type StudioNote = { at: number; beats: number; note: number; loud: number };
@@ -58,6 +59,16 @@ export const INSTRUMENTS = [
   "saw bass",
   "growl",
   "wobble",
+  // these are played by hand: see played.ts
+  "piano",
+  "harpsichord",
+  "music box",
+  "harp",
+  "guitar",
+  "double bass",
+  "violin",
+  "organ",
+  "accordion",
 ] as const;
 export type Instrument = (typeof INSTRUMENTS)[number];
 export const KITS = [
@@ -125,6 +136,8 @@ export type Recipe = { name: string; source: string; semitones: number } & (
   | { make: "cloud"; from: number; to: number; beats: number; seed: number }
   | { make: "take"; /** As recorded, from this second. */ from: number; seconds: number }
   | { make: "noise"; kind: "crackle" | "hiss" | "rain"; seconds: number; seed: number }
+  /** One note of an instrument somebody plays. It is not in a project: the stage asks for what the notes need. */
+  | { make: "note"; play: Played; note: number }
 );
 
 export type Section = { name: string; at: number; beats: number };
@@ -186,6 +199,7 @@ export function checkProject(p: Project): string[] {
         );
       else if (r.make === "cloud")
         say(r.to > r.from && within(r.beats, 0.1, 512), `sound ${id}: out of bounds`);
+      else if (r.make === "note") say(false, `sound ${id}: a note is no sound of a piece`);
       else say(within(r.seconds, 0.01, LIMITS.seconds), `sound ${id}: out of bounds`);
     }
     let clips = 0;

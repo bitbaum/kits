@@ -121,6 +121,26 @@ c.did; // [{ what: "like", parts: ["drums"], style: "jungle" }, { what: "darker"
 commandIn("undo that, please"); // "undo": a button said instead of pressed, or null
 ```
 
+One sentence for all of it, and what to do with the answer:
+
+```ts
+const b = readBrief("make it sound like Satie", catalogue, { project, lang: "en" });
+// { do: "change", changed: { style: "slow waltz", … } }: remix the same piece in that style
+// "Für Elise as a tango, slower" → { do: "piece", piece, style: "tango", also: "slower", … }
+// "something dark with strings"  → { do: "new", feeling: "Dark", style, also: "with strings" }
+// "asdf"                         → { do: "nothing" }: an app may ask a model to say it again
+```
+
+A manner is a machine's or a hand's (`byHand`). By hand, a piece keeps its own
+tune and harmony, and its recording is heard from far away before and after. The
+tune is read from the recording once and kept with the rest of what was heard:
+
+```ts
+const heard = hear(channels, sampleRate);
+heard.tune = tuneOf(channels, sampleRate, heard); // three seconds for a piece of three minutes: in a worker, or once and kept
+remix({ heard, style: "slow waltz", seed: 1, source }); // as if Satie had written it
+```
+
 `changeByWords` takes one drum by itself ("no hi-hats", "add claps"), a key ("in D
 minor"), a tempo, a break, a drop, "heavier", "simpler", "backwards", and pictures
 ("as if it came from under the sea"). `did` names each thing with the parts it was done

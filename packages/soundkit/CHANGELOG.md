@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.15.0 — 2026-12-25
+
+As if Satie had written it: a piece keeps its tune and its harmony, and is played
+the way somebody else would have played it.
+
+- New: `tuneOf` reads the tune of a recording, note by note, on the beats that
+  `hear` found. `packHeard` keeps it (`a`, three letters a note).
+- New: eighteen manners that are played by hand, not by a machine: a slow waltz,
+  running lines, a night piano, slow triplets, a sonatina, water and light, great
+  bells, a storm of strings, evening strings, a dark and a still choir, a music
+  box, circles, a jazz trio, ragtime, tango, an evening guitar, a church organ.
+  `remix` and `projectFrom` make them like the others; `byHand` tells them apart;
+  `STYLES[x].after` names the composer one comes nearest to.
+- New: twelve instruments that are worked out from how they sound, with no
+  sample: felt, piano, harpsichord, music box, harp, guitar, double bass, strings,
+  violin, choir, organ, accordion. A note is made once and kept.
+- New: `readBrief` is what a sentence in a studio wants: a piece in a manner
+  ("Für Elise as if Satie had written it"), new music ("something dark, as a
+  tango"), or a change of what is open ("for strings", "no drums, slower").
+- New: `readVersion` tells, beside a record, whether the same piece is wished for in
+  another manner ("make it a tango", "a techno version") or something else
+  ("something like Satie", "a techno beat").
+- New: being like somebody is understood in five languages ("like Chopin", "in
+  Debussy's style", "auf der Gitarre gespielt", "comme si Bach l'avait écrit").
+  For an artist nobody has written down, it is what most of their music is.
+- New: a famous piece answers to the names it has elsewhere ("Lettre à Élise",
+  "Hymne à la joie", "Para Elisa", "Bergkönig").
+- New: `handsOf` is what the hands do in a manner, for a picture of it.
+- New: a groove for jazz.
+- Changed: "jazz", "gospel", "flamenco", "neoclassical" bring a manner that is
+  played by hand; jazz was lo-fi beats.
+- Changed: "add a guitar", "with strings", "add a cello" bring that instrument.
+  They were pads. `did` has the instrument in the person's own word (`words`).
+- Changed: `changeByWords` takes the catalogue's tracks as its fourth argument, for
+  the names of its artists.
+- Fixed: an added seventh or ninth keeps clear of every note of the tune.
+- Fixed: "hello" was taken for a cello.
+
 ## 0.14.0 — 2026-12-25
 
 People say what they want music for, not how it sounds. Now that is understood.

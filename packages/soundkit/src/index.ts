@@ -172,6 +172,7 @@ export {
   readWish,
   answerWish,
   wishScore,
+  hasBeat,
   isEmptyWish,
   type Answer,
   LEXICON,
@@ -206,7 +207,8 @@ export {
   type StorageLike,
 } from "./player.js";
 export { fft, warp, cloud, resample, even, type TimeMap } from "./dsp.js";
-export { hear, keyOf, type Heard } from "./hear.js";
+export { hear, keyOf, type Heard, type TuneNote } from "./hear.js";
+export { tuneOf, packTune, unpackTune } from "./tune.js";
 export { pulseOf, EVEN, type Pulse } from "./pulse.js";
 export {
   fitOver,
@@ -305,21 +307,12 @@ export {
   type Kit,
   type History,
 } from "./project.js";
-export { STYLES, STYLE_NAMES, type Style } from "./styles.js";
-export {
-  remix,
-  projectFrom,
-  readIdea,
-  creditsFor,
-  mannersFor,
-  nextTake,
-  retaken,
-  styleFor,
-  takesOf,
-  type Idea,
-  type RemixOptions,
-  type Retake,
-} from "./remix.js";
+export { STYLES, STYLE_NAMES, byHand, type Style } from "./styles.js";
+export { handsOf } from "./cover.js";
+export { readBrief, readVersion, type Brief, type BriefOptions, type Version } from "./brief.js";
+export { readIdea, styleFor, type Idea } from "./idea.js";
+export { remix, projectFrom, creditsFor, mannersFor, nextTake, retaken, takesOf } from "./remix.js";
+export type { RemixOptions, Retake } from "./writing.js";
 export { changeByWords, SOUND_WORDS, type Changed, type Did } from "./change.js";
 export { bendOf, bent, type Bend } from "./bend.js";
 export {

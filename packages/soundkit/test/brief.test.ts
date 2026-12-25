@@ -1,0 +1,359 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  byHand,
+  FEELINGS,
+  readBrief,
+  readIdea,
+  readVersion,
+  remix,
+  STYLES,
+  STYLE_NAMES,
+  type Brief,
+  type Catalogue,
+  type Heard,
+  type Track,
+} from "@bitbaum/soundkit";
+
+const t = (
+  id: string,
+  title: string,
+  composer: string,
+  instruments: string[],
+  genres: string[],
+  work = title,
+) =>
+  ({
+    id,
+    title,
+    composer,
+    work,
+    performer: id.startsWith("air") ? "Army Strings" : "Somebody",
+    instruments,
+    genres,
+    vibes: [],
+    licence: { id: "CC0" },
+    source: "https://example.org",
+    seconds: 200,
+  }) as unknown as Track;
+const tracks = [
+  t(
+    "moonlight",
+    "Moonlight Sonata: first movement",
+    "Ludwig van Beethoven",
+    ["piano"],
+    ["Piano"],
+    "Piano Sonata No. 14",
+  ),
+  t("elise", "Für Elise", "Ludwig van Beethoven", ["piano"], ["Piano"]),
+  t(
+    "fifth",
+    'Symphony No. 5: first movement ("Fate")',
+    "Ludwig van Beethoven",
+    ["orchestra"],
+    ["Classical"],
+  ),
+  t(
+    "ode",
+    "Ode to Joy (Anthem of Europe)",
+    "Ludwig van Beethoven",
+    ["orchestra"],
+    ["Classical"],
+    "Symphony No. 9",
+  ),
+  t("gymnopedie", "Gymnopédie No. 1", "Erik Satie", ["piano"], ["Piano"]),
+  t("nocturne", "Nocturne in E-flat major, Op. 9 No. 2", "Frédéric Chopin", ["piano"], ["Piano"]),
+  t("clair", "Clair de lune", "Claude Debussy", ["piano"], ["Piano"]),
+  t("swan", "The Swan", "Camille Saint-Saëns", ["cello", "piano"], ["Classical"]),
+  t(
+    "winter",
+    "The Four Seasons, Winter: first movement",
+    "Antonio Vivaldi",
+    ["violin"],
+    ["Baroque"],
+  ),
+  t("king", "In the Hall of the Mountain King", "Edvard Grieg", ["orchestra"], ["Classical"]),
+  t("air", "Orchestral Suite No. 3: Air", "J. S. Bach", ["string orchestra"], ["Baroque"]),
+  t("toccata", "Toccata in D minor (organ)", "J. S. Bach", ["organ"], ["Baroque"]),
+  t("moro", "Moro, lasso, al mio duolo", "Carlo Gesualdo", ["choir"], ["Choral"]),
+  t("kora", "Solo kora", "Ronan Malléjac", ["kora"], ["World"]),
+  t("dark", "The Long Dark", "Scott Buckley", ["synthesizer"], ["Ambient"]),
+  t("petrichor", "Petrichor", "Scott Buckley", ["synthesizer"], ["Ambient"]),
+  t("space", "Space Anthem nr.42", "Photophob", ["synthesizer"], ["IDM"]),
+];
+const cat = {
+  tracks,
+  genres: ["Piano", "Classical", "Baroque", "Choral", "World", "Ambient", "IDM"],
+  regions: [],
+  eras: [],
+  moods: [],
+  vibes: [...FEELINGS],
+} as unknown as Catalogue;
+
+const n = 160;
+const chroma = Array.from({ length: n }, (_, i) =>
+  Array.from({ length: 12 }, (_, k) => ([0, 4, 7].includes((k + 5 * (i >> 2)) % 12) ? 1 : 0.1)),
+);
+const heard: Heard = {
+  seconds: 120,
+  bpm: 80,
+  steady: 0.8,
+  metre: 4,
+  downs: Array.from({ length: 40 }, (_, i) => i * 4),
+  beats: Array.from({ length: n }, (_, i) => i * 0.75),
+  chroma,
+  low: chroma.map((c) => c.indexOf(1)),
+  loud: chroma.map(() => 0.7),
+  bass: chroma.map(() => 0.2),
+  tonal: 0.9,
+  punch: 0.4,
+  key: { root: 0, minor: false },
+  phrases: [0, 5, 11].map((b) => ({ from: b * 4, beats: 16, score: 1 })),
+};
+const SOURCE = { id: "moonlight", title: "Moonlight", credits: ["X"] };
+const open = remix({ heard, style: "faded tape", seed: 1, source: SOURCE });
+
+/** What was understood, in one line. */
+function told(b: Brief): string {
+  switch (b.do) {
+    case "piece":
+      return [
+        b.sure ? "" : "perhaps",
+        b.over ? "over it" : "",
+        b.piece.id,
+        b.second && `+ ${b.second.id}`,
+        b.style && `as ${b.style}`,
+      ]
+        .filter(Boolean)
+        .join(" ");
+    case "new":
+      return `new ${b.feeling} as ${b.style}`;
+    case "manner":
+      return `as ${b.style}`;
+    case "change":
+      return b.changed.did
+        .map((d) => [d.what, d.parts?.join("+"), d.style].filter(Boolean).join(" "))
+        .join(", ");
+    default:
+      return "nothing";
+  }
+}
+type Row = readonly [lang: string, sentence: string, is: string];
+const check = (rows: readonly Row[], project: typeof open | null) => {
+  for (const [lang, sentence, is] of rows)
+    assert.equal(told(readBrief(sentence, cat, { lang, project })), is, `${lang}: ${sentence}`);
+};
+
+test("a composer is a piece, until somebody says “like”", () => {
+  check(
+    [
+      ["en", "Chopin", "nocturne"],
+      ["en", "something by Satie", "gymnopedie"],
+      ["en", "Satie as deep house", "gymnopedie as deep house"],
+      ["en", "Für Elise like Satie", "elise as slow waltz"],
+      ["en", "Für Elise as if Chopin had written it", "elise as night piano"],
+      ["en", "play Satie like Bach", "gymnopedie as running lines"],
+      ["en", "Moonlight like Gesualdo", "moonlight as dark choir"],
+      ["en", "the Swan on a church organ", "swan as church organ"],
+      ["en", "Moonlight, no strings", "moonlight"],
+      ["en", "Moonlight as deep house, slower and darker", "moonlight as deep house"],
+      ["en", "the Swan with strings", "swan"],
+      ["en", "Moonlight with rain", "moonlight"],
+      ["en", "the Swan with the kora as dub techno", "swan + kora as dub techno"],
+      ["de", "Mondscheinsonate als Tango", "moonlight as tango"],
+      ["de", "Für Elise, als hätte Bach sie geschrieben", "elise as running lines"],
+      ["de", "In der Halle des Bergkönigs als Ragtime", "king as ragtime"],
+      ["fr", "L'hiver à la manière de Chopin", "winter as night piano"],
+      ["fr", "Hymne à la joie en jazz", "ode as jazz trio"],
+      ["fr", "Sonate au clair de lune en deep house", "moonlight as deep house"],
+      ["es", "Para Elisa como Satie", "elise as slow waltz"],
+      ["es", "Claro de luna en tango", "clair as tango"],
+      ["pt", "Para Elisa no violão", "elise as evening guitar"],
+      ["pt", "O cisne com cordas", "swan"],
+    ],
+    null,
+  );
+});
+
+test("“like Satie”, “for strings”: the open piece stays, and is played so", () => {
+  const all: Row[] = [
+    ["en", "make it sound like Satie", "slow waltz"],
+    ["en", "as if it was written by Bach", "running lines"],
+    ["en", "what if Vivaldi had written this", "storm of strings"],
+    ["en", "in Debussy's style", "water and light"],
+    ["en", "a Chopin version", "night piano"],
+    ["en", "like a Chopin nocturne", "night piano"],
+    ["en", "turn it into Gesualdo", "dark choir"],
+    ["en", "make a tango out of it", "tango"],
+    ["en", "make it jazzy", "jazz trio"],
+    ["en", "for string quartet", "evening strings"],
+    ["en", "play it on the guitar", "evening guitar"],
+    ["en", "play it with a guitar", "evening guitar"],
+    ["en", "on a church organ", "church organ"],
+    ["en", "sung by a choir", "still choir"],
+    ["en", "as a lullaby", "music box"],
+    ["en", "like Philip Glass", "circles"],
+    ["en", "like Aphex Twin", "broken machines"],
+    // nobody has written these two down: it is what most of their music is
+    ["en", "like Scott Buckley", "ambient drift"],
+    ["en", "like Photophob", "broken machines"],
+    // nor is there any of theirs: the nearest there is
+    ["en", "like Johnny Cash", "evening guitar"],
+    ["de", "lass es wie Satie klingen", "slow waltz"],
+    ["de", "als hätte es Bach geschrieben", "running lines"],
+    ["de", "wenn Mozart das geschrieben hätte", "sonatina"],
+    ["de", "in Chopins Stil", "night piano"],
+    ["de", "mach einen Walzer daraus", "slow waltz"],
+    ["de", "auf der Gitarre gespielt", "evening guitar"],
+    ["de", "von einem Chor gesungen", "still choir"],
+    ["fr", "comme si Bach l'avait écrit", "running lines"],
+    ["fr", "comme un nocturne de Chopin", "night piano"],
+    ["fr", "fais-en une valse", "slow waltz"],
+    ["fr", "joue-le à la guitare", "evening guitar"],
+    ["fr", "à l'orgue", "church organ"],
+    ["es", "como si lo hubiera escrito Bach", "running lines"],
+    ["es", "hazlo un vals", "slow waltz"],
+    ["es", "tocado con guitarra", "evening guitar"],
+    ["pt", "como se Bach tivesse escrito", "running lines"],
+    ["pt", "faz uma valsa disso", "slow waltz"],
+    ["pt", "tocado no violão", "evening guitar"],
+  ];
+  check(
+    all.map(([l, s, style]) => [l, s, `style ${style}`]),
+    open,
+  );
+});
+
+test("a part is a part, and what else is said is done as well", () => {
+  check(
+    [
+      ["en", "add a guitar", "with chords"],
+      ["en", "I would like a guitar", "with chords"],
+      ["en", "with a choir", "with chords"],
+      ["en", "add a walking bass", "with bass"],
+      ["en", "more echo for the guitar", "echo original"],
+      ["en", "jazz drums", "like drums jazz trio"],
+      ["en", "the bass like Chopin", "like bass night piano"],
+      ["en", "a new bass", "another bass"],
+      ["en", "like Satie but slower", "style slow waltz, slower"],
+      ["en", "like Satie, but with a cello", "style slow waltz, with bass"],
+      ["en", "no drums", "without drums"],
+      ["de", "füge eine Gitarre hinzu", "with chords"],
+      ["de", "mit Streichern", "with chords"],
+      ["fr", "avec des cordes", "with chords"],
+      ["es", "con cuerdas", "with chords"],
+      ["pt", "adiciona um violão", "with chords"],
+    ],
+    open,
+  );
+});
+
+test("who plays a part is told in the person's own word", () => {
+  const strings = remix({ heard, style: "evening strings", seed: 1, source: SOURCE });
+  const words = (s: string, lang: string, project = open) => {
+    const b = readBrief(s, cat, { lang, project });
+    return b.do === "change" ? b.changed.did.map((d) => `${d.what} ${d.words}`) : [];
+  };
+  assert.deepEqual(words("add a guitar", "en"), ["with guitar"]);
+  assert.deepEqual(words("mit Streichern", "de"), ["with Streichern"]);
+  assert.deepEqual(words("adiciona um violão", "pt"), ["with violão"]);
+  assert.deepEqual(words("ohne Streicher", "de", strings), ["without Streicher"]);
+});
+
+test("another piece, another version, new music, or nothing at all", () => {
+  check(
+    [
+      ["en", "play Für Elise", "elise"],
+      ["en", "add the Swan", "over it swan"],
+      ["en", "mix it with the Swan", "over it swan"],
+      ["en", "another version", "other"],
+      ["en", "something else", "else"],
+      ["en", "something dark", "new Dark as dub techno"],
+      ["en", "something like Chopin", "new Tender as night piano"],
+      ["en", "compose a sad waltz", "new Melancholic as slow waltz"],
+      ["en", "asdf qwer", "nothing"],
+      ["en", "hello", "nothing"],
+      ["de", "etwas Trauriges", "new Melancholic as faded tape"],
+      ["de", "etwas langsamer", "slower"],
+      ["es", "algo triste", "new Melancholic as faded tape"],
+      ["es", "algo más lento", "slower"],
+    ],
+    open,
+  );
+  check(
+    [
+      ["en", "something dark", "new Dark as dub techno"],
+      ["en", "a dark tango", "new Dark as tango"],
+      ["en", "orchestral dubstep", "as dubstep"],
+      ["en", "techno", "as dub techno"],
+      ["en", "asdf qwer", "nothing"],
+    ],
+    null,
+  );
+});
+
+test("what was said beside the names is kept", () => {
+  const also = (s: string) => {
+    const b = readBrief(s, cat);
+    return "also" in b ? b.also : null;
+  };
+  assert.equal(also("Moonlight as deep house, no drums"), "no drums");
+  assert.equal(also("Symphony no 5 as techno, no drums"), "no drums");
+  assert.equal(also("the Swan with strings"), "with strings");
+  assert.equal(also("Moonlight at 120 bpm"), "at 120 bpm");
+});
+
+test("beside a record: the same piece in another manner, or something else", () => {
+  const got = (lang: string, text: string, loaded = true) => {
+    const v = readVersion(text, cat, { lang, loaded });
+    return v ? [v.piece?.id, v.style].filter(Boolean).join(" as ") : null;
+  };
+  for (const [lang, text, want] of [
+    ["en", "make it sound like Satie", "slow waltz"],
+    ["en", "as a tango", "tango"],
+    ["en", "make it techno", "dub techno"],
+    ["en", "a drum and bass version", "liquid drum and bass"],
+    ["en", "as if Bach had written it", "running lines"],
+    ["en", "Für Elise as drum and bass", "elise as liquid drum and bass"],
+    ["de", "mach daraus Drum and Bass", "liquid drum and bass"],
+    ["de", "eine Techno-Version", "dub techno"],
+    ["fr", "une version techno", "dub techno"],
+    ["es", "hazlo techno", "dub techno"],
+    ["pt", "uma versão techno", "dub techno"],
+    // another piece, a beat on this one, or how it sounds
+    ["en", "something like Satie", null],
+    ["en", "Satie", null],
+    ["en", "tango", null],
+    ["en", "a tango", null],
+    ["en", "with a techno beat", null],
+    ["en", "add a house beat", null],
+    ["en", "as if under water", null],
+    ["en", "darker", null],
+    ["de", "etwas wie Satie", null],
+    ["fr", "ajoute un beat house", null],
+  ] as const)
+    assert.equal(got(lang, text), want, `${lang}: ${text}`);
+  // on an empty side nothing is there to be changed, but a piece can be named
+  assert.equal(got("en", "like Satie", false), null);
+  assert.equal(got("en", "Für Elise like Satie", false), "elise as slow waltz");
+  assert.equal(
+    readVersion("make it like Satie, slower", cat, { loaded: true })?.also,
+    "make it slower",
+  );
+});
+
+test("every manner has a feeling of its own, and no two answer to the same name", () => {
+  const seen = new Map<string, string>();
+  for (const style of STYLE_NAMES) {
+    assert.ok(FEELINGS.includes(STYLES[style]!.mood), style);
+    for (const name of [style, ...STYLES[style]!.called, ...(STYLES[style]!.like ?? [])]) {
+      assert.equal(name, name.toLowerCase(), name);
+      assert.ok(
+        !seen.has(name) || seen.get(name) === style,
+        `${name}: ${seen.get(name)}, ${style}`,
+      );
+      seen.set(name, style);
+    }
+    if (byHand(style)) assert.equal(readIdea(`like ${style}`, []).style, style);
+  }
+});

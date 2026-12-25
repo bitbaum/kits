@@ -113,6 +113,89 @@ const SAID: Record<string, string> = {
     ).flatMap(([k, l]) => l.split(" ").map((w) => [w, k])),
   ),
 };
+/** What famous pieces are called elsewhere, and what the catalogue calls them. All of it folded. */
+const FAMOUS: readonly (readonly [string, string])[] = [
+  [
+    "moonlight sonata",
+    "mondscheinsonate, sonate au clair de lune, sonata claro de luna, sonata al claro de luna, sonata ao luar",
+  ],
+  ["fur elise", "para elisa, pour elise, for elise, lettre a elise, carta a elisa"],
+  [
+    "ode to joy",
+    "ode an die freude, freude schoner gotterfunken, hymne a la joie, ode a la joie, himno a la alegria, oda a la alegria, himno de la alegria, hino a alegria, ode a alegria",
+  ],
+  [
+    "hall of the mountain king",
+    "mountain king, halle des bergkonigs, bergkonig, bergkonigs, antre du roi de la montagne, roi de la montagne, gruta del rey de la montana, rey de la montana, gruta do rei da montanha, salao do rei da montanha, rei da montanha",
+  ],
+  ["clair de lune", "claro de luna, clair de lune de debussy"],
+  ["morning mood", "morgenstimmung, estado de animo matinal"],
+  ["waltz of the flowers", "blumenwalzer, valse des fleurs, vals de las flores, valsa das flores"],
+  [
+    "dance of the sugar plum fairy",
+    "tanz der zuckerfee, zuckerfee, danse de la fee dragee, fee dragee, danza del hada de azucar, hada de azucar, danca da fada acucarada, fada acucarada",
+  ],
+  ["anitra's dance", "anitras tanz, danse d'anitra, danza de anitra, danca de anitra"],
+  [
+    "minute waltz",
+    "minutenwalzer, valse minute, valse du petit chien, vals del minuto, vals del perrito, valsa do minuto",
+  ],
+  [
+    "raindrop",
+    "regentropfenprelude, regentropfen prelude, goutte d'eau, gota de agua, gota d'agua, gotas de lluvia, gotas de chuva",
+  ],
+  [
+    "marriage of figaro",
+    "hochzeit des figaro, figaros hochzeit, nozze di figaro, noces de figaro, bodas de figaro, casamento de figaro",
+  ],
+  ["turkish march", "turkischer marsch, turkischen marsch, marche turque, marcha turca"],
+  [
+    "jesu joy of man's desiring",
+    "jesus bleibet meine freude, jesus que ma joie demeure, jesus alegria de los hombres, jesus alegria dos homens",
+  ],
+  [
+    "song to the moon",
+    "lied an den mond, chant a la lune, hymne a la lune, cancion a la luna, cancao a lua",
+  ],
+  [
+    "symphony 5",
+    "schicksalssinfonie, schicksalssymphonie, fate symphony, symphonie du destin, sinfonia del destino, sinfonia do destino",
+  ],
+  [
+    "orchestral suite 3 air",
+    "air auf der g-saite, air on the g string, air on a g string, air sur la corde de sol, aire para la cuerda de sol, aria na corda sol, aria para a corda sol",
+  ],
+  ["salut d'amour", "liebesgruss, love's greeting, saludo de amor, saudacao de amor"],
+  ["sonata facile", "easy sonata, sonata facil, sonate facile, sonata semplice"],
+  ["fantaisie-impromptu", "fantasie-impromptu, fantasia impromptu, fantasia improviso"],
+  [
+    "four seasons winter",
+    "winter von vivaldi, vivaldis winter, hiver de vivaldi, invierno de vivaldi, inverno de vivaldi",
+  ],
+];
+const SO_CALLED = new RegExp(
+  // what they are called here stands in it as well, so that nothing within it is taken for a name
+  ` (${FAMOUS.flatMap(([here, l]) => [here, ...l.split(", ")])
+    .sort((a, b) => b.length - a.length)
+    .join("|")})(?= )`,
+  "g",
+);
+const HERE = new Map(FAMOUS.flatMap(([here, l]) => l.split(", ").map((x) => [x, here])));
+/** A sentence with the famous pieces in it as the catalogue calls them. It is plain, with a space at both ends. */
+export const asCalledHere = (s: string): string =>
+  s.replace(SO_CALLED, (all, name: string) => ` ${HERE.get(name) ?? all.trim()}`);
+
+/** Every word a piece is called by, as `plain` has it and as `nameWord` does. */
+export const wordsOfName = (
+  t: Track,
+  of: readonly ("title" | "work" | "composer" | "performer")[],
+) =>
+  new Set(
+    plain(of.map((k) => t[k] ?? "").join(" "))
+      .split(/[\s'-]+/)
+      .flatMap((w) => [w, nameWord(w)]),
+  );
+
 /** Kinds of work, in the languages people ask in. Someone who says "the fifth sonata" may mean the symphony. */
 const WORKS: Record<string, string> = Object.fromEntries(
   (
@@ -211,6 +294,8 @@ function nearness(w: string, l: ReadonlySet<string>, strict: boolean): number {
       continue;
     }
     if (x.startsWith(w) || w.startsWith(x)) return 0.8;
+    // nobody misses the first letter of a short word: "hello" is no cello
+    if (w.length < 7 && x[0] !== w[0]) continue;
     if (Math.abs(x.length - w.length) <= 1 && slips(x, w) <= (w.length > 6 ? 2 : 1)) return 0.7;
   }
   return 0;

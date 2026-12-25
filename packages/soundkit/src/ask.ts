@@ -12,7 +12,7 @@ import { instrumentsOf, selectTracks, type Selection } from "./filters.js";
 import { LOCKS } from "./fit.js";
 import { folded as plain } from "./letters.js";
 import { meansIn, type Means } from "./moments.js";
-import { isWork, nameWord, piecesNamed } from "./names.js";
+import { asCalledHere, isWork, nameWord, piecesNamed } from "./names.js";
 import { energyOf, soundDistance } from "./sound.js";
 
 export type Arc = "steady" | "rise" | "fall" | "wave";
@@ -388,7 +388,7 @@ function titleIn(
 export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): Wish {
   const wish: Wish = { must: {}, feel: {}, not: [], like: [], unknown: [] };
   const g = lex.grammar ?? GRAMMAR;
-  let s = ` ${plain(text)} `;
+  let s = asCalledHere(` ${plain(text)} `);
   const tempo = BPM.exec(s);
   if (tempo) {
     wish.bpm = Math.min(240, Math.max(40, Number(tempo[1])));
@@ -616,7 +616,8 @@ function values(t: Track): string[] {
 }
 
 /** A beat one can move to: steady, and struck. A held chord that swells in time has none. */
-const hasBeat = (t: Track) => (t.sound?.steady ?? 0) >= LOCKS && (t.sound?.punch ?? 1) >= 0.4;
+export const hasBeat = (t: Track) =>
+  (t.sound?.steady ?? 0) >= LOCKS && (t.sound?.punch ?? 1) >= 0.4;
 /** 0–1: how near a piece is to a tempo; twice as fast and half as fast are felt as the same. */
 function pace(t: Track, bpm: number): number {
   if (!t.sound?.bpm || !hasBeat(t)) return 0;

@@ -8,6 +8,7 @@ import { bentKnobs, bentMaster } from "./bend.js";
 import { cloud, even, warp, type TimeMap } from "./dsp.js";
 import { drumSounds, noiseSound } from "./kit.js";
 import { seeded } from "./order.js";
+import { isPlayed, noteKey, noteSound, playNote, rateOf, sampleOf, type Played } from "./played.js";
 import {
   KNOBS,
   clipOf,
@@ -28,6 +29,8 @@ export type Samples = { channels: Float32Array[]; rate: number };
 /** One sound of a project, made from its recording. Pure arithmetic: do it in a worker. */
 export function makeSound(r: Recipe, bpm: number, source: Samples | null, rate = 44100): Samples {
   if (r.make === "noise") return { channels: noiseSound(r.kind, rate, r.seconds, r.seed), rate };
+  if (r.make === "note")
+    return { channels: noteSound(r.play, r.note, rateOf(r.play)), rate: rateOf(r.play) };
   if (!source) throw new Error(`the recording for "${r.name}" is missing`);
   const beat = 60 / bpm;
   let channels: Float32Array[];
@@ -64,7 +67,32 @@ export const soundKey = (r: Recipe, bpm: number): string =>
 
 export type Sounds = ReadonlyMap<string, AudioBuffer>;
 
-// ---- the instruments
+/** Every note that an instrument somebody plays has in this piece, as sounds to be made, by the name the stage looks for. */
+export function notesNeeded(p: Project): Map<string, Recipe> {
+  const out = new Map<string, Recipe>();
+  for (const { instrument: play, clips } of p.tracks) {
+    if (!play || !isPlayed(play)) continue;
+    for (const c of clips)
+      if (c.kind === "notes")
+        for (const { note } of c.notes) {
+          const key = noteKey(play, note);
+          if (!out.has(key))
+            out.set(key, {
+              name: play,
+              source: "",
+              semitones: 0,
+              make: "note",
+              play,
+              note: sampleOf(note),
+            });
+        }
+  }
+  return out;
+}
+/** Notes nobody had foreseen: what a hand plays on the keys. */
+const foundOnTheWay = new Map<string, AudioBuffer>();
+
+// ---- the instruments that are circuits; those that people play are in played.ts
 
 const hzOf = (note: number) => 440 * Math.pow(2, (note - 69) / 12);
 
@@ -72,7 +100,7 @@ const hzOf = (note: number) => 440 * Math.pow(2, (note - 69) / 12);
 export function sound(
   ctx: BaseAudioContext,
   to: AudioNode,
-  name: Instrument,
+  name: Exclude<Instrument, Played>,
   note: number,
   t: number,
   len: number,
@@ -142,12 +170,6 @@ export function sound(
     m.connect(carrier.frequency);
   };
   switch (name) {
-    case "felt":
-      for (const k of [1, 2, 3, 4, 5]) {
-        const e = env(0.34 / (k * k * 0.8 + 0.2), 0.005, 2.4 / k, 0.04, 0.35);
-        osc("sine", hz * k * (1 + 0.0004 * k * k), k * 0.7, e.g, e.stop);
-      }
-      break;
     case "keys":
       bent(1, 1.1, 0.7, 0.3, 1.8);
       bent(14, 0.35, 0.09, 0.07, 0.5);
@@ -184,15 +206,13 @@ export function sound(
       break;
     }
     case "tape pad":
-    case "warm pad":
-    case "strings": {
+    case "warm pad": {
       const tape = name === "tape pad";
-      const bowed = name === "strings";
-      const rise = Math.min(bowed ? 0.45 : 0.9, len * 0.4);
-      const e = env(0.13, rise, 2, 0.85, bowed ? 0.7 : 1.2);
+      const rise = Math.min(0.9, len * 0.4);
+      const e = env(0.13, rise, 2, 0.85, 1.2);
       const f = low(
         tape ? 320 : 500,
-        tape ? 1150 : bowed ? 2900 : 1900,
+        tape ? 1150 : 1900,
         tape ? 600 : 1200,
         0.6,
         Math.max(rise, len * 0.35),
@@ -204,36 +224,12 @@ export function sound(
             ["triangle", 9],
             ["square", 3],
           ]
-        : bowed
-          ? [
-              ["sawtooth", -9],
-              ["sawtooth", 0],
-              ["sawtooth", 10],
-            ]
-          : [
-              ["sawtooth", -7],
-              ["sawtooth", 6],
-            ]) as [OscillatorType, number][])
+        : [
+            ["sawtooth", -7],
+            ["sawtooth", 6],
+          ]) as [OscillatorType, number][])
         osc(type, hz, cents, f, e.stop);
-      if (!bowed) osc("sine", hz / 2, 0, f, e.stop);
-      break;
-    }
-    case "choir": {
-      const e = env(0.5, Math.min(0.5, len * 0.4), 2, 0.9, 0.9);
-      for (const [mid, v] of [
-        [600, 1],
-        [1040, 0.55],
-        [2250, 0.22],
-      ] as const) {
-        const f = ctx.createBiquadFilter();
-        f.type = "bandpass";
-        f.frequency.value = mid;
-        f.Q.value = 7;
-        const g = ctx.createGain();
-        g.gain.value = v;
-        f.connect(g).connect(e.g);
-        for (const cents of [-8, 7]) osc("sawtooth", hz, cents, f, e.stop);
-      }
+      osc("sine", hz / 2, 0, f, e.stop);
       break;
     }
     case "stab": {
@@ -748,6 +744,27 @@ export function openStage(
     src.connect(g).connect(side).connect(into);
     src.start(Math.max(ctx.currentTime, when));
   }
+  function play(
+    to: AudioNode,
+    name: Instrument,
+    note: number,
+    t: number,
+    len: number,
+    loud: number,
+  ) {
+    if (!isPlayed(name)) return sound(ctx, to, name, note, t, len, loud);
+    const key = noteKey(name, note);
+    let b = sounds.get(key) ?? foundOnTheWay.get(key);
+    if (!b) {
+      const made = noteSound(name, sampleOf(note), rateOf(name));
+      b = ctx.createBuffer(2, (made[0] as Float32Array).length, rateOf(name));
+      made.forEach((d, i) => (b as AudioBuffer).getChannelData(i).set(d));
+      foundOnTheWay.set(key, b);
+      if (foundOnTheWay.size > 40)
+        foundOnTheWay.delete(foundOnTheWay.keys().next().value as string);
+    }
+    return playNote(ctx, to, name, b, note, t, len, loud);
+  }
   const heard = (t: StudioTrack) =>
     o.hears ? o.hears.includes(t.id) : !t.mute && (!p.tracks.some((x) => x.solo) || t.solo);
 
@@ -912,7 +929,7 @@ export function openStage(
               const len = Math.min(x.beats, c.at + c.beats - at) * s;
               ends = Math.max(
                 ends,
-                sound(ctx, out(), t.instrument ?? "felt", x.note, Math.max(now, when), len, x.loud),
+                play(out(), t.instrument ?? "felt", x.note, Math.max(now, when), len, x.loud),
               );
             } else {
               const x = n as (typeof c.hits)[number];
@@ -971,7 +988,7 @@ export function openStage(
       if (!t || !s) return () => {};
       const g = ctx.createGain();
       g.connect(s.into);
-      sound(ctx, g, t.instrument ?? "felt", note, when, 12, loud);
+      play(g, t.instrument ?? "felt", note, when, 12, loud);
       return () => {
         // a finger that only touched still makes a note
         const end = Math.max(ctx.currentTime, when + 0.12);

@@ -10,6 +10,10 @@
  */
 import { fft, hann, monoAt } from "./dsp.js";
 import { EVEN, pulseOf } from "./pulse.js";
+import { packTune, unpackTune } from "./tune.js";
+
+/** A note of a tune, counted in the recording's own beats from its first; 60 is middle C. */
+export type TuneNote = { at: number; beats: number; note: number };
 
 export type Heard = {
   seconds: number;
@@ -36,6 +40,8 @@ export type Heard = {
   key: { root: number; minor: boolean };
   /** The best places to take, best first: beats from–to. */
   phrases: { from: number; beats: number; score: number }[];
+  /** The tune, where it was read (`tuneOf`). */
+  tune?: TuneNote[];
 };
 
 const MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
@@ -544,6 +550,8 @@ export type PackedHeard = {
   v: string;
   k: string;
   p: [number, number, number][];
+  /** The tune, three letters a note: `packTune`. */
+  a?: string;
 };
 export function packHeard(h: Heard): PackedHeard {
   let last = 0;
@@ -572,6 +580,7 @@ export function packHeard(h: Heard): PackedHeard {
     v: h.loud.map(digit).join(""),
     k: `${h.key.root}${h.key.minor ? "m" : ""}`,
     p: h.phrases.map((p) => [p.from, p.beats, Math.round(p.score * 100) / 100]),
+    ...(h.tune ? { a: packTune(h.tune) } : {}),
   };
 }
 export function unpackHeard(p: PackedHeard): Heard {
@@ -599,5 +608,6 @@ export function unpackHeard(p: PackedHeard): Heard {
     punch: p.n ?? 0.5,
     key: { root: parseInt(p.k, 10), minor: p.k.endsWith("m") },
     phrases: p.p.map(([from, beats, score]) => ({ from, beats, score })),
+    ...(p.a ? { tune: unpackTune(p.a) } : {}),
   };
 }
