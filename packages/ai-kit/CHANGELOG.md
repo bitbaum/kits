@@ -6,6 +6,10 @@ dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
 
+## 1.42.0 — 2026-12-25
+
+- **A short answer no longer comes back empty from a free OpenRouter model.** Those models think first, out of the same `max_tokens`, so a call asking for 120 or 300 tokens got a 200 with nothing in it and the link looked broken. `linkMaxTokens` now gives every `:free` model there at least 4000 (`FREE_THINKING_ROOM`); they are rationed by requests, not tokens. A provider's own cap still wins, other vendors are asked exactly as before, and an app changes nothing.
+
 ## 1.41.0 — 2026-12-24
 
 - **A spent day of free OpenRouter requests is asked once, not on every call.** The account has 50 a day over all `:free` models and refused requests count, so every message on a full day took one more from every product. After «free-models-per-day» those models are skipped with that key until UTC midnight (`free-day.ts`); `onLinkFailure` still hears a daily 429. Nothing to change in an app. «per-day» is also read as a daily limit now, where only «per day» was.

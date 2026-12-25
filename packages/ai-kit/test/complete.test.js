@@ -777,3 +777,16 @@ test("the caller's max_tokens stays the ceiling; a capped link sends its cap whe
   const broken = { ...groq, maxOutputTokens: { qwen: 0 } };
   assert.equal(linkMaxTokens({ provider: broken, model: "qwen" }, 1500), 1500);
 });
+
+test("a free OpenRouter model gets room to think; everyone else is asked for what the caller said", async () => {
+  const { FREE_THINKING_ROOM, linkMaxTokens } = await import("@bitbaum/ai-kit");
+  const router = provider("openrouter", "OPENROUTER_API_KEY", ["a:free"]);
+  const free = { provider: router, model: "a:free" };
+  assert.equal(linkMaxTokens(free, 120), FREE_THINKING_ROOM);
+  assert.equal(linkMaxTokens(free, 9000), 9000);
+  assert.equal(linkMaxTokens(free, undefined), undefined);
+  assert.equal(linkMaxTokens({ provider: router, model: "vendor/billed" }, 120), 120);
+  assert.equal(linkMaxTokens({ provider: provider("groq", "G", ["m"]), model: "m" }, 120), 120);
+  const capped = { ...router, maxOutputTokens: { "a:free": 800 } };
+  assert.equal(linkMaxTokens({ provider: capped, model: "a:free" }, 120), 800);
+});

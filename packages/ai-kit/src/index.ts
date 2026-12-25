@@ -67,6 +67,7 @@ export {
   usableChain,
   chainFrom,
   linkMaxTokens,
+  FREE_THINKING_ROOM,
 } from "./chain.js";
 
 export {
