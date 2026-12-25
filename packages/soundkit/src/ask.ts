@@ -616,7 +616,8 @@ function values(t: Track): string[] {
 }
 
 /** A beat one can move to: steady, and struck. A held chord that swells in time has none. */
-const hasBeat = (t: Track) => (t.sound?.steady ?? 0) >= LOCKS && (t.sound?.punch ?? 1) >= 0.4;
+export const hasBeat = (t: Track) =>
+  (t.sound?.steady ?? 0) >= LOCKS && (t.sound?.punch ?? 1) >= 0.4;
 /** 0–1: how near a piece is to a tempo; twice as fast and half as fast are felt as the same. */
 function pace(t: Track, bpm: number): number {
   if (!t.sound?.bpm || !hasBeat(t)) return 0;

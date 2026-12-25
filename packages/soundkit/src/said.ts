@@ -473,9 +473,9 @@ const FEELINGS: readonly (readonly [string, string, string, string, string])[] =
   [
     "Dreamlike",
     "verträumt, traumhaft, träumerisch, traum, schwebend",
-    "rêveur, rêveuse, onirique, rêve, flottant",
+    "rêveur, rêveuse, onirique, rêve, rêver, rêverie, flottant",
     "soñador, soñadora, onírico, onírica, sueño, flotante",
-    "sonhador, sonhadora, onírico, onírica, sonho, flutuante",
+    "sonhador, sonhadora, onírico, onírica, sonho, sonhar, flutuante",
   ],
   [
     "Melancholic",
@@ -745,7 +745,7 @@ const GRAMMARS: Record<Exclude<Lang, "en">, Grammar> = {
     numbers: { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5 },
     rise:
       "de plus en plus (?:vite|rapides?|forte?s?|intenses?|vi(?:f|ve)|energiques?|sauvages?)|" +
-      "(?:me |se |m'|te )?reveil(?:ler)?|qui montent?|monter en puissance",
+      "(?:me |se |m'|te )?reveil(?:l(?:er|e|ant))?|qui montent?|monter en puissance",
     fall:
       "de plus en plus (?:calmes?|lente?s?|lentement|dou(?:x|ce|cement)|tranquilles?)|" +
       "(?:[mst]')?endormir|(?:me |se )?calmer|ralentir|qui s'eteint",
@@ -769,7 +769,7 @@ const GRAMMARS: Record<Exclude<Lang, "en">, Grammar> = {
     numbers: { un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5 },
     rise:
       "cada vez mas (?:rapid[oa]s?|fuertes?|intens[oa]s?|animad[oa]s?|salvajes?)|" +
-      "despertar(?:me|se|nos)?|que (?:sube|suba)n?|ir subiendo",
+      "despert(?:ar|ando)(?:me|se|nos)?|me despierto|que (?:sube|suba)n?|ir subiendo",
     fall:
       "cada vez mas (?:lent[oa]s?|suaves?|tranquil[oa]s?|calmad[oa]s?|despacio)|dormir(?:me|se|nos)|" +
       "quedar(?:me|se) dormid[oa]|conciliar el sueno|calmar(?:me|se)|bajar el ritmo",
@@ -794,7 +794,7 @@ const GRAMMARS: Record<Exclude<Lang, "en">, Grammar> = {
     numbers: { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5 },
     rise:
       "cada vez mais (?:rapid[oa]s?|fortes?|intens[oa]s?|animad[oa]s?|selvage(?:m|ns))|" +
-      "(?:me )?acordar|(?:me )?despertar|que (?:sob[ea]|suba)m?|ir subindo",
+      "(?:me )?(?:acord|despert)(?:ar|ando|o)|que (?:sob[ea]|suba)m?|ir subindo",
     fall:
       "cada vez mais (?:lent[oa]s?|suaves?|calm[oa]s?|tranquil[oa]s?|devagar)|adormecer|" +
       "pegar no sono|(?:me |se )?acalmar|diminuir o ritmo",
@@ -1047,6 +1047,41 @@ const ENDINGS: Record<Lang, readonly (readonly [RegExp, string])[]> = {
     [/as?$/, "o"],
   ],
 };
+/**
+ * What somebody is doing, back to what it is called: "cocinando", "je cuisine"
+ * and "ich koche" are "cocinar", "cuisiner" and "kochen". A form counts only
+ * where that is a word of the language here, so a loose rule does no harm.
+ */
+const DOING: Record<Lang, readonly (readonly [RegExp, string])[]> = {
+  en: [],
+  de: [
+    [/(?:e|st|t|end)$/, "en"],
+    [/(?:le|elst|elt|elnd)$/, "eln"],
+  ],
+  fr: [
+    [/(?:ant|e|ons|ez)$/, "er"],
+    [/(?:ant|s|ons|ez)$/, "ir"],
+    [/(?:ant|[sv]ant|s|[sv]ons|[sv]ez)$/, "re"],
+  ],
+  es: [
+    [/(?:[aá]ndo|o|amos)(?:me|te|se|nos|l[aeo]s?)?$/, "ar"],
+    [/(?:[iy][eé]ndo|o|emos)(?:me|te|se|nos|l[aeo]s?)?$/, "er"],
+    [/(?:[iy][eé]ndo|o|imos)(?:me|te|se|nos|l[aeo]s?)?$/, "ir"],
+  ],
+  pt: [
+    [/(?:ando|o|amos)(?:-(?:me|te|se|nos))?$/, "ar"],
+    [/(?:endo|o|emos)(?:-(?:me|te|se|nos))?$/, "er"],
+    [/(?:indo|o|imos)(?:-(?:me|te|se|nos))?$/, "ir"],
+  ],
+};
+/** Those no rule finds, without their accents. */
+const IRREGULAR: Record<Lang, Record<string, string>> = {
+  en: {},
+  de: { liest: "lesen", lauft: "laufen", fahrt: "fahren", isst: "essen", schlaft: "schlafen" },
+  fr: { dors: "dormir", dort: "dormir", court: "courir", lis: "lire", lit: "lire" },
+  es: { durmiendo: "dormir", duermo: "dormir", leo: "leer", conduzco: "conducir" },
+  pt: { durmo: "dormir", leio: "ler", dirijo: "dirigir", conduzo: "conduzir" },
+};
 const moments = new Map<Lang, Set<string>>();
 /** The words of occasions, places and weather, for what somebody wants to hear. */
 function momentsOf(lang: Lang): Set<string> {
@@ -1084,6 +1119,13 @@ function knownAs(w: string, lang: Lang, also?: ReadonlySet<string>): string | nu
       // "dunkles" is "dunkel"
       for (const s of [stem, stem.replace(/([^aeiouäöü])l$/, "$1el")])
         if (s !== low && known(s)) return s;
+    }
+  const does = IRREGULAR[lang][folded(low)];
+  if (does && known(does)) return does;
+  if (low.length > 3)
+    for (const [end, by] of DOING[lang]) {
+      const s = low.replace(end, by);
+      if (s !== low && known(s)) return s;
     }
   return null;
 }

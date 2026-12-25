@@ -142,7 +142,8 @@ test("moments: no word is in two rows, or already means something else", () => {
   for (const lang of MOMENT_LANGS) {
     const { lexicon } = saidIn(lang);
     const words = momentWords(lang);
-    assert.equal(new Set(words).size, words.length, `${lang}: a word twice`);
+    const twice = words.filter((w, i) => words.indexOf(w) !== i);
+    assert.deepEqual(twice, [], `${lang}: a word twice`);
     for (const w of words.map(plain)) {
       assert.ok(!lexicon.feel[w], `${lang}: "${w}" is a feeling`);
       assert.ok(!lexicon.must[w], `${lang}: "${w}" is asked for by name`);
@@ -169,6 +170,17 @@ like Aphex Twin | wie Aphex Twin | comme Aphex Twin | como Aphex Twin | como Aph
 the four seasons | die vier Jahreszeiten | les quatre saisons | las cuatro estaciones | as quatro estações
 strings | Streicher | des cordes | cuerdas | cordas
 something French | etwas Französisches | quelque chose de français | algo francés | algo francês
+cooking with friends | ich koche mit Freunden | en cuisinant avec des amis | cocinando con amigos | cozinhando com amigos
+running | ich laufe | en courant | corriendo | correndo
+reading a book | ich lese ein Buch | je lis un livre | leyendo un libro | lendo um livro
+driving at night | ich fahre nachts Auto | en conduisant la nuit | conduciendo de noche | dirigindo à noite
+dancing | wir tanzen | on danse | bailando | dançando
+working | ich arbeite | je travaille | trabajando | trabalhando
+waking up | beim Aufwachen | en me réveillant | despertándome | acordando
+washing the dishes | Geschirr spülen | en faisant la vaisselle | lavando los platos | lavando a louça
+playing chess | Schach spielen | jouer aux échecs | jugando al ajedrez | jogando xadrez
+in the bathtub | in der Badewanne | dans mon bain | en la bañera | na banheira
+I need courage | ich brauche Mut | j'ai besoin de courage | necesito valor | preciso de coragem
 `;
 test("moments: the same moment asks for the same in five languages", () => {
   for (const line of SAME.trim().split("\n")) {
@@ -284,6 +296,16 @@ test("the names of a catalogue are understood as the page calls them", () => {
   assert.deepEqual(read("Regen"), readWish("regen", cat, saidIn("de").lexicon));
   // and the lists everybody shares are as they were
   assert.equal(saidIn("de").lexicon.must["streichquartett"], undefined);
+});
+
+test("a beat that is asked for on a deck is one to move to", () => {
+  const { find } = readSay("something with a beat", cat, { loaded: false });
+  assert.equal(find?.beat, true);
+  // the same pieces that a set with a beat is made of, and not the chord that swells in time
+  const has = answerFind(find!, cat).map((t) => t.id);
+  assert.ok(has.includes("club") && !has.includes("sleep"));
+  const none = readSay("something without a beat", cat, { loaded: false }).find!;
+  assert.ok(answerFind(none, cat).some((t) => t.id === "sleep"));
 });
 
 test("on a record that plays, a moment is no command, and a command is no moment", () => {

@@ -10,6 +10,7 @@
  */
 import {
   closeness,
+  hasBeat,
   isEmptyWish,
   LEXICON,
   readWish,
@@ -318,9 +319,8 @@ export function answerFind(
   return pool
     .filter((t) => {
       if (without.has(t.id) || (known && !known.has(t))) return false;
-      const has = (t.sound?.steady ?? 0) >= LOCKS;
       if (beside && more(t).some((m) => m < 0.04)) return false;
-      return f.beat === undefined || f.beat === has;
+      return f.beat === undefined || f.beat === hasBeat(t);
     })
     .map((t, i) => {
       const bpm = t.sound?.bpm ?? 0;
@@ -334,7 +334,7 @@ export function answerFind(
           ? wishScore(f.wish, t)
           : 0.5;
       // "for a party" is with a beat; asked for by itself (`f.beat`) nothing else is shown
-      const moves = f.wish.beat === undefined || f.wish.beat === (t.sound?.steady ?? 0) >= LOCKS;
+      const moves = f.wish.beat === undefined || f.wish.beat === hasBeat(t);
       const further = more(t).reduce((n, m) => n + Math.max(-1, Math.min(1, 2 * m)), 0);
       return {
         t,

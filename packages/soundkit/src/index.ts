@@ -172,6 +172,7 @@ export {
   readWish,
   answerWish,
   wishScore,
+  hasBeat,
   isEmptyWish,
   type Answer,
   LEXICON,
