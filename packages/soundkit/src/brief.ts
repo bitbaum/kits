@@ -67,14 +67,15 @@ export type BriefOptions = {
 };
 
 const has = (s: string, words: string) => new RegExp(` (?:${words})(?= )`, "u").test(s);
+/** Whoever is named with one of these is to be written like: there is no new piece by Satie to be found. */
+const WRITES =
+  "(?:compose|write|invent|improvise)(?: me| us)?|(?:komponiere?|schreibe?|erfinde?|improvisiere?)(?: mir| uns)?|" +
+  "(?:ecris|ecrivez|composez|invente|inventez|improvisez|compose)(?:-moi|-nous)?|" +
+  "(?:compon|escribe|inventa|improvisa)(?:me|nos)?|(?:componha|escreva|escreve|invente)(?:-me|-nos)?";
 /** Somebody who says so wants something that is not there yet. */
 const ASKS =
   "something|anything|irgendwas|irgendetwas|was neues|(?:et)?was (?:mit|ohne|von|wie|aus|fur|zum|zur|ganz|neues|anderes|\\p{L}+es)|" +
-  "quelque chose|algo(?! (?:mas|mais|menos))|" +
-  "compose|write(?: me)?|invent|improvise|komponiere?|schreibe?|erfinde?|improvisiere?|ecris|invente|improvisa|compon|escribe|inventa|componha|escreva";
-/** Whoever is named with one of these is to be written like: there is no new piece by Satie to be found. */
-const WRITES =
-  "compose|write(?: me)?|invent|improvise|komponiere?|schreibe?|erfinde?|improvisiere?|ecris|invente|improvisa|compon|escribe|inventa|componha|escreva";
+  `quelque chose|algo(?! (?:mas|mais|menos))|${WRITES}`;
 /** The same where no part was named: "a new bass" is a part. */
 const NEW =
   "new|another|other|next|neue[nrs]?|andere[nrs]?|nachste[nrs]?|nouvelle|nouveau|nouvel|autre|suivante?|nuev[oa]|otr[oa]|siguiente|nov[oa]|outr[oa]|proxim[oa]";
@@ -416,4 +417,48 @@ function versionIn(
   if (b.do === "piece" && b.sure && b.style)
     return { style: b.style, piece: b.piece, also: b.also, like: !isKind };
   return o.loaded ? { style, piece: null, also: left, like: !isKind } : null;
+}
+
+/** The verbs that ask for something to be made, where what is to be made follows: "make me a slow song", not "a song to make me cry". */
+const BUILDS =
+  "make|create|generate|produce|mach|mache|erzeuge|generiere|fais|faites|cree|genere|haz|hazme|crea|genera|faz|faca|crie|cria|gere";
+const A_SONG =
+  "song|piece|track|tune|lied|stuck|song|titel|chanson|morceau|titre|cancion|pieza|tema|peca|cancao|faixa|uma (?:\\p{L}+ )?musica";
+/** "Music to write to", "while I write": there somebody writes, and no song is asked for. "I want you to write" asks for one. */
+const SOMEBODY_WRITES =
+  / (?:i|we|they|who|ich|wir|(?<! (?:you|want|like|love|need|try|us) )to) (?:write|compose|invent|improvise|schreibe|komponiere|erfinde|improvisiere)(?= )/gu;
+/** It is said of what plays: "make it sound like Satie". */
+const OF_IT =
+  "(?:make|turn|play|let) (?:it|this|that)|(?:mach|mache|lass|spiel|spiele) (?:es|das|dies)|" +
+  "(?:fais|rends|joue)[- ](?:le|la|ca)|hazl[oa]|tocal[oa]|que suene|haz que|(?:faz|faca|toca|toque) (?:isso|isto|isto aqui)";
+
+/**
+ * What a sentence wants that is said where music is found:
+ *
+ * - `find`: music that is there. Most sentences.
+ * - `make`: something that has to be made first: "Für Elise as a tango", "write me a song".
+ * - `remake`: what plays now, made anew: "make it a tango". Only where something is on (`loaded`).
+ * - `any`: whatever comes: "surprise me", "play something".
+ */
+export type Aim = "find" | "make" | "remake" | "any";
+export function aimOf(
+  text: string,
+  cat: Catalogue,
+  o: Pick<BriefOptions, "lang" | "styles" | "lexicon"> & { loaded?: boolean } = {},
+): Aim {
+  const s = ` ${plain(text)} `;
+  const told = s.replace(SOMEBODY_WRITES, "");
+  if (
+    has(told, WRITES) ||
+    has(s, `(?:${BUILDS})(?:[ -]\\p{L}+){0,6}? (?:${A_SONG}|${OF_THE_BEAT})`)
+  )
+    return "make";
+  const v = readVersion(text, cat, o);
+  if (v?.piece) {
+    // "Chopin for strings" may be either, so there it is the title that counts
+    const said = saidIn(langOf(text, o.lang ?? "en"));
+    const wish = readWish(bare(text, said.lang), cat, o.lexicon ?? said.lexicon);
+    if (!v.like || wish.titles?.length) return "make";
+  } else if (v && (!v.like || has(s, OF_IT))) return "remake";
+  return told === s && wantsAny(s, false) ? "any" : "find";
 }

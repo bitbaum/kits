@@ -331,6 +331,8 @@ export {
   type Brief,
   type BriefOptions,
   type Version,
+  aimOf,
+  type Aim,
 } from "./brief.js";
 export { readIdea, styleFor, type Idea } from "./idea.js";
 export { remix, projectFrom, creditsFor, mannersFor, nextTake, retaken, takesOf } from "./remix.js";

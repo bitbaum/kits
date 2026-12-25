@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  aimOf,
   byHand,
   FEELINGS,
   mannerAfter,
@@ -509,4 +510,57 @@ test("every manner has a feeling of its own, and no two answer to the same name"
     }
     if (byHand(style)) assert.equal(readIdea(`like ${style}`, []).style, style);
   }
+});
+
+test("said where music is found: whether it is there, has to be made, or may be anything", () => {
+  const aims: Record<string, string[]> = {
+    make: [
+      "write me a song",
+      "Write something dark",
+      "can you compose a waltz",
+      "I want you to write a sad song",
+      "make me a slow techno track",
+      "create a beat",
+      "Für Elise as a tango",
+      "schreib mir ein Lied",
+      "mach mir ein trauriges Stück",
+      "komponiere etwas Wildes",
+      "écris-moi une chanson",
+      "fais-moi un morceau triste",
+      "escríbeme una canción",
+      "écris-moi quelque chose de sombre",
+      "compónme algo tranquilo",
+      "hazme una canción alegre",
+      "escreve uma música triste",
+      "faz uma música para mim",
+    ],
+    any: [
+      "surprise me",
+      "play something",
+      "I don't know",
+      "überrasch mich",
+      "irgendwas",
+      "surprends-moi",
+      "sorpréndeme",
+      "me surpreenda",
+    ],
+    find: [
+      "a rainy night",
+      "music to write to",
+      "music while I write",
+      "Musik, während ich schreibe",
+      "a song to make me cry",
+      "make me a playlist for dinner",
+      "something by Beethoven",
+      "Beethoven for strings",
+      "as a tango",
+    ],
+  };
+  for (const [aim, sentences] of Object.entries(aims))
+    for (const x of sentences) assert.equal(aimOf(x, cat), aim, x);
+  // with something on, a style is said of it; a name is only where it says so
+  for (const x of ["as a tango", "make it a tango", "make it sound like Satie", "als Tango"])
+    assert.equal(aimOf(x, cat, { loaded: true }), "remake", x);
+  for (const x of ["like Satie", "a rainy night", "something like Satie"])
+    assert.equal(aimOf(x, cat, { loaded: true }), "find", x);
 });

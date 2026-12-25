@@ -22,6 +22,10 @@ tune comes back, is led on, and closes.
   back. The manner's own bass and chords play under it.
 - `readBrief` says whose music the new one is to move like (`after`): "something like
   Satie", "a new piece like Für Elise", "something similar".
+- New: `aimOf` tells, where music is found, whether a sentence is a search (`find`), wants
+  something that has to be made first (`make`: "write me a song", "Für Elise as a
+  tango"), wants what plays made anew (`remake`: "make it a tango") or takes whatever
+  comes (`any`: "surprise me").
 - `readBrief` answers `any` where somebody wants something and does not say what:
   "surprise me", "write me a song", "I don't know". "Make me a beat" and "make a techno
   track" are new music where nothing is open.
