@@ -106,7 +106,12 @@ function visible(): boolean {
  */
 export function useMessenger(options: UseMessengerOptions): MessengerController {
   const { viewerId, transport, conversationId, onConversationChange } = options;
-  const [state, dispatch] = useReducer(messengerReducer, viewerId, initialMessengerState);
+  // Open from the first paint when the app says which: opened by an effect
+  // alone, the server's page read "Choose a conversation" over a link to one.
+  const [state, dispatch] = useReducer(messengerReducer, viewerId, (id) => {
+    const start = initialMessengerState(id);
+    return conversationId ? messengerReducer(start, { type: "open", id: conversationId }) : start;
+  });
 
   // The latest of everything an async path may need, so nothing below closes
   // over a render that has since been replaced.

@@ -51,9 +51,15 @@ export declare function ContextPills({ items, onRemove, onAdd, }: {
     onAdd?: () => void;
 }): import("react").JSX.Element | null;
 /** Conversation branch navigator ("‹ 2 / 3 ›") for edited or regenerated turns. */
-export declare function BranchNavigator({ index, total, onChange, }: {
+export declare function BranchNavigator({ index, total, onChange, labels, }: {
     index: number;
     total: number;
     onChange: (nextIndex: number) => void;
+    /** For a screen reader, in the product's language. */
+    labels?: {
+        versions: string;
+        previous: string;
+        next: string;
+    };
 }): import("react").JSX.Element | null;
 //# sourceMappingURL=AgentPrimitives.d.ts.map
