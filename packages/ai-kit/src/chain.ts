@@ -143,8 +143,8 @@ export type Provider = {
    * caller asks for in one answer. Groq's free tier gives some models 1,000
    * output tokens a minute; a request for 1,500 is refused as too large, and
    * the walk moves on, so that link never answers at all. With a cap the link
-   * is asked for what it can give. The caller's `maxTokens` stays the
-   * ceiling: the cap only lowers it, for that link (`linkMaxTokens`).
+   * is asked for what it can give. The cap only ever lowers
+   * what is asked, for that link (`linkMaxTokens`).
    */
   maxOutputTokens?: Record<string, number>;
 };
@@ -155,15 +155,30 @@ export type Env = Record<string, string | undefined>;
 export type Link = { provider: Provider; model: string };
 
 /**
- * The `max_tokens` to send to one link: the caller's, lowered to the link's
+ * Room for a free OpenRouter model to think and still answer.
+ *
+ * Nearly every `:free` model there reasons first, and the thinking is spent
+ * from `max_tokens`: asked for a short answer (Heidi's speaking check: 120)
+ * it spent all of it and came back 200 with empty content (2026-12-24). These
+ * models are rationed by requests, not tokens, so the room costs nothing. How
+ * long the answer is, the prompt says.
+ */
+export const FREE_THINKING_ROOM = 4000;
+
+/**
+ * The `max_tokens` to send to one link: the caller's, raised to
+ * `FREE_THINKING_ROOM` for a free OpenRouter model, and lowered to the link's
  * cap (`Provider.maxOutputTokens`) where it has one. With no caller value a
  * capped link still sends its cap, so the vendor never assumes a larger
  * default; an uncapped link sends whatever the caller asked (or nothing).
  */
 export function linkMaxTokens(link: Link, requested?: number): number | undefined {
+  const thinks = link.provider.id === "openrouter" && link.model.endsWith(":free");
+  const wanted =
+    thinks && requested !== undefined ? Math.max(requested, FREE_THINKING_ROOM) : requested;
   const cap = link.provider.maxOutputTokens?.[link.model];
-  if (cap === undefined || !Number.isFinite(cap) || cap <= 0) return requested;
-  return requested === undefined ? Math.floor(cap) : Math.min(requested, Math.floor(cap));
+  if (cap === undefined || !Number.isFinite(cap) || cap <= 0) return wanted;
+  return wanted === undefined ? Math.floor(cap) : Math.min(wanted, Math.floor(cap));
 }
 
 function readEnv(env: Env, name: string | undefined): string | undefined {
