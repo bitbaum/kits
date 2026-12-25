@@ -401,9 +401,9 @@ const MOMENTS: readonly Row[] = [
   ],
   [
     { feel: { Vast: 1, Serene: 0.7, Dreamlike: 0.6 }, energy: 0.25 },
-    "sea, ocean, waves, water, lake, river, coast, sailing",
-    "meer, ozean, wellen, wasser, fluss, küste, segeln",
-    "mer, océan, vagues, eau, lac, rivière, côte, voile",
+    "sea, ocean, waves, water, lake, river, waterfall, coast, sailing",
+    "meer, ozean, wellen, wasser, fluss, wasserfall, küste, segeln",
+    "mer, océan, vagues, eau, lac, rivière, cascade, côte, voile",
     "mar, océano, olas, agua, lago, río, costa, navegar",
     "mar, oceano, ondas, água, lago, rio, costa, navegar",
   ],
@@ -809,16 +809,25 @@ const NAMES: readonly (readonly [Means, string])[] = [
       feel: { Dreamlike: 0.7, Playful: 0.7, Night: 0.5 },
       kinds: { Piano: 1 },
       energy: 0.35,
-      manner: "lo-fi beats",
+      manner: "jazz trio",
     },
-    "jazz, jazzy, jazzig, swing, bebop, big band, ragtime, bossa nova, Miles Davis, John Coltrane, Coltrane, Bill Evans, Chet Baker, Louis Armstrong, Duke Ellington, Keith Jarrett, Norah Jones",
+    "jazz, jazzy, jazzig, swing, bebop, big band, bossa nova, Miles Davis, John Coltrane, Coltrane, Bill Evans, Chet Baker, Louis Armstrong, Duke Ellington, Keith Jarrett, Norah Jones",
+  ],
+  [
+    { feel: { Playful: 1 }, kinds: { Piano: 1 }, energy: 0.55, manner: "ragtime" },
+    "ragtime, stride piano, charleston, Scott Joplin, Joplin, Fats Waller",
   ],
   [
     { feel: { Melancholic: 1, Night: 0.8, Passionate: 0.6 }, energy: 0.35, manner: "trip hop" },
     "blues, bluesy, soul, soulful, r&b, rnb, motown, Amy Winehouse, Ray Charles, Nina Simone, Etta James, Adele, Billie Holiday",
   ],
   [
-    { feel: { Sacred: 1, Passionate: 0.8 }, kinds: { choir: 1 }, energy: 0.5 },
+    {
+      feel: { Sacred: 1, Passionate: 0.8 },
+      kinds: { choir: 1 },
+      energy: 0.5,
+      manner: "still choir",
+    },
     "gospel, spirituals",
   ],
   [
@@ -904,7 +913,7 @@ const NAMES: readonly (readonly [Means, string])[] = [
       feel: { Tender: 1, Melancholic: 0.6 },
       kinds: { harp: 1, kora: 1, setar: 1, koto: 1, World: 0.8 },
       energy: 0.35,
-      manner: "faded tape",
+      manner: "evening guitar",
     },
     "folk, folk music, country, country music, guitar, guitars, gitarre, guitare, guitarra, violão, cavaquinho, acoustic, akustisch, acoustique, acústico, acústica, singer-songwriter, bluegrass, fado, chanson, ukulele, banjo, Bob Dylan, Johnny Cash, Leonard Cohen, Joni Mitchell, Bon Iver, Nick Drake",
   ],
@@ -935,7 +944,25 @@ const NAMES: readonly (readonly [Means, string])[] = [
       beat: true,
       manner: "deep house",
     },
-    "latin, latino, latina, salsa, tango, samba, reggaeton, reguetón, cumbia, flamenco, merengue, bachata, mambo, mariachi, Shakira, Bad Bunny",
+    "latin, latino, latina, salsa, samba, reggaeton, reguetón, cumbia, merengue, bachata, mambo, mariachi, Shakira, Bad Bunny",
+  ],
+  [
+    {
+      feel: { Passionate: 1, Night: 0.6 },
+      kinds: { violin: 1, cello: 0.9, "string quartet": 0.8 },
+      energy: 0.5,
+      manner: "tango",
+    },
+    "tango, milonga, Astor Piazzolla, Piazzolla, Carlos Gardel",
+  ],
+  [
+    {
+      feel: { Passionate: 1, Night: 0.5 },
+      kinds: { setar: 1, sitar: 0.8, World: 0.8 },
+      energy: 0.5,
+      manner: "evening guitar",
+    },
+    "flamenco, spanish guitar, Paco de Lucía, Andrés Segovia, Tárrega",
   ],
   [
     {
@@ -1058,7 +1085,7 @@ const NAMES: readonly (readonly [Means, string])[] = [
       feel: { Tender: 0.9, Melancholic: 0.8, Dreamlike: 0.6 },
       kinds: { Piano: 1, Ambient: 0.7 },
       energy: 0.2,
-      manner: "melodic electronica",
+      manner: "circles",
     },
     "neoclassical, modern classical, contemporary classical, neoklassik, Einaudi, Ludovico Einaudi, Yann Tiersen, Nils Frahm, Ólafur Arnalds, Max Richter, Yiruma, Hania Rani, Joep Beving, Jóhann Jóhannsson",
   ],
@@ -1067,12 +1094,12 @@ const NAMES: readonly (readonly [Means, string])[] = [
       feel: { Dreamlike: 0.7, Psychedelic: 0.7, Serene: 0.5 },
       kinds: { Ambient: 1, Piano: 0.9, gamelan: 1 },
       energy: 0.35,
-      manner: "melodic electronica",
+      manner: "circles",
     },
     "minimal music, Philip Glass, Steve Reich, Terry Riley, Michael Nyman, John Cage",
   ],
   [
-    { feel: { Sacred: 1, Serene: 0.9, Vast: 0.6 }, energy: 0.25, manner: "ambient drift" },
+    { feel: { Sacred: 1, Serene: 0.9, Vast: 0.6 }, energy: 0.25, manner: "still choir" },
     "Arvo Pärt, John Tavener, Górecki, Eric Whitacre, Lauridsen",
   ],
   [
@@ -1085,7 +1112,12 @@ const NAMES: readonly (readonly [Means, string])[] = [
     "Hans Zimmer, John Williams, Ennio Morricone, Morricone, Howard Shore, Ramin Djawadi, Joe Hisaishi, Lord of the Rings, Star Wars, Game of Thrones, Interstellar",
   ],
   [
-    { feel: { Passionate: 1, Melancholic: 0.6 }, kinds: { Piano: 1 }, energy: 0.35 },
+    {
+      feel: { Passionate: 1, Melancholic: 0.6 },
+      kinds: { Piano: 1 },
+      energy: 0.35,
+      manner: "night piano",
+    },
     "Liszt, Franz Liszt, Scriabin, Skrjabin, Fauré, Albéniz, Granados",
   ],
   [
@@ -1093,15 +1125,26 @@ const NAMES: readonly (readonly [Means, string])[] = [
       feel: { Vast: 1, Passionate: 0.9, Dark: 0.4 },
       kinds: { orchestra: 1, "string quartet": 0.6 },
       energy: 0.5,
+      manner: "evening strings",
     },
     "Wagner, Bruckner, Sibelius, Holst, Mussorgsky, Rimsky-Korsakov, Richard Strauss, Berlioz, Shostakovich, Schostakowitsch, Prokofiev, Prokofjew, Stravinsky, Strawinsky, Bartók",
   ],
   [
-    { feel: { Passionate: 1, Tender: 0.6 }, kinds: { Opera: 1, voice: 1 }, energy: 0.4 },
+    {
+      feel: { Passionate: 1, Tender: 0.6 },
+      kinds: { Opera: 1, voice: 1 },
+      energy: 0.4,
+      manner: "evening strings",
+    },
     "Verdi, Puccini, Rossini, Bizet, Pavarotti, Maria Callas, Andrea Bocelli, operetta",
   ],
   [
-    { feel: { Serene: 0.8, Playful: 0.6 }, kinds: { Baroque: 1 }, energy: 0.4 },
+    {
+      feel: { Serene: 0.8, Playful: 0.6 },
+      kinds: { Baroque: 1 },
+      energy: 0.4,
+      manner: "running lines",
+    },
     "Telemann, Corelli, Scarlatti, Couperin, Rameau, Albinoni, Lully",
   ],
   [
@@ -1109,6 +1152,7 @@ const NAMES: readonly (readonly [Means, string])[] = [
       feel: { Sacred: 1, Melancholic: 0.5 },
       kinds: { Renaissance: 1, Medieval: 1, "Early music": 0.9 },
       energy: 0.3,
+      manner: "still choir",
     },
     "gregorian, gregorian chant, gregorianik, Palestrina, Josquin, Hildegard von Bingen, William Byrd, Dowland, Allegri",
   ],

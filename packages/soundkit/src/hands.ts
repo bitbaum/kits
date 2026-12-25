@@ -86,6 +86,18 @@ const FIGURE = {
       put(at, s.beats - at + 0.05, open[toAndFro(i - 1, wide)] as number, i % per ? 0.31 : 0.36);
     }
   },
+  /** Lowest, highest, middle, highest: an accompaniment that is nowhere heavy. */
+  alberti(s, put) {
+    const per = parts(s, 5.2, [2, 4]);
+    const [low, mid, top] = s.hand as [number, number, number];
+    for (let i = 0; i < s.beats * per; i++)
+      put(
+        i / per,
+        1.05 / per,
+        [low, top ?? mid ?? low, mid ?? low, top ?? mid ?? low][i % 4] as number,
+        i % 4 ? 0.34 : 0.42,
+      );
+  },
   /** Three notes that lie close, round and round. */
   triplets(s, put) {
     const per = parts(s, 3.4, [3, 6]);
@@ -200,14 +212,14 @@ const LINE = {
       0,
       s.beats,
       s.fresh || s.nth % 2 === 0 ? s.root : fifthOf(s) > s.root + 7 ? s.root : fifthOf(s),
-      0.6,
+      0.68,
     );
   },
   /** Two keys an octave apart, held. */
   octaves(s, put) {
     if (!s.fresh && s.nth % 2) return;
-    put(0, s.beats * (s.fresh ? 1 : 2), s.root, 0.52);
-    if (s.root - 12 >= 24) put(0, s.beats * (s.fresh ? 1 : 2), s.root - 12, 0.46);
+    put(0, s.beats * (s.fresh ? 1 : 2), s.root, 0.6);
+    if (s.root - 12 >= 24) put(0, s.beats * (s.fresh ? 1 : 2), s.root - 12, 0.5);
   },
   /** A second voice: on every beat a step nearer to the next bass. */
   steps(s, put) {
@@ -227,19 +239,19 @@ const LINE = {
                 s.scale,
               );
       const busy = b % 2 === 1 && s.chance() < 0.55;
-      put(b, busy ? 0.47 : 0.94, note, b ? 0.42 : 0.5);
-      if (busy) put(b + 0.5, 0.47, along(note, far < 0 ? -1 : 1, s.scale), 0.38);
+      put(b, busy ? 0.47 : 0.94, note, b ? 0.52 : 0.6);
+      if (busy) put(b + 0.5, 0.47, along(note, far < 0 ? -1 : 1, s.scale), 0.46);
       last = note;
     }
   },
   /** The same note, twice a beat. */
   beats(s, put) {
-    for (let i = 0; i < s.beats * 2; i++) put(i / 2, 0.42, s.root, i % 2 ? 0.42 : 0.58);
+    for (let i = 0; i < s.beats * 2; i++) put(i / 2, 0.42, s.root, i % 2 ? 0.5 : 0.66);
   },
   /** One, and the chord does the rest. */
   oom(s, put) {
-    put(0, 0.9, s.root, 0.42);
-    if (s.beats === 4) put(2, 0.9, fifthOf(s), 0.36);
+    put(0, 0.9, s.root, 0.72);
+    if (s.beats === 4) put(2, 0.9, fifthOf(s), 0.6);
   },
   /** Every beat a note, and the last one leans on the next bar. */
   walk(s, put) {

@@ -200,7 +200,7 @@ export function cover(o: RemixOptions): Project {
       harmonyOf(p.of.h, p.from, beats, p.of.shift, every),
       st.colour,
       keyOf(p),
-      Array.from({ length: beats / every }, (_, i) => longest(tune, i * barBeats, barBeats)),
+      Array.from({ length: beats / every }, (_, i) => sungIn(tune, i * barBeats, barBeats)),
     );
     if (last) chords[chords.length - 1] = home(keyOf(p));
     const playing = (r: Hands): Playing => ({
@@ -266,7 +266,7 @@ export function cover(o: RemixOptions): Project {
     if (st.chords)
       put("chords", ending(written("chords"), chordAt(chords, st.chords.middle ?? 58)));
     if (st.lead && (p.tune || wide.has("lead"))) {
-      const l = tune.length ? graced(tune, scaleOf(keyOf(p))) : written("lead");
+      const l = tune.length ? graced(pushed(tune), scaleOf(keyOf(p))) : written("lead");
       put("lead", p.full ? doubled(l) : l);
     } else if (st.lead && parts[index + 1]?.tune) {
       // what leads into the tune is sung over the end of what comes before it
@@ -300,6 +300,24 @@ export function cover(o: RemixOptions): Project {
       const note = along(n.note, before && before.note < n.note ? -1 : 1, scale);
       return [{ at: n.at - small, beats: small, note, loud: n.loud * 0.72 }, n];
     });
+  }
+  /** A note on a beat comes half a beat too soon now and then, and stays. */
+  function pushed(notes: StudioNote[]): StudioNote[] {
+    const much = own.pushes ?? 0;
+    const chance = chanceOf("lead");
+    const out: StudioNote[] = [];
+    for (const n of notes) {
+      const last = out[out.length - 1];
+      const on = Math.abs(n.at - Math.round(n.at)) < 0.02 && n.at > 0.4;
+      // the first of a bar mostly stays where it is
+      const early = much && on && (!last || n.at - last.at > 0.9);
+      if (!early || chance() > much * (n.at % metre < 0.05 ? 0.5 : 1)) out.push(n);
+      else {
+        if (last && last.at + last.beats > n.at - 0.5) last.beats = n.at - 0.5 - last.at;
+        out.push({ ...n, at: n.at - 0.5, beats: n.beats + 0.5 });
+      }
+    }
+    return out;
   }
   /** The same an octave lower where there is room under it, or else above. */
   function doubled(notes: StudioNote[]): StudioNote[] {
@@ -409,14 +427,15 @@ export function cover(o: RemixOptions): Project {
   };
 }
 
-/** The class of the note that is sung longest in a stretch, or null. */
-function longest(tune: readonly StudioNote[], from: number, beats: number): number | null {
-  const lasts = (n: StudioNote) => Math.min(n.at + n.beats, from + beats) - Math.max(n.at, from);
-  const best = tune.reduce<StudioNote | null>(
-    (a, n) => (lasts(n) > (a ? lasts(a) : 0.05) ? n : a),
-    null,
-  );
-  return best ? best.note % 12 : null;
+/** The classes of the notes the tune has there, the longest first; none that only passes. */
+function sungIn(tune: readonly StudioNote[], from: number, beats: number): number[] {
+  const lasts = new Map<number, number>();
+  for (const n of tune) {
+    const x = Math.min(n.at + n.beats, from + beats) - Math.max(n.at, from);
+    if (x > 0.05) lasts.set(n.note % 12, (lasts.get(n.note % 12) ?? 0) + x);
+  }
+  const all = [...lasts].sort((a, b) => b[1] - a[1]);
+  return all.filter(([, x], i) => !i || x >= Math.min(0.5, beats / 8)).map(([k]) => k);
 }
 
 /** New music played by hand: a score is taken as if it had been heard. */

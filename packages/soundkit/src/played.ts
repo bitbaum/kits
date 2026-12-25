@@ -75,7 +75,7 @@ const STRUCK: Partial<Record<Played, Struck>> = {
   piano: {
     lasts: [7, 1.6],
     stiff: pianoStiff,
-    slope: 12,
+    slope: 16.5,
     knee: 260,
     floor: 72,
     at: 0.12,
@@ -103,16 +103,16 @@ const STRUCK: Partial<Record<Played, Struck>> = {
   harpsichord: {
     lasts: [4, 1.2],
     stiff: () => 0.00004,
-    slope: 7,
-    knee: 1500,
+    slope: 11.5,
+    knee: 900,
     floor: 90,
     at: 0.13,
-    dies: 19,
+    dies: 24,
     faster: 1.45,
     dull: 5200,
     after: [-10, 0.45],
-    knock: [-27, 4200, 0.02],
-    thud: -34,
+    knock: [-22, 3200, 0.02],
+    thud: -26,
     octave: -9,
     body: [
       [210, 3, 0.4],
@@ -143,16 +143,16 @@ const STRUCK: Partial<Record<Played, Struck>> = {
   harp: {
     lasts: [5, 1.4],
     stiff: () => 0.00006,
-    slope: 13.5,
-    knee: 330,
+    slope: 17,
+    knee: 300,
     floor: 80,
-    at: 0.37,
-    dies: 18,
+    at: 0.42,
+    dies: 14,
     faster: 1.6,
     dull: 1500,
     after: [-13, 0.5],
-    knock: [-36, 900, 0.03],
-    thud: -30,
+    knock: [-30, 800, 0.035],
+    thud: -24,
     body: [
       [190, 3, 0.35],
       [420, 2, 0.4],
@@ -161,16 +161,16 @@ const STRUCK: Partial<Record<Played, Struck>> = {
   guitar: {
     lasts: [4.4, 1.2],
     stiff: () => 0.00008,
-    slope: 11.5,
-    knee: 420,
+    slope: 10,
+    knee: 550,
     floor: 74,
-    at: 0.21,
-    dies: 21,
+    at: 0.16,
+    dies: 24,
     faster: 1.55,
     dull: 1250,
     after: [-12, 0.5],
-    knock: [-29, 1900, 0.022],
-    thud: -24,
+    knock: [-23, 2300, 0.022],
+    thud: -19,
     body: [
       [104, 6, 0.14],
       [208, 5, 0.12],
@@ -365,7 +365,7 @@ const HELD: Partial<Record<Played, Held>> = {
   strings: {
     players: (note) => (note < 50 ? 6 : 9),
     apart: 7,
-    vibrato: [5.4, 13],
+    vibrato: [5.5, 18],
     strength: (k) => 1 / k,
     body: (note) =>
       note < 50
@@ -383,14 +383,14 @@ const HELD: Partial<Record<Played, Held>> = {
             [1400, -4, 1.2],
             [2700, 5, 1],
           ],
-    top: 5200,
+    top: 4300,
     air: [-37, 3600],
     wide: 0.85,
   },
   violin: {
     players: () => 1,
     apart: 0,
-    vibrato: [5.7, 19],
+    vibrato: [5.8, 30],
     strength: (k) => 1 / k,
     body: (note) =>
       note < 52
@@ -409,14 +409,14 @@ const HELD: Partial<Record<Played, Held>> = {
             [2600, 7, 1.1],
           ],
     top: 6500,
-    air: [-34, 4200],
+    air: [-30, 4200],
     wide: 0.12,
   },
   choir: {
     players: (note) => (note < 48 ? 7 : 9),
-    apart: 11,
-    vibrato: [5.3, 17],
-    strength: (k, hz) => 1 / (k * (1 + ((k * hz) / 900) ** 1.1)),
+    apart: 14,
+    vibrato: [5.6, 34],
+    strength: (k, hz) => 1 / (k * (1 + ((k * hz) / 1300) ** 1.05)),
     // "a", from the tables singers were measured for: a man's below, a woman's above
     body: (note) =>
       note < 55
@@ -441,7 +441,7 @@ const HELD: Partial<Record<Played, Held>> = {
             ],
     voice: true,
     top: 7000,
-    air: [-38, 2600],
+    air: [-35, 3400],
     wide: 0.9,
   },
   organ: {
@@ -599,18 +599,18 @@ type Touch = {
   swell: number;
 };
 const TOUCH: Record<Played, Touch> = {
-  felt: { gain: 1.15, touch: 1.1, dark: 700, bright: 5200, rise: 0, fall: 0.28, swell: 0 },
-  piano: { gain: 1.1, touch: 1.15, dark: 900, bright: 12000, rise: 0, fall: 0.3, swell: 0 },
-  harpsichord: { gain: 0.6, touch: 0.3, dark: 15000, bright: 0, rise: 0, fall: 0.1, swell: 0 },
-  "music box": { gain: 0.8, touch: 0.9, dark: 3000, bright: 13000, rise: 0, fall: 2.4, swell: 0 },
-  harp: { gain: 1, touch: 1.1, dark: 900, bright: 9000, rise: 0, fall: 1.6, swell: 0 },
-  guitar: { gain: 1, touch: 1.05, dark: 1000, bright: 9000, rise: 0, fall: 0.5, swell: 0 },
-  "double bass": { gain: 1.3, touch: 1, dark: 500, bright: 4500, rise: 0, fall: 0.2, swell: 0 },
-  strings: { gain: 0.85, touch: 1.1, dark: 900, bright: 7000, rise: 0.16, fall: 0.45, swell: 0.12 },
-  violin: { gain: 0.85, touch: 1.1, dark: 1400, bright: 9000, rise: 0.07, fall: 0.22, swell: 0.14 },
-  choir: { gain: 0.95, touch: 1, dark: 1200, bright: 6000, rise: 0.3, fall: 0.7, swell: 0.12 },
-  organ: { gain: 0.75, touch: 0.15, dark: 9000, bright: 3000, rise: 0.035, fall: 0.16, swell: 0 },
-  accordion: { gain: 0.75, touch: 1, dark: 1500, bright: 7000, rise: 0.05, fall: 0.14, swell: 0.1 },
+  felt: { gain: 1.72, touch: 1.1, dark: 700, bright: 5200, rise: 0, fall: 0.28, swell: 0 },
+  piano: { gain: 1.65, touch: 1.15, dark: 900, bright: 5500, rise: 0, fall: 0.3, swell: 0 },
+  harpsichord: { gain: 1.25, touch: 0.3, dark: 9500, bright: 0, rise: 0, fall: 0.1, swell: 0 },
+  "music box": { gain: 1.2, touch: 0.9, dark: 3000, bright: 13000, rise: 0, fall: 2.4, swell: 0 },
+  harp: { gain: 1.5, touch: 1.1, dark: 900, bright: 5000, rise: 0, fall: 1.6, swell: 0 },
+  guitar: { gain: 1.7, touch: 1.05, dark: 1000, bright: 9000, rise: 0, fall: 0.5, swell: 0 },
+  "double bass": { gain: 1.95, touch: 1, dark: 500, bright: 4500, rise: 0, fall: 0.2, swell: 0 },
+  strings: { gain: 1.27, touch: 1.1, dark: 900, bright: 5500, rise: 0.16, fall: 0.45, swell: 0.12 },
+  violin: { gain: 1.27, touch: 1.1, dark: 1400, bright: 9000, rise: 0.07, fall: 0.22, swell: 0.14 },
+  choir: { gain: 1.42, touch: 1, dark: 2400, bright: 8000, rise: 0.3, fall: 0.7, swell: 0.12 },
+  organ: { gain: 1.12, touch: 0.15, dark: 9000, bright: 3000, rise: 0.035, fall: 0.16, swell: 0 },
+  accordion: { gain: 1.12, touch: 1, dark: 1500, bright: 7000, rise: 0.05, fall: 0.14, swell: 0.1 },
 };
 
 /** Plays a note from its sound, at `t` for `len` seconds; gives back when it has died away. */
@@ -648,7 +648,7 @@ export function playNote(
     src.stop(ends);
     return ends;
   }
-  const rise = Math.min(by.rise, len * 0.4);
+  const rise = Math.min(by.rise, len * 0.25);
   const end = t + Math.max(len, rise);
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(top * (1 - by.swell), t + rise);

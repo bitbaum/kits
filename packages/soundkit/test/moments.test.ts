@@ -268,7 +268,8 @@ test("a wish: what would spoil it counts against it, and one good kind is enough
 
 test("what is made anew has the manner of what was named, else of its kind, else of its feeling", () => {
   const manner = (words: string) => styleFor(wish(words));
-  assert.equal(manner("jazz"), "lo-fi beats");
+  assert.equal(manner("jazz"), "jazz trio");
+  assert.equal(manner("lo-fi hip hop"), "lo-fi beats");
   assert.equal(manner("something like Burial"), "night garage");
   assert.equal(manner("for the gym"), "liquid drum and bass");
   assert.equal(manner("a party"), "deep house");

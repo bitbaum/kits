@@ -308,6 +308,7 @@ export {
   type History,
 } from "./project.js";
 export { STYLES, STYLE_NAMES, byHand, type Style } from "./styles.js";
+export { readBrief, type Brief, type BriefOptions } from "./brief.js";
 export { readIdea, styleFor, type Idea } from "./idea.js";
 export { remix, projectFrom, creditsFor, mannersFor, nextTake, retaken, takesOf } from "./remix.js";
 export type { RemixOptions, Retake } from "./writing.js";

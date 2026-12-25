@@ -84,14 +84,14 @@ export const scaleOf = (key: { root: number; minor: boolean }): number[] =>
 export type Colour = "sevenths" | "sixths" | "jazz" | "chromatic";
 
 /**
- * The same harmony in another light. `sung`: the class of the note the tune has in
- * each of them, or null: a colour never lies a semitone beside it.
+ * The same harmony in another light. `sung`: the classes the tune has in each of
+ * them, the longest note first: a colour never lies a semitone beside one of them.
  */
 export function coloured(
   chords: readonly Harmony[],
   colour: Colour | undefined,
   key: { root: number; minor: boolean },
-  sung: readonly (number | null)[] = [],
+  sung: readonly (readonly number[])[] = [],
 ): Harmony[] {
   if (!colour) return [...chords];
   const scale = scaleOf(key);
@@ -102,10 +102,7 @@ export function coloured(
     const fifth = c.tones.find((t) => mod(t - r) === 7 || mod(t - r) === 6) ?? mod(r + 7);
     const minor = mod(third - r) === 3;
     const five = !minor && r === mod(key.root + 7);
-    const free = (t: number) => {
-      const s = sung[i];
-      return s === null || s === undefined || (mod(t - s) !== 1 && mod(s - t) !== 1);
-    };
+    const free = (t: number) => !(sung[i] ?? []).some((s) => mod(t - s) === 1 || mod(s - t) === 1);
     /** The one of two notes that is in the key. */
     const within = (a: number, b: number) => (scale.includes(mod(r + a)) ? mod(r + a) : mod(r + b));
     const add = (tones: number[], more: number[]) => [
@@ -136,12 +133,12 @@ export function coloured(
  * note that is sung: how they wrote in Ferrara about 1600. Where a line of four ends
  * the piece's own chord is heard, in major.
  */
-function thirdsApart(chords: readonly Harmony[], sung: readonly (number | null)[]): Harmony[] {
+function thirdsApart(chords: readonly Harmony[], sung: readonly (readonly number[])[]): Harmony[] {
   let last: { root: number; minor: boolean } | null = null;
   return chords.map((c, i) => {
     const own = c.tones[0] as number;
     const rests = i % 8 === 7 || i === 0;
-    const s = sung[i] ?? c.tones[i % c.tones.length] ?? own;
+    const s = sung[i]?.[0] ?? c.tones[i % c.tones.length] ?? own;
     let best = { root: own, minor: false };
     let least = Infinity;
     for (let root = 0; root < 12; root++)

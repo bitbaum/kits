@@ -18,80 +18,18 @@ import {
   type Role,
   type StudioTrack,
 } from "./project.js";
+import type { Track } from "./catalogue.js";
 import { readIdea } from "./idea.js";
+import { likeWhom, onlyPlayed, OUT_OF } from "./like.js";
 import { plain } from "./names.js";
-import { isLent, nextTake, type Lent } from "./remix.js";
+import { KIT, list, NOISES, PARTS, PLAYED } from "./parts.js";
+import { isLent, nextTake } from "./remix.js";
 import type { Retake } from "./writing.js";
 import { bare, feltIn, langOf, saidIn, type Lang } from "./said.js";
 import { STYLES } from "./styles.js";
 import { hearTouch, isEmptyTouch, NO, type Touch } from "./touch.js";
 import { soundingIn } from "./wheel.js";
 
-const list = (s: string) => s.split(", ");
-
-/** The parts, by what people call them. An instrument is in the recording, unless a part plays it. */
-const PARTS: readonly (readonly [Role, readonly string[]])[] = [
-  [
-    "drums",
-    list(
-      "drums, drum, beat, beats, percussion, rhythm, drum machine, schlagzeug, trommel, trommeln, batterie, rythme, tambour, tambours, bateria, ritmo, tambor, tambores, caja de ritmos",
-    ),
-  ],
-  ["bass", list("bass, bassline, low end, basse, bajo, baixo")],
-  [
-    "chords",
-    list("chords, chord, pads, pad, harmony, synths, synth, akkorde, accords, nappes, acordes"),
-  ],
-  [
-    "lead",
-    list(
-      "melody, lead, tune, melodic, melodie, melodia, melodisch, melodischer, melodieux, melodico",
-    ),
-  ],
-  [
-    "original",
-    list(
-      "original, recording, sample, samples, piece, source, passage, piano, cello, violin, viola, voice, voices, singer, singing, choir, guitar, harp, organ, orchestra, " +
-        "aufnahme, stelle, klavier, geige, violine, bratsche, stimme, stimmen, gesang, chor, gitarre, harfe, orgel, orchester, " +
-        "enregistrement, extrait, violon, violoncelle, alto, voix, chant, choeur, guitare, harpe, orgue, orchestre, " +
-        "grabacion, pasaje, violonchelo, chelo, voz, voces, canto, coro, guitarra, arpa, organo, orquesta, " +
-        "gravacao, trecho, violino, violoncelo, vozes, violao, harpa, orgao, orquestra",
-    ),
-  ],
-  [
-    "noise",
-    list(
-      "noise, crackle, hiss, rain, vinyl, knistern, rauschen, craquement, bruit, ruido, chiado, estalos",
-    ),
-  ],
-  ["cloud", list("cloud, drone, texture, wash, held sound, wolke, nuage, nube, nuvem")],
-];
-/** The drums one by one: "no hi-hats", "add claps". A hat is closed or open. */
-const KIT: readonly (readonly [readonly Drum[], readonly string[]])[] = [
-  [
-    ["kick"],
-    list("kick, kicks, kick drum, kick drums, bass drum, bassdrum, grosse caisse, bombo, bumbo"),
-  ],
-  [["snare"], list("snare, snares, snare drum, caisse claire, caja, caixa")],
-  [
-    ["clap"],
-    list(
-      "clap, claps, clapping, handclap, handclaps, hand claps, klatschen, klatscher, claquement, claquements, palmas, palmada, palmadas",
-    ),
-  ],
-  [
-    ["hat", "open"],
-    list(
-      "hat, hats, hihat, hihats, hi hat, hi hats, hi-hat, hi-hats, charleston, charley, charles, chimbal, chimbales",
-    ),
-  ],
-  [["tom"], list("tom, toms")],
-  [["rim"], list("rim, rims, rimshot, rimshots, rim shot, rim shots")],
-  [
-    ["ride"],
-    list("ride, rides, cymbal, cymbals, becken, cymbale, cymbales, platillo, platillos, prato"),
-  ],
-];
 /** Words above that say something else in another language: "das hat", "o tom" (the pitch). */
 const NOT_KIT: Partial<Record<Lang, string>> = { de: "hat", pt: "tom" };
 /** Nor are these a part: "más bajo", "mais alto" (how loud), "bajo el agua", "la pièce d'à côté" (a room). */
@@ -154,48 +92,6 @@ const RETURN =
   / (?:back|again|unmute|wieder|zuruck|remets|remettre|de nouveau|vuelve|devuelve|de vuelta|de nuevo|otra vez|de volta|volta|de novo|outra vez) | (?:in|on|rein|an) $/;
 /** "Drop the beat" lets it in. Any other thing that is dropped is gone. */
 const DROPPED = / drop (?:the |a |that |some |me (?:the|a) )?(?:beat|bass) /;
-/** "Add bells", "strings": a part by who plays it, and the manner that has it so. */
-const PLAYED: readonly (readonly [Lent, string, readonly string[]])[] = [
-  [
-    "chords",
-    "trip hop",
-    list(
-      "strings, violins, streicher, geigen, cordes, violons, cuerdas, violines, cordas, violinos",
-    ),
-  ],
-  ["chords", "deep house", list("electric piano, rhodes, keys, keyboard, teclado")],
-  ["chords", "dub techno", list("stab, stabs")],
-  [
-    "lead",
-    "liquid drum and bass",
-    list("bell, bells, chimes, glocken, glockenspiel, cloches, campanas, sinos"),
-  ],
-  ["lead", "melodic electronica", list("pluck, plucks, arp, arpeggio, arpeggios")],
-  [
-    "lead",
-    "trip hop",
-    list("flute, reed, clarinet, oboe, flote, klarinette, clarinette, hautbois, flauta, clarinete"),
-  ],
-  [
-    "lead",
-    "ambient drift",
-    list("glass, music box, spieluhr, boite a musique, caja de musica, caixa de musica"),
-  ],
-  ["bass", "trip hop", list("sub, sub bass")],
-  ["bass", "liquid drum and bass", list("growl, growling, growling bass, reese")],
-  ["bass", "dubstep", list("wobble bass, wobbly bass, wobbling bass, wobble")],
-  ["bass", "synthwave", list("synth bass, saw bass")],
-  [
-    "bass",
-    "faded tape",
-    list("double bass, upright bass, kontrabass, contrebasse, contrabajo, contrabaixo"),
-  ],
-];
-const NOISES: readonly (readonly ["rain" | "crackle" | "hiss", readonly string[]])[] = [
-  ["rain", list("rain, regen, pluie, lluvia, chuva")],
-  ["crackle", list("crackle, crackling, knistern, craquement, crepitar, estalos")],
-  ["hiss", list("hiss, tape hiss, rauschen, souffle, siseo, chiado")],
-];
 /** What a word does to a knob: the name of it, which knob, how far. */
 const TURNS: readonly (readonly [string, Knob, number, readonly string[]])[] = [
   [
@@ -293,7 +189,7 @@ const HEAVIER = list(
   "heavier, punchier, punchy, fatter, phat, more punch, more power, more powerful, schwerer, fetter, wuchtiger, druckvoller, mehr druck, plus lourd, plus puissant, plus percutant, plus de punch, mas duro, mas pesado, mas contundente, mas potente, mais pesado, mais potente, mais peso",
 );
 const SWUNG = list(
-  "groovier, groovy, groove, funky, funkier, jazzy, jazzier, swing, swingier, swung, bounce, bouncy, bouncier, shuffle, grooviger, beschwingter, schwungvoller, plus dansant, mas bailable, mais dancante",
+  "groovier, groovy, groove, funky, funkier, jazzier, swing, swingier, swung, bounce, bouncy, bouncier, shuffle, grooviger, beschwingter, schwungvoller, plus dansant, mas bailable, mais dancante",
 );
 const STRAIGHT = list("straighter, straight, gerader, gerade, plus droit, mas recto, mais reto");
 const BACKWARDS = list(
@@ -526,9 +422,17 @@ function restOf(t: Touch, p: Project): Did[] {
 
 /**
  * Each part of the sentence is one wish, done one after the other. `lang` is
- * the page's language; a sentence in another one is understood in that.
+ * the page's language; a sentence in another one is understood in that. With
+ * the catalogue's `tracks`, "like" anybody in it is a manner as well. `felt` is
+ * done where the words themselves do nothing.
  */
-export function changeByWords(p: Project, text: string, lang = "en"): Changed {
+export function changeByWords(
+  p: Project,
+  text: string,
+  lang = "en",
+  tracks: readonly Track[] = [],
+  felt?: Touch,
+): Changed {
   const did: Did[] = [];
   const unknown: string[] = [];
   const said = saidIn(langOf(text, lang));
@@ -706,12 +610,36 @@ export function changeByWords(p: Project, text: string, lang = "en"): Changed {
     .replace(ALONE_LAST, " only ")
     .replace(OTHERS, " without ")
     .split(/[,;.!?\n]/u)
-    .flatMap((x) => x.split(JOINED[said.lang]))
+    .flatMap((x) =>
+      x.split(JOINED[said.lang]).reduce<string[]>((l, y) => {
+        // "played with a guitar" is no "with a guitar"
+        if (l.length && onlyPlayed(l[l.length - 1] as string)) l[l.length - 1] += y;
+        else l.push(y);
+        return l;
+      }, []),
+    )
     .map((raw) => ({ raw, w: ` ${flat(raw)} ` }))
     .filter((x) => x.w.trim())
-    .map((x) => ({ ...x, own: verbOf(x.w) }))
+    .flatMap((x): { raw: string; w: string; own: Verb | null; as?: string }[] => {
+      const own = verbOf(x.w.replace(OUT_OF, ""));
+      // "as if Satie had written it, slower": how all of it is played, and then the rest
+      const like =
+        own === "without" || own === "less" ? null : likeWhom(` ${plain(x.raw)} `, tracks);
+      // "more echo for the guitar", "the bass like Chopin": of a part
+      const part =
+        !like ||
+        partsIn(` ${flat(like.rest)} `).some(isLent) ||
+        (partsIn(x.w).length &&
+          ((own && own !== "with") || TURNS.some(([, , , n]) => has(x.w, n))));
+      if (part) return [{ ...x, own }];
+      const w = ` ${flat(like.rest)} `;
+      return [
+        { ...x, own: null, as: like.style },
+        ...(w.trim() ? [{ raw: like.rest, w, own: verbOf(w) }] : []),
+      ];
+    })
     // "only the kick and the bass" is one wish
-    .reduce<{ raw: string; w: string; own: Verb | null }[]>((l, x) => {
+    .reduce<{ raw: string; w: string; own: Verb | null; as?: string }[]>((l, x) => {
       const last = l[l.length - 1];
       const more = last?.own === "only" && !x.own && (partsIn(x.w).length || kitIn(x.w).length);
       if (last && more && !TURNS.some(([, , , n]) => has(x.w, n))) {
@@ -727,8 +655,13 @@ export function changeByWords(p: Project, text: string, lang = "en"): Changed {
   let held: { roles: Role[]; kit: (readonly Drum[])[] } = { roles: [], kit: [] };
   /** The drums went out in this sentence: "no drums, but keep the hats" is the hats alone. */
   let hush = false;
-  for (const [at, { raw, w, own }] of wishes.entries()) {
+  for (const [at, { raw, w, own, as }] of wishes.entries()) {
     const before = did.length;
+    if (as) {
+      style = as;
+      did.push({ what: "style", style });
+      continue;
+    }
     const heard = hearTouch(raw, said.touches);
     const refused = own === "without";
     /** What was not understood here, but for the words that were understood as something else. */
@@ -1023,7 +956,7 @@ export function changeByWords(p: Project, text: string, lang = "en"): Changed {
       );
       missed();
     }
-    if (did.length === before && manner) {
+    if (did.length === before && manner && !refused && own !== "less") {
       style = manner;
       did.push({ what: "style", style });
     }
@@ -1037,6 +970,10 @@ export function changeByWords(p: Project, text: string, lang = "en"): Changed {
         did.push({ what: other === "piece" ? "else" : "other" });
       } else missed();
     }
+  }
+  if (felt && !did.length) {
+    paint(felt, []);
+    pictureOf(felt, text.trim(), []);
   }
   return {
     project: now,

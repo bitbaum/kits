@@ -1,0 +1,210 @@
+/**
+ * What somebody who makes music wants, from one sentence: a piece in a manner
+ * ("Für Elise as if Satie had written it"), new music ("something dark, as a
+ * tango"), or what is open, changed ("for strings", "no drums, slower").
+ *
+ * No model and no network. Where nothing was understood it says so, and an app
+ * may ask a model to say the same thing in words that are known here.
+ */
+import { readWish, type Lexicon } from "./ask.js";
+import type { Catalogue, Track } from "./catalogue.js";
+import { changeByWords, type Changed } from "./change.js";
+import { FEELINGS } from "./compose.js";
+import { readIdea, styleFor } from "./idea.js";
+import { folded } from "./letters.js";
+import { kindIn } from "./like.js";
+import { nameWord, plain, wordsOfName } from "./names.js";
+import { onlyParts } from "./parts.js";
+import type { Project } from "./project.js";
+import { bare, feltAs, langOf, saidIn } from "./said.js";
+import { STYLES } from "./styles.js";
+import { hearTouch, isEmptyTouch } from "./touch.js";
+
+export type Brief =
+  | {
+      do: "piece";
+      piece: Track;
+      /** The other one of "this with that". */
+      second: Track | null;
+      /** Pieces that may have been meant as well. */
+      others: Track[];
+      /** Null where nothing was said about it. */
+      style: string | null;
+      /** "Add the Swan": it is to be played over the one that is open. */
+      over: boolean;
+      /** False when it is a guess: say so. */
+      sure: boolean;
+      /** What else was said, of the piece that is made: "slower, with strings". */
+      also: string;
+    }
+  | {
+      do: "new";
+      /** One of `FEELINGS`. */
+      feeling: string;
+      style: string;
+      also: string;
+      /** Kinds of music that were named and cannot be made here; `style` is the nearest. */
+      absent?: string[];
+    }
+  /** Only a manner was named, and nothing is open: of whatever piece the app offers. */
+  | { do: "manner"; style: string }
+  | { do: "change"; changed: Changed; absent?: string[] }
+  | { do: "nothing"; changed: Changed | null };
+
+export type BriefOptions = {
+  /** What is open; without it there is nothing to change. */
+  project?: Project | null;
+  /** The page's language; the sentence may be in another. */
+  lang?: string;
+  /** What the manners are called on the page, in its language: name → one of `STYLES`. */
+  styles?: Record<string, string>;
+  /** The page's own words for feelings and instruments. */
+  lexicon?: Lexicon;
+};
+
+const has = (s: string, words: string) => new RegExp(` (?:${words})(?= )`, "u").test(s);
+/** Somebody who says so wants something that is not there yet. */
+const ASKS =
+  "something|anything|irgendwas|irgendetwas|was neues|(?:et)?was (?:mit|ohne|von|wie|aus|fur|zum|zur|ganz|neues|anderes|\\p{L}+es)|" +
+  "quelque chose|algo(?! (?:mas|mais|menos))|" +
+  "compose|write(?: me)?|invent|improvise|komponiere?|schreibe?|erfinde?|improvisiere?|ecris|invente|improvisa|compon|escribe|inventa|componha|escreva";
+/** The same where no part was named: "a new bass" is a part. */
+const NEW =
+  "new|another|other|next|neue[nrs]?|andere[nrs]?|nachste[nrs]?|nouvelle|nouveau|nouvel|autre|suivante?|nuev[oa]|otr[oa]|siguiente|nov[oa]|outr[oa]|proxim[oa]";
+const ANOTHER =
+  "another|other|next|different|andere[nrs]?|nachste[nrs]?|noch eine[nrs]?|autre|suivante?|otr[oa]|siguiente|outr[oa]|proxim[oa]";
+/** "Like moonlight on water": how what is there should be. */
+const LIKENESS = / (?:like|as if|as though|wie|als ob|als|comme|como) /;
+
+/** The words that are neither the name of a piece nor a number of it; `with` is one of them before the name. */
+function beside(left: string, pieces: readonly (Track | null)[]): { also: string; with: boolean } {
+  const theirs = new Set(
+    pieces.flatMap((t) =>
+      t ? [...wordsOfName(t, ["title", "work", "composer", "performer"])] : [],
+    ),
+  );
+  // "no 5" is a number, "no drums" is not
+  const words = ` ${left} `
+    .replace(/ (?:no|nr|op) (?=\d)/g, " ")
+    .split(" ")
+    .filter(Boolean);
+  const isName = (w: string) =>
+    w !== "no" && [w, nameWord(w), w.replace(/'s$/, "")].some((x) => theirs.has(x));
+  const first = words.findIndex(isName);
+  return {
+    also: words.filter((x) => !isName(x)).join(" "),
+    with: words.slice(0, Math.max(0, first)).some((x) => /^(?:with|mit|avec|con|com)$/.test(x)),
+  };
+}
+
+export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): Brief {
+  const words = text.trim();
+  const open = o.project ?? null;
+  const lang = o.lang ?? "en";
+  const said = saidIn(langOf(words, lang));
+  const lexicon = o.lexicon ?? said.lexicon;
+  const s = ` ${plain(words)} `;
+  const idea = readIdea(words, cat.tracks, o.styles);
+  const { left } = idea;
+  const feels = (x: string) => readWish(bare(x, said.lang), cat, lexicon);
+  const wish = feels(idea.rest || (idea.style ? "" : words));
+  const feeling = Object.entries(wish.feel)
+    .filter(([v]) => FEELINGS.includes(v))
+    .sort((a, b) => b[1] - a[1])[0]?.[0];
+
+  // "Moonlight, slower, no strings": what is said of the sound is no part of the name
+  const names = hearTouch(bare(left, said.lang), said.touches)
+    .unknown.map(plain)
+    .filter((x) => !onlyParts(x))
+    .join(" ");
+  const alone = names && !idea.second ? readIdea(names, cat.tracks) : null;
+  // by its title or whom it is by: "a heavy metal band" is not the band that plays it
+  const isBy = (t: Track) => {
+    const theirs = [...wordsOfName(t, ["title", "work", "composer"])];
+    return names
+      .split(" ")
+      .some((x) => x.length > 2 && theirs.some((y) => y.startsWith(x.slice(0, 5))));
+  };
+  const meant = alone?.tracks[0] && !alone.unsure && isBy(alone.tracks[0]) ? alone : idea;
+  const tracks = [...meant.tracks];
+  // "another Chopin" is not the one that is on
+  if (open && tracks.length > 1 && tracks[0]?.id === open.from && has(s, ANOTHER))
+    tracks.push(tracks.shift() as Track);
+  const [piece, ...others] = tracks;
+
+  const changed = open ? changeByWords(open, words, lang, cat.tracks) : null;
+  const own = changed?.did.filter((d) => d.what !== "style") ?? [];
+  // a word that is a feeling names no piece, unless it is a title: "something dark" is not The Long Dark
+  const isTitle = cat.tracks.some((t) => {
+    const title = plain(t.title);
+    return title === left || (left.includes(" ") && title.startsWith(`${left} `));
+  });
+  const isNamed = (x: Track) =>
+    isTitle ||
+    !feeling ||
+    wish.like.length > 0 ||
+    [wish, feels(names)].some((f) => f.titles?.length) ||
+    // "Moonlight with rain": the rain is a feeling, the moonlight is not
+    wish.unknown.some((y) => wordsOfName(x, ["title", "work"]).has(plain(y)));
+  if (piece && !meant.unsure && isNamed(piece) && !(own.length && !changed?.unknown.length)) {
+    const rest = beside(left, [piece, idea.second]);
+    return {
+      do: "piece",
+      piece,
+      second: idea.second,
+      others,
+      style: idea.style,
+      over:
+        !!open?.from &&
+        !idea.second &&
+        open.from !== piece.id &&
+        (rest.with || has(s, said.adds.map(folded).join("|"))),
+      sure: true,
+      also: rest.also,
+    };
+  }
+
+  const asked =
+    has(s, ASKS) ||
+    (has(s, NEW) && !own.some((d) => d.parts || d.what === "other" || d.what === "else"));
+  const absent = wish.absent && !idea.style ? { absent: wish.absent } : {};
+  if (changed && !asked) {
+    if (changed.did.length && changed.unknown.length <= 2 * changed.did.length)
+      return { do: "change", changed };
+    // "like Johnny Cash": the piece that is on, in the manner that comes nearest
+    if (wish.absent) {
+      const style = styleFor(wish);
+      const did = [{ what: "style", style }];
+      return { do: "change", changed: { ...changed, did, unknown: [], style }, ...absent };
+    }
+    // "like moonlight on water": only the feeling of it was understood
+    const touch = feltAs(wish.feel);
+    if (open && !changed.did.length && LIKENESS.test(s) && !isEmptyTouch(touch))
+      return { do: "change", changed: changeByWords(open, words, lang, cat.tracks, touch) };
+  }
+  const kind = idea.style ?? kindIn(s);
+  if (feeling || (asked && kind)) {
+    const style = kind ?? styleFor(wish);
+    const mood = feeling ?? STYLES[style]?.mood ?? "Dreamlike";
+    // what is said beside the feeling: "with rain, no drums"
+    const also = left
+      .split(" ")
+      .filter((w) => !((readWish(w, cat, lexicon).feel[mood] ?? 0) > 0))
+      .join(" ");
+    return { do: "new", feeling: mood, style, also, ...absent };
+  }
+  if (piece)
+    return {
+      do: "piece",
+      piece,
+      second: null,
+      others,
+      style: idea.style,
+      over: false,
+      sure: false,
+      also: "",
+    };
+  if (idea.style && !open) return { do: "manner", style: idea.style };
+  if (changed?.did.length) return { do: "change", changed };
+  return { do: "nothing", changed };
+}
