@@ -28,9 +28,9 @@ const SURELY = [
     "(?:kannst|könntest|würdest) du (?:(?:mir|uns)(?: bitte)?|bitte)(?: mal)?",
     "(?:können|könnten|würden) sie (?:(?:mir|uns)(?: bitte)?|bitte)(?: mal)?",
     "bitte",
-    "(?:peux-tu|pourrais-tu|tu peux|pouvez-vous|pourriez-vous|vous pouvez) m'aider à",
+    "(?:est-ce que )?(?:peux-tu|pourrais-tu|tu peux|pouvez-vous|pourriez-vous|vous pouvez) m'aider à",
     "s'il (?:te|vous) pla[iî]t",
-    "(?:me )?(?:puedes|podrías|puede|podría) ayudarme a",
+    "(?:puedes|podrías|puede|podría) ayudarme a|me (?:puedes|podrías|puede|podría) ayudar a",
     "(?:você )?(?:pode|poderia) me ajudar a",
     "por favor",
 ].join("|");
@@ -40,13 +40,15 @@ const SURELY = [
  */
 const MAYBE = "(?:can|could) you|(?:kannst|könntest) du|(?:können|könnten) sie|peux-tu|pourrais-tu|tu peux|pouvez-vous|pourriez-vous|vous pouvez|puedes|podrías|você (?:pode|poderia)";
 const END = "(?=[\\s,!.:]|$)[\\s,!.:]*";
-const ASKED = new RegExp(`^(?:${SURELY})${END}`, "iu");
-const ASKED_TOO = new RegExp(`^(?:${SURELY}|${MAYBE})${END}`, "iu");
+/** Spanish opens a question or a call with these. */
+const OPEN = "[¿¡]*";
+const ASKED = new RegExp(`^${OPEN}(?:${SURELY})${END}`, "iu");
+const ASKED_TOO = new RegExp(`^${OPEN}(?:${SURELY}|${MAYBE})${END}`, "iu");
 /**
  * "Hey, " and "Hey Virgil, ". Without a comma only before the asking itself:
  * "Hello world program in Rust" greets nobody.
  */
-const GREETED = new RegExp(`^(?:${HELLO})(?:\\s*[,!.:]+\\s*(?:\\p{L}+\\s*[,!:]+\\s*)?|\\s+\\p{L}+\\s*[,!:]+\\s*|\\s+(?:\\p{L}+\\s+)?(?=(?:${SURELY}|${MAYBE})(?:\\s|$)))`, "iu");
+const GREETED = new RegExp(`^${OPEN}(?:${HELLO})(?:\\s*[,!.:]+\\s*(?:\\p{L}+\\s*[,!:]+\\s*)?|\\s+\\p{L}+\\s*[,!:]+\\s*|\\s+(?:\\p{L}+\\s+)?(?=${OPEN}(?:${SURELY}|${MAYBE})(?:\\s|$)))`, "iu");
 /** Fewer words than this do not say what a chat is about. */
 const ENOUGH = 3;
 const words = (line) => line.split(" ").filter(Boolean).length;
@@ -66,8 +68,7 @@ function wanted(line) {
     // "Please play some jazz?" is no question any more.
     if (asked)
         rest = rest.replace(/^([^?]*?)\s*\?$/, "$1");
-    const first = String.fromCodePoint(rest.codePointAt(0));
-    return first.toUpperCase() + rest.slice(first.length);
+    return rest.replace(/^[¿¡]*\p{L}/u, (first) => first.toUpperCase());
 }
 /**
  * What a chat is called before anyone names it: what the person wanted first,
