@@ -47,8 +47,8 @@ export type TurnFailureKind = "busy" | "empty" | "timeout" | "error";
 /** Read a link's failure. A 429 of any kind is `busy`; the vendor's own words decide the rest. */
 export function turnFailureKind(error: unknown): TurnFailureKind {
   const e = (error ?? {}) as { message?: unknown; status?: unknown; kind?: unknown };
-  if (e.status === 429 || e.kind) return "busy";
   const message = String(e.message ?? "").toLowerCase();
+  if (e.status === 429 || e.kind || /\b429\b|rate limit/.test(message)) return "busy";
   if (/timeout|timed out|abort|no response within/.test(message)) return "timeout";
   if (/empty/.test(message)) return "empty";
   return "error";
@@ -137,10 +137,12 @@ export function createTurnMemory(opts: { now?: () => number } = {}): TurnMemory 
       );
       if (limit && Number(limit[1]) >= CAP_FLOOR) caps.set(linkId(link), Number(limit[1]));
       // "busy" is the cooldown's: it keeps the link out for exactly the wait the refusal named.
-      if (kind === "busy") return kind;
+      // A refusal the cooldown could not read (a caller's own client, a plain Error) sits out like an error.
+      if (kind === "busy" && cooldown.cooling().some((c) => c.link === linkId(link))) return kind;
       const r = row(link);
       r.strikes += 1;
-      r.benchedUntil = now() + Math.min(BENCH_MAX_MS, BENCH_MS[kind] * 2 ** (r.strikes - 1));
+      const base = BENCH_MS[kind === "busy" ? "error" : kind];
+      r.benchedUntil = now() + Math.min(BENCH_MAX_MS, base * 2 ** (r.strikes - 1));
       rows.set(linkId(link), r);
       return kind;
     },
@@ -172,7 +174,7 @@ export function sharedTurnMemory(): TurnMemory {
 
 export interface PlanTurnOptions {
   now?: number;
-  /** The reader's picked model: first, when it can be asked at all. */
+  /** The reader's picked model, as `model` or exactly as `provider/model`: first, when it can be asked at all. */
   pin?: string;
   /** The caller's own rating of a model, lower is better. Speed decides only between equals. */
   standing?: (model: string) => number;
@@ -237,15 +239,23 @@ export function planTurn(
       speed(a) - speed(b) ||
       at(a) - at(b),
   );
-  const pinned = opts.pin ? sorted.find((l) => l.model === opts.pin && tier(l) === 0) : undefined;
+  const pinned = opts.pin ? sorted.find((l) => isPick(l, opts.pin!) && tier(l) === 0) : undefined;
   return pinned ? [pinned, ...sorted.filter((l) => l !== pinned)] : sorted;
 }
 
 /**
  * The links one attempt of a turn is given, and what it should ask for.
  */
+/** Is this link the pick? An exact `provider/model` wins over a bare model name two vendors may share. */
+function isPick(link: Link, pin: string): boolean {
+  return linkId(link) === pin || link.model === pin;
+}
+
 export interface TurnAttempt {
-  /** How long this link may take. */
+  /**
+   * How long this link may take to give its FIRST sign (a word, a tool call),
+   * not the whole answer: with tools a good answer takes minutes.
+   */
   timeoutMs: number;
   /** `maxTokens` inside this link's learned output limit (`TurnMemory.cap`). */
   maxTokens: number | undefined;
@@ -262,7 +272,8 @@ export async function walkWithBudget<T>(options: {
   budgetMs: number;
   linkMs?: number | ((link: Link) => number);
   lastMs?: number;
-  attempt: (link: Link, timeoutMs: number) => Promise<T>;
+  /** `alive()` says the first word has come: that moment, not the end of a long answer, is what `ms` reports. */
+  attempt: (link: Link, timeoutMs: number, alive: () => void) => Promise<T>;
   /** An error that ends the walk at once: a cancelled request, text already shown, a tool that already ran. */
   fatal?: (error: unknown) => boolean;
   memory?: TurnMemory;
@@ -280,11 +291,17 @@ export async function walkWithBudget<T>(options: {
     if (i > 0 && left < MIN_MS) break;
     const last = i === options.links.length - 1;
     const own = typeof linkMs === "function" ? linkMs(link) : linkMs;
-    const timeoutMs = Math.max(MIN_MS, Math.min(left, last ? lastMs : own));
+    // A limit the caller set for this link holds for the last one too: a model
+    // on the person's computer that loads for a minute is not cut at `lastMs`.
+    const limit = !last ? own : options.linkMs === undefined ? lastMs : Math.max(lastMs, own);
+    const timeoutMs = Math.max(MIN_MS, Math.min(left, limit));
     const started = now();
+    let first: number | null = null;
     try {
-      const value = await options.attempt(link, timeoutMs);
-      const ms = now() - started;
+      const value = await options.attempt(link, timeoutMs, () => {
+        first ??= now();
+      });
+      const ms = (first ?? now()) - started;
       options.memory?.served(link, ms);
       return { value, link, ms };
     } catch (error) {
@@ -301,6 +318,8 @@ export async function walkWithBudget<T>(options: {
 
 /** Why a turn got no answer, in terms a screen can say. */
 export type TurnUnansweredReason =
+  /** The caller said to stay with the pick (`within`), and the pick is not in the chain. Nothing was asked. */
+  | "gone"
   /** Every link is at its limit: the free allowance is taken for now. */
   | "crowded"
   /** A background call stepped back for people who are waiting. Nothing was asked. */
@@ -331,11 +350,7 @@ export interface RunTurnOptions<T> extends Omit<PlanTurnOptions, "now" | "busyEl
    * Ask one link. Pass `onLinkFailure: turn.failed` to `complete()` or
    * `completeStream()` inside it, so the turn hears why a link did not serve.
    */
-  attempt: (
-    link: Link,
-    ask: TurnAttempt,
-    turn: { failed: (link: Link, error: Error) => void },
-  ) => Promise<T>;
+  attempt: (link: Link, ask: TurnAttempt, turn: TurnHooks) => Promise<T>;
   /** Default: this process's (`sharedTurnMemory`). Hand one in where no process keeps it. */
   memory?: TurnMemory;
   /** The whole turn. Default `TURN_MS`. */
@@ -348,6 +363,8 @@ export interface RunTurnOptions<T> extends Omit<PlanTurnOptions, "now" | "busyEl
    * Where the turn may go when the picked model cannot answer. `link`: nowhere
    * (a model on the person's own computer must not become an online one).
    * `provider`: other models of the same vendor. Default: the whole chain.
+   * With `within` set, a pick that is missing or not in the chain ends the
+   * turn as `gone`: it never falls open to the whole chain.
    */
   within?: "link" | "provider";
   /** Leave the links as given: a brought key's chain is the person's own order. */
@@ -356,6 +373,13 @@ export interface RunTurnOptions<T> extends Omit<PlanTurnOptions, "now" | "busyEl
   /** For `background`: where the machine's shared usage log is. Default the process's. */
   env?: Env;
   now?: () => number;
+}
+
+export interface TurnHooks {
+  /** Why this link did not serve. `complete()` reports it as `onLinkFailure`; an error merely thrown is recorded too. */
+  failed: (link: Link, error: Error) => void;
+  /** The first word has come. Speed is remembered from here, so a long answer does not read as a slow model. */
+  alive: () => void;
 }
 
 export interface TurnResult<T> {
@@ -375,7 +399,11 @@ export interface TurnResult<T> {
 export async function runTurn<T>(options: RunTurnOptions<T>): Promise<TurnResult<T>> {
   const now = options.now ?? Date.now;
   const memory = options.memory ?? sharedTurnMemory();
-  const pick = options.pin ? options.chain.find((l) => l.model === options.pin) : undefined;
+  const pin = options.pin;
+  const pick = pin
+    ? (options.chain.find((l) => linkId(l) === pin) ?? options.chain.find((l) => l.model === pin))
+    : undefined;
+  if (options.within && !pick) throw new TurnUnanswered("gone", [], null);
   const allowed =
     pick && options.within === "link"
       ? [pick]
@@ -405,6 +433,22 @@ export async function runTurn<T>(options: RunTurnOptions<T>): Promise<TurnResult
   const failed = (link: Link, error: Error) => {
     skipped.push({ link, kind: memory.failed(link, error) });
   };
+  const ask = async (link: Link, timeoutMs: number, alive: () => void) => {
+    const reported = skipped.length;
+    try {
+      return await options.attempt(
+        link,
+        { timeoutMs, maxTokens: memory.cap(link, options.maxTokens) },
+        { failed, alive },
+      );
+    } catch (error) {
+      // A person who pressed Stop, or a tool that already ran: nothing to hold against the link.
+      // Otherwise an error the attempt only threw is recorded here, so the memory learns either way.
+      const told = skipped.slice(reported).some((x) => x.link === link);
+      if (!options.fatal?.(error) && !told) failed(link, error as Error);
+      throw error;
+    }
+  };
   try {
     const done = await walkWithBudget({
       links,
@@ -414,12 +458,7 @@ export async function runTurn<T>(options: RunTurnOptions<T>): Promise<TurnResult
       memory,
       now,
       fatal: options.fatal,
-      attempt: (link, timeoutMs) =>
-        options.attempt(
-          link,
-          { timeoutMs, maxTokens: memory.cap(link, options.maxTokens) },
-          { failed },
-        ),
+      attempt: ask,
     });
     return { ...done, skipped };
   } catch (error) {

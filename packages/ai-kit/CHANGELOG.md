@@ -13,7 +13,7 @@ Application adoption and deployment evidence are tracked separately.
   - `walkWithBudget` gives each link its own limit and the turn one budget (40 s by default);
   - `TurnMemory` holds it per process (`sharedTurnMemory`) or is handed in;
   - `priority: "background"` never asks a link that is refusing, here or in another app on the same machine (read from the shared usage log), and ends as `deferred` without spending a request;
-  - `within: "link"` keeps a person's pick from being replaced; `fatal` stops a retry after something already ran;
+  - `within: "link"` keeps a person's pick from being replaced, and a pick that is not in the chain ends the turn as `gone` instead of falling open; `fatal` stops a retry after something already ran and holds nothing against the link;
   - a turn nobody answered throws `TurnUnanswered` with `crowded`, `deferred` or `failed`, and when to try again.
   Nothing existing changes: `complete()` and `completeStream()` are asked one link at a time from inside `attempt`.
 

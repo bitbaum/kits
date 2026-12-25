@@ -142,6 +142,7 @@ export {
   type TurnPriority,
   type TurnFailureKind,
   type TurnAttempt,
+  type TurnHooks,
   type TurnResult,
   type TurnUnansweredReason,
   type RunTurnOptions,

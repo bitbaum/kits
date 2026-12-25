@@ -301,3 +301,85 @@ test("a background call steps back when a link is refusing, here or in another a
   const waiting = await runTurn({ chain: [small], memory: fresh, now: c.now, env, attempt });
   assert.equal(waiting.value, "caption", "somebody waiting is still served");
 });
+
+test("told to stay with a pick that is not there, the turn ends as gone and asks nobody", async () => {
+  let asked = 0;
+  const attempt = async () => {
+    asked++;
+    return "online";
+  };
+  const local = link("ollama", "mine");
+  for (const opts of [
+    { chain: [big, small], pin: "mine", within: "link" },
+    { chain: [big, small], pin: "mine", within: "provider" },
+    { chain: [local, big], within: "link" },
+  ]) {
+    const out = await runTurn({ ...opts, memory: createTurnMemory(), attempt }).catch((e) => e);
+    assert.ok(out instanceof TurnUnanswered);
+    assert.equal(out.reason, "gone");
+  }
+  assert.equal(asked, 0);
+});
+
+test("a pick written as provider/model is that vendor's, not another's model of the same name", async () => {
+  const mine = link("ollama", "big");
+  const asked = [];
+  await runTurn({
+    chain: [big, mine],
+    memory: createTurnMemory(),
+    pin: "ollama/big",
+    within: "link",
+    attempt: async (l) => asked.push(l.provider.id),
+  });
+  assert.deepEqual(asked, ["ollama"]);
+});
+
+test("a limit the caller set holds for a single link; speed is remembered from the first word", async () => {
+  const c = clock();
+  const local = link("ollama", "mine");
+  let given = 0;
+  const m = createTurnMemory({ now: c.now });
+  const r = await runTurn({
+    chain: [local],
+    memory: m,
+    now: c.now,
+    budgetMs: 120_000,
+    linkMs: () => 90_000,
+    attempt: async (_l, { timeoutMs }, turn) => {
+      given = timeoutMs;
+      c.add(800);
+      turn.alive();
+      c.add(60_000);
+      return "after tools";
+    },
+  });
+  assert.equal(given, 90_000);
+  assert.equal(r.ms, 800);
+  assert.equal(m.latency(local), 800);
+});
+
+test("an error the attempt only threw is still learned from; one the caller calls fatal is not", async () => {
+  const m = createTurnMemory();
+  const refused = Object.assign(new Error("HTTP 429 rate limit"), { status: 429 });
+  const out = await runTurn({
+    chain: [big],
+    memory: m,
+    attempt: async () => {
+      throw refused;
+    },
+  }).catch((e) => e);
+  assert.equal(out.reason, "crowded");
+  assert.ok(m.benchedUntil(big) > Date.now(), "it sits out although nobody reported it");
+
+  const m2 = createTurnMemory();
+  const stopped = new Error("This operation was aborted");
+  await runTurn({
+    chain: [big],
+    memory: m2,
+    fatal: (e) => e === stopped,
+    attempt: async () => {
+      throw stopped;
+    },
+  }).catch(() => {});
+  assert.equal(m2.benchedUntil(big), 0, "pressing Stop is not the model's fault");
+});
