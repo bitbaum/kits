@@ -439,6 +439,8 @@
   font: 400 0.875rem/1.5 var(--acct-font);
   color: var(--acct-fg-2);
   margin: 0;
+  /* An address is one long word: it breaks rather than push the page sideways. */
+  overflow-wrap: anywhere;
 }
 .acct-auth-input {
   min-height: var(--acct-target);
