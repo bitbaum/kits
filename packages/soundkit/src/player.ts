@@ -76,7 +76,12 @@ export type Player = {
   selection(): Selection;
   /** The tracks the narrowing lets through (all, when it lets none). */
   pool(): Track[];
+  /** From the press on: a pause counts at once, while the sound still fades. */
   playing(): boolean;
+  /** Told to play, and nothing is heard yet: the file is still on its way. */
+  waiting(): boolean;
+  /** The file did not come, or could not be played. `play()` asks for it again. */
+  failed(): boolean;
   /** Has the listener pressed play at least once this visit? */
   started(): boolean;
   /** Was it playing when the page was left? (A hard load in the middle of a piece may call `play()`.) */
@@ -165,6 +170,12 @@ export function createPlayer(o: PlayerOptions): Player {
   let started = !q.fresh && !!visit?.started;
   const was = !q.fresh && !!visit?.playing;
   let fadeId = 0;
+  let leaving = false; // paused, and fading out
+  let late = false; // playing, and waiting for data
+  let broken = false; // the file did not come
+  let own = false; // the piece on now came by itself, not by hand
+  let missed = 0; // how many in a row did not come
+  let loadId = 0;
   audio.preload = "none";
 
   const byId = new Map(cat.tracks.map((t) => [t.id, t]));
@@ -178,6 +189,7 @@ export function createPlayer(o: PlayerOptions): Player {
     order: o.order ? o.order() : cat.tracks.map((t) => t.id),
   });
   const ready = () => !!audio.src && audio.readyState > 0;
+  const playing = () => !audio.paused && !leaving && !broken;
   const position = () => (ready() ? audio.currentTime : resumeAt);
   const duration = () =>
     Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : track().seconds;
@@ -187,7 +199,7 @@ export function createPlayer(o: PlayerOptions): Player {
       current: q.current,
       t: position(),
       started,
-      playing: !audio.paused,
+      playing: playing(),
       manual: q.manual,
       step: q.step,
       played: q.played,
@@ -212,13 +224,42 @@ export function createPlayer(o: PlayerOptions): Player {
   }
 
   function load() {
+    fadeId++; // the piece before may still be fading out: that must not stop this one
+    leaving = late = broken = own = false;
+    loadId++;
     resumeAt = 0;
     audio.src = o.src(track());
   }
 
+  /** Nothing to hear, and it says so once: the element and `play()` both tell of one failure. */
+  function fail() {
+    if (broken) return;
+    late = false;
+    fadeId++;
+    // one that came by itself is passed over, so a set does not end at a hole in it
+    if (own && missed < (list.length || 3)) {
+      missed++;
+      return follow();
+    }
+    broken = true;
+    audio.pause();
+    emit("error");
+    emit("change");
+  }
+
   function play(): Promise<void> {
     if (q.fresh) q = Q.begin(q, cat.tracks, opts());
-    if (!audio.src) {
+    if (leaving && !audio.paused) {
+      // taken back while it fades: it swells again from where it is
+      leaving = false;
+      fade(level);
+      emit("change");
+      save();
+      return Promise.resolve();
+    }
+    if (!audio.src || broken) {
+      if (broken) resumeAt = position();
+      broken = false;
       audio.src = o.src(track());
       if (resumeAt) {
         const at = resumeAt;
@@ -233,10 +274,18 @@ export function createPlayer(o: PlayerOptions): Player {
       }
     }
     started = true;
+    fadeId++;
     audio.volume = 0;
+    const mine = loadId;
     return Promise.resolve(audio.play())
-      .then(() => fade(level))
-      .catch(() => emit("error"))
+      .then(() => {
+        if (mine === loadId && !leaving) fade(level);
+      })
+      .catch((e: unknown) => {
+        // broken off by the next piece or by a pause, or a browser that wants a press first: the file is fine
+        const name = (e as { name?: string } | null)?.name;
+        if (mine === loadId && name !== "AbortError" && name !== "NotAllowedError") fail();
+      })
       .finally(() => {
         emit("change");
         save();
@@ -244,7 +293,14 @@ export function createPlayer(o: PlayerOptions): Player {
   }
 
   function pause() {
-    fade(0, () => audio.pause());
+    if (audio.paused) return;
+    leaving = true;
+    fade(0, () => {
+      leaving = false;
+      audio.pause();
+    });
+    emit("change");
+    save();
   }
 
   /** The next of the set that has not been sent away, or null at its end. */
@@ -253,7 +309,7 @@ export function createPlayer(o: PlayerOptions): Player {
     return list.slice(at + 1).find((id) => !q.hidden.includes(id)) ?? null;
   }
 
-  function next(keepPlaying = !audio.paused) {
+  function next(keepPlaying = playing()) {
     trail.push(q.current);
     const id = list.length ? nextOfList() : null;
     if (id) q = Q.pick(q, id);
@@ -264,8 +320,17 @@ export function createPlayer(o: PlayerOptions): Player {
     if (!id) q = Q.next({ ...q, fresh: false }, cat.tracks, opts());
     load();
     if (keepPlaying) void play();
-    else emit("change");
+    else {
+      if (!audio.paused) audio.pause();
+      emit("change");
+    }
     save();
+  }
+
+  /** On to the next without anybody asking. */
+  function follow() {
+    next(true);
+    own = true;
   }
 
   function pick(id: string) {
@@ -286,20 +351,22 @@ export function createPlayer(o: PlayerOptions): Player {
       const s = selectTracks(cat, sel);
       return s.length ? s : cat.tracks.slice();
     },
-    playing: () => !audio.paused,
+    playing,
+    waiting: () => late && playing(),
+    failed: () => broken,
     started: () => started,
     wasPlaying: () => was,
     position,
     duration,
     play,
     pause,
-    toggle: () => (audio.paused ? void play() : pause()),
+    toggle: () => (playing() ? pause() : void play()),
     next,
     previous() {
       const before = position() > 4 ? undefined : trail.pop();
       if (!before) return api.seek(0);
       q = Q.pick(q, before);
-      const on = !audio.paused;
+      const on = playing();
       load();
       if (on) void play();
       else emit("change");
@@ -313,7 +380,7 @@ export function createPlayer(o: PlayerOptions): Player {
       if (first && start) {
         if (first !== q.current) return pick(first);
         q = Q.pick(q, first);
-        if (audio.paused) void play();
+        if (!playing()) void play();
       }
       emit("change");
       save();
@@ -321,7 +388,7 @@ export function createPlayer(o: PlayerOptions): Player {
     surprise() {
       list = [];
       q = Q.surprise(q);
-      if (!audio.paused) next(true);
+      if (playing()) next(true);
       else {
         emit("change");
         save();
@@ -333,7 +400,7 @@ export function createPlayer(o: PlayerOptions): Player {
       q = Q.surprise(q);
       // the piece on now stays if it belongs; otherwise the next is drawn from the new set
       if (!allow()(track())) {
-        if (audio.paused) {
+        if (!playing()) {
           q = Q.draw({ ...q, fresh: false }, cat.tracks, opts());
           load();
         } else return next(true);
@@ -350,7 +417,7 @@ export function createPlayer(o: PlayerOptions): Player {
     },
     hide(id = q.current) {
       q = Q.hide(q, id);
-      if (id === q.current) return next(!audio.paused);
+      if (id === q.current) return next(playing());
       emit("change");
       save();
     },
@@ -380,12 +447,20 @@ export function createPlayer(o: PlayerOptions): Player {
     emit("change");
     save();
   });
-  audio.addEventListener("ended", () => next(true));
-  audio.addEventListener("waiting", () => emit("loading"));
-  audio.addEventListener("playing", () => emit("ready"));
-  audio.addEventListener("error", () => emit("error"));
+  audio.addEventListener("ended", follow);
+  audio.addEventListener("waiting", () => {
+    late = true;
+    emit("loading");
+  });
+  audio.addEventListener("playing", () => {
+    late = false;
+    missed = 0;
+    emit("ready");
+  });
+  audio.addEventListener("error", fail);
   audio.addEventListener("loadedmetadata", () => emit("time"));
   audio.addEventListener("timeupdate", () => {
+    late = false;
     emit("time");
     const t = clock();
     if (t - lastSave > 4000) {

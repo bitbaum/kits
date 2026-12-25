@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.13.0 — 2026-12-25
+
+The play button means what it says.
+
+- Fixed: a pause counts from the press, not from the end of the fade, and play
+  pressed while it fades takes it back. Before, that press was lost.
+- Fixed: a piece that would not load went on saying it plays. Now `playing()` is
+  false, `failed()` says why, "error" comes once, and `play()` asks for the file
+  again and goes on where it had stopped.
+- Fixed: the fade-out of the piece before could stop a slow next one, and a load
+  broken off by the next piece counted as an error.
+- Fixed: a set stopped at the first piece that would not load. One that comes by
+  itself is now passed over; one chosen by hand is not.
+- New: `waiting()`: told to play, and the file is still on its way.
+
 ## 0.12.0 — 2026-12-25
 
 A map of all the music, and sentences that are not read backwards.

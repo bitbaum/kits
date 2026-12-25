@@ -264,6 +264,194 @@ test("player: play draws for the moment, fades in, ends into the next, remembers
   assert.equal(again.currentTime, 42);
 });
 
+/** Frames that wait until the test says what time it is. */
+function hands() {
+  let t = 0;
+  let due: ((n: number) => void)[] = [];
+  return {
+    clock: () => t,
+    frame: (cb: (n: number) => void) => void due.push(cb),
+    at(ms: number) {
+      t = ms;
+      const now = due;
+      due = [];
+      now.forEach((f) => f(t));
+    },
+  };
+}
+const soon = () => new Promise<void>((r) => setTimeout(r, 0));
+const named = (name: string) => Object.assign(new Error(name), { name });
+
+test("player: a pause counts from the press, and play takes it back while it fades", async () => {
+  const audio = fakeAudio();
+  const time = hands();
+  const p = createPlayer({
+    catalogue: cat,
+    audio: audio as AudioLike,
+    src: (x) => x.id,
+    fadeMs: 1000,
+    ...time,
+  });
+  await p.play();
+  time.at(1000);
+  assert.equal(audio.volume, 0.7);
+  let changes = 0;
+  p.subscribe((e) => (changes += e === "change" ? 1 : 0));
+  p.toggle();
+  assert.equal(p.playing(), false, "the button changes with the press");
+  assert.equal(changes, 1);
+  assert.equal(audio.paused, false, "the sound still fades");
+  time.at(1500);
+  assert.ok(audio.volume < 0.4);
+  p.toggle();
+  assert.equal(p.playing(), true);
+  time.at(1500);
+  time.at(2600);
+  assert.equal(audio.paused, false, "the pause before no longer comes");
+  assert.equal(audio.volume, 0.7);
+  assert.equal(audio.plays, 1);
+  p.pause();
+  time.at(3700);
+  assert.equal(audio.paused, true);
+  // paused and then "next": the next piece waits too
+  await p.play();
+  time.at(5000);
+  p.pause();
+  p.next();
+  assert.equal(p.playing(), false);
+});
+
+test("player: a fade-out never stops the piece picked meanwhile", async () => {
+  const audio = fakeAudio();
+  const time = hands();
+  const p = createPlayer({ catalogue: cat, audio: audio as AudioLike, src: (x) => x.id, ...time });
+  p.pick("t0");
+  await soon();
+  time.at(1200);
+  p.pause();
+  let come!: () => void;
+  audio.play = () => {
+    audio.paused = false;
+    return new Promise<void>((r) => (come = r));
+  };
+  p.pick("t1"); // slow to come: longer than the fade of the piece before
+  time.at(9000);
+  assert.equal(audio.paused, false);
+  assert.equal(p.playing(), true);
+  come();
+  await soon();
+  time.at(9000);
+  time.at(11000);
+  assert.equal(audio.volume, 0.7);
+});
+
+test("player: a file that does not come is said once, and play asks for it again", async () => {
+  const audio = fakeAudio();
+  const p = createPlayer({
+    catalogue: cat,
+    audio: audio as AudioLike,
+    src: (x) => x.id,
+    frame: instant,
+  });
+  const said: string[] = [];
+  p.subscribe((e) => said.push(e));
+  const play = audio.play;
+  audio.play = () => {
+    audio.paused = false;
+    return Promise.reject(named("NotSupportedError"));
+  };
+  p.pick("t2");
+  audio.fire("error");
+  await soon();
+  assert.equal(said.filter((e) => e === "error").length, 1);
+  assert.equal(p.failed(), true);
+  assert.equal(p.playing(), false, "nothing is heard, so it does not say it plays");
+  audio.play = play;
+  audio.src = "";
+  await p.play();
+  assert.equal(audio.src, "t2", "asked for again");
+  assert.equal(p.failed(), false);
+  assert.equal(p.playing(), true);
+});
+
+test("player: a set goes on over a hole in it, and stops when nothing comes at all", async () => {
+  const audio = fakeAudio();
+  const p = createPlayer({
+    catalogue: cat,
+    audio: audio as AudioLike,
+    src: (x) => x.id,
+    frame: instant,
+  });
+  const gone = new Set(["t1", "t2"]);
+  audio.play = () => {
+    audio.paused = false;
+    if (gone.has(audio.src)) {
+      queueMicrotask(() => audio.fire("error"));
+      return soon().then(() => Promise.reject(named("NotSupportedError")));
+    }
+    audio.fire("playing");
+    return Promise.resolve();
+  };
+  let errors = 0;
+  p.subscribe((e) => (errors += e === "error" ? 1 : 0));
+  p.setList(["t0", "t1", "t2", "t3"]);
+  await soon();
+  audio.fire("ended");
+  for (let i = 0; i < 6; i++) await soon();
+  assert.equal(p.track().id, "t3", "the two that do not come are passed over");
+  assert.equal(p.playing(), true);
+  assert.equal(errors, 0);
+  for (const x of cat.tracks) gone.add(x.id);
+  audio.fire("ended");
+  for (let i = 0; i < 20; i++) await soon();
+  assert.equal(p.failed(), true, "no network at all: it stops and says so");
+  assert.equal(errors, 1);
+  gone.clear();
+  gone.add("t1");
+  p.pick("t1");
+  for (let i = 0; i < 4; i++) await soon();
+  assert.equal(p.track().id, "t1", "one chosen by hand is not passed over");
+  assert.equal(p.failed(), true);
+});
+
+test("player: a load broken off, and a browser that wants a press first, are no failure", async () => {
+  for (const name of ["AbortError", "NotAllowedError"]) {
+    const audio = fakeAudio();
+    const p = createPlayer({
+      catalogue: cat,
+      audio: audio as AudioLike,
+      src: (x) => x.id,
+      frame: instant,
+    });
+    const said: string[] = [];
+    p.subscribe((e) => said.push(e));
+    audio.play = () => Promise.reject(named(name));
+    await p.play();
+    assert.equal(said.includes("error"), false, name);
+    assert.equal(p.failed(), false, name);
+    assert.equal(p.playing(), false, name);
+  }
+});
+
+test("player: it says when the file is still on its way", async () => {
+  const audio = fakeAudio();
+  const p = createPlayer({
+    catalogue: cat,
+    audio: audio as AudioLike,
+    src: (x) => x.id,
+    frame: instant,
+  });
+  await p.play();
+  assert.equal(p.waiting(), false);
+  audio.fire("waiting");
+  assert.equal(p.waiting(), true);
+  audio.fire("playing");
+  assert.equal(p.waiting(), false);
+  audio.fire("waiting");
+  p.pause();
+  assert.equal(p.waiting(), false, "nothing is waited for once it is paused");
+});
+
 test("player: a narrowing keeps the piece if it belongs, draws another if not, and is remembered", async () => {
   const audio = fakeAudio();
   const local = memory();
