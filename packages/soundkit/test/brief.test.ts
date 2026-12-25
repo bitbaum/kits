@@ -425,6 +425,24 @@ test("new music is written, whatever old music has the word in its title", () =>
   ];
   check(rows, null);
   check(rows, open);
+  // theirs is how it moves, the strings are what it is for
+  assert.equal(
+    told(readBrief("write a sad song in the style of Chopin for strings", cat)),
+    "new Melancholic as evening strings, after nocturne",
+  );
+  // minor or major, with its key or without one
+  for (const [text, minor] of [
+    ["write a song in C minor", true],
+    ["write a waltz in a major key", false],
+    ["schreib ein Lied in Moll", true],
+    ["\u00e9cris une valse en r\u00e9 majeur", false],
+    ["escribe algo triste en la menor", true],
+    ["componha uma valsa em modo menor", true],
+    ["write a waltz", undefined],
+  ] as const) {
+    const wish = readBrief(text, cat);
+    assert.equal("minor" in wish ? wish.minor : undefined, minor, text);
+  }
   // a search stays one
   check(
     [

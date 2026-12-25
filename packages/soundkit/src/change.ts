@@ -288,9 +288,18 @@ const SOLFEGE: Record<string, string> = {
 const A_KEY =
   "([a-h]|do|re|mi|fa|sol|la|si)(is|es|s)?[ -]?(sharp|flat|#|b|diese|bemol|sostenido|sustenido)?[ -]?(major|minor|dur|moll|majeur|mineur|mayor|menor|maior)";
 const KEY_SAID = new RegExp(` ${A_KEY} $`);
-/** The words of a sentence, folded, that say its key: "c" and "minor". */
-export const keyWords = (s: string): string[] =>
-  [...s.matchAll(new RegExp(` ${A_KEY}(?= )`, "g"))].flatMap((m) => m[0].trim().split(/[ -]/));
+/** "In Dur", "en mode mineur", "in a major key": only whether it is minor. */
+const A_MODE =
+  "(?:in|en|em)(?: an?| einer?| une?| una| uma?)?(?: mode| modo| ton| tonart| tonalite| tonalidade?)? (major|minor|dur|moll|majeur|mineur|mayor|menor|maior)(?: key)?";
+const keyIn = (s: string) =>
+  new RegExp(` ${A_KEY}(?! key)(?= )`).exec(s) ?? new RegExp(` ${A_MODE}(?= )`).exec(s);
+/** Whether a sentence, folded, wants a minor key or a major one; undefined where it says neither. */
+export function modeSaid(s: string): boolean | undefined {
+  const mode = keyIn(s)?.at(-1);
+  return mode ? /^(?:minor|moll|mineur|menor)$/.test(mode) : undefined;
+}
+/** The words that say so: "c" and "minor". */
+export const keyWords = (s: string): string[] => keyIn(s)?.[0].trim().split(/[ -]/) ?? [];
 /** "In D minor", "cis-Moll", "en la menor". The German B is the B flat of the others. */
 function keySaid(w: string): Key | null {
   const m = KEY_SAID.exec(w);

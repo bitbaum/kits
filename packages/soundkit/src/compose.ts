@@ -294,6 +294,8 @@ export type ComposeOptions = {
   metre?: 3 | 4;
   /** Another tune over the same chords, where it comes after recordings: any number. */
   tune?: number;
+  /** In a minor key, or in a major one; where nothing is said it is as they do, or as the feeling has it. */
+  minor?: boolean;
 };
 
 export function compose(feeling: string, o: ComposeOptions = {}): Score {
@@ -320,7 +322,11 @@ export function compose(feeling: string, o: ComposeOptions = {}): Score {
   const chance = () => seeded(++n);
   const pick = <T>(a: readonly T[]): T => a[Math.floor(chance() * a.length)] as T;
 
-  const scaleName = pick(c.scales);
+  const inMode = c.scales.filter((x) => (SCALES[x][2] === 3) === o.minor);
+  const scaleName =
+    o.minor === undefined
+      ? pick(c.scales)
+      : pick(inMode.length ? inMode : [o.minor ? ("minor" as const) : ("major" as const)]);
   const scale = SCALES[scaleName];
   const tonic = Math.floor(chance() * 12);
   const groove = o.groove === false ? null : (o.groove ?? pick(c.grooves));
@@ -487,7 +493,8 @@ function composeAfter(
   ];
   const pick = <T>(a: readonly T[], chance: Chance): T => a[Math.floor(chance() * a.length)] as T;
   const like = pick(h.each, outer);
-  const minor = outer() < h.minor;
+  const theirs = outer() < h.minor;
+  const minor = o.minor ?? theirs;
   const key = { root: Math.floor(outer() * 12), minor };
   const name = o.groove === false ? null : (o.groove ?? pick(c.grooves, outer));
   if (name && !GROOVES[name]) throw new Error(`no groove called ${name}`);

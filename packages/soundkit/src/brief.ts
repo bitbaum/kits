@@ -8,7 +8,7 @@
  */
 import { isBy, readWish, type Lexicon } from "./ask.js";
 import type { Catalogue, Track } from "./catalogue.js";
-import { changeByWords, keyWords, type Changed } from "./change.js";
+import { changeByWords, keyWords, modeSaid, type Changed } from "./change.js";
 import { FEELINGS } from "./compose.js";
 import { readIdea, styleFor } from "./idea.js";
 import { folded } from "./letters.js";
@@ -44,6 +44,8 @@ export type Brief =
       style: string;
       /** The recordings it is to move like, where somebody or a piece was named: "like Satie". Else ask `learnFrom`. */
       after?: Track[];
+      /** "In C minor", "in Dur": to be written in such a key; `also` has the key itself. */
+      minor?: boolean;
       also: string;
       /** Kinds of music that were named and cannot be made here; `style` is the nearest. */
       absent?: string[];
@@ -54,7 +56,7 @@ export type Brief =
    * `unknown`: what it is to be about, where those words say nothing here ("for my uncle
    * Bob"): somebody who understands them may still answer. `also`: "slower".
    */
-  | { do: "any"; surprise?: true; unknown?: string[]; also?: string }
+  | { do: "any"; surprise?: true; unknown?: string[]; minor?: boolean; also?: string }
   /** Only a manner was named, and nothing is open: of whatever piece the app offers. */
   | { do: "manner"; style: string }
   | { do: "change"; changed: Changed; absent?: string[] }
@@ -384,26 +386,54 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
     if (open && !changed.did.length && LIKENESS.test(s) && !isEmptyTouch(touch))
       return { do: "change", changed: changeByWords(open, words, lang, cat.tracks, touch) };
   }
-  const kind = idea.style ?? kindIn(s) ?? (isBeat ? "lo-fi beats" : null);
+  const theirs = after.length ? mannerAfter(after) : null;
+  const manner = idea.style ?? kindIn(s) ?? (isBeat ? "lo-fi beats" : null);
+  // "in the style of Chopin, for strings": theirs is how it moves, the strings are what it is for
+  const kind =
+    theirs && manner === theirs.style
+      ? (likeWhom(` ${left} `, cat.tracks)?.style ?? manner)
+      : manner;
   const shaped = kind || after.length > 0 || Object.keys(wish.must).length > 0;
+  const mode = modeSaid(s);
+  const inMode = mode === undefined ? {} : { minor: mode };
   // "about the end of the world": whole phrases are only in the whole sentence
   const about = feeling ?? (writes ? strongest(named.feel) : undefined);
   if (about || (asked && shaped)) {
-    const theirs = after.length ? mannerAfter(after) : null;
     const style = kind ?? theirs?.style ?? styleFor(feeling ? wish : named);
     // in their own manner it feels as theirs does; "like Für Elise, as a tango" is a tango first
-    const own = theirs?.style === style ? theirs.feeling : undefined;
-    const mood = about ?? own ?? STYLES[style]?.mood ?? "Dreamlike";
+    const felt = theirs && (theirs.style === style || theirs.style === manner);
+    const mood = about ?? (felt ? theirs.feeling : undefined) ?? STYLES[style]?.mood ?? "Dreamlike";
     // what is said beside the feeling: "with rain, no drums"
+    const theirNames = new Set([...likes, ...inTitle].map(plain));
     const also = saidBeside(
-      left.split(" ").filter((x) => !((readWish(x, cat, lexicon).feel[mood] ?? 0) > 0)),
+      left
+        .split(" ")
+        .filter(
+          (x) =>
+            !theirNames.has(x) &&
+            !(writes && isForm(x)) &&
+            !((readWish(x, cat, lexicon).feel[mood] ?? 0) > 0),
+        ),
     ).join(" ");
-    return { do: "new", feeling: mood, style, ...(after.length ? { after } : {}), also, ...absent };
+    return {
+      do: "new",
+      feeling: mood,
+      style,
+      ...(after.length ? { after } : {}),
+      ...inMode,
+      also,
+      ...absent,
+    };
   }
   if (writes) {
     const unknown = named.unknown.map(plain).filter((x) => !isFill(x) && !key.has(x));
     const also = saidBeside(left.split(" ").filter((x) => !unknown.includes(x))).join(" ");
-    return { do: "any", ...(unknown.length ? { unknown } : {}), ...(also ? { also } : {}) };
+    return {
+      do: "any",
+      ...(unknown.length ? { unknown } : {}),
+      ...inMode,
+      ...(also ? { also } : {}),
+    };
   }
   if (piece)
     return {

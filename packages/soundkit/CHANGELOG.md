@@ -15,8 +15,8 @@ tune comes back, is led on, and closes.
   instead of 42%.
 - New: `learnFrom` chooses the recordings for a feeling, a manner and a number, and
   `mannerAfter` the feeling and the manner for some recordings.
-- New: `compose({ style, metre, tune })`: the groove and the metre of a manner, pieces in
-  three, and another tune over the same chords.
+- New: `compose({ style, metre, tune, minor })`: the groove and the metre of a manner, pieces
+  in three, another tune over the same chords, and a minor key or a major one.
 - New music for a machine is laid out as its manner is, line by line (`Score.lines`): the
   tune, the drop, a break with held chords, and a hiss that swells before the drums come
   back. The manner's own bass and chords play under it.
@@ -31,8 +31,8 @@ tune comes back, is led on, and closes.
   track" are new music where nothing is open.
 - "Write a lullaby", "compose a waltz", "write a Chopin nocturne": what somebody asks
   to be written is new music, in the manner its form has here (a hymn for a choir, a
-  toccata for the organ), and no longer the old piece with that word in its title. The key
-  that was said is kept ("a song in C minor"), and so is what is said beside it ("slow").
+  toccata for the organ), and no longer the old piece with that word in its title. A key is
+  kept (`minor`: "in C minor", "in Dur"), and so is what is said beside it ("slow").
 - A song can be about more things, in five languages: loneliness, one's mother, a hero,
   peace, home, robots, the end of the world. What says nothing here comes back in
   `any` as `unknown`.

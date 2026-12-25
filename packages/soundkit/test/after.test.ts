@@ -407,3 +407,19 @@ test("another tune over the same chords", () => {
     one.lead.map((n) => n.note),
   );
 });
+
+test("in minor or in major, whichever was asked for, and as it was drawn it is the same piece", () => {
+  const isMinor = (s: Score) => s.key.endsWith("minor");
+  for (const feeling of FEELINGS)
+    for (const seed of [1, 2, 3, 4])
+      for (const o of [{}, { after: songs }, { after: dark }]) {
+        for (const minor of [true, false]) {
+          const s = compose(feeling, { seed, minor, ...o });
+          assert.equal(isMinor(s), minor, `${feeling} ${seed}`);
+          assert.deepEqual(checkScore(s), []);
+        }
+        if (!o.after) continue;
+        const drawn = compose(feeling, { seed, ...o });
+        assert.deepEqual(compose(feeling, { seed, minor: isMinor(drawn), ...o }), drawn);
+      }
+});
