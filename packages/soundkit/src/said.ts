@@ -12,7 +12,7 @@
  * from the words themselves. English words are understood in every language,
  * since that is how people talk about sound.
  */
-import { LEXICON, readWish, type Lexicon, type Wish } from "./ask.js";
+import { GRAMMAR, LEXICON, readWish, type Grammar, type Lexicon, type Wish } from "./ask.js";
 import type { Catalogue } from "./catalogue.js";
 import { folded, laid, TOUCHES, type Touch, type TouchGrade, type TouchWords } from "./touch.js";
 
@@ -504,10 +504,10 @@ const FEELINGS: readonly (readonly [string, string, string, string, string])[] =
   ],
   [
     "Vast",
-    "weit, episch, weltraum, kosmisch",
-    "vaste, épique, espace, cosmique",
-    "vasto, vasta, épico, épica, espacio, cósmico, cósmica",
-    "vasto, vasta, épico, épica, espaço, cósmico, cósmica",
+    "weit, weite, endlos, unendlich, episch, weltraum, kosmisch",
+    "vaste, immense, infini, infinie, épique, espace, cosmique",
+    "vasto, vasta, amplio, amplia, inmenso, inmensa, infinito, infinita, épico, épica, espacio, cósmico, cósmica",
+    "vasto, vasta, amplo, ampla, imenso, imensa, infinito, infinita, épico, épica, espaço, cósmico, cósmica",
   ],
   [
     "Dark",
@@ -546,10 +546,10 @@ const FEELINGS: readonly (readonly [string, string, string, string, string])[] =
   ],
   [
     "Deep",
-    "tief, konzentrieren, konzentration, lesen, arbeiten, arbeit",
-    "profond, profonde, concentrer, concentration, lecture, lire, travail, travailler",
-    "profundo, profunda, concentrarme, concentración, leer, trabajo, trabajar",
-    "profundo, profunda, concentrar, concentração, ler, leitura, trabalho, trabalhar",
+    "tief, konzentrieren, konzentration, lesen, lernen, denken, nachdenken, programmieren, arbeiten, arbeit",
+    "profond, profonde, concentrer, concentration, lecture, lire, étudier, réviser, penser, réfléchir, coder, programmer, travail, travailler",
+    "profundo, profunda, concentrarme, concentración, leer, estudiar, pensar, reflexionar, programar, trabajo, trabajar",
+    "profundo, profunda, concentrar, concentração, ler, leitura, estudar, pensar, refletir, programar, trabalho, trabalhar",
   ],
 ];
 /** How much should happen, from 0 to 1. */
@@ -565,9 +565,9 @@ const ENERGY: readonly (readonly [number, string, string, string, string])[] = [
   [
     0.85,
     "lebhaft, energie, energisch, schnell",
-    "vif, vive, énergie, énergique, rapide",
-    "animado, animada, energía, enérgico, rápido",
-    "animado, animada, energia, enérgico, rápido",
+    "vif, vive, énergie, énergique, rapide, vite",
+    "animado, animada, energía, enérgico, enérgica, rápido, rápida",
+    "animado, animada, energia, enérgico, enérgica, rápido, rápida",
   ],
   [0.95, "tanzen, tanzmusik", "danser, danse", "bailar, baile", "dançar, dança"],
 ];
@@ -702,6 +702,127 @@ const SMALL: Record<Lang, Small> = {
   },
 };
 
+/** The small words of the others for `readWish`, without accents; the English ones are understood beside them. */
+const GRAMMARS: Record<Exclude<Lang, "en">, Grammar> = {
+  de: {
+    no: "ohne|keine?[mnrs]?|nicht|nie|weniger",
+    none: "ohne|keine?[mnrs]?|nicht",
+    sung: "gesang|singen|stimmen?|sanger(?:in|innen)?|worte|texte?",
+    but: "aber|sondern|doch",
+    or: "oder|noch",
+    hours: "stunden?|std",
+    minutes: "minuten?",
+    times: [
+      ["(?:eine? )?halbe stunde", 30],
+      ["(?:eineinhalb|anderthalb) stunden", 90],
+    ],
+    numbers: { ein: 1, eine: 1, einer: 1, einen: 1, zwei: 2, drei: 3, vier: 4, funf: 5 },
+    rise:
+      "immer (?:schneller|lauter|starker|wilder|lebhafter|heller|intensiver|mehr)|" +
+      "auf(?:zu)?wachen|wach werden|(?:sich )?steiger(?:n|nd|t)|(?:sich )?aufbau(?:en|end|t)",
+    fall:
+      "immer (?:langsamer|ruhiger|leiser|sanfter|stiller|weniger)|(?:zum )?ein(?:zu)?schlafen|" +
+      "(?:he)?r?unter(?:zu)?kommen|(?:zum )?ausklingen(?: lassen)?",
+    wave: "auf und ab|wellen|reise",
+    sleep: "schlaf",
+    wake: "wach",
+  },
+  fr: {
+    no: "sans|pas|ni|aucune?|jamais|non|moins",
+    none: "sans|pas|aucune?",
+    sung: "chants?|chanter|chanteu(?:r|se)s?|voix|paroles",
+    but: "mais",
+    or: "ou",
+    hours: "heures?",
+    minutes: "minutes?",
+    times: [
+      ["(?:une )?demi[- ]heure", 30],
+      ["(?:une )?heure et demie", 90],
+    ],
+    numbers: { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5 },
+    rise:
+      "de plus en plus (?:vite|rapides?|forte?s?|intenses?|vi(?:f|ve)|energiques?|sauvages?)|" +
+      "(?:me |se |m'|te )?reveil(?:ler)?|qui montent?|monter en puissance",
+    fall:
+      "de plus en plus (?:calmes?|lente?s?|lentement|dou(?:x|ce|cement)|tranquilles?)|" +
+      "(?:[mst]')?endormir|(?:me |se )?calmer|ralentir|qui s'eteint",
+    wave: "vagues|voyage|des hauts et des bas",
+    sleep: "dormir",
+    wake: "reveil",
+  },
+  es: {
+    no: "sin|no|ningun|ninguna|nunca|ni|tampoco|menos",
+    none: "sin|ningun|ninguna|no",
+    sung: "cantos?|cantantes?|cantar|voz|voces|letras?|vocales",
+    but: "pero|sino",
+    or: "o|u",
+    hours: "horas?",
+    minutes: "minutos?",
+    times: [
+      ["media hora", 30],
+      ["(?:una )?hora y media", 90],
+    ],
+    numbers: { un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5 },
+    rise:
+      "cada vez mas (?:rapid[oa]s?|fuertes?|intens[oa]s?|animad[oa]s?|salvajes?)|" +
+      "despertar(?:me|se|nos)?|que (?:sube|suba)n?|ir subiendo",
+    fall:
+      "cada vez mas (?:lent[oa]s?|suaves?|tranquil[oa]s?|calmad[oa]s?|despacio)|dormir(?:me|se|nos)|" +
+      "quedar(?:me|se) dormid[oa]|conciliar el sueno|calmar(?:me|se)|bajar el ritmo",
+    wave: "altibajos|olas|viaje",
+    sleep: "dormi|sueno",
+    wake: "despert",
+  },
+  pt: {
+    // "no" is "in the" here
+    no: "sem|nao|nenhum|nenhuma|nunca|nem|menos",
+    none: "sem|nenhum|nenhuma|nao",
+    sung: "cantos?|canto(?:r|ra|res)|cantar|voz|vozes|letras?|vocais",
+    but: "mas|porem",
+    or: "ou",
+    hours: "horas?",
+    minutes: "minutos?",
+    times: [
+      ["meia hora", 30],
+      ["(?:uma )?hora e meia", 90],
+    ],
+    numbers: { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5 },
+    rise:
+      "cada vez mais (?:rapid[oa]s?|fortes?|intens[oa]s?|animad[oa]s?|selvage(?:m|ns))|" +
+      "(?:me )?acordar|(?:me )?despertar|que (?:sob[ea]|suba)m?|ir subindo",
+    fall:
+      "cada vez mais (?:lent[oa]s?|suaves?|calm[oa]s?|tranquil[oa]s?|devagar)|adormecer|" +
+      "pegar no sono|(?:me |se )?acalmar|diminuir o ritmo",
+    wave: "altos e baixos|ondas|viagem",
+    sleep: "dorm|sono",
+    wake: "acord|despert",
+  },
+};
+/** A language's own small words with the English ones behind them. */
+function grammarOf(lang: Lang): Grammar {
+  if (lang === "en") return GRAMMAR;
+  const own = GRAMMARS[lang];
+  const both = (k: Exclude<keyof Grammar, "times" | "numbers">) => `${own[k]}|${GRAMMAR[k]}`;
+  // an English word that means something else in this language means that
+  const no = (k: "no" | "none") => (lang === "pt" ? `${own[k]}|not|without` : both(k));
+  return {
+    no: no("no"),
+    none: no("none"),
+    sung: both("sung"),
+    but: both("but"),
+    or: both("or"),
+    hours: both("hours"),
+    minutes: both("minutes"),
+    times: [...own.times, ...GRAMMAR.times],
+    numbers: { ...GRAMMAR.numbers, ...own.numbers },
+    rise: both("rise"),
+    fall: both("fall"),
+    wave: both("wave"),
+    sleep: both("sleep"),
+    wake: both("wake"),
+  };
+}
+
 const list = (s: string) =>
   s
     .split(",")
@@ -764,7 +885,7 @@ export function saidIn(lang: Lang): Said {
   } else grade(small);
   type Which = "asks" | "points" | "turns" | "adds" | "offers" | "besides" | "insteads";
   const both = (k: Which) => [...new Set([...list(SMALL.en[k]), ...list(small[k])])];
-  const lexicon = structuredClone(LEXICON);
+  const lexicon: Lexicon = { ...structuredClone(LEXICON), grammar: grammarOf(lang) };
   const n = LANGS.indexOf(lang);
   const each = <T>(
     rows: readonly (readonly [T, ...string[]])[],
@@ -791,7 +912,11 @@ export function saidIn(lang: Lang): Said {
       for (const w of list(words)) felt(furtherOf(w), { [v]: 1 });
   // a word that English has too keeps what it says there: "suave" and "piano" are the same everywhere
   each(FEELINGS, (w, v) => (lexicon.feel[w] ??= { [v]: 1 }));
-  each(ENERGY, (w, v) => (lexicon.energy[w] ??= v));
+  each(ENERGY, (w, v) => {
+    lexicon.energy[w] ??= v;
+    // what is for sleeping is for the night, as in English
+    if (v < 0.1) lexicon.feel[w] ??= { ...LEXICON.feel["sleep"] };
+  });
   each(KINDS, (w, v) => (lexicon.must[w] ??= v));
   if (n)
     for (const k of [
@@ -830,6 +955,16 @@ export function saidIn(lang: Lang): Said {
   return t;
 }
 
+/** A kind of music that is called the same everywhere: it says nothing about the language, and no word of it has an ending. */
+const DRUM_AND_BASS = "\\bdrum (?:and|'?n'?|&) bass\\b";
+/** How long: only to tell by them which language a sentence is in; `Grammar` reads them. */
+const TIMES: Record<Lang, string> = {
+  en: "minute, minutes, hour, hours, half",
+  de: "minute, minuten, stunde, stunden, halbe",
+  fr: "minute, minutes, heure, heures, demi-heure, demie",
+  es: "minuto, minutos, hora, horas, media",
+  pt: "minuto, minutos, hora, horas, meia",
+};
 const known = new Map<Lang, Set<string>>();
 /** The words that belong to a language here, those inside a phrase too: "zimmer nebenan" is German also when only "zimmer" is there. */
 function wordsOf(lang: Lang): Set<string> {
@@ -842,6 +977,7 @@ function wordsOf(lang: Lang): Set<string> {
     ...(at > 1 ? [...FEELINGS, ...ENERGY, ...KINDS].map((r) => r[at - 1] as string) : []),
     ...(at === 1 ? Object.keys({ ...LEXICON.feel, ...LEXICON.energy }) : []),
     ...Object.values(SMALL[lang]),
+    TIMES[lang],
     ...(lang === "en" ? [Object.keys(TOUCHES).join(",")] : []),
   ].flatMap(list);
   for (const w of all) for (const one of folded(w).split(/[\s']+/)) if (one) k.add(one);
@@ -877,9 +1013,13 @@ function knownAs(w: string, lang: Lang, also?: ReadonlySet<string>): string | nu
   const known = (x: string) => words.has(folded(x)) || !!also?.has(folded(x));
   if (known(w)) return w;
   const low = w.toLowerCase();
-  // "Klaviermusik", "Nachtmusik"
-  if (lang === "de" && low.endsWith("musik") && known(low.slice(0, -5)))
-    return `${low.slice(0, -5)} musik`;
+  // "Klaviermusik", "Regennacht", "Winterabend", "Liebeslied": both halves are words, an "s" may join them
+  if (lang === "de")
+    for (let at = low.length - 4; at >= 4; at--) {
+      const [a, b] = [low.slice(0, at), low.slice(at)];
+      const first = [a, a.replace(/s$/, "")].find((x) => x.length > 3 && known(x));
+      if (first && known(b)) return `${first} ${b}`;
+    }
   if (low.length > 3)
     for (const [end, by] of ENDINGS[lang]) {
       const stem = low.replace(end, by);
@@ -895,7 +1035,11 @@ function knownAs(w: string, lang: Lang, also?: ReadonlySet<string>): string | nu
  * `changeByWords` do it themselves; do it before `readWish` and `readTouch`.
  */
 export const bare = (text: string, lang: Lang, also?: ReadonlySet<string>): string =>
-  text.normalize("NFC").replace(/\p{L}+/gu, (w) => knownAs(w, lang, also) ?? w);
+  text
+    .normalize("NFC")
+    .replace(new RegExp(`${DRUM_AND_BASS}|\\p{L}+`, "giu"), (w) =>
+      w.includes(" ") ? w : (knownAs(w, lang, also) ?? w),
+    );
 
 /**
  * Which of the languages a sentence is in, by how many of its words are known
@@ -905,7 +1049,10 @@ export const bare = (text: string, lang: Lang, also?: ReadonlySet<string>): stri
  */
 export function langOf(text: string, on = "en"): Lang {
   const page = langFrom(on);
-  const said = folded(text).match(/[\p{L}\p{N}-]+/gu) ?? [];
+  const said =
+    folded(text)
+      .replace(new RegExp(DRUM_AND_BASS, "g"), " ")
+      .match(/[\p{L}\p{N}-]+/gu) ?? [];
   const english = wordsOf("en");
   let best = page;
   let most = 0;
