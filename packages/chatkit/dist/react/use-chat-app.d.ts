@@ -1,4 +1,5 @@
 import type { Attachment } from "../attachments.js";
+import { type TurnFailureLabels, type TurnFailureWire } from "../turn-failure.js";
 import { type ConversationStore, type ConversationSummary } from "../conversations.js";
 import type { ChatFailure, ChatFailureAction, ChatMessageData, LiveTurn, MessageChip } from "./Thread.js";
 /** One turn, as ChatApp hands it to the product. */
@@ -46,6 +47,17 @@ export declare class ChatTurnError extends Error {
         retry?: boolean;
     });
 }
+/**
+ * The error for a turn the server said got no answer (`readTurnFailure`): the
+ * standard words for its kind, the kind itself as `failure.kind`, and no Retry
+ * where retrying cannot help.
+ *
+ *     if (!res.ok) { const why = await readTurnFailure(res); if (why) throw turnFailureError(why, labels); }
+ */
+export declare function turnFailureError(wire: TurnFailureWire, labels?: Partial<TurnFailureLabels>, options?: {
+    action?: ChatFailureAction;
+    now?: number;
+}): ChatTurnError;
 /**
  * What a failed turn keeps: a `ChatTurnError`'s words and kind, a plain
  * `{ message, kind }` object as thrown, or what `map` makes of anything

@@ -3,6 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { Attachment } from "../attachments.js";
 import {
+  turnFailureMessage,
+  turnFailureRetries,
+  type TurnFailureLabels,
+  type TurnFailureWire,
+} from "../turn-failure.js";
+import {
   deriveTitle,
   newId,
   pickRestored,
@@ -67,6 +73,25 @@ export class ChatTurnError extends Error {
     this.action = options.action;
     this.retry = options.retry;
   }
+}
+
+/**
+ * The error for a turn the server said got no answer (`readTurnFailure`): the
+ * standard words for its kind, the kind itself as `failure.kind`, and no Retry
+ * where retrying cannot help.
+ *
+ *     if (!res.ok) { const why = await readTurnFailure(res); if (why) throw turnFailureError(why, labels); }
+ */
+export function turnFailureError(
+  wire: TurnFailureWire,
+  labels?: Partial<TurnFailureLabels>,
+  options: { action?: ChatFailureAction; now?: number } = {},
+): ChatTurnError {
+  return new ChatTurnError(turnFailureMessage(wire, labels, options.now), {
+    kind: wire.kind,
+    ...(options.action ? { action: options.action } : {}),
+    ...(turnFailureRetries(wire) ? {} : { retry: false }),
+  });
 }
 
 /** Only a link that stays on the web: an action from a transport must not run script. */
