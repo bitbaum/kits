@@ -51,6 +51,8 @@ export type RemixOptions = {
   seconds?: number;
   /** A second recording to play over it. */
   over?: { heard: Heard; source: { id: string; title: string; credits: string[] } };
+  /** Semitones it is moved by; else the manner and the seed decide. 0 keeps it in the key of its recording, to be heard beside it. */
+  shift?: number;
 } & Retake;
 
 /** A manner with some of its parts from others. */

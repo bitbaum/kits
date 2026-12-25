@@ -13,7 +13,7 @@ import { FEELINGS } from "./compose.js";
 import { readIdea, styleFor } from "./idea.js";
 import { folded } from "./letters.js";
 import { kindIn, likeWhom, OUT_OF } from "./like.js";
-import { nameWord, plain, wordsOfName } from "./names.js";
+import { escaped, nameWord, plain, wordsOfName } from "./names.js";
 import { onlyParts } from "./parts.js";
 import type { Project } from "./project.js";
 import { bare, feltAs, langOf, saidIn } from "./said.js";
@@ -216,6 +216,8 @@ export type Version = {
   piece: Track | null;
   /** What else was said: "but slower". */
   also: string;
+  /** It is to be like somebody or something ("like Satie", "for strings"). Where no record is on, that may as well be a wish for another piece. */
+  like: boolean;
 };
 
 /** What leads to a kind of music when a piece is to become it, folded; articles may stand between. */
@@ -244,6 +246,24 @@ export function readVersion(
   cat: Catalogue,
   o: Pick<BriefOptions, "lang" | "styles"> & { loaded?: boolean } = {},
 ): Version | null {
+  const whole = versionIn(text, cat, o);
+  if (whole || has(` ${plain(text)} `, ASKS)) return whole;
+  // "slower, add a beat, as a tango": what else is wished for stands beside it
+  const said = text.split(/[,;!?]|\.(?=\s+\p{Lu}|\s*$)/u).filter((x) => x.trim());
+  for (const x of said.length > 1 ? said : []) {
+    const v = versionIn(x, cat, o);
+    if (!v) continue;
+    const also = [v.also, ...said.filter((y) => y !== x)].map((y) => y.trim()).filter(Boolean);
+    return { ...v, also: also.join(", ") };
+  }
+  return null;
+}
+
+function versionIn(
+  text: string,
+  cat: Catalogue,
+  o: Pick<BriefOptions, "lang" | "styles"> & { loaded?: boolean },
+): Version | null {
   // "eine Techno-Version"
   const words = text.trim().replace(new RegExp(`-(?=(?:${VERSION})(?!\\p{L}))`, "giu"), " ");
   const s = ` ${plain(words)} `;
@@ -257,7 +277,7 @@ export function readVersion(
     .concat(Object.entries(o.styles ?? {}).flatMap(([n, k]) => (k === style ? [n] : [])))
     .map(plain)
     .filter((n) => s.includes(` ${n} `))
-    .map((n) => n.replace(/[^\p{L}\p{N} ]/gu, "\\$&"))
+    .map(escaped)
     .join("|");
   const isKind =
     names &&
@@ -268,6 +288,6 @@ export function readVersion(
   if (!isKind && !likeWhom(s, cat.tracks, true)) return null;
   const b = readBrief(words, cat, { lang: o.lang, styles: o.styles });
   if (b.do === "piece" && b.sure && b.style)
-    return { style: b.style, piece: b.piece, also: b.also };
-  return o.loaded ? { style, piece: null, also: left } : null;
+    return { style: b.style, piece: b.piece, also: b.also, like: !isKind };
+  return o.loaded ? { style, piece: null, also: left, like: !isKind } : null;
 }

@@ -734,14 +734,25 @@ export function openStage(
     rim: -0.2,
     ride: -0.28,
   };
+  // a place for each drum, not one for each hit: a piece has thousands of hits
+  const places = new WeakMap<AudioNode, Partial<Record<Drum, StereoPannerNode>>>();
+  function placeOf(into: AudioNode, drum: Drum): StereoPannerNode {
+    let all = places.get(into);
+    if (!all) places.set(into, (all = {}));
+    let side = all[drum];
+    if (!side) {
+      side = all[drum] = ctx.createStereoPanner();
+      side.pan.value = PANS[drum];
+      side.connect(into);
+    }
+    return side;
+  }
   function hit(kit: Kit, drum: Drum, loud: number, when: number, into: AudioNode, turn: number) {
     const src = ctx.createBufferSource();
     const g = ctx.createGain();
-    const side = ctx.createStereoPanner();
     src.buffer = (kitOf(kit)[turn % 3] as Record<Drum, AudioBuffer>)[drum];
     g.gain.value = loud * loud * 0.3 + loud * 0.7;
-    side.pan.value = PANS[drum];
-    src.connect(g).connect(side).connect(into);
+    src.connect(g).connect(placeOf(into, drum));
     src.start(Math.max(ctx.currentTime, when));
   }
   function play(
@@ -1051,6 +1062,85 @@ async function stretch(
 }
 const SEAM = 512; // samples in which one stretch hands over to the next
 
+/** Every sound of a project, for `renderProject` and `renderAlong` where no studio is open. `told`: how many of how many. */
+export async function soundsFor(
+  p: Project,
+  make: (recipe: Recipe, bpm: number) => Promise<Samples>,
+  told?: (done: number, of: number) => void,
+): Promise<Sounds> {
+  const list = [...Object.entries(p.sounds), ...notesNeeded(p)];
+  const out = new Map<string, AudioBuffer>();
+  await Promise.all(
+    list.map(async ([id, r]) => {
+      const { channels, rate } = await make(r, p.bpm);
+      const b = new AudioBuffer({
+        numberOfChannels: Math.max(1, channels.length),
+        length: Math.max(1, channels[0]?.length ?? 1),
+        sampleRate: rate,
+      });
+      channels.forEach((d, i) => b.copyToChannel(d as Float32Array<ArrayBuffer>, i));
+      out.set(id, b);
+      told?.(out.size, list.length);
+    }),
+  );
+  return out;
+}
+
+/** A piece of a piece, ready to be played after the one before it. */
+export type Part = {
+  channels: [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>];
+  rate: number;
+  /** The second it begins at, and how long the whole piece is going to be. */
+  from: number;
+  seconds: number;
+};
+
+const wholeOf = (p: Project, rate: number) => Math.ceil((projectSeconds(p) + TAIL) * rate);
+
+/** Its stretches in their order, each fading into the next where they meet; `ahead` of them are being made at a time. */
+async function* inOrder(
+  p: Project,
+  sounds: Sounds,
+  rate: number,
+  cuts: readonly number[],
+  o: {
+    tracks?: readonly string[];
+    ahead: (i: number) => number;
+    told: (i: number, part: number) => void;
+  },
+): AsyncGenerator<Part, void, void> {
+  const s = 60 / p.bpm;
+  const all = wholeOf(p, rate);
+  const at = [...cuts.map((c) => Math.round(c * s * rate)), all];
+  const jobs: ReturnType<typeof stretch>[] = [];
+  let tail: Float32Array[] | null = null;
+  for (let i = 0; i < cuts.length; i++) {
+    for (let k = jobs.length; k < Math.min(cuts.length, i + o.ahead(i)); k++) {
+      const to = cuts[k + 1] ?? p.beats;
+      const job = stretch(p, sounds, rate, cuts[k] as number, to, o.tracks, (v) => o.told(k, v));
+      job.catch(() => {}); // it is heard of when its turn comes
+      jobs.push(job);
+    }
+    const { b, skip } = await (jobs[i] as (typeof jobs)[number]);
+    const from = at[i] as number;
+    const long = (at[i + 1] as number) - from;
+    const sides = [0, 1].map((k) => b.getChannelData(k).subarray(skip));
+    const channels = sides.map((y, k) => {
+      const out = new Float32Array(long);
+      out.set(y.subarray(0, long));
+      const was = tail?.[k];
+      if (was)
+        for (let j = 0; j < Math.min(SEAM, was.length, long); j++)
+          out[j] = (was[j] as number) * (1 - j / SEAM) + ((y[j] ?? 0) * j) / SEAM;
+      return out;
+    }) as Part["channels"];
+    tail = sides.map((y) => y.slice(long, long + SEAM));
+    yield { channels, rate, from: from / rate, seconds: all / rate };
+  }
+}
+
+const onBar = (beats: number) => Math.round(beats / STEP) * STEP;
+
 /**
  * The whole piece, or some of its tracks, as sound. Needs a browser's
  * `OfflineAudioContext`. A long piece is made in up to `atOnce` stretches at
@@ -1068,43 +1158,121 @@ export async function renderProject(
   } = {},
 ): Promise<AudioBuffer> {
   const rate = o.sampleRate ?? 44100;
-  const s = 60 / p.bpm;
-  const cores = typeof navigator === "undefined" ? 2 : navigator.hardwareConcurrency || 2;
-  const most = o.atOnce ?? Math.max(1, Math.min(4, Math.floor(cores / 2)));
-  const n = Math.max(1, Math.min(most, Math.floor(projectSeconds(p) / 25)));
-  const cuts = [
-    ...new Set(Array.from({ length: n }, (_, i) => Math.round((p.beats * i) / n / STEP) * STEP)),
-  ];
+  const n = Math.max(1, Math.min(o.atOnce ?? handsFree(), Math.floor(projectSeconds(p) / 25)));
+  const cuts = [...new Set(Array.from({ length: n }, (_, i) => onBar((p.beats * i) / n)))];
   const done = cuts.map(() => 0);
-  const parts = await Promise.all(
-    cuts.map((from, i) =>
-      stretch(p, sounds, rate, from, cuts[i + 1] ?? p.beats, o.tracks, (v) => {
-        done[i] = v;
-        o.progress?.(done.reduce((a, x) => a + x, 0) / done.length);
-      }),
-    ),
-  );
-  let b = (parts[0] as { b: AudioBuffer }).b;
-  if (parts.length > 1) {
-    b = new AudioBuffer({
-      numberOfChannels: 2,
-      length: Math.ceil((projectSeconds(p) + TAIL) * rate),
-      sampleRate: rate,
-    });
-    for (const k of [0, 1]) {
-      const out = b.getChannelData(k);
-      parts.forEach((x, i) => {
-        const at = Math.round((cuts[i] as number) * s * rate);
-        const y = x.b.getChannelData(k).subarray(x.skip);
-        const most1 = Math.min(y.length, out.length - at);
-        for (let j = 0; j < most1; j++) {
-          const v = i && j < SEAM ? j / SEAM : 1;
-          out[at + j] = (out[at + j] as number) * (1 - v) + (y[j] as number) * v;
-        }
-      });
-    }
-  }
+  const b = new AudioBuffer({ numberOfChannels: 2, length: wholeOf(p, rate), sampleRate: rate });
+  const told = (i: number, v: number) => {
+    done[i] = v;
+    o.progress?.(done.reduce((a, x) => a + x, 0) / done.length);
+  };
+  for await (const x of inOrder(p, sounds, rate, cuts, { tracks: o.tracks, ahead: () => n, told }))
+    x.channels.forEach((d, k) => b.copyToChannel(d, k, Math.round(x.from * rate)));
   if (o.level !== null) even([b.getChannelData(0), b.getChannelData(1)], o.level ?? -14, 0.93);
   return b;
+}
+
+/** How many stretches this computer can well make at once. */
+const handsFree = () => {
+  const cores = typeof navigator === "undefined" ? 2 : navigator.hardwareConcurrency || 2;
+  return Math.max(1, Math.min(4, Math.floor(cores / 2)));
+};
+
+/** Where most of a piece sounds together: the stretch of `beats` with the most in it. */
+function fullest(p: Project, beats: number): number {
+  const full = new Float32Array(Math.ceil(p.beats / STEP));
+  for (const t of p.tracks)
+    if (!t.mute)
+      for (const c of t.clips)
+        for (
+          let k = Math.floor(c.at / STEP);
+          k < Math.min(full.length, (c.at + c.beats) / STEP);
+          k++
+        )
+          full[k] = (full[k] as number) + t.gain * (t.kit || t.role === "bass" ? 1.5 : 1);
+  const n = Math.max(1, Math.round(beats / STEP));
+  let best = 0;
+  let most = -1;
+  for (let k = 0; k + n <= full.length; k++) {
+    const v = full.subarray(k, k + n).reduce((a, x) => a + x, 0);
+    if (v > most * 1.001) [best, most] = [k * STEP, v];
+  }
+  return best;
+}
+
+/** How loud the loudest ten seconds are (their root mean square). */
+function loudest(sides: readonly Float32Array[], rate: number): number {
+  const seconds: number[] = [];
+  for (const d of sides)
+    for (let k = 0; k < Math.floor(d.length / rate); k++) {
+      let q = 0;
+      for (let i = k * rate; i < (k + 1) * rate; i++) q += (d[i] as number) ** 2;
+      seconds[k] = (seconds[k] ?? 0) + q / (rate * sides.length);
+    }
+  const n = Math.min(10, seconds.length);
+  let most = 0;
+  for (let k = 0; k + n <= seconds.length; k++)
+    most = Math.max(most, seconds.slice(k, k + n).reduce((a, q) => a + q, 0) / Math.max(1, n));
+  return Math.sqrt(most);
+}
+
+/** A sound that must not go over the edge is bent in just before it. */
+const bentIn = (x: number) => {
+  const a = Math.abs(x);
+  return a <= 0.8 ? x : Math.sign(x) * (0.8 + 0.15 * Math.tanh((a - 0.8) / 0.15));
+};
+
+/**
+ * The whole piece as sound that can be played before it is finished. Its first
+ * `first` seconds are made alone and handed over at once; the rest follows in
+ * order while they sound. How loud it is going to be is not waited for either:
+ * the fullest passage is listened to at a low rate, which costs a moment.
+ */
+export async function* renderAlong(
+  p: Project,
+  sounds: Sounds,
+  o: {
+    sampleRate?: number;
+    /** Seconds of the first part, and of each one after it. */
+    first?: number;
+    each?: number;
+    level?: number;
+    atOnce?: number;
+    /** How far the first part is, 0 to 1. */
+    progress?: (part: number) => void;
+  } = {},
+): AsyncGenerator<Part, void, void> {
+  const rate = o.sampleRate ?? 44100;
+  const a_minute = p.bpm / 60;
+  const cuts = [0];
+  for (
+    let b = onBar((o.first ?? 36) * a_minute);
+    b < p.beats - 2 * STEP;
+    b += onBar((o.each ?? 40) * a_minute)
+  )
+    cuts.push(b);
+  const probe = Math.min(p.beats, onBar(20 * a_minute));
+  const from = fullest(p, probe);
+  const low = 11025;
+  const heard = stretch(p, sounds, low, from, Math.min(p.beats, from + probe), undefined, () => {});
+  // two at a time: the next one comes soon, and the computer has room for what plays meanwhile
+  const most = o.atOnce ?? Math.min(2, handsFree());
+  let by = 0;
+  for await (const x of inOrder(p, sounds, rate, cuts, {
+    ahead: (i) => (i ? most : 1), // the first one has the computer to itself
+    told: (i, v) => {
+      if (!i) o.progress?.(v);
+    },
+  })) {
+    if (!by) {
+      const { b, skip } = await heard;
+      const there = [0, 1].map((k) => b.getChannelData(k).subarray(skip));
+      const rms = Math.max(loudest(there, low), loudest(x.channels, rate));
+      by = rms > 1e-6 ? Math.min(4, Math.pow(10, (o.level ?? -13) / 20) / rms) : 1;
+    }
+    for (const d of x.channels)
+      for (let i = 0; i < d.length; i++) d[i] = bentIn((d[i] as number) * by);
+    yield x;
+  }
 }
 export type { Fx };

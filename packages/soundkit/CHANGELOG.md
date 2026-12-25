@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.16.0 — 2026-12-25
+
+A piece can be heard while it is still being made, so a version of a record comes
+in beside it after a few seconds, not when all of it is done.
+
+- New: `renderAlong` hands a project over as sound part by part. The first part is
+  made alone and is there at once; the rest follows while it sounds, two parts at a
+  time. How loud it is going to be is found by listening ahead to its fullest
+  passage at a low rate.
+- New: `soundsFor` makes every sound of a project where no studio is open.
+- New: `hear(…, { bpm })` for what was made here: its beats are known and not
+  looked for, so an opening without a beat is heard right too.
+- New: `remix({ shift: 0 })` keeps a version in the key of its recording, to be heard
+  beside it. Left out, the manner and the seed decide as before.
+- New: `readVersion` tells whether it was said as being like somebody (`like`): on an
+  empty side "like Satie" may be a wish for another piece.
+- Fixed: `readVersion` finds the version wherever it stands in the sentence:
+  "slower, add a beat, as a tango".
+- Fixed: `readVersion` threw an error for a manner with a hyphen in its name ("as
+  lo-fi").
+- Fixed: the words of a title are the title's. "Music for Piano, Koto and Tape" was
+  another piece on a piano, and "like Gymnopédie No. 1" a version of whatever has a
+  "No. 1". Now that is Satie's way of writing.
+- Fixed: "minimal music" is no longer "minimal", nor a "jazz cellar" somebody whose
+  name begins so: the longer name is meant. "In a techno mood" names no piece.
+- Changed: every drum has one panner for all its hits; every hit had one of its own.
+
 ## 0.15.0 — 2026-12-25
 
 As if Satie had written it: a piece keeps its tune and its harmony, and is played
