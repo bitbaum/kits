@@ -196,7 +196,7 @@ function NewConversation({ open, onClose, transport, onStart, labels, }) {
  * An app that needs its own arrangement uses the parts it is made of:
  * `useMessenger`, `ConversationList`, `MessageThread`.
  */
-export function Messenger({ viewer, transport, agents = [], conversationId, onConversationChange, composer = {}, drafts, listHeader, list = true, onBack, notice: standing, actions = [], renderCardAction, headerActions, profileHref, search, renderLink, agentMark, fill = "parent", locale, timeZone, agentPatienceMs, labels: labelOverrides, className, }) {
+export function Messenger({ viewer, transport, agents = [], conversationId, onConversationChange, initial: seeded, composer = {}, drafts, listHeader, list = true, onBack, notice: standing, actions = [], renderCardAction, headerActions, profileHref, search, renderLink, agentMark, fill = "parent", locale, timeZone, agentPatienceMs, labels: labelOverrides, className, }) {
     const labels = useMemo(() => messengerLabels(labelOverrides), [labelOverrides]);
     const controller = useMessenger({
         viewerId: viewer.id,
@@ -204,6 +204,7 @@ export function Messenger({ viewer, transport, agents = [], conversationId, onCo
         agents,
         conversationId,
         onConversationChange,
+        initial: seeded,
         agentPatienceMs,
     });
     const { state, open, thread } = controller;

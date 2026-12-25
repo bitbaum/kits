@@ -1,5 +1,13 @@
 import { type MessengerAgent, type MessengerAttachment, type MessengerCard, type MessengerConversation, type MessengerMessage, type MessengerQuote, type MessengerTransport } from "../messenger.js";
 import { type MessengerState, type MessengerThreadState } from "../messenger-state.js";
+export type MessengerInitial = {
+    conversations: readonly MessengerConversation[];
+    /** The newest page of the conversation given as `conversationId`. */
+    thread?: {
+        messages: readonly MessengerMessage[];
+        before: string | null;
+    };
+};
 export type UseMessengerOptions = {
     /** The id the viewer's own messages carry (`authorId`). */
     viewerId: string;
@@ -11,6 +19,12 @@ export type UseMessengerOptions = {
      */
     conversationId?: string | null;
     onConversationChange?: (id: string | null) => void;
+    /**
+     * What the page already loaded on the server: shown at the first paint, with
+     * no spinner in between. The transport is still asked once the browser has
+     * taken over. Read once, when the Messenger starts.
+     */
+    initial?: MessengerInitial;
     /** How long an agent may take before the thread says it has not answered. */
     agentPatienceMs?: number;
 };

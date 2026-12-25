@@ -379,3 +379,32 @@ test("a page about one conversation has no list, and an arrow only when there is
   // Not `ck-msgr-back`: that one is hidden on a wide screen, where the list is.
   assert.match(one({ onBack: () => {} }), /class="ck-icon-btn" aria-label="Back/);
 });
+
+test("what the page loaded on the server is in the first paint", () => {
+  const never = () => new Promise(() => {});
+  const at = "2026-12-01T09:00:00.000Z";
+  const person = (actorId, name) => ({
+    actorId,
+    name,
+    kind: "human",
+    joinedAt: at,
+    visibleFrom: "thread-start",
+  });
+  const said = { id: "m1", threadId: "c1", authorId: "b", body: "Hello there", createdAt: at };
+  const html = renderToStaticMarkup(
+    h(Messenger, {
+      viewer: { id: "me" },
+      transport: { conversations: never, messages: never, send: never },
+      conversationId: "c1",
+      list: false,
+      initial: {
+        conversations: [
+          { id: "c1", createdAt: at, participants: [person("me", "Me"), person("b", "Selam")] },
+        ],
+        thread: { messages: [said], before: null },
+      },
+    }),
+  );
+  assert.match(html, /Hello there/);
+  assert.match(html, /Selam/);
+});

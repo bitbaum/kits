@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.60.0 — 2026-12-25 — the messages are there at the first paint
+
+AOZ's page had the messages on the server and still opened on a spinner, longest on the slow phones its readers have.
+
+- **`Messenger` `initial`**: `{ conversations, thread: { messages, before } }`, what the page already loaded. It is drawn on the server; the transport is asked once the browser has taken over.
+- For a consumer: nothing changes unless you pass it.
+
 ## 0.59.0 — 2026-12-25 — a page about one conversation
 
 Owner, 2026-12-25, on AOZ: the messages between a pair were "atrociously bad". The box was this package's, the thread was the app's own: `Messenger` always came with its list, so a page with a single conversation was built by hand.
