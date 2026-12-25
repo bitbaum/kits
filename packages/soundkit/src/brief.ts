@@ -48,8 +48,11 @@ export type Brief =
       /** Kinds of music that were named and cannot be made here; `style` is the nearest. */
       absent?: string[];
     }
-  /** Something is wanted, and nobody says what: "surprise me", "write something". */
-  | { do: "any" }
+  /**
+   * Something is wanted, and nobody says what: "write something". `surprise`: whatever
+   * it is ("surprise me"), so where a piece is open that one may become something else.
+   */
+  | { do: "any"; surprise?: true }
   /** Only a manner was named, and nothing is open: of whatever piece the app offers. */
   | { do: "manner"; style: string }
   | { do: "change"; changed: Changed; absent?: string[] }
@@ -83,6 +86,11 @@ const ANOTHER =
   "another|other|next|different|andere[nrs]?|nachste[nrs]?|noch eine[nrs]?|autre|suivante?|otr[oa]|siguiente|outr[oa]|proxim[oa]";
 /** "Like moonlight on water": how what is there should be. */
 const LIKENESS = / (?:like|as if|as though|wie|als ob|als|comme|como) /;
+/** The same of somebody's music: "write something after Für Elise". */
+const AFTER =
+  "after|based on|inspired by|in the (?:style|spirit|manner) of|nach|inspiriert von|im stil(?:e)? von|" +
+  "d'apres|inspiree? (?:de|par)|dans le style de|basado en|inspirad[oa] (?:en|por|em)|al estilo de|a la manera de|" +
+  "baseado em|no estilo de|a maneira de";
 
 /** A beat of that kind is wished for, not a piece of it. */
 const OF_THE_BEAT =
@@ -102,6 +110,11 @@ const ANY = words(
     "surprends surprenez chose n'importe hasard " +
     "sorprendeme sorprende sorpresa algo cualquier azar " +
     "surpreenda surpreende surpresa qualquer aleatorio",
+);
+/** Those of them that ask for a surprise, whatever is open. */
+const SURPRISE = words(
+  "surprise whatever random uberrasch uberrasche uberraschung egal surprends surprenez n'importe hasard " +
+    "sorprendeme sorprende sorpresa cualquier azar surpreenda surpreende surpresa qualquer aleatorio",
 );
 /** With a piece open these are said of it, unless it is a song that is to be made. */
 const MAKES = words(
@@ -156,6 +169,12 @@ export function mannerAfter(theirs: readonly Track[]): { feeling: string; style:
   return { feeling: most ?? STYLES[style]?.mood ?? "Dreamlike", style };
 }
 
+/** Without the words that only ask for it: "write me", "something". */
+const saidBeside = (l: readonly string[]) =>
+  l.filter(
+    (w) => !MAKES.has(w) && !ANY.has(w) && !/^(?:me|us|mir|uns|after|nach|d'apres)$/.test(w),
+  );
+
 /** The words that are neither the name of a piece nor a number of it; `with` is one of them before the name. */
 function beside(left: string, pieces: readonly (Track | null)[]): { also: string; with: boolean } {
   const theirs = new Set(
@@ -172,7 +191,7 @@ function beside(left: string, pieces: readonly (Track | null)[]): { also: string
     w !== "no" && [w, nameWord(w), w.replace(/'s$/, "")].some((x) => theirs.has(x));
   const first = words.findIndex(isName);
   return {
-    also: words.filter((x) => !isName(x)).join(" "),
+    also: saidBeside(words.filter((x) => !isName(x))).join(" "),
     with: words.slice(0, Math.max(0, first)).some((x) => /^(?:with|mit|avec|con|com)$/.test(x)),
   };
 }
@@ -252,7 +271,9 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
 
   // "another version" and "something else" are about what is open
   const instead = own.some((d) => d.what === "other" || d.what === "else");
-  if (!instead && (wantsAny(s, !!open) || (!open && has(s, SIMILAR)))) return { do: "any" };
+  const surprise = wordsIn(s).some((w) => SURPRISE.has(w)) || has(s, "lo que sea|tanto faz");
+  if (((!instead || surprise) && wantsAny(s, !!open)) || (!open && has(s, SIMILAR)))
+    return { do: "any", ...(surprise ? { surprise } : {}) };
 
   // whose music it is to move like: "something like Satie", "write a new Chopin", "a new piece like Für Elise"
   const whole = feels(words);
@@ -261,7 +282,9 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
     : by(cat, whole.like);
   const isNew =
     after.length > 0 &&
-    (LIKENESS.test(s) ? has(s, NEW) || has(s, ASKS) : !whole.titles && has(s, WRITES));
+    (LIKENESS.test(s) || has(s, AFTER)
+      ? has(s, NEW) || has(s, ASKS)
+      : !whole.titles && has(s, WRITES));
   if (
     piece &&
     !isNew &&
@@ -318,8 +341,7 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
     const style = kind ?? theirs?.style ?? styleFor(wish);
     const mood = feeling ?? theirs?.feeling ?? STYLES[style]?.mood ?? "Dreamlike";
     // what is said beside the feeling: "with rain, no drums"
-    const also = left
-      .split(" ")
+    const also = saidBeside(left.split(" "))
       .filter((w) => !((readWish(w, cat, lexicon).feel[mood] ?? 0) > 0))
       .join(" ");
     return { do: "new", feeling: mood, style, ...(after.length ? { after } : {}), also, ...absent };

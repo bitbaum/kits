@@ -136,7 +136,7 @@ function told(b: Brief): string {
         .filter(Boolean)
         .join(", ");
     case "any":
-      return "anything";
+      return b.surprise ? "anything, a surprise" : "anything";
     case "manner":
       return `as ${b.style}`;
     case "change":
@@ -303,19 +303,19 @@ test("another piece, another version, new music, or nothing at all", () => {
 
 test("who does not know what they want gets something", () => {
   const nothing: Row[] = [
-    ["en", "surprise me", "anything"],
+    ["en", "surprise me", "anything, a surprise"],
     ["en", "I don't know", "anything"],
     ["en", "make something new", "anything"],
     ["en", "write me a song", "anything"],
     ["en", "another one", "anything"],
-    ["de", "\u00fcberrasch mich", "anything"],
+    ["de", "\u00fcberrasch mich", "anything, a surprise"],
     ["de", "schreib mir ein Lied", "anything"],
     ["de", "keine Ahnung", "anything"],
-    ["fr", "n'importe quoi", "anything"],
+    ["fr", "n'importe quoi", "anything, a surprise"],
     ["fr", "\u00e9cris-moi quelque chose", "anything"],
-    ["es", "lo que sea", "anything"],
-    ["es", "sorpr\u00e9ndeme", "anything"],
-    ["pt-BR", "tanto faz", "anything"],
+    ["es", "lo que sea", "anything, a surprise"],
+    ["es", "sorpr\u00e9ndeme", "anything, a surprise"],
+    ["pt-BR", "tanto faz", "anything, a surprise"],
     ["pt-BR", "faz uma m\u00fasica", "anything"],
     ["en", "make a techno track", "new Dark as dub techno"],
     ["de", "mach ein Techno-St\u00fcck", "new Dark as dub techno"],
@@ -328,7 +328,9 @@ test("who does not know what they want gets something", () => {
       ["en", "write a piece", "anything"],
       // of the one that is open
       ["en", "make it nice", "nothing"],
-      ["en", "surprise me", "other"],
+      ["en", "surprise me", "anything, a surprise"],
+      ["fr", "surprends-moi", "anything, a surprise"],
+      ["de", "etwas anderes", "else"],
       ["en", "another piece", "else"],
       ["en", "a new song", "else"],
       ["en", "a new piece", "else"],
@@ -353,6 +355,13 @@ test("new music is like whoever is named, and like what is open", () => {
       `new Dark as slow triplets, after ${beethoven}`,
     ],
     ["es", "algo nuevo como Beethoven", `new Dark as slow triplets, after ${beethoven}`],
+    ["en", "write something after F\u00fcr Elise", "new Dark as slow triplets, after elise"],
+    ["de", "schreib etwas nach Beethoven", `new Dark as slow triplets, after ${beethoven}`],
+    [
+      "fr",
+      "\u00e9cris quelque chose d'apr\u00e8s F\u00fcr Elise",
+      "new Dark as slow triplets, after elise",
+    ],
     ["pt-BR", "comp\u00f5e algo como Beethoven", `new Dark as slow triplets, after ${beethoven}`],
   ];
   check(rows, null);
