@@ -298,6 +298,11 @@ export function modeSaid(s: string): boolean | undefined {
   const mode = keyIn(s)?.at(-1);
   return mode ? /^(?:minor|moll|mineur|menor)$/.test(mode) : undefined;
 }
+/** A key with something after it: "in D major slower" are two wishes, "in a major way" is none. */
+const KEY_FIRST = new RegExp(
+  `(?<=(?:^|\\s)(?:in|en|em|to|nach|auf)\\s+)${A_KEY}(?=\\s+(?!key|way|scale|mode|mood)[^\\s,;.!?])`,
+  "gi",
+);
 /** The words that say so: "c" and "minor". */
 export const keyWords = (s: string): string[] => keyIn(s)?.[0].trim().split(/[ -]/) ?? [];
 /** "In D minor", "cis-Moll", "en la menor". The German B is the B flat of the others. */
@@ -634,6 +639,7 @@ export function changeByWords(
     .replace(ALONE_NEXT, " only ")
     .replace(ALONE_LAST, " only ")
     .replace(OTHERS, " without ")
+    .replace(KEY_FIRST, "$&,")
     .split(/[,;.!?\n]/u)
     .flatMap((x) =>
       x.split(JOINED[said.lang]).reduce<string[]>((l, y) => {

@@ -344,6 +344,10 @@ test("single drums by their names, a key by its name, and where the beat drops",
 
   // D minor has the notes of F major: a piece keeps its mode, and moves the shorter way
   assert.equal(say("in D minor", { ...p, key: "C major" }).key, "F major");
+  // two wishes without a comma between them, and a way that is no key
+  assert.equal(say("in F major slower", { ...p, key: "C major" }).key, "F major");
+  assert.ok(say("in F major slower", { ...p, key: "C major" }).bpm < p.bpm);
+  assert.equal(say("change it in a major way", { ...p, key: "C major" }).key, "C major");
   assert.equal(
     changeByWords({ ...p, key: "A minor" }, "in cis-Moll", "de").project.key,
     "C# minor",
