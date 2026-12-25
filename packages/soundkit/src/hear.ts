@@ -128,7 +128,12 @@ export function keyOf(
 export function hear(
   channels: readonly Float32Array[],
   sampleRate: number,
-  told: { metre?: 3 | 4; key?: { root: number; minor: boolean } } = {},
+  told: {
+    metre?: 3 | 4;
+    key?: { root: number; minor: boolean };
+    /** It was made at this tempo, evenly, from its first moment on: its beats need not be looked for. */
+    bpm?: number;
+  } = {},
 ): Heard {
   const { data, rate } = monoAt(channels, sampleRate, 11025);
   const seconds = data.length / rate;
@@ -265,7 +270,8 @@ export function hear(
   // a frame shows an onset when it comes in at its far end
   const late = 0.8 * (size / rate);
   const byEar = marks.map((f) => attack(data, rate, f / fps + late));
-  const pulse = pulseOf(data, rate);
+  const found = pulseOf(data, rate);
+  const pulse = told.bpm ? { ...found, even: 1, bpm: told.bpm, first: 0 } : found;
   const machine = pulse.even >= EVEN;
   const beats = machine ? gridFrom(pulse.first, pulse.bpm, seconds) : byEar;
   if (beats.length < 2) beats.splice(0, beats.length, 0, Math.min(seconds, 0.7));
@@ -311,9 +317,12 @@ export function hear(
   chroma.forEach((c, i) =>
     c.forEach((x, k) => (all[k] = (all[k] as number) + x * (loud[i] as number))),
   );
-  const bars = machine
-    ? evenBars(chroma, low, loud, bass, told.metre)
-    : barsOf(chroma, low, loud, told.metre);
+  const metre = told.metre ?? 4;
+  const bars = told.bpm
+    ? { metre, downs: beats.map((_, i) => i).filter((i) => i % metre === 0) }
+    : machine
+      ? evenBars(chroma, low, loud, bass, told.metre)
+      : barsOf(chroma, low, loud, told.metre);
   return {
     seconds,
     metre: bars.metre,

@@ -100,6 +100,17 @@ await studio.set(changeByWords(project, "no drums, more echo").project); // hear
 const file = toWav(await renderProject(project, await studio.sounds()));
 ```
 
+To play a piece before it is finished, take it part by part. The first one is made
+alone, so it is there after a few seconds; the rest follows while it sounds:
+
+```ts
+const beside = remix({ heard, style: "tango", seed: 1, source, shift: 0 }); // in the key of its recording
+const sounds = await soundsFor(beside, (recipe, bpm) => makeSound(recipe, bpm, recording));
+for await (const { channels, rate, from, seconds } of renderAlong(beside, sounds)) {
+  // `channels` begin at the second `from` of a piece that is `seconds` long
+}
+```
+
 A `Project` is plain data and every change gives a new one, so undo is keeping the
 old one (`startHistory`, `did`, `undone`, `redone`). The recording is not in it:
 sounds are recipes (which seconds, at which pitch), so a project is a few
@@ -149,7 +160,8 @@ does nothing a model has to be asked for, so it answers at once and offline.
 
 There is no source separation: the recording stays whole, and is thinned by
 filters where new parts need the room. Its beat is followed, not assumed, but a
-very free performance can be misheard; `hear(…, { metre, key })` takes what is known.
+very free performance can be misheard; `hear(…, { metre, key })` takes what is known, and
+`{ bpm }` the tempo of something that was made here and begins on its first beat.
 
 ## What goes together
 

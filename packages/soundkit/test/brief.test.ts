@@ -340,6 +340,12 @@ test("beside a record: the same piece in another manner, or something else", () 
     readVersion("make it like Satie, slower", cat, { loaded: true })?.also,
     "make it slower",
   );
+  // in whatever order it is said
+  for (const text of ["slower, add a beat, as a tango", "as a tango, slower, add a beat"]) {
+    const v = readVersion(text, cat, { loaded: true });
+    assert.deepEqual([v?.style, v?.also], ["tango", "slower, add a beat"], text);
+  }
+  assert.equal(readVersion("add a house beat, darker", cat, { loaded: true }), null);
 });
 
 test("every manner has a feeling of its own, and no two answer to the same name", () => {

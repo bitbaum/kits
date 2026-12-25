@@ -143,7 +143,8 @@ export function remix(o: RemixOptions): Project {
   const chance = chanceFrom(o.seed);
   const turnOf = (r: Role) => o.turns?.[r] ?? 0;
   const pick = <T>(l: readonly T[]): T => l[Math.floor(chance() * l.length)] as T;
-  const shift = pick(st.shift);
+  const drawn = pick(st.shift); // drawn all the same: the rest of the seed stays what it was
+  const shift = o.shift ?? drawn;
   const metre = h.metre;
 
   const { bpm, per } = tempoNear(h.bpm, st.bpm, chance);

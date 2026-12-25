@@ -114,6 +114,18 @@ test("hear: the grid of a machine is even to the end, its bars begin where the h
   assert.equal(unpackHeard({ ...old, at: [30, 50, 50] }).beats.length, 3);
 });
 
+test("hear: what was made here is told its tempo, and nothing is guessed", () => {
+  // a slow opening in which nothing gives the beat away
+  const x = played([0, 4.1, 7.7, 13.2], 20);
+  assert.ok(hear([x], RATE).steady < LOCKS);
+  const h = hear([x], RATE, { bpm: 113.5, metre: 3 });
+  assert.equal(h.steady, 1);
+  assert.equal(h.bpm, 113.5);
+  near(h.beats[10] as number, (10 * 60) / 113.5, 1e-9);
+  assert.deepEqual(h.downs.slice(0, 3), [0, 3, 6]);
+  assert.equal(h.chroma.length, h.beats.length);
+});
+
 /** Something heard: one chord for the whole length. */
 const heard = (notes: number[], o: Partial<Heard> & { bpm?: number } = {}): Heard => {
   const bpm = o.bpm ?? 90;

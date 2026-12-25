@@ -71,6 +71,21 @@ const of = (p: Project, role: Role) => p.tracks.filter((t) => t.role === role);
 const plays = (x: unknown) =>
   JSON.stringify(x, (k, v) => (k === "id" && /^c/.test(String(v)) ? "" : v));
 
+test("a version that is to be heard beside its recording stays in its key", () => {
+  const heard = heardOf(4);
+  let moved = 0;
+  for (const style of STYLE_NAMES) {
+    const as = remix({ heard, style, seed: 4, source });
+    const beside = remix({ heard, style, seed: 4, source, shift: 0 });
+    assert.equal(beside.key, "C major", style);
+    if (as.key !== beside.key) moved++;
+    // nothing else of it changes
+    assert.deepEqual([beside.bpm, beside.beats], [as.bpm, as.beats], style);
+    assert.equal(beside.tracks.length, as.tracks.length, style);
+  }
+  assert.ok(moved > 3, "left to themselves some manners sink a little");
+});
+
 test("a loop is rolled out where it sounds", () => {
   const p = from("deep house")({});
   const drums = of(p, "drums")[0]!;
