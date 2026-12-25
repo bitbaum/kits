@@ -71,15 +71,42 @@ license. The bass uses only root and fifth, which are in a key whether it is
 major or minor. A rubato piece has no beat to follow: the groove then keeps its
 own tempo, and `tapTempo` and `restart` let a person set tempo and downbeat.
 
-## New music
+## The formula of a recording, and new music by it
 
 ```ts
-const score = compose("Melancholic", { seed: 3 }); // the same two words and number are the same piece
+// once, for the whole library: 0.7 KB each, to be kept in a file
+const habits = Object.fromEntries(library.map((x) => [x.id, habitsOf(x.heard)]));
+
+standsOut(hers, all); // [{ trait: "steps", more: true, own: 0.45, usual: 0.32, sure: 2.7 }, …]
+waysOf(hers); // the chords that carry it and the ways between them, for a picture
+chordsHeard(heard); // [{ at: 0, chord: "0" }, { at: 2.1, chord: "5" }, …], to follow it there while it plays
+
+const like = learnFrom(catalogue.tracks, { feeling: "Melancholic", style: "slow waltz", seed: 3 });
+const score = compose("Melancholic", {
+  seed: 3,
+  style: "slow waltz",
+  after: like.map((t) => habits[t.id]),
+});
 const file = toWav(await renderScore(score, { progress: (p) => show(p) }));
 ```
 
+`habitsOf` counts what can be counted in a recording: which chord follows which
+from bar to bar, how far the tune steps, how much goes on in a bar. `standsOut`
+says what is unlike the rest of a library, and `compose` writes new music that
+moves so: the harmony is walked with those chances, backwards from where a line
+has to end, and the tune is one short idea that comes back over other chords and
+closes. No note of a recording is taken. `learnFrom` chooses the recordings: a
+manner that is somebody's learns from theirs, a feeling from a handful that feel
+so, another handful for every number.
+
+What it is not: proof of who wrote something. Told apart by these numbers alone,
+the right one of 17 composers comes first for one recording in six. They
+describe the recordings they were counted in.
+
 Rules and a seed, no model and no samples: it runs on the listener's machine,
-and nobody else has a right in what comes out. A model can write or change the
+and nobody else has a right in what comes out. Left without `after`, it writes
+from rules alone, as before 0.17; the same feeling, manner and number are always
+the same piece. A model can write or change the
 `Score`; run `checkScore` on it before playing. A piece of two and a half
 minutes takes 12 to 15 seconds to render on a busy laptop, 40 with
 drums; `playScore` plays it at once instead.

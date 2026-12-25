@@ -157,7 +157,7 @@ const BY_SORT: readonly (readonly [string, string])[] = [
 export function mannerBy(theirs: readonly Track[]): string | null {
   const much = (x: string) =>
     theirs.filter((t) => [...(t.genres ?? []), ...(t.instruments ?? [])].includes(x)).length;
-  return BY_SORT.find(([x]) => much(x) * 2 >= theirs.length)?.[1] ?? null;
+  return BY_SORT.find(([x]) => much(x) && much(x) * 2 >= theirs.length)?.[1] ?? null;
 }
 
 /**

@@ -11,10 +11,14 @@
  * with the least movement, one short melodic idea that comes back, moved and
  * varied, and parts that enter and leave.
  */
+import { barsOf, laidOut, planned, sungOver } from "./after.js";
 import { VIBES } from "./catalogue.js";
 import { drumKit, GROOVES, grooveBass, grooveHit, stepAt, DRUMS, type Groove } from "./beat.js";
+import { inCommon, type Habits } from "./habits.js";
+import { voiced, type Harmony } from "./harmony.js";
 import { MAJOR, MINOR } from "./keys.js";
 import { seeded } from "./order.js";
+import { byHand, STYLES, type Style } from "./styles.js";
 
 export type Note = {
   /** Beats from the start. */
@@ -35,8 +39,13 @@ export type Score = {
   /** "D minor", as `parseKey` reads it. */
   key: string;
   bpm: number;
-  /** Four beats each. */
+  /** Beats to a bar; four where nothing is said. */
+  metre?: 3 | 4;
   bars: number;
+  /** The root of the chord in every bar, 0 = C, where the lowest note of the pad is not it. */
+  roots?: number[];
+  /** How a machine is to lay it out, from the beginning to the end. */
+  lines?: { name: string; beats: number; drums: 0 | 1 | 2 | 3; bass: boolean }[];
   pad: Note[];
   lead: Note[];
   bass: Note[];
@@ -61,6 +70,7 @@ const SCALES = {
 } as const;
 type Scale = keyof typeof SCALES;
 
+type Chance = () => number;
 type Character = {
   scales: readonly Scale[];
   bpm: readonly [number, number];
@@ -274,14 +284,38 @@ export type ComposeOptions = {
   seed?: number;
   /** About how long. Default two and a half minutes. */
   seconds?: number;
-  /** A groove by name, false for no drums; left out, the feeling decides. */
+  /** One of `STYLES`, whose groove and metre it is written for. */
+  style?: string;
+  /** A groove by name, false for no drums; left out, the manner decides, and else the feeling. */
   groove?: string | false;
+  /** What recordings do (`habitsOf`): it moves from chord to chord as they do, at the pace of one of them, with a tune that steps as theirs. */
+  after?: readonly Habits[];
+  /** Beats to a bar, where it comes after recordings and has no drums. Left out, the manner decides, and else they do. */
+  metre?: 3 | 4;
+  /** Another tune over the same chords, where it comes after recordings: any number. */
+  tune?: number;
 };
 
 export function compose(feeling: string, o: ComposeOptions = {}): Score {
   const c = CHARACTERS[feeling];
   if (!c) throw new Error(`no feeling called ${feeling}`);
   const seed = Math.abs(Math.floor(o.seed ?? 1));
+  const manner = o.style ? STYLES[o.style] : undefined;
+  if (o.style && !manner) throw new Error(`no manner called ${o.style}`);
+  const grooves = manner?.grooves ?? [];
+  if (o.groove === undefined && grooves.length)
+    o = { ...o, groove: grooves[seed % grooves.length] as string };
+  if (o.after?.length) {
+    const hands = manner && !grooves.length;
+    // a machine counts to four, whatever it has learned from
+    const metre = o.metre ?? (o.style && !byHand(o.style) ? 4 : manner?.metre);
+    return composeAfter(
+      feeling,
+      c,
+      { ...o, ...(hands ? { groove: o.groove ?? false } : {}), ...(metre ? { metre } : {}) },
+      o.after,
+    );
+  }
   let n = seed * 7919 + feeling.length * 104729;
   const chance = () => seeded(++n);
   const pick = <T>(a: readonly T[]): T => a[Math.floor(chance() * a.length)] as T;
@@ -421,6 +455,134 @@ export function compose(feeling: string, o: ComposeOptions = {}): Score {
   };
 }
 
+/** What is sung after another in a piece of so many lines of eight bars (`planned`); over drums the tune lets them begin. */
+const formOf = (lines: number, drums: boolean): string =>
+  drums
+    ? lines < 4
+      ? "-aA".slice(0, Math.max(2, lines))
+      : `-${formOf(lines - 1, false)}`
+    : (["aA", "aA", "aA", "abA", "aAbA", "aAbAA", "aAbAbA", "aAbA-bA"][lines] ??
+      `aAbA-${"bA".repeat(8).slice(0, lines - 6)}A`);
+
+/** A piece that moves as the recordings do that it comes after. */
+function composeAfter(
+  feeling: string,
+  c: Character,
+  o: ComposeOptions,
+  habits: readonly Habits[],
+): Score {
+  const h = inCommon(habits);
+  const seed = Math.abs(Math.floor(o.seed ?? 1));
+  // each has chances of its own: with other drums or in another metre it is still the same piece
+  const stream = (k: number) => {
+    let i = 0;
+    const own = seed + k * 104729 + FEELINGS.indexOf(feeling) * 1299709;
+    return () => seeded(Math.imul(own, 2654435761) + i++ * 7919);
+  };
+  const [outer, way, song, last] = [1, 2, 3 + 100 * (o.tune ?? 0), 4].map(stream) as [
+    Chance,
+    Chance,
+    Chance,
+    Chance,
+  ];
+  const pick = <T>(a: readonly T[], chance: Chance): T => a[Math.floor(chance() * a.length)] as T;
+  const like = pick(h.each, outer);
+  const minor = outer() < h.minor;
+  const key = { root: Math.floor(outer() * 12), minor };
+  const name = o.groove === false ? null : (o.groove ?? pick(c.grooves, outer));
+  if (name && !GROOVES[name]) throw new Error(`no groove called ${name}`);
+  const g = name ? (GROOVES[name] as Groove) : null;
+  const metre = g ? 4 : (o.metre ?? like.metre);
+  const machine = o.style && !byHand(o.style) ? (STYLES[o.style] as Style) : null;
+  // nobody hears a beat of 40 or of 200: it is counted twice as fast, or half
+  let pace = like.bpm * (0.95 + outer() * 0.1);
+  while (pace > 132) pace /= 2;
+  while (pace < 52) pace *= 2;
+  const [slowest, fastest] = machine?.bpm ?? g?.range ?? [pace, pace];
+  while (pace < slowest && Math.abs(Math.log2(pace / slowest)) > 0.5) pace *= 2;
+  const bpm = Math.round(Math.min(fastest, Math.max(slowest, pace)));
+  // over quick drums the music goes half as fast: it is written so, and every note lasts twice as long
+  const twice = (metre * 60) / bpm < 1.745 ? 2 : 1;
+  const bar = (metre * 60 * twice) / bpm;
+  const wanted = (o.seconds ?? 150) / bar;
+  const laid = machine ? laidOut(machine.form as Exclude<Style["form"], "played">, wanted) : null;
+  const form = laid
+    ? laid.map((x) => x.idea).join("")
+    : formOf(Math.min(12, Math.max(2, Math.round((wanted - 8) / 8))), !!g);
+  // over a beat that drives a chord has two bars
+  const plan = planned(h, key, form, way, machine && g && bar < 2.2 ? 2 : 1);
+  // three notes in a second are many, and one in four seconds is hardly a tune; a machine leaves more room
+  const room = machine
+    ? { song: 0.9, club: 0.75, beat: 0.8, drift: 0.7, played: 1 }[machine.form]
+    : 1;
+  const busy = Math.min(3 * bar, Math.max(bar / 2.5, 1.2, ((like.busy + c.busy) / 2) * room));
+  const tune = sungOver(
+    plan,
+    { ...h, off: like.off },
+    metre,
+    { centre: c.high - 1, leap: c.leap, busy },
+    song,
+  );
+
+  // four bars lead in, and four lead out; a machine has lines for that
+  const chords = laid
+    ? plan.chords
+    : [...plan.chords.slice(0, 4), ...plan.chords, ...plan.chords.slice(-4)];
+  const bars = chords.length;
+  const hands = voiced(chords, 60);
+  const pad: Note[] = [];
+  const bass: Note[] = [];
+  /** For how many bars the chord of this one stays, four at the most. */
+  const held = (i: number): number => {
+    let long = 1;
+    while (
+      (i + long) % 4 &&
+      (chords[i + long] ?? { tones: [] }).tones.join() === (chords[i] as Harmony).tones.join()
+    )
+      long++;
+    return long;
+  };
+  for (let i = 0; i < bars; i += held(i)) {
+    const long = held(i);
+    const edge = i < 4 || i >= bars - 4;
+    for (const note of hands[i] as number[])
+      pad.push({ at: i * metre, beats: long * metre + 0.6, note, loud: edge ? 0.5 : 0.62 });
+    const root = (chords[i] as { root: number }).root;
+    const low = 33 + ((root - 33 + 120) % 12);
+    if (!g && i > 1) bass.push({ at: i * metre, beats: long * metre - 0.2, note: low, loud: 0.7 });
+  }
+  const lead = laid ? tune : tune.map((n) => ({ ...n, at: n.at + 4 * metre }));
+  const spread = (l: Note[]) =>
+    twice === 1 ? l : l.map((n) => ({ ...n, at: n.at * twice, beats: n.beats * twice }));
+  return {
+    feeling,
+    seed,
+    key: `${TONICS[key.root]} ${minor ? "minor" : "major"}`,
+    bpm,
+    ...(metre === 3 ? { metre } : {}),
+    bars: bars * twice,
+    roots: chords.flatMap((x) => (twice === 1 ? [x.root] : [x.root, x.root])),
+    ...(laid
+      ? {
+          lines: laid.map(({ name: called, idea, drums, bass: low }) => ({
+            name: called,
+            beats: barsOf(idea) * metre * twice,
+            drums,
+            bass: low,
+          })),
+        }
+      : {}),
+    pad: spread(pad),
+    lead: spread(lead),
+    bass: spread(bass),
+    voice: pick(c.voices, last),
+    drums: name ? { groove: name, from: 4, to: bars * twice - 4 } : null,
+    bright: c.bright,
+    space: c.space,
+    echo: c.echo,
+  };
+}
+
 /** Everything wrong with a score somebody (or some model) wrote; empty when it can be played. */
 export function checkScore(s: Score): string[] {
   const out: string[] = [];
@@ -434,6 +596,8 @@ export function checkScore(s: Score): string[] {
   num(s.echo, 0, 1, "echo");
   if (s.bpm >= 40 && scoreSeconds(s) > 900) out.push("longer than fifteen minutes");
   if (!VOICES.includes(s.voice)) out.push(`voice must be one of ${VOICES.join(", ")}`);
+  if (s.lines && s.lines.reduce((x, l) => x + l.beats, 0) !== s.bars * (s.metre ?? 4))
+    out.push("its lines are not as long as it is");
   if (s.drums && !Object.hasOwn(GROOVES, s.drums.groove))
     out.push(`no groove called ${s.drums.groove}`);
   for (const part of ["pad", "lead", "bass"] as const) {
@@ -444,7 +608,7 @@ export function checkScore(s: Score): string[] {
       !notes.every(
         (n) =>
           n.at >= 0 &&
-          n.at < s.bars * 4 &&
+          n.at < s.bars * (s.metre ?? 4) &&
           n.beats > 0 &&
           n.beats <= 64 &&
           n.note >= 21 &&
@@ -459,7 +623,7 @@ export function checkScore(s: Score): string[] {
 }
 
 const TAIL = 5; // seconds for the room to ring out
-export const scoreSeconds = (s: Score): number => (s.bars * 240) / s.bpm + TAIL;
+export const scoreSeconds = (s: Score): number => (s.bars * (s.metre ?? 4) * 60) / s.bpm + TAIL;
 
 /**
  * Set a score up in any audio context, to begin at `when`. What comes back puts
@@ -732,9 +896,10 @@ export async function renderScore(
   const put = playScore(ctx, ctx.destination, s);
   const stretch = 8; // beats
   put(0, stretch * 2);
-  for (let b = stretch * 2; b < s.bars * 4; b += stretch)
+  const beats = s.bars * (s.metre ?? 4);
+  for (let b = stretch * 2; b < beats; b += stretch)
     void ctx.suspend(((b - stretch) * 60) / s.bpm).then(() => {
-      o.progress?.(b / (s.bars * 4));
+      o.progress?.(b / beats);
       put(b, b + stretch);
       void ctx.resume();
     });

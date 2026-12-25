@@ -750,7 +750,8 @@ export function answerWish(cat: Catalogue, w: Wish): Answer {
     more: scored.slice(at).map((x) => x.t),
   };
 }
-const isBy = (t: Track, names: readonly string[]) => {
+/** Whether one of these names, as a wish has them in `like`, is somebody's who wrote or plays it. */
+export const isBy = (t: Track, names: readonly string[]) => {
   const who = plain(`${t.composer} ${t.performer ?? ""}`).split(/[^a-z]+/);
   return names.some((n) => who.includes(n));
 };

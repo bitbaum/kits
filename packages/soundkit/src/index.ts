@@ -139,6 +139,19 @@ export {
   type DeckOutput,
 } from "./mixer.js";
 export {
+  chordsHeard,
+  habitsOf,
+  learnFrom,
+  numeral,
+  standsOut,
+  TRAIT_NAMES,
+  waysOf,
+  type Habits,
+  type Standing,
+  type Trait,
+  type Ways,
+} from "./habits.js";
+export {
   compose,
   checkScore,
   playScore,

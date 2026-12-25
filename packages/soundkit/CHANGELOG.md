@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.17.0 — 2026-12-26
+
+New music is written after recordings: it goes from chord to chord as they do, and its
+tune comes back, is led on, and closes.
+
+- New: `habitsOf` counts the formula of a recording, small enough to keep for a whole
+  library; `standsOut` says what is unlike the rest in somebody's music, `waysOf` and
+  `numeral` give the chords that carry it and the ways between them, and `chordsHeard`
+  the chords as they go by.
+- New: `compose({ after })` writes with those chances. Counted against 76 old recordings
+  in 22 ways, 36% of what it does lies outside what nine in ten of them do; without
+  them it was 64%, and any one recording has 20%. The tune is silent in 18% of the bars
+  instead of 42%.
+- New: `learnFrom` chooses the recordings for a feeling, a manner and a number.
+- New: `compose({ style, metre, tune })`: the groove and the metre of a manner, pieces in
+  three, and another tune over the same chords.
+- New music for a machine is laid out as its manner is, line by line (`Score.lines`): the
+  tune, the drop, a break with held chords, and a hiss that swells before the drums come
+  back. The manner's own bass and chords play under it.
+- `readBrief` says whose music the new one is to move like (`after`): "something like
+  Satie", "a new piece like Für Elise", "something similar".
+- `readBrief` answers `any` where somebody wants something and does not say what:
+  "surprise me", "write me a song", "I don't know". "Make me a beat" and "make a techno
+  track" are new music where nothing is open.
+- Fixed: "another piece" with a piece open made another take of its recording; it is
+  another piece, as it was in the other languages.
+
 ## 0.16.0 — 2026-12-25
 
 A piece can be heard while it is still being made, so a version of a record comes

@@ -749,8 +749,13 @@ export function changeByWords(
       did.push({ what: "with", parts: ["noise"], words });
       continue;
     }
-    // "another bass"
+    // "another bass"; but "another piece" is none of this one's parts
     if (asked.length && has(w, OTHER) && !KEEP.test(w)) {
+      if (asked.join() === "original" && has(w, PIECE)) {
+        other = "piece";
+        did.push({ what: "else" });
+        continue;
+      }
       retake(asked);
       did.push({ what: "another", parts: asked });
       continue;
@@ -984,7 +989,10 @@ export function changeByWords(
         paint(felt.touch, roles);
         pictureOf(felt.touch, felt.said.join(" "), roles);
         missed(felt.said);
-      } else if (!heard.unknown.length && (has(w, OTHER) || has(w, AGAIN) || has(w, wantsAny))) {
+      } else if (
+        heard.unknown.every((x) => has(` ${flat(x)} `, OTHER) || has(` ${flat(x)} `, PIECE)) &&
+        (has(w, OTHER) || has(w, AGAIN) || has(w, wantsAny))
+      ) {
         other = has(w, PIECE) ? "piece" : "version";
         did.push({ what: other === "piece" ? "else" : "other" });
       } else missed();

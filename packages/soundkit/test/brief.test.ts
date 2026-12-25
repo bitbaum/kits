@@ -127,7 +127,14 @@ function told(b: Brief): string {
         .filter(Boolean)
         .join(" ");
     case "new":
-      return `new ${b.feeling} as ${b.style}`;
+      return [
+        `new ${b.feeling} as ${b.style}`,
+        b.after && `after ${b.after.map((x) => x.id).join("+")}`,
+      ]
+        .filter(Boolean)
+        .join(", ");
+    case "any":
+      return "anything";
     case "manner":
       return `as ${b.style}`;
     case "change":
@@ -269,7 +276,7 @@ test("another piece, another version, new music, or nothing at all", () => {
       ["en", "another version", "other"],
       ["en", "something else", "else"],
       ["en", "something dark", "new Dark as dub techno"],
-      ["en", "something like Chopin", "new Tender as night piano"],
+      ["en", "something like Chopin", "new Tender as night piano, after nocturne"],
       ["en", "compose a sad waltz", "new Melancholic as slow waltz"],
       ["en", "asdf qwer", "nothing"],
       ["en", "hello", "nothing"],
@@ -290,6 +297,78 @@ test("another piece, another version, new music, or nothing at all", () => {
     ],
     null,
   );
+});
+
+test("who does not know what they want gets something", () => {
+  const nothing: Row[] = [
+    ["en", "surprise me", "anything"],
+    ["en", "I don't know", "anything"],
+    ["en", "make something new", "anything"],
+    ["en", "write me a song", "anything"],
+    ["en", "another one", "anything"],
+    ["de", "\u00fcberrasch mich", "anything"],
+    ["de", "schreib mir ein Lied", "anything"],
+    ["de", "keine Ahnung", "anything"],
+    ["fr", "n'importe quoi", "anything"],
+    ["fr", "\u00e9cris-moi quelque chose", "anything"],
+    ["es", "lo que sea", "anything"],
+    ["es", "sorpr\u00e9ndeme", "anything"],
+    ["pt-BR", "tanto faz", "anything"],
+    ["pt-BR", "faz uma m\u00fasica", "anything"],
+    ["en", "make a techno track", "new Dark as dub techno"],
+    ["de", "mach ein Techno-St\u00fcck", "new Dark as dub techno"],
+    ["en", "make me a beat", "new Tender as lo-fi beats"],
+  ];
+  check(nothing, null);
+  check(
+    [
+      ["en", "make something", "anything"],
+      ["en", "write a piece", "anything"],
+      // of the one that is open
+      ["en", "make it nice", "nothing"],
+      ["en", "surprise me", "other"],
+      ["en", "another piece", "else"],
+      ["en", "a new song", "else"],
+      ["en", "a new piece", "else"],
+      ["de", "ein neues St\u00fcck", "else"],
+      ["en", "another bass", "another bass"],
+    ],
+    open,
+  );
+});
+
+test("new music is like whoever is named, and like what is open", () => {
+  const beethoven = "moonlight+elise+fifth+ode";
+  const rows: Row[] = [
+    ["en", "something like Beethoven", `new Dark as slow triplets, after ${beethoven}`],
+    ["en", "write a new Beethoven", `new Dark as slow triplets, after ${beethoven}`],
+    ["en", "a new piece like F\u00fcr Elise", "new Dark as slow triplets, after elise"],
+    ["en", "something like F\u00fcr Elise as a tango", "new Passionate as tango, after elise"],
+    ["de", "schreib etwas wie Beethoven", `new Dark as slow triplets, after ${beethoven}`],
+    [
+      "fr",
+      "\u00e9cris quelque chose comme Beethoven",
+      `new Dark as slow triplets, after ${beethoven}`,
+    ],
+    ["es", "algo nuevo como Beethoven", `new Dark as slow triplets, after ${beethoven}`],
+    ["pt-BR", "comp\u00f5e algo como Beethoven", `new Dark as slow triplets, after ${beethoven}`],
+  ];
+  check(rows, null);
+  check(rows, open);
+  check(
+    [
+      ["en", "something similar", "new Melancholic as faded tape, after moonlight"],
+      ["en", "more like this", "new Melancholic as faded tape, after moonlight"],
+      ["de", "etwas \u00c4hnliches", "new Melancholic as faded tape, after moonlight"],
+      ["fr", "quelque chose de similaire", "new Melancholic as faded tape, after moonlight"],
+      ["es", "algo parecido", "new Melancholic as faded tape, after moonlight"],
+      ["pt-BR", "algo parecido", "new Melancholic as faded tape, after moonlight"],
+    ],
+    open,
+  );
+  // new music has no recording it was made from: what it was written after counts again
+  const written = { ...open, from: null, feeling: "Dark", after: ["elise"] };
+  check([["en", "something similar", "new Dark as faded tape, after elise"]], written);
 });
 
 test("what was said beside the names is kept", () => {

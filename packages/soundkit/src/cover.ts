@@ -473,17 +473,20 @@ function sungIn(tune: readonly StudioNote[], from: number, beats: number): numbe
 /** New music played by hand: a score is taken as if it had been heard. */
 export function coverOf(s: Score, style: string, name: string, take: Retake = {}): Project {
   const key = parseKey(s.key) ?? { tonic: 0, minor: false };
-  // a waltz has the first three beats of every bar
-  const metre = STYLES[style]?.metre ?? 4;
+  // a waltz has the first three beats of every bar, where it was not written as one
+  const own = s.metre ?? 4;
+  const metre = own === 3 ? 3 : (STYLES[style]?.metre ?? 4);
   const count = s.bars * metre;
-  const at = (x: number) => Math.floor(x / 4) * metre + (x % 4);
+  const at = (x: number) => Math.floor(x / own) * metre + (x % own);
   const chroma = Array.from({ length: count }, () => new Array<number>(12).fill(0));
   const low = new Array<number>(count).fill(key.tonic);
   for (let i = 0; i < count; i++) {
-    const beat = Math.floor(i / metre) * 4 + (i % metre);
-    const now = s.pad.filter((n) => n.at <= beat + 0.1 && n.at + n.beats > beat + 0.4);
+    const bar = Math.floor(i / metre);
+    const beat = bar * own + (i % metre);
+    const now = s.pad.filter((n) => n.at <= beat + 0.1 && n.at + n.beats > beat + 0.7);
     for (const n of now) (chroma[i] as number[])[n.note % 12] = 1;
-    if (now.length) low[i] = Math.min(...now.map((n) => n.note)) % 12;
+    if (s.roots) low[i] = s.roots[bar] as number;
+    else if (now.length) low[i] = Math.min(...now.map((n) => n.note)) % 12;
   }
   const heard: Heard = {
     seconds: (count * 60) / s.bpm,
@@ -501,10 +504,10 @@ export function coverOf(s: Score, style: string, name: string, take: Retake = {}
     key: { root: key.tonic, minor: key.minor },
     phrases: [{ from: 0, beats: metre * 4, score: 1 }],
     tune: s.lead
-      .filter((n) => n.at % 4 < metre - 0.05)
+      .filter((n) => n.at % own < metre - 0.05)
       .map((n) => ({
         at: at(n.at),
-        beats: Math.min(n.beats, metre === 3 ? 3 - (n.at % 4) : n.beats),
+        beats: Math.min(n.beats, metre < own ? metre - (n.at % own) : n.beats),
         note: n.note,
       })),
   };

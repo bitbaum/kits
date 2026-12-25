@@ -6,13 +6,13 @@
  * No model and no network. Where nothing was understood it says so, and an app
  * may ask a model to say the same thing in words that are known here.
  */
-import { readWish, type Lexicon } from "./ask.js";
+import { isBy, readWish, type Lexicon } from "./ask.js";
 import type { Catalogue, Track } from "./catalogue.js";
 import { changeByWords, type Changed } from "./change.js";
 import { FEELINGS } from "./compose.js";
 import { readIdea, styleFor } from "./idea.js";
 import { folded } from "./letters.js";
-import { kindIn, likeWhom, OUT_OF } from "./like.js";
+import { kindIn, likeWhom, mannerBy, OUT_OF } from "./like.js";
 import { escaped, nameWord, plain, wordsOfName } from "./names.js";
 import { onlyParts } from "./parts.js";
 import type { Project } from "./project.js";
@@ -42,10 +42,14 @@ export type Brief =
       /** One of `FEELINGS`. */
       feeling: string;
       style: string;
+      /** The recordings it is to move like, where somebody or a piece was named: "like Satie". Else ask `learnFrom`. */
+      after?: Track[];
       also: string;
       /** Kinds of music that were named and cannot be made here; `style` is the nearest. */
       absent?: string[];
     }
+  /** Something is wanted, and nobody says what: "surprise me", "write something". */
+  | { do: "any" }
   /** Only a manner was named, and nothing is open: of whatever piece the app offers. */
   | { do: "manner"; style: string }
   | { do: "change"; changed: Changed; absent?: string[] }
@@ -68,6 +72,9 @@ const ASKS =
   "something|anything|irgendwas|irgendetwas|was neues|(?:et)?was (?:mit|ohne|von|wie|aus|fur|zum|zur|ganz|neues|anderes|\\p{L}+es)|" +
   "quelque chose|algo(?! (?:mas|mais|menos))|" +
   "compose|write(?: me)?|invent|improvise|komponiere?|schreibe?|erfinde?|improvisiere?|ecris|invente|improvisa|compon|escribe|inventa|componha|escreva";
+/** Whoever is named with one of these is to be written like: there is no new piece by Satie to be found. */
+const WRITES =
+  "compose|write(?: me)?|invent|improvise|komponiere?|schreibe?|erfinde?|improvisiere?|ecris|invente|improvisa|compon|escribe|inventa|componha|escreva";
 /** The same where no part was named: "a new bass" is a part. */
 const NEW =
   "new|another|other|next|neue[nrs]?|andere[nrs]?|nachste[nrs]?|nouvelle|nouveau|nouvel|autre|suivante?|nuev[oa]|otr[oa]|siguiente|nov[oa]|outr[oa]|proxim[oa]";
@@ -75,6 +82,63 @@ const ANOTHER =
   "another|other|next|different|andere[nrs]?|nachste[nrs]?|noch eine[nrs]?|autre|suivante?|otr[oa]|siguiente|outr[oa]|proxim[oa]";
 /** "Like moonlight on water": how what is there should be. */
 const LIKENESS = / (?:like|as if|as though|wie|als ob|als|comme|como) /;
+
+/** A beat of that kind is wished for, not a piece of it. */
+const OF_THE_BEAT =
+  "beats?|drums?|drumming|grooves?|rhythms?|percussion|bassline|schlagzeug|trommeln|rhythmus|batterie|rythme|bateria|ritmo|percusion|percussao|batidas?";
+/** "Something similar", "more like this": as what is open. */
+const SIMILAR =
+  "similar|alike|(?:something|another(?: one)?|more|one|a (?:piece|song)) like (?:it|this|that|these)(?: one)?|" +
+  "ahnlich(?:es|e|er|en)?|(?:was|etwas|mehr) (?:wie|in der art von) (?:das|dies|dieses|dem)(?: hier)?|mehr davon|" +
+  "similaires?|semblables?|ressemblant|(?:quelque chose|plus) comme (?:ca|cela|ceci)|" +
+  "parecid[oa]s?|(?:algo|mas) como (?:este|esto|eso|esta)|" +
+  "semelhantes?|(?:algo|mais) como (?:este|esta|isto|isso)";
+const words = (s: string) => new Set(s.split(" "));
+/** Who says one of these, and nothing else that means something, will take whatever comes. */
+const ANY = words(
+  "surprise something anything whatever random " +
+    "uberrasch uberrasche uberraschung irgendwas irgendetwas etwas was egal " +
+    "surprends surprenez chose n'importe hasard " +
+    "sorprendeme sorprende sorpresa algo cualquier azar " +
+    "surpreenda surpreende surpresa qualquer aleatorio",
+);
+/** With a piece open these are said of it, unless it is a song that is to be made. */
+const MAKES = words(
+  "make write compose create invent improvise generate produce play " +
+    "mach mache schreib schreibe komponier komponiere erfind erfinde improvisier improvisiere erzeuge spiel spiele " +
+    "fais faites ecris ecrivez invente joue jouez " +
+    "haz hazme escribe escribeme compon componme inventa toca " +
+    "faz faca escreve escreva componha compoe toque",
+);
+const SONG = words(
+  "music song piece track tune musik lied stuck titel song musique morceau chanson titre musica cancion pieza tema peca cancao faixa",
+);
+/** With nothing open, somebody who has no idea wants something as well, and so does who wants another. */
+const UNSURE = words(
+  "know idea sure decide choose pick help new another other different else next " +
+    "weiss ahnung sicher entscheide entscheidest wahl wahle such hilf hilfe neues neue anderes andere anders nachstes " +
+    "sais idee choisis choisir aide nouveau nouvelle autre " +
+    "se elige elegir ayuda nuevo nueva otro otra " +
+    "sei ideia escolhe escolha ajuda novo nova outro outra",
+);
+/** What may stand beside them and says no more. */
+const BESIDE = words(
+  "a an the me us you i i'm it it's its to for of up please just some new nice good great cool beautiful lovely pretty interesting fun one don't dont do not no want would like can could have here now " +
+    "mich mir uns du ich ein eine einen einem es zu fur bitte mal doch neues neue neuen schones schone schon gutes tolles keine kein nicht aus will mochte hab habe dir einfach " +
+    "moi toi te je tu un une de la le les du au ne n'en pas en s'il plait vous nouveau nouvelle beau belle joli jolie bon aucune veux voudrais ai quelque importe quoi " +
+    "yo una el lo los que por favor nuevo nueva bonito bonita bueno buena quiero quisiera ni tengo al cosa " +
+    "eu voce um uma o os novo nova bom boa quero queria nao tenho tanto coisa",
+);
+const wordsIn = (s: string) => s.split(/[^\p{L}']+/u).filter(Boolean);
+/** Whether a sentence only says that something is wanted. */
+function wantsAny(s: string, open: boolean): boolean {
+  const said = wordsIn(s.replace(/ (?:lo que sea|tanto faz)(?= )/g, " algo"));
+  const one = (l: ReadonlySet<string>) => said.some((w) => l.has(w));
+  return (
+    (one(ANY) || (one(MAKES) && (!open || one(SONG))) || (!open && (one(UNSURE) || one(SONG)))) &&
+    said.every((w) => [ANY, MAKES, SONG, BESIDE, UNSURE].some((l) => l.has(w)))
+  );
+}
 
 /** The words that are neither the name of a piece nor a number of it; `with` is one of them before the name. */
 function beside(left: string, pieces: readonly (Track | null)[]): { also: string; with: boolean } {
@@ -98,7 +162,10 @@ function beside(left: string, pieces: readonly (Track | null)[]): { also: string
 }
 
 export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): Brief {
-  const words = text.trim();
+  // "ein Techno-Stück"
+  const words = text
+    .trim()
+    .replace(/-(?=(?:stücke?|lied|song|track|titel|musik)(?!\p{L}))/giu, " ");
   const open = o.project ?? null;
   const lang = o.lang ?? "en";
   const said = saidIn(langOf(words, lang));
@@ -119,21 +186,19 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
     .join(" ");
   const alone = names && !idea.second ? readIdea(names, cat.tracks) : null;
   // by its title or whom it is by: "a heavy metal band" is not the band that plays it
-  const isBy = (t: Track) => {
+  const isMeant = (t: Track) => {
     const theirs = [...wordsOfName(t, ["title", "work", "composer"])];
     return names
       .split(" ")
       .some((x) => x.length > 2 && theirs.some((y) => y.startsWith(x.slice(0, 5))));
   };
-  const meant = alone?.tracks[0] && !alone.unsure && isBy(alone.tracks[0]) ? alone : idea;
+  const meant = alone?.tracks[0] && !alone.unsure && isMeant(alone.tracks[0]) ? alone : idea;
   const tracks = [...meant.tracks];
   // "another Chopin" is not the one that is on
   if (open && tracks.length > 1 && tracks[0]?.id === open.from && has(s, ANOTHER))
     tracks.push(tracks.shift() as Track);
   const [piece, ...others] = tracks;
 
-  const changed = open ? changeByWords(open, words, lang, cat.tracks) : null;
-  const own = changed?.did.filter((d) => d.what !== "style") ?? [];
   // a word that is a feeling names no piece, unless it is a title: "something dark" is not The Long Dark
   const isTitle = cat.tracks.some((t) => {
     const title = plain(t.title);
@@ -146,7 +211,42 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
     [wish, feels(names)].some((f) => f.titles?.length) ||
     // "Moonlight with rain": the rain is a feeling, the moonlight is not
     wish.unknown.some((y) => wordsOfName(x, ["title", "work"]).has(plain(y)));
-  if (piece && !meant.unsure && isNamed(piece) && !(own.length && !changed?.unknown.length)) {
+  const changed = open ? changeByWords(open, words, lang, cat.tracks) : null;
+  const own = changed?.did.filter((d) => d.what !== "style") ?? [];
+  if (open && has(s, SIMILAR)) {
+    const from = [...(open.after ?? []), ...(open.from ? [open.from] : [])];
+    const after = cat.tracks.filter((t) => from.includes(t.id));
+    const mood = open.feeling ?? after[0]?.vibes?.find((v) => FEELINGS.includes(v));
+    const style = open.style ?? "faded tape";
+    if (after.length || open.feeling)
+      return {
+        do: "new",
+        feeling: mood ?? STYLES[style]?.mood ?? "Dreamlike",
+        style,
+        ...(after.length ? { after } : {}),
+        also: "",
+      };
+  }
+
+  // "another version" and "something else" are about what is open
+  const instead = own.some((d) => d.what === "other" || d.what === "else");
+  if (!instead && (wantsAny(s, !!open) || (!open && has(s, SIMILAR)))) return { do: "any" };
+
+  // whose music it is to move like: "something like Satie", "write a new Chopin", "a new piece like Für Elise"
+  const whole = feels(words);
+  const after = whole.titles
+    ? cat.tracks.filter((t) => whole.titles?.includes(t.id))
+    : cat.tracks.filter((t) => isBy(t, whole.like));
+  const isNew =
+    after.length > 0 &&
+    (LIKENESS.test(s) ? has(s, NEW) || has(s, ASKS) : !whole.titles && has(s, WRITES));
+  if (
+    piece &&
+    !isNew &&
+    !meant.unsure &&
+    isNamed(piece) &&
+    !(own.length && !changed?.unknown.length)
+  ) {
     const rest = beside(left, [piece, idea.second]);
     return {
       do: "piece",
@@ -164,7 +264,15 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
     };
   }
 
+  // "make a techno track": nothing is open, so it is no wish for another manner
+  const makes = !open && wordsIn(s).some((w) => MAKES.has(w));
+  const isSong = makes && wordsIn(s).some((w) => SONG.has(w));
+  // "make me a beat", and there is nothing yet that it could go under
+  const isBeat = makes && has(s, OF_THE_BEAT);
   const asked =
+    isNew ||
+    isSong ||
+    isBeat ||
     has(s, ASKS) ||
     (has(s, NEW) && !own.some((d) => d.parts || d.what === "other" || d.what === "else"));
   const absent = wish.absent && !idea.style ? { absent: wish.absent } : {};
@@ -182,16 +290,16 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
     if (open && !changed.did.length && LIKENESS.test(s) && !isEmptyTouch(touch))
       return { do: "change", changed: changeByWords(open, words, lang, cat.tracks, touch) };
   }
-  const kind = idea.style ?? kindIn(s);
-  if (feeling || (asked && kind)) {
-    const style = kind ?? styleFor(wish);
+  const kind = idea.style ?? kindIn(s) ?? (isBeat ? "lo-fi beats" : null);
+  if (feeling || (asked && (kind || after.length))) {
+    const style = kind ?? mannerBy(after) ?? styleFor(wish);
     const mood = feeling ?? STYLES[style]?.mood ?? "Dreamlike";
     // what is said beside the feeling: "with rain, no drums"
     const also = left
       .split(" ")
       .filter((w) => !((readWish(w, cat, lexicon).feel[mood] ?? 0) > 0))
       .join(" ");
-    return { do: "new", feeling: mood, style, also, ...absent };
+    return { do: "new", feeling: mood, style, ...(after.length ? { after } : {}), also, ...absent };
   }
   if (piece)
     return {
@@ -231,10 +339,6 @@ const ARTICLES =
   "(?:(?:an?|the|some|pure|ein|eine|einen|einem|une?|una?|du|de la|de l'|uma?) ){0,2}";
 const VERSION =
   "version|versions|remix|rework|edit|cover|mix|style|fassung|variante|stil|versao|estilo|take|treatment";
-/** A beat of that kind is wished for, not a piece of it. */
-const OF_THE_BEAT =
-  "beats?|drums?|drumming|grooves?|rhythms?|percussion|bassline|schlagzeug|trommeln|rhythmus|batterie|rythme|bateria|ritmo|percusion|percussao|batidas?";
-
 /**
  * "Make it sound like Satie", "as a tango", "a techno version", "Für Elise as drum
  * and bass", said beside a record. Null where something else is wished for:
