@@ -12,7 +12,7 @@ import { changeByWords, type Changed } from "./change.js";
 import { FEELINGS } from "./compose.js";
 import { readIdea, styleFor } from "./idea.js";
 import { folded } from "./letters.js";
-import { kindIn } from "./like.js";
+import { kindIn, likeWhom, OUT_OF } from "./like.js";
 import { nameWord, plain, wordsOfName } from "./names.js";
 import { onlyParts } from "./parts.js";
 import type { Project } from "./project.js";
@@ -207,4 +207,67 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
   if (idea.style && !open) return { do: "manner", style: idea.style };
   if (changed?.did.length) return { do: "change", changed };
   return { do: "nothing", changed };
+}
+
+/** A piece in another manner, wished for beside a record: the one that is on, or one that is named. */
+export type Version = {
+  style: string;
+  /** Null for the one that is on. */
+  piece: Track | null;
+  /** What else was said: "but slower". */
+  also: string;
+};
+
+/** What leads to a kind of music when a piece is to become it, folded; articles may stand between. */
+const INTO =
+  "as|into|like|(?:make|turn|play) (?:it|this|that)(?: into| as| sound(?: like)?)?|" +
+  "als|wie|im|in|mach(?:e)?(?: es| das| dies)?(?: zu| zum| zur)?|" +
+  "en|comme|(?:fais|rends)-(?:en|le|la|moi)|" +
+  "como|hazl[oa]|(?:pasal[oa]|cambial[oa]) a|haz esto|conviertel[oa] en|" +
+  "em|faz(?: isso| disso)?|transforma(?: isso)? em|vira";
+const ARTICLES =
+  "(?:(?:an?|the|some|pure|ein|eine|einen|einem|une?|una?|du|de la|de l'|uma?) ){0,2}";
+const VERSION =
+  "version|versions|remix|rework|edit|cover|mix|style|fassung|variante|stil|versao|estilo|take|treatment";
+/** A beat of that kind is wished for, not a piece of it. */
+const OF_THE_BEAT =
+  "beats?|drums?|drumming|grooves?|rhythms?|percussion|bassline|schlagzeug|trommeln|rhythmus|batterie|rythme|bateria|ritmo|percusion|percussao|batidas?";
+
+/**
+ * "Make it sound like Satie", "as a tango", "a techno version", "Für Elise as drum
+ * and bass", said beside a record. Null where something else is wished for:
+ * "something like Satie" is another piece, "a techno beat" a beat. `loaded`: a
+ * record is on, so that "as techno" is about something.
+ */
+export function readVersion(
+  text: string,
+  cat: Catalogue,
+  o: Pick<BriefOptions, "lang" | "styles"> & { loaded?: boolean } = {},
+): Version | null {
+  // "eine Techno-Version"
+  const words = text.trim().replace(new RegExp(`-(?=(?:${VERSION})(?!\\p{L}))`, "giu"), " ");
+  const s = ` ${plain(words)} `;
+  const said = saidIn(langOf(words, o.lang ?? "en"));
+  if (has(s, ASKS)) return null;
+  const idea = readIdea(words, cat.tracks, o.styles);
+  const { style, left } = idea;
+  if (!style || has(` ${left} `, OF_THE_BEAT) || has(` ${left} `, said.adds.map(folded).join("|")))
+    return null;
+  const names = [style, ...(STYLES[style]?.called ?? [])]
+    .concat(Object.entries(o.styles ?? {}).flatMap(([n, k]) => (k === style ? [n] : [])))
+    .map(plain)
+    .filter((n) => s.includes(` ${n} `))
+    .map((n) => n.replace(/[^\p{L}\p{N} ]/gu, "\\$&"))
+    .join("|");
+  const isKind =
+    names &&
+    (has(s, `(?:${INTO}) ${ARTICLES}(?:${names})`) ||
+      has(s, `(?:${names}) (?:${VERSION})`) ||
+      has(s, `(?:${VERSION}) (?:(?:en|in|de|do|als|as|im|em) )?${ARTICLES}(?:${names})`) ||
+      OUT_OF.test(s));
+  if (!isKind && !likeWhom(s, cat.tracks, true)) return null;
+  const b = readBrief(words, cat, { lang: o.lang, styles: o.styles });
+  if (b.do === "piece" && b.sure && b.style)
+    return { style: b.style, piece: b.piece, also: b.also };
+  return o.loaded ? { style, piece: null, also: left } : null;
 }

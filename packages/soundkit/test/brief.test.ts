@@ -5,6 +5,7 @@ import {
   FEELINGS,
   readBrief,
   readIdea,
+  readVersion,
   remix,
   STYLES,
   STYLE_NAMES,
@@ -300,6 +301,45 @@ test("what was said beside the names is kept", () => {
   assert.equal(also("Symphony no 5 as techno, no drums"), "no drums");
   assert.equal(also("the Swan with strings"), "with strings");
   assert.equal(also("Moonlight at 120 bpm"), "at 120 bpm");
+});
+
+test("beside a record: the same piece in another manner, or something else", () => {
+  const got = (lang: string, text: string, loaded = true) => {
+    const v = readVersion(text, cat, { lang, loaded });
+    return v ? [v.piece?.id, v.style].filter(Boolean).join(" as ") : null;
+  };
+  for (const [lang, text, want] of [
+    ["en", "make it sound like Satie", "slow waltz"],
+    ["en", "as a tango", "tango"],
+    ["en", "make it techno", "dub techno"],
+    ["en", "a drum and bass version", "liquid drum and bass"],
+    ["en", "as if Bach had written it", "running lines"],
+    ["en", "Für Elise as drum and bass", "elise as liquid drum and bass"],
+    ["de", "mach daraus Drum and Bass", "liquid drum and bass"],
+    ["de", "eine Techno-Version", "dub techno"],
+    ["fr", "une version techno", "dub techno"],
+    ["es", "hazlo techno", "dub techno"],
+    ["pt", "uma versão techno", "dub techno"],
+    // another piece, a beat on this one, or how it sounds
+    ["en", "something like Satie", null],
+    ["en", "Satie", null],
+    ["en", "tango", null],
+    ["en", "a tango", null],
+    ["en", "with a techno beat", null],
+    ["en", "add a house beat", null],
+    ["en", "as if under water", null],
+    ["en", "darker", null],
+    ["de", "etwas wie Satie", null],
+    ["fr", "ajoute un beat house", null],
+  ] as const)
+    assert.equal(got(lang, text), want, `${lang}: ${text}`);
+  // on an empty side nothing is there to be changed, but a piece can be named
+  assert.equal(got("en", "like Satie", false), null);
+  assert.equal(got("en", "Für Elise like Satie", false), "elise as slow waltz");
+  assert.equal(
+    readVersion("make it like Satie, slower", cat, { loaded: true })?.also,
+    "make it slower",
+  );
 });
 
 test("every manner has a feeling of its own, and no two answer to the same name", () => {

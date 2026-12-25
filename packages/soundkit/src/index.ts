@@ -309,7 +309,7 @@ export {
 } from "./project.js";
 export { STYLES, STYLE_NAMES, byHand, type Style } from "./styles.js";
 export { handsOf } from "./cover.js";
-export { readBrief, type Brief, type BriefOptions } from "./brief.js";
+export { readBrief, readVersion, type Brief, type BriefOptions, type Version } from "./brief.js";
 export { readIdea, styleFor, type Idea } from "./idea.js";
 export { remix, projectFrom, creditsFor, mannersFor, nextTake, retaken, takesOf } from "./remix.js";
 export type { RemixOptions, Retake } from "./writing.js";
