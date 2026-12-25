@@ -13,6 +13,7 @@ export { DictationField, DEFAULT_DICTATION_FIELD_LABELS } from "./DictationField
 export { CommentThread, CommentRefused, commentFailure, DEFAULT_COMMENT_THREAD_LABELS, } from "./CommentThread.js";
 export { ChatScreen } from "./Screen.js";
 export { Markdown, SourcesRow, defaultRenderLink, defaultRenderCitation } from "./Markdown.js";
+export { CodeBlock, DEFAULT_CODE_BLOCK_LABELS } from "./CodeBlock.js";
 export { AnswerActions, DEFAULT_ANSWER_ACTIONS_LABELS } from "./AnswerActions.js";
 export { useSpeech } from "./use-speech.js";
 export { useVoiceMode } from "./use-voice-mode.js";

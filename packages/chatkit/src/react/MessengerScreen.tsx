@@ -229,6 +229,17 @@ export type MessengerProps = {
   drafts?: MessengerDrafts;
   /** Under the list's title. */
   listHeader?: ReactNode;
+  /**
+   * `false` for a page about ONE conversation (a client and their team, a
+   * pair): no list beside it or behind it. Give `conversationId`, and `onBack`
+   * if the page came from somewhere.
+   */
+  list?: boolean;
+  /** With `list={false}`: the arrow in the top bar leads here, at every width. */
+  onBack?: () => void;
+  /** Under the top bar, for as long as the conversation is open: what everyone
+   *  in it should know ("The coordination can read this"). */
+  notice?: ReactNode;
   /** What the app adds to the box's "+" (see `MessengerComposerAction`). */
   actions?: readonly MessengerComposerAction[];
   /** At the end of a card, for this reader (a product's own control). */
@@ -656,6 +667,9 @@ export function Messenger({
   composer = {},
   drafts,
   listHeader,
+  list = true,
+  onBack,
+  notice: standing,
   actions = [],
   renderCardAction,
   headerActions,
@@ -1017,25 +1031,27 @@ export function Messenger({
         .join(" ")}
       data-pane={openId ? "thread" : "list"}
     >
-      <div className="ck-msgr-side">
-        <ConversationList
-          conversations={state.conversations}
-          viewerId={viewer.id}
-          agents={agents}
-          status={state.status}
-          selectedId={openId}
-          onSelect={controller.select}
-          onNew={transport.people && transport.open ? () => setCreating(true) : undefined}
-          onReload={controller.reload}
-          typing={state.typing}
-          search={search}
-          header={listHeader}
-          agentMark={agentMark}
-          locale={locale}
-          timeZone={timeZone}
-          labels={labels}
-        />
-      </div>
+      {list && (
+        <div className="ck-msgr-side">
+          <ConversationList
+            conversations={state.conversations}
+            viewerId={viewer.id}
+            agents={agents}
+            status={state.status}
+            selectedId={openId}
+            onSelect={controller.select}
+            onNew={transport.people && transport.open ? () => setCreating(true) : undefined}
+            onReload={controller.reload}
+            typing={state.typing}
+            search={search}
+            header={listHeader}
+            agentMark={agentMark}
+            locale={locale}
+            timeZone={timeZone}
+            labels={labels}
+          />
+        </div>
+      )}
 
       <section
         className="ck-msgr-main"
@@ -1048,15 +1064,17 @@ export function Messenger({
         ) : (
           <>
             <header className="ck-msgr-top">
-              <button
-                type="button"
-                className="ck-icon-btn ck-msgr-back"
-                onClick={() => controller.select(null)}
-                aria-label={labels.back}
-                title={labels.back}
-              >
-                <IconArrowLeft />
-              </button>
+              {(list || onBack) && (
+                <button
+                  type="button"
+                  className={list ? "ck-icon-btn ck-msgr-back" : "ck-icon-btn"}
+                  onClick={() => (list ? controller.select(null) : onBack?.())}
+                  aria-label={labels.back}
+                  title={labels.back}
+                >
+                  <IconArrowLeft />
+                </button>
+              )}
               {open && (
                 <>
                   {one ? (
@@ -1112,6 +1130,8 @@ export function Messenger({
                 </>
               )}
             </header>
+
+            {standing && <div className="ck-msgr-banner">{standing}</div>}
 
             {state.connection !== "online" && (
               <p className="ck-msgr-banner" role="status">

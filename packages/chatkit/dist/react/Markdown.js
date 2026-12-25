@@ -1,9 +1,11 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { parseRichBlock } from "../rich.js";
 import { chartFallback } from "../chart.js";
 import { ChartTableFigure, RichAnswerBlock } from "./RichBlock.js";
+import { useRichRenderers } from "./renderers.js";
+import { CodeBlock } from "./CodeBlock.js";
 import { IconBook } from "./icons.js";
 import { Sheet, prefersSheet } from "./Sheet.js";
 import { citedIds, isCardList, isInternalHref, listLead, parseBlocks, parseInline, } from "../markdown.js";
@@ -52,17 +54,19 @@ export const defaultRenderCitation = ({ ids, citations, className }) => {
     const chip = (_jsxs(_Fragment, { children: [_jsx("span", { className: "ck-cite-label", children: first.label }), ids.length > 1 && _jsxs("span", { className: "ck-cite-more", children: ["+", ids.length - 1] })] }));
     return first.href ? (_jsx("a", { className: className, href: first.href, title: title, target: "_blank", rel: "noopener noreferrer", children: chip })) : (_jsx("span", { className: className, title: title, children: chip }));
 };
-function Inline({ spans, citations, renderLink, renderCitation, }) {
+function Inline({ spans, citations, renderLink, renderCitation, math, }) {
     return (_jsx(_Fragment, { children: spans.map((s, i) => {
             switch (s.kind) {
                 case "code":
                     return (_jsx("code", { className: "ck-code", children: s.text }, i));
+                case "math":
+                    return (_jsx(Fragment, { children: math?.(s.tex, { display: false }) ?? _jsx("code", { className: "ck-code", children: s.tex }) }, i));
                 case "strong":
                 case "em": {
                     // Plain emphasis stays plain markup; only what holds a link, code
                     // or a citation is rendered as nested spans.
                     const plain = s.children.every((c) => c.kind === "text");
-                    const inner = plain ? (s.text) : (_jsx(Inline, { spans: s.children, citations: citations, renderLink: renderLink, renderCitation: renderCitation }));
+                    const inner = plain ? (s.text) : (_jsx(Inline, { spans: s.children, citations: citations, renderLink: renderLink, renderCitation: renderCitation, math: math }));
                     return s.kind === "strong" ? (_jsx("strong", { children: inner }, i)) : (_jsx("em", { children: inner }, i));
                 }
                 case "link":
@@ -106,8 +110,9 @@ export const DEFAULT_ALERT_LABELS = {
     warning: "Warning",
     caution: "Caution",
 };
-export function Markdown({ text, citations, renderLink = defaultRenderLink, renderCitation = defaultRenderCitation, renderSources, sources = true, sourcesLabel = "Sources", alertLabels, className, onReply, renderers, }) {
-    const inline = (t) => (_jsx(Inline, { spans: parseInline(t), citations: citations, renderLink: renderLink, renderCitation: renderCitation }));
+export function Markdown({ text, citations, renderLink = defaultRenderLink, renderCitation = defaultRenderCitation, renderSources, sources = true, sourcesLabel = "Sources", alertLabels, className, onReply, renderers, codeLabels, }) {
+    const drawn = useRichRenderers(renderers);
+    const inline = (t) => (_jsx(Inline, { spans: parseInline(t), citations: citations, renderLink: renderLink, renderCitation: renderCitation, math: drawn?.math }));
     const items = (list, ordered, start = 1) => {
         const List = ordered ? "ol" : "ul";
         return (_jsx(List, { start: ordered && start !== 1 ? start : undefined, children: list.map((item, j) => (_jsxs("li", { className: item.task !== undefined ? "ck-task" : undefined, children: [item.task !== undefined && (_jsx("input", { type: "checkbox", checked: item.task, readOnly: true, "aria-hidden": true, tabIndex: -1 })), inline(item.text), item.children && items(item.children, false)] }, j))) }));
@@ -131,8 +136,10 @@ export function Markdown({ text, citations, renderLink = defaultRenderLink, rend
                             // A partial JSON block must not flash in the conversation.
                             return null;
                         }
-                        return (_jsx("pre", { className: "ck-pre", "data-lang": b.lang || undefined, children: _jsx("code", { children: b.code }) }, i));
+                        return _jsx(CodeBlock, { code: b.code, lang: b.lang, labels: codeLabels }, i);
                     }
+                    case "math":
+                        return (_jsx("div", { className: "ck-math", children: drawn?.math?.(b.tex, { display: true }) ?? (_jsx("code", { className: "ck-code", children: b.tex })) }, i));
                     case "ul":
                         return (_jsx("div", { children: isCardList(b.items) ? cards(b.items, false) : items(b.items, false) }, i));
                     case "ol":

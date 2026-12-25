@@ -30,6 +30,12 @@ export type ChatMessageData = {
     content: string;
     speaker?: ChatSpeaker;
     citations?: CitationMap;
+    /**
+     * The ids of every version of this message, this one's among them, oldest
+     * first: a question asked again in other words, an answer tried again. With
+     * the thread's `onVersion` it shows "2 / 3" and the way to the others.
+     */
+    versions?: readonly string[];
     /** The turn failed: shown as a failure with Retry, never as silence. */
     failed?: boolean;
     /** Why THIS turn failed, kept with it: `message` is shown in its bubble
@@ -122,16 +128,32 @@ export type ThreadLabels = AnswerActionsLabels & {
     onBehalfOf?: string;
     /** The word over a `> [!CAUTION]` callout in an answer, in the product's language. */
     alerts?: Partial<Record<AlertKind, string>>;
+    /** Over a block of code: its button, and its name when no language is given. */
+    copyCode?: string;
+    code?: string;
+    /** Under the person's own message (`onEdit`), and in the box it opens. */
+    edit?: string;
+    editSend?: string;
+    editCancel?: string;
+    /** For a screen reader, on "2 / 3" (`onVersion`). */
+    versions?: string;
+    previousVersion?: string;
+    nextVersion?: string;
 };
 export declare const DEFAULT_THREAD_LABELS: ThreadLabels;
 /**
  * One turn. The asymmetry is deliberate: the person's own words get a pill —
  * a short aside they already know — and the answer gets the full column with
  * no box, because it is the thing being READ. Copy is on every answer; Retry
- * only on the last one (retrying an older turn would fork the thread).
+ * only on the last one, unless the product keeps versions (`onVersion`): then
+ * a fork loses nothing.
  */
-export declare function ChatMessage({ message, onRetry, renderLink, showSpeaker, footer, last, onReply, speaker, share, onFeedback, renderers, labels, }: {
+export declare function ChatMessage({ message, onRetry, renderLink, showSpeaker, footer, last, onReply, speaker, share, onFeedback, renderers, onEdit, onVersion, labels, }: {
     message: ChatMessageData;
+    /** The person's own message, sent again in other words. */
+    onEdit?: (text: string) => void;
+    /** Show another version of this message (`message.versions`). */
+    onVersion?: (id: string) => void;
     /** Thumbs under the answer; the product keeps and exports what it learns. */
     onFeedback?: (feedback: AnswerFeedback) => void;
     /** The app's drawing for chart blocks (`{ chart }`); without it, a table. */
@@ -188,7 +210,7 @@ export declare function ThinkingRow({ thinking, live, labels, }: {
  * bottom, with a button back down once they are not; a turn in flight can be
  * stopped from where it is being written.
  */
-export declare function ChatThread({ messages, live, loading, stopped, unanswered, onStop, onRetry, onReply, renderLink, renderFooter, renderBefore, readFromQuestion, showSpeakers, speaker, share, onFeedback, renderers, empty, children, labels: labelOverrides, }: {
+export declare function ChatThread({ messages, live, loading, stopped, unanswered, onStop, onRetry, onReply, onEdit, onVersion, renderLink, renderFooter, renderBefore, readFromQuestion, showSpeakers, speaker, share, onFeedback, renderers, empty, children, labels: labelOverrides, }: {
     messages: ChatMessageData[];
     /** Thumbs under every answer (chatkit's feedback loop, README). */
     onFeedback?: (feedback: AnswerFeedback) => void;
@@ -217,8 +239,18 @@ export declare function ChatThread({ messages, live, loading, stopped, unanswere
      */
     unanswered?: boolean;
     onStop?: () => void;
-    /** Retry the last answer (offered on it, and on a failed one). */
-    onRetry?: () => void;
+    /**
+     * Retry an answer: the last one, or, with `onVersion`, any (its message is
+     * handed over). A failed one is always offered.
+     */
+    onRetry?: (answer?: ChatMessageData) => void;
+    /**
+     * The person sends one of their messages again in other words. The product
+     * asks anew from there; with `onVersion` the first wording stays reachable.
+     */
+    onEdit?: (message: ChatMessageData, text: string) => void;
+    /** Show the version with this id (`ChatMessageData.versions`). */
+    onVersion?: (id: string) => void;
     /**
      * Send a suggested reply — usually the same function the Composer's
      * `onSend` calls. Buttons appear under the latest answer only, and never

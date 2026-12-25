@@ -57,9 +57,9 @@ export function ContextPills({ items, onRemove, onAdd, }) {
     return (_jsxs("div", { className: "ck-context-pills", role: "list", "aria-label": "Attached context", children: [items.map((item) => (_jsxs("span", { className: "ck-context-pill", role: "listitem", title: item.detail, children: [_jsxs("span", { className: "ck-context-pill-kind", children: ["@", item.kind] }), _jsx("span", { className: "ck-context-pill-label", children: item.label }), onRemove && (_jsx("button", { type: "button", className: "ck-context-pill-remove", "aria-label": `Remove ${item.label}`, onClick: () => onRemove(item.id), children: "\u00D7" }))] }, item.id))), onAdd && (_jsx("button", { type: "button", className: "ck-context-pill-add", onClick: onAdd, children: "+ @context" }))] }));
 }
 /** Conversation branch navigator ("‹ 2 / 3 ›") for edited or regenerated turns. */
-export function BranchNavigator({ index, total, onChange, }) {
+export function BranchNavigator({ index, total, onChange, labels = { versions: "Response variants", previous: "Previous variant", next: "Next variant" }, }) {
     if (total <= 1)
         return null;
-    return (_jsxs("div", { className: "ck-branch-nav", role: "group", "aria-label": "Response variants", children: [_jsx("button", { type: "button", className: "ck-branch-btn", "aria-label": "Previous variant", disabled: index <= 0, onClick: () => onChange(Math.max(0, index - 1)), children: "\u2039" }), _jsxs("span", { className: "ck-branch-count", children: [index + 1, " / ", total] }), _jsx("button", { type: "button", className: "ck-branch-btn", "aria-label": "Next variant", disabled: index >= total - 1, onClick: () => onChange(Math.min(total - 1, index + 1)), children: "\u203A" })] }));
+    return (_jsxs("div", { className: "ck-branch-nav", role: "group", "aria-label": labels.versions, children: [_jsx("button", { type: "button", className: "ck-branch-btn", "aria-label": labels.previous, disabled: index <= 0, onClick: () => onChange(Math.max(0, index - 1)), children: "\u2039" }), _jsxs("span", { className: "ck-branch-count", children: [index + 1, " / ", total] }), _jsx("button", { type: "button", className: "ck-branch-btn", "aria-label": labels.next, disabled: index >= total - 1, onClick: () => onChange(Math.min(total - 1, index + 1)), children: "\u203A" })] }));
 }
 //# sourceMappingURL=AgentPrimitives.js.map

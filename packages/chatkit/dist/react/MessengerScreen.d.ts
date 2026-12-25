@@ -69,6 +69,17 @@ export type MessengerProps = {
     drafts?: MessengerDrafts;
     /** Under the list's title. */
     listHeader?: ReactNode;
+    /**
+     * `false` for a page about ONE conversation (a client and their team, a
+     * pair): no list beside it or behind it. Give `conversationId`, and `onBack`
+     * if the page came from somewhere.
+     */
+    list?: boolean;
+    /** With `list={false}`: the arrow in the top bar leads here, at every width. */
+    onBack?: () => void;
+    /** Under the top bar, for as long as the conversation is open: what everyone
+     *  in it should know ("The coordination can read this"). */
+    notice?: ReactNode;
     /** What the app adds to the box's "+" (see `MessengerComposerAction`). */
     actions?: readonly MessengerComposerAction[];
     /** At the end of a card, for this reader (a product's own control). */
@@ -107,5 +118,5 @@ export type MessengerProps = {
  * An app that needs its own arrangement uses the parts it is made of:
  * `useMessenger`, `ConversationList`, `MessageThread`.
  */
-export declare function Messenger({ viewer, transport, agents, conversationId, onConversationChange, composer, drafts, listHeader, actions, renderCardAction, headerActions, profileHref, search, renderLink, agentMark, fill, locale, timeZone, agentPatienceMs, labels: labelOverrides, className, }: MessengerProps): import("react").JSX.Element;
+export declare function Messenger({ viewer, transport, agents, conversationId, onConversationChange, composer, drafts, listHeader, list, onBack, notice: standing, actions, renderCardAction, headerActions, profileHref, search, renderLink, agentMark, fill, locale, timeZone, agentPatienceMs, labels: labelOverrides, className, }: MessengerProps): import("react").JSX.Element;
 //# sourceMappingURL=MessengerScreen.d.ts.map

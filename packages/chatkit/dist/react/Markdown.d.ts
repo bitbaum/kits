@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
-import type { RichRenderers } from "./renderers.js";
+import { type RichRenderers } from "./renderers.js";
+import { type CodeBlockLabels } from "./CodeBlock.js";
 import { type AlertKind } from "../markdown.js";
 /** What a grounded answer's handle refers to: a letter or two and a number,
  *  `[F8]`, `[D1]`, `[L3]`, `[W12]`, whatever the product numbers its sources
@@ -68,8 +69,10 @@ export declare const defaultRenderCitation: RenderCitation;
  * under it as chips.
  */
 export declare const DEFAULT_ALERT_LABELS: Record<AlertKind, string>;
-export declare function Markdown({ text, citations, renderLink, renderCitation, renderSources, sources, sourcesLabel, alertLabels, className, onReply, renderers, }: {
+export declare function Markdown({ text, citations, renderLink, renderCitation, renderSources, sources, sourcesLabel, alertLabels, className, onReply, renderers, codeLabels, }: {
     text: string;
+    /** "Copy code", "Copied" and "Code", in the product's language. */
+    codeLabels?: Partial<CodeBlockLabels>;
     /** A visual choice sends a normal conversation message. Omit while streaming. */
     onReply?: (text: string) => void;
     /** The app's drawing for a chart block; without it, the caption and a table. */

@@ -1357,6 +1357,32 @@ try {
     check(errors.length === 0, `${name}: no page errors (${errors.join("; ")})`);
     await context.close();
   }
+
+  // ── a page about one conversation: no list, its own way back, a standing line ──
+  for (const [name, width, height] of [
+    ["one conversation, phone", 390, 844],
+    ["one conversation, desktop", 1280, 800],
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await page.goto(`${base}?open=maya&one`);
+    await page.waitForSelector(".ck-msgr-bubble");
+    check((await page.locator(".ck-msgr-side").count()) === 0, `${name}: no list beside it`);
+    check(
+      await page.locator(".ck-msgr-banner", { hasText: "coordination" }).isVisible(),
+      `${name}: what everyone should know is said`,
+    );
+    const f = await frame(page);
+    check(f.dock.bottom === f.height, `${name}: the box sits at the bottom of the screen`);
+    const m = await layout(page);
+    check(m.overflow <= 0, `${name}: nothing scrolls sideways (${m.overflow}px)`);
+    check(m.small.length === 0, `${name}: every control is 44px (${m.small.join(", ")})`);
+    await page.getByRole("button", { name: "Back to conversations" }).click();
+    check(
+      (await page.getAttribute("body", "data-back")) === "1",
+      `${name}: the arrow leads where the product says`,
+    );
+    await page.close();
+  }
 } finally {
   await browser.close();
   server.close();
