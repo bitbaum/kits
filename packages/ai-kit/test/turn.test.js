@@ -115,6 +115,12 @@ test("an output limit a refusal named is remembered for that link only", () => {
   );
   assert.equal(m.cap(small, 1400), 1000);
   assert.equal(m.cap(small, 600), 600);
+  assert.equal(
+    m.benchedUntil(small),
+    0,
+    "a request that was too long says nothing against the link",
+  );
+  assert.deepEqual(names(planTurn([small], m)), ["small"]);
   assert.equal(m.cap(big, 1400), 1400);
   assert.equal(m.cap(small, undefined), undefined);
 });
@@ -400,4 +406,14 @@ test("once the free day is spent, no link drawing on it is asked until the next 
   assert.deepEqual(names(planTurn([slow, other, big], m, { now: c.now() })), ["big"]);
   c.add(13 * 3600_000);
   assert.equal(m.freeDaySpent(other), false);
+});
+
+test("the first link is asked even when the budget is already spent; an empty chain is a failure that says so", async () => {
+  const r = await walkWithBudget({ links: [big], budgetMs: 0, attempt: async () => "late" });
+  assert.equal(r.value, "late");
+  const none = await walkWithBudget({ links: [], budgetMs: 1000, attempt: async () => "x" }).catch(
+    (e) => e,
+  );
+  assert.ok(none instanceof ChainExhaustedError);
+  assert.equal(none.failures.length, 0);
 });

@@ -31,7 +31,7 @@
  */
 import { ChainExhaustedError, type ChainAttemptFailure } from "./attempt.js";
 import type { Link } from "./chain.js";
-import { linkId } from "./complete.js";
+import { LinkFailure, linkId } from "./complete.js";
 import { createLinkCooldown, type LinkCooldown } from "./cooldown.js";
 import { countsFreeRequests } from "./free-day.js";
 import { nextUtcReset } from "./policy.js";
@@ -154,8 +154,9 @@ export function createTurnMemory(
       );
       if (limit && Number(limit[1]) >= CAP_FLOOR) caps.set(linkId(link), Number(limit[1]));
       // "busy" is the cooldown's: it keeps the link out for exactly the wait the refusal named.
-      // A refusal the cooldown could not read (a caller's own client, a plain Error) sits out like an error.
-      if (kind === "busy" && cooldown.cooling().some((c) => c.link === linkId(link))) return kind;
+      // It also decides that a refusal about this request's size cools nothing. Only a refusal it
+      // could not read at all (a caller's own client, a plain Error) sits out here, like an error.
+      if (kind === "busy" && error instanceof LinkFailure) return kind;
       const r = row(link);
       r.strikes += 1;
       const base = BENCH_MS[kind === "busy" ? "error" : kind];
