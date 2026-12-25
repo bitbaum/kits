@@ -383,3 +383,21 @@ test("an error the attempt only threw is still learned from; one the caller call
   }).catch(() => {});
   assert.equal(m2.benchedUntil(big), 0, "pressing Stop is not the model's fault");
 });
+
+test("once the free day is spent, no link drawing on it is asked until the next day; known limits can be handed in", () => {
+  const c = clock(Date.UTC(2026, 11, 25, 12));
+  const m = createTurnMemory({ now: c.now, caps: { "groq/small": 1000 } });
+  assert.equal(m.cap(small, 1400), 1000);
+  m.failed(
+    slow,
+    new LinkFailure(slow, "429 Rate limit exceeded: free-models-per-day", {
+      status: 429,
+      kind: "daily",
+    }),
+  );
+  assert.equal(m.freeDaySpent(other), true);
+  assert.equal(m.freeDaySpent(big), false);
+  assert.deepEqual(names(planTurn([slow, other, big], m, { now: c.now() })), ["big"]);
+  c.add(13 * 3600_000);
+  assert.equal(m.freeDaySpent(other), false);
+});

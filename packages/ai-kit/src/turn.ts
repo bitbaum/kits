@@ -34,6 +34,7 @@ import type { Link } from "./chain.js";
 import { linkId } from "./complete.js";
 import { createLinkCooldown, type LinkCooldown } from "./cooldown.js";
 import { countsFreeRequests } from "./free-day.js";
+import { nextUtcReset } from "./policy.js";
 import { readUsageDay, usageDir } from "./usage-log.js";
 
 type Env = Record<string, string | undefined>;
@@ -105,15 +106,28 @@ export interface TurnMemory {
    * different limits.
    */
   cap(link: Link, requested: number | undefined): number | undefined;
+  /**
+   * The account's free requests for today are spent: a refusal said so
+   * («free-models-per-day»). Until the next UTC day no link that draws on
+   * them is asked, because there even a refusal costs a request.
+   */
+  freeDaySpent(link: Link): boolean;
   /** Forget everything. For tests. */
   reset(): void;
 }
 
-export function createTurnMemory(opts: { now?: () => number } = {}): TurnMemory {
+export function createTurnMemory(
+  opts: {
+    now?: () => number;
+    /** Output limits already known, by `provider/model`: saves the one refusal it takes to learn each. */
+    caps?: Readonly<Record<string, number>>;
+  } = {},
+): TurnMemory {
   const now = opts.now ?? Date.now;
   let cooldown = createLinkCooldown({ now });
   const rows = new Map<string, Row>();
-  const caps = new Map<string, number>();
+  const caps = new Map<string, number>(Object.entries(opts.caps ?? {}));
+  let freeDayOver = 0;
   const row = (link: Link): Row =>
     rows.get(linkId(link)) ?? { ewma: null, strikes: 0, benchedUntil: 0 };
   return {
@@ -132,6 +146,9 @@ export function createTurnMemory(opts: { now?: () => number } = {}): TurnMemory 
       // A reader's own key failing says nothing about the deployment's link.
       if (link.provider.byok) return kind;
       if (error instanceof Error) cooldown.record(link, error);
+      const said = String((error as { message?: unknown } | null)?.message ?? "");
+      if (countsFreeRequests(link) && /free-models-per-day|free model requests per day/i.test(said))
+        freeDayOver = nextUtcReset(now());
       const limit = /output tokens per minute[^:]*:\s*Limit\s+(\d+)/i.exec(
         String((error as { message?: unknown } | null)?.message ?? ""),
       );
@@ -153,9 +170,12 @@ export function createTurnMemory(opts: { now?: () => number } = {}): TurnMemory 
       if (requested === undefined || limit === undefined) return requested;
       return Math.max(CAP_FLOOR, Math.min(requested, limit));
     },
+    freeDaySpent: (link) => countsFreeRequests(link) && freeDayOver > now(),
     reset() {
       rows.clear();
       caps.clear();
+      for (const [id, limit] of Object.entries(opts.caps ?? {})) caps.set(id, limit);
+      freeDayOver = 0;
       cooldown = createLinkCooldown({ now });
     },
   };
@@ -192,6 +212,7 @@ export interface PlanTurnOptions {
  * The links to ask this turn, in order.
  *
  *  - each link once: the same model twice in a pass is the same refusal twice;
+ *  - no link that draws on a free day already spent (`TurnMemory.freeDaySpent`);
  *  - links cooling from a refusal, or benched, are SKIPPED;
  *  - if that leaves nothing and somebody is waiting, the refusing ones are
  *    asked again, soonest first (a refusal is fast), but never one whose
@@ -214,7 +235,9 @@ export function planTurn(
   const benched = (l: Link) => memory.benchedUntil(l) > now;
   const back = (l: Link) => Math.max(until.get(linkId(l)) ?? 0, memory.benchedUntil(l));
   const seen = new Set<string>();
-  const alive = chain.filter((l) => !seen.has(linkId(l)) && !!seen.add(linkId(l)));
+  const alive = chain.filter(
+    (l) => !memory.freeDaySpent(l) && !seen.has(linkId(l)) && !!seen.add(linkId(l)),
+  );
   const background = opts.priority === "background";
   const open = alive.filter(
     (l) => back(l) <= now && !(background && opts.busyElsewhere?.has(linkId(l))),
