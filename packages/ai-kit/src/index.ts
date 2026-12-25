@@ -123,6 +123,30 @@ export {
 
 export { walkChain, walkLinks, type WalkOptions } from "./walk.js";
 export { countsFreeRequests, freeDaySpent, resetFreeDay } from "./free-day.js";
+export {
+  runTurn,
+  planTurn,
+  walkWithBudget,
+  createTurnMemory,
+  sharedTurnMemory,
+  turnFailureKind,
+  thinksFirst,
+  fleetBusy,
+  TurnUnanswered,
+  LINK_MS,
+  THINKING_MS,
+  LAST_MS,
+  TURN_MS,
+  FLEET_BUSY_MS,
+  type TurnMemory,
+  type TurnPriority,
+  type TurnFailureKind,
+  type TurnAttempt,
+  type TurnResult,
+  type TurnUnansweredReason,
+  type RunTurnOptions,
+  type PlanTurnOptions,
+} from "./turn.js";
 // Paid AI is off unless a feature opts in, and capped when it does (./spend).
 export {
   isPaidProvider,

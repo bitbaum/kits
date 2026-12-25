@@ -6,6 +6,17 @@ dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
 
+## 1.43.0 — 2026-12-25
+
+- **`runTurn`: the turn has an owner.** Which link is asked first, how long each may take, what is remembered about one that just failed, and who steps back when the free allowance runs low were written in every product, so a fix reached one of them. Taken from Heidi's chat, once (`turn.ts`):
+  - `planTurn` skips a link that is refusing or benched after an empty answer or a timeout, then orders by the caller's rating and by measured speed;
+  - `walkWithBudget` gives each link its own limit and the turn one budget (40 s by default);
+  - `TurnMemory` holds it per process (`sharedTurnMemory`) or is handed in;
+  - `priority: "background"` never asks a link that is refusing, here or in another app on the same machine (read from the shared usage log), and ends as `deferred` without spending a request;
+  - `within: "link"` keeps a person's pick from being replaced; `fatal` stops a retry after something already ran;
+  - a turn nobody answered throws `TurnUnanswered` with `crowded`, `deferred` or `failed`, and when to try again.
+  Nothing existing changes: `complete()` and `completeStream()` are asked one link at a time from inside `attempt`.
+
 ## 1.42.0 — 2026-12-25
 
 - **A short answer no longer comes back empty from a free OpenRouter model.** Those models think first, out of the same `max_tokens`, so a call asking for 120 or 300 tokens got a 200 with nothing in it and the link looked broken. `linkMaxTokens` now gives every `:free` model there at least 4000 (`FREE_THINKING_ROOM`); they are rationed by requests, not tokens. A provider's own cap still wins, other vendors are asked exactly as before, and an app changes nothing.
