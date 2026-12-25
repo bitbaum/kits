@@ -558,6 +558,18 @@ export function useChatApp({
     }
   };
 
+  const pin = async (id: string, pinned: boolean) => {
+    const mark = (to: boolean) =>
+      setList((l) => l.map((c) => (c.id === id ? { ...c, pinned: to } : c)));
+    mark(pinned);
+    try {
+      await store.pin?.(id, pinned);
+    } catch {
+      mark(!pinned);
+      setProblem("save");
+    }
+  };
+
   const remove = async (id: string) => {
     controllers.current.get(id)?.abort();
     for (const m of threadsRef.current[id] ?? []) turnFiles.current.delete(m.id);
@@ -605,6 +617,8 @@ export function useChatApp({
     newChat,
     toggleTemporary,
     rename,
+    /** Undefined where the store cannot keep a pin. */
+    pin: store.pin ? pin : undefined,
     remove,
   };
 }

@@ -5,12 +5,12 @@ import { filterConversations, formatConversationDate, groupConversations, } from
 import { IconMore, IconNewChat, IconSearch, IconX } from "./icons.js";
 /**
  * The chat list — the same in every product: New chat, a search box, the
- * chats under Today / Yesterday / Earlier. Every row has ONE anatomy: the
- * title, the date (or "Answering…"), and one "…" that opens the row's two
- * actions, Rename and Delete, as two equal cells under it. A delete asks
+ * chats under Pinned / Today / Yesterday / Earlier. Every row has ONE anatomy: the
+ * title, the date (or "Answering…"), and one "…" that opens the row's
+ * actions, Pin (where a pin can be kept), Rename and Delete, as equal cells. A delete asks
  * once, in the row.
  */
-export function ChatHistory({ conversations, state, activeId, busyIds, onOpen, onNew, onRename, onRemove, onRetry, onClose, search = filterConversations, locale, labels, slot, empty, }) {
+export function ChatHistory({ conversations, state, activeId, busyIds, onOpen, onNew, onRename, onRemove, onPin, onRetry, onClose, search = filterConversations, locale, labels, slot, empty, }) {
     const [query, setQuery] = useState("");
     const [armed, setArmed] = useState(null);
     const [confirming, setConfirming] = useState(null);
@@ -49,7 +49,10 @@ export function ChatHistory({ conversations, state, activeId, busyIds, onOpen, o
                                                                 : formatConversationDate(c.updatedAt, now, locale) })] }), _jsx("button", { type: "button", className: "ck-history-more", "aria-expanded": isArmed, "aria-label": labels.chatActions(title), title: labels.chatActions(title), onClick: () => {
                                                         setConfirming(null);
                                                         setArmed(isArmed ? null : c.id);
-                                                    }, children: _jsx(IconMore, {}) })] })), isArmed && editing !== c.id && confirming !== c.id && (_jsxs("div", { className: "ck-history-pair", children: [_jsx("button", { type: "button", onClick: () => setEditing(c.id), children: labels.rename }), _jsx("button", { type: "button", onClick: () => setConfirming(c.id), children: labels.delete })] })), confirming === c.id && (_jsxs("div", { className: "ck-history-confirm", role: "group", "aria-label": labels.deleteAsk(title), children: [_jsx("p", { children: labels.deleteAsk(title) }), _jsxs("div", { className: "ck-history-pair", children: [_jsx("button", { type: "button", className: "ck-history-danger", onClick: () => {
+                                                    }, children: _jsx(IconMore, {}) })] })), isArmed && editing !== c.id && confirming !== c.id && (_jsxs("div", { className: onPin ? "ck-history-pair ck-history-three" : "ck-history-pair", children: [onPin && (_jsx("button", { type: "button", onClick: () => {
+                                                        close();
+                                                        onPin(c.id, !c.pinned);
+                                                    }, children: c.pinned ? labels.unpin : labels.pin })), _jsx("button", { type: "button", onClick: () => setEditing(c.id), children: labels.rename }), _jsx("button", { type: "button", onClick: () => setConfirming(c.id), children: labels.delete })] })), confirming === c.id && (_jsxs("div", { className: "ck-history-confirm", role: "group", "aria-label": labels.deleteAsk(title), children: [_jsx("p", { children: labels.deleteAsk(title) }), _jsxs("div", { className: "ck-history-pair", children: [_jsx("button", { type: "button", className: "ck-history-danger", onClick: () => {
                                                                 close();
                                                                 onRemove(c.id);
                                                             }, children: labels.delete }), _jsx("button", { type: "button", onClick: close, children: labels.cancel })] })] }))] }, c.id));

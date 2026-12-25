@@ -30,6 +30,7 @@ export type {
   ChatMessageData,
   ChatFailure,
   ChatFailureAction,
+  AnotherAnswer,
   FooterInfo,
   MessageChip,
   ChatSpeaker,
