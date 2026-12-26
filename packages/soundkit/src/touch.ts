@@ -43,7 +43,7 @@ export type Touch = {
   high?: number;
   /** How loud, from where it is: -1 to 1. */
   level?: number;
-  /** The same for the drums beside a record; above 0 they come in where there are none. */
+  /** The same for the drums, in a record or beside it; above 0 they come in where there are none. */
   drums?: number;
   /** What moves by itself, 0 to 1: an unsteady tape, notches that wander through the sound, from side to side. */
   wow?: number;
@@ -598,13 +598,22 @@ function paced(rate: number, held: number, was: number): { slow: number; rate: n
 
 /**
  * Carry it out on a deck of a desk, and on the drums beside it. `piece` is what
- * lies on the deck. Everything it does can be undone by hand, or by "reset".
- * True where two records walk in step and both have changed their speed, so that
- * they still do.
+ * lies on the deck, and `drums` says that it has drums of its own which this
+ * page can play apart (split.ts): then "no drums" takes those out, and another
+ * beat takes their place. Everything it does can be undone by hand, or by
+ * "reset". True where two records walk in step and both have changed their
+ * speed, so that they still do.
  */
 export function applyTouchToDeck(
   t: Touch,
-  on: { desk: Desk; decks: readonly [Deck, Deck]; deck: 0 | 1; beat: Beat; piece: Track | null },
+  on: {
+    desk: Desk;
+    decks: readonly [Deck, Deck];
+    deck: 0 | 1;
+    beat: Beat;
+    piece: Track | null;
+    drums?: boolean;
+  },
 ): boolean {
   const { desk, deck, beat, piece } = on;
   const d = on.decks[deck];
@@ -622,7 +631,7 @@ export function applyTouchToDeck(
       ...MOTIONS,
     ])
       desk.set(`${name}.${c}`, 0);
-    desk.set(`${name}.level`, 1);
+    for (const c of ["level", "drums", "music"] as const) desk.set(`${name}.${c}`, 1);
     d.setTranspose(0);
     if (was !== 1 && lead === d && !inStep) d.setRate(1);
     if (t.beat === undefined) beat.stop();
@@ -679,11 +688,28 @@ export function applyTouchToDeck(
   const s = d.state();
   if (t.beat === false) {
     beat.stop();
+    if (on.drums) desk.set(`${name}.drums`, 0);
     return both;
   }
+  let inside = false; // it is about the drums in the recording, and those are there
+  if (on.drums) {
+    const own = desk.apart(deck);
+    if (own.drums < 1 && (t.beat === true || (!own.drums && (t.drums ?? 0) > 0))) {
+      // "the drums back", and "louder drums" where they are out
+      desk.set(`${name}.drums`, 1);
+      inside = true;
+    } else if (typeof t.beat === "string") desk.set(`${name}.drums`, 0);
+    else if (t.drums && own.drums) {
+      // one of the two stays as loud as it is, the other steps back
+      const by = Math.min(20, own.drums / Math.max(0.05, own.music)) * 8 ** t.drums;
+      desk.set(`${name}.drums`, Math.min(1, by));
+      desk.set(`${name}.music`, Math.min(1, 1 / by));
+      inside = true;
+    }
+  }
   // "louder drums" is half as loud again; where there are none yet it is drums, and what pumps needs some as well
-  const wanted = (t.drums ?? 0) > 0 || (t.pump ?? 0) > 0;
-  const drums = t.beat ?? (wanted && !beat.playing() ? true : undefined);
+  const wanted = ((t.drums ?? 0) > 0 && !inside) || (t.pump ?? 0) > 0;
+  const drums = inside ? undefined : (t.beat ?? (wanted && !beat.playing() ? true : undefined));
   if (t.drums && beat.playing())
     beat.setLevel(Math.min(1, Math.max(0.05, beat.level() * 4 ** t.drums)));
   if (drums)

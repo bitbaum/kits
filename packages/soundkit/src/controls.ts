@@ -53,6 +53,12 @@ const DECK = {
   pad7: "hold",
   pad8: "hold",
   level: "level",
+  /** How loud the drums in the recording are, and everything else in it (split.ts). */
+  drums: "level",
+  music: "level",
+  /** One of the two gone, or back: a tap stays, a hold lasts as long as the hand. */
+  cutDrums: "hold",
+  cutMusic: "hold",
   low: "balance",
   mid: "balance",
   high: "balance",
@@ -105,8 +111,11 @@ export const CONTROLS: Readonly<Record<Control, ControlKind>> = Object.freeze({
 export const isControl = (x: unknown): x is Control =>
   typeof x === "string" && Object.hasOwn(CONTROLS, x);
 
-/** What a moved control says: pressed or let go, a new place, or steps turned. */
-export type ControlMove = { control: Control; shift: boolean } & (
+/**
+ * What a moved control says: pressed or let go, a new place, or steps turned.
+ * `ago`: so many seconds ago the hand really moved; a busy page hears of it late.
+ */
+export type ControlMove = { control: Control; shift: boolean; ago?: number } & (
   { down: boolean } | { value: number } | { steps: number }
 );
 
@@ -306,7 +315,8 @@ export function midiMap(storage: Store | null, key = "soundkit:midi"): MidiMap {
 /**
  * A desk for two hands on a laptop: the left hand has deck A, the right hand
  * deck B. Each has its eight pads as two rows of four, as they lie on a DJ's
- * controller, and below them the play key and the few that move the record. The
+ * controller, beside them the two parts of a recording (its drums above, the
+ * rest below), and under them the play key and the few that move the record. The
  * arrows slide from one deck to the other, with Shift they go over in time.
  * Keys are named by where they are (`KeyboardEvent.code`), so the shapes hold
  * on every keyboard layout. Shift and a key of the upper row is a place to come
@@ -318,6 +328,8 @@ const hand = (
   d: "a" | "b",
   k: {
     pads: readonly string[];
+    drums: string;
+    music: string;
     play: string;
     cue: string;
     back: string;
@@ -337,6 +349,8 @@ const hand = (
       },
     ]),
   ),
+  [k.drums]: { plain: `${d}.cutDrums` },
+  [k.music]: { plain: `${d}.cutMusic` },
   [k.play]: { plain: `${d}.play` },
   [k.cue]: { plain: `${d}.cue`, shift: `${d}.listen` },
   [k.back]: { plain: `${d}.back` },
@@ -348,9 +362,11 @@ const hand = (
 });
 
 export const KEYS: KeyMap = Object.freeze({
-  // deck A: 1 2 3 4 / Q W E R / A S D F / Z X C V
+  // deck A: 1 2 3 4 5 / Q W E R T / A S D F / Z X C V
   ...hand("a", {
     pads: ["Digit1", "Digit2", "Digit3", "Digit4", "KeyQ", "KeyW", "KeyE", "KeyR"],
+    drums: "Digit5",
+    music: "KeyT",
     play: "KeyA",
     cue: "KeyS",
     back: "KeyD",
@@ -360,9 +376,11 @@ export const KEYS: KeyMap = Object.freeze({
     faster: "KeyC",
     sync: "KeyV",
   }),
-  // deck B: 7 8 9 0 / U I O P / L K H J / M , . N
+  // deck B: 6 7 8 9 0 / Y U I O P / L K H J / M , . N
   ...hand("b", {
     pads: ["Digit7", "Digit8", "Digit9", "Digit0", "KeyU", "KeyI", "KeyO", "KeyP"],
+    drums: "Digit6",
+    music: "KeyY",
     play: "KeyL",
     cue: "KeyK",
     back: "KeyH",

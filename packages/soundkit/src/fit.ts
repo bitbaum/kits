@@ -14,6 +14,7 @@
  *           part of itself (0.093). Nearly everything can be made to agree.
  *   beat    two machines run in step once their speeds are made equal. One with
  *           a beat and one without is no conflict: the free one floats over it.
+ *           Two that cannot be made equal: one of them leaves its drums behind.
  *   room    two basses are mud, two voices are noise, everything else is a
  *           matter of who stands in front.
  *
@@ -43,9 +44,9 @@ export type NotesFit = "agree" | "moved" | "rub";
 export type BeatFit = "step" | "brings" | "floats" | "free" | "apart";
 export type RoomFit = "clear" | "basses" | "middles" | "voices";
 
-/** What is turned on a deck so that both have room: -1 to 1 for the bands, 0 to 1 for the loudness. */
-export type Made = { low: number; mid: number; high: number; level: number };
-export const AS_IT_IS: Made = Object.freeze({ low: 0, mid: 0, high: 0, level: 1 });
+/** What is turned on a deck so that both have room: -1 to 1 for the bands, 0 to 1 for the loudness; `drums` -1 takes its drums out. */
+export type Made = { low: number; mid: number; high: number; level: number; drums: number };
+export const AS_IT_IS: Made = Object.freeze({ low: 0, mid: 0, high: 0, level: 1, drums: 0 });
 
 export type Fit = {
   /** 0–1: how well the two stand together as they were recorded, and with the changes. */
@@ -79,6 +80,8 @@ export type FitOptions = {
   early?: number;
   /** It plays already, and is at this second when the other is at `at`: only its notes and its room are still open. */
   from?: number;
+  /** The new one's drums can be taken out (split.ts). Then two that walk in different steps can still be heard together: it leaves its drums behind until it is alone. */
+  apart?: boolean;
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -160,6 +163,9 @@ const BEAT_SCORE: Record<BeatFit, number> = {
   free: 0.6,
   apart: 0.1,
 };
+
+/** Two steps at once, and one of them has left its drums behind. */
+const WITHOUT_DRUMS = 0.5;
 
 /** How the beats of two recordings stand to each other, and the speed that makes them equal. */
 export function beatsOf(
@@ -282,6 +288,9 @@ export function fitOver(
     if (beat.is === "free") behind.level = 0.85;
   }
 
+  const without = beat.is === "apart" && !!o.apart;
+  if (without) behind.drums = -1;
+
   const score = (r: number, b2: number, room2: number) =>
     0.5 * notesScore(r) + 0.3 * b2 + 0.2 * room2;
   const equal = Math.abs(beat.rate - 1) < 0.004;
@@ -294,7 +303,11 @@ export function fitOver(
   const afterRub = best.rub * (behind.mid < -0.3 ? 0.75 : 1);
   const after = score(
     afterRub,
-    beat.is === "step" ? 1 - 0.8 * Math.abs(beat.rate - 1) : BEAT_SCORE[beat.is],
+    beat.is === "step"
+      ? 1 - 0.8 * Math.abs(beat.rate - 1)
+      : without
+        ? WITHOUT_DRUMS
+        : BEAT_SCORE[beat.is],
     room === "voices" ? 0 : room === "basses" ? 0.9 : room === "middles" ? 0.8 : 1,
   );
   return {
