@@ -25,10 +25,12 @@ test("waiting: what the app knows about the turn wins over both lines", () => {
   assert.equal(waitingLabel(60_000, {}, "  "), DEFAULT_WAITING_LABELS.stillWorking);
 });
 
-test("waiting: an app translates the lines, and one missing falls back to ours", () => {
+test("waiting: an app translates the lines, and a translated chat never gets our English one", () => {
   assert.equal(waitingLabel(0, { working: "Einen Moment" }), "Einen Moment");
+  // Translated, with no slow line yet: its own line stays, never our English one.
+  assert.equal(waitingLabel(9_000, { working: "Einen Moment" }), "Einen Moment");
   assert.equal(
-    waitingLabel(9_000, { working: "Einen Moment" }),
+    waitingLabel(9_000, { working: DEFAULT_WAITING_LABELS.working }),
     DEFAULT_WAITING_LABELS.stillWorking,
   );
   assert.equal(waitingLabel(9_000, { stillWorking: "Dauert noch" }), "Dauert noch");
