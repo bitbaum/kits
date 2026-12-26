@@ -96,6 +96,23 @@ export type Grammar = {
   wake: string;
   /** "Like": what comes next is an example. */
   akin?: string;
+  /** How long one piece should be. */
+  length?: LengthWords;
+};
+/** "A short piece", "something long", "nothing longer than three minutes". */
+export type LengthWords = {
+  piece: string;
+  some: string;
+  short: string;
+  long: string;
+  /** What may stand before them: "very". */
+  very: string;
+  /** What makes the long ones short: "not too". */
+  not: string;
+  under: string;
+  over: string;
+  /** What can be long itself, where that word comes before it: a drive, a night. */
+  other?: string;
 };
 
 /** "a 1, two 2, forty-five 45": the numbers of a language, as they are said. */
@@ -138,6 +155,20 @@ export const GRAMMAR: Grammar = {
   wake: "\\bwak",
   // "I would like some Satie" asks for Satie
   akin: "(?<!\\b(?:would|i|we|you|'d) )like(?! to)|similar to|(?:in the )?style of|reminds? me of|along the lines of",
+  length: {
+    piece: "pieces?|songs?|tracks?|tunes?|ones?|recordings?|music",
+    some: "something|anything",
+    short: "short(?:er|est)?|brief(?:er)?",
+    long: "long(?:er|est)?|lengthy",
+    very: "very|really|quite|pretty|rather|nice and|a bit|a little|much|even",
+    not: "(?:not|nothing|isn't|aren't) (?:too |so |that |very |all that )?",
+    under:
+      "under|below|less than|shorter than|(?:no|not|nothing) (?:longer|more) than|at most|up to|max(?:imum)?",
+    over: "over|above|more than|longer than|(?:no|not|nothing) (?:shorter|less) than|at least|min(?:imum)?",
+    other:
+      "and|for|with|to|of|on|in|at|drive|driving|walks?|day|nights?|trips?|flights?|journey|way|run|week|ride|road|work|train|car|evening|" +
+      "morning|summer|winter|distance|time|term|hair|hours?|breaths?|notes?|loops?|echo",
+  },
 };
 
 /** English. An app adds its own words, or another language, by passing its own. */
@@ -286,7 +317,9 @@ export const LEXICON: Lexicon = {
     "full during after before around about than up down out off over have has had having do does doing did makes making come comes " +
     "can't cannot couldn't i've it's that's there's let's know year years times days week weekend lately still where's late session glass cup only solely purely simply falling " +
     "monday tuesday wednesday thursday friday saturday " +
-    "style genre type should must might other another different again listen listening hear show find search looking look ideas idea stuff thing things kinda"
+    "style genre type should must might other another different again listen listening hear show find search looking look ideas idea stuff thing things kinda " +
+    "these those yes much its our whom whose where why even yet ever always both each few such own same will shall may done been being " +
+    "got made goes take quite way until"
   ).split(" "),
 };
 
@@ -306,6 +339,62 @@ export function minutesOf(s: string, g: Grammar): { minutes?: number; rest: stri
     minutes: Math.round(m[3] ? n * 60 : n),
     rest: s.replace(new RegExp(time.source, "g"), " "),
   };
+}
+
+/**
+ * How long one piece should be, by the three lengths there are, and the
+ * sentence without it. "A long drive" says nothing about that: the word has to
+ * stand beside one for music, or alone.
+ */
+function lengthIn(s: string, g: Grammar): { length?: string[]; rest: string } {
+  const w = g.length;
+  if (!w) return { rest: s };
+  const number = Object.keys(g.numbers).join("|");
+  const time = (than: string) =>
+    new RegExp(`(?<![a-z])(?:${than}) (?:(\\d{1,2})[\\s-]*|(${number})[\\s-]+)(?:${g.minutes})\\b`);
+  for (const [than, most] of [
+    [w.under, true],
+    [w.over, false],
+  ] as const) {
+    const m = time(than).exec(s);
+    const n = m && (m[1] ? Number(m[1]) : (g.numbers[m[2] as string] ?? 0));
+    // longer than that is how long all of the music should be
+    if (!m || !n || n > 10) continue;
+    const length = most
+      ? n > 6
+        ? undefined
+        : n > 3
+          ? ["short", "medium"]
+          : ["short"]
+      : n < 3
+        ? undefined
+        : n < 6
+          ? ["medium", "long"]
+          : ["long"];
+    return { ...(length && { length }), rest: s.replace(m[0], " ") };
+  }
+  const [very, piece] = [`(?:(?:${w.very}) )*`, `(?:${w.piece})`];
+  const beside = (said: string, between: string) =>
+    new RegExp(
+      `(?<![a-z])(?:(?:${w.some}) ${very}(?:${said})|(?:${said}),? ${between}${piece}|` +
+        `${piece} ${between}${very}(?:${said}))(?![a-z])|^\\W*(?:[a-z]{1,4} )?${very}(?:${said})\\W*$`,
+    );
+  const is = (said: string) => new RegExp(`(?<![a-z])(?:${said})(?![a-z])`, "g");
+  // "nicht so lang" is short; "a short, calm piece" may have words between, "a long walk with music" may not
+  for (const [length, re, word] of [
+    [
+      "short",
+      new RegExp(`(?<![a-z])(?:${w.not})(?:${w.long})(?![a-z])`),
+      is(`(?:${w.not})(?:${w.long})`),
+    ],
+    ["short", beside(w.short, "(?:[a-z'-]+,? ){0,2}"), is(w.short)],
+    // "long ambient tracks"
+    ["long", beside(w.long, w.other ? `(?:(?!(?:${w.other})\\b)[a-z'-]+ )?` : ""), is(w.long)],
+  ] as const) {
+    const m = re.exec(s);
+    if (m) return { length: [length], rest: s.replace(m[0], m[0].replace(word, " ")) };
+  }
+  return { rest: s };
 }
 
 /** The words of a plain sentence; French ones without the letter before an apostrophe ("l'orgue"). */
@@ -414,13 +503,18 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
   const wish: Wish = { must: {}, feel: {}, not: [], like: [], unknown: [] };
   const g = lex.grammar ?? GRAMMAR;
   let s = asCalledHere(` ${plain(text)} `);
+  // "Ambient-Tracks"
+  if (g.length)
+    s = s.replace(new RegExp(`(?<=[a-z])-(?=(?:${g.length.piece})(?![a-z]))`, "g"), " ");
   const tempo = BPM.exec(s);
   if (tempo) {
     wish.bpm = Math.min(240, Math.max(40, Number(tempo[1])));
     wish.beat = true;
     s = s.replace(BPM, " ");
   }
-  const { minutes, rest } = minutesOf(s, g);
+  const long = lengthIn(s, g);
+  if (long.length) wish.must.length = long.length;
+  const { minutes, rest } = minutesOf(long.rest, g);
   if (minutes !== undefined) wish.minutes = Math.min(600, Math.max(5, minutes));
   s = rest;
   for (const arc of ["rise", "fall", "wave"] as const) {
@@ -675,7 +769,9 @@ export function wishScore(w: Wish, t: Track): number {
   );
   let score = total || kinds.length ? (1 - pull) * told + pull * energy : energy;
   // "violin and piano": one of them will do, both are better
-  const wanted = Object.values(w.must).filter((v) => (v?.length ?? 0) > 1) as string[][];
+  const wanted = Object.entries(w.must).flatMap(([key, v]) =>
+    v && v.length > 1 && key !== "length" ? [v] : [],
+  );
   for (const all of wanted)
     score = 0.6 * score + (0.4 * all.filter((v) => has.has(v)).length) / all.length;
   return w.bpm ? 0.4 * score + 0.6 * pace(t, w.bpm) : score;
@@ -720,7 +816,15 @@ export function answerWish(cat: Catalogue, w: Wish): Answer {
       (t) => !refused(t) && (beat === undefined || !t.sound || hasBeat(t) === beat),
     );
   let pool = find();
-  for (const key of ["era", "region", "beat", "genre", "instrument", "instrumental"] as const) {
+  for (const key of [
+    "length",
+    "era",
+    "region",
+    "beat",
+    "genre",
+    "instrument",
+    "instrumental",
+  ] as const) {
     if (pool.length) break;
     if (key === "beat") {
       if (beat === undefined) continue;

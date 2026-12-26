@@ -14,9 +14,10 @@ import type { Touch } from "./touch.js";
 /**
  * How much further, as a share of what was done: 1 is as much again, -0.5 half
  * of it back, -2 the other way, 0 as it is. Or once more; on the other record
- * and not on this one; there as well; that it is enough; or simply "no".
+ * and not on this one; there as well; that it is enough; or simply "no". What
+ * is too long or too short is what goes round, or else what plays.
  */
-export type Onward = number | "again" | "other" | "both" | "enough" | "no";
+export type Onward = number | "again" | "other" | "both" | "enough" | "no" | "shorter" | "longer";
 type Row = readonly [en: string, de: string, fr: string, es: string, pt: string];
 
 const SAID: readonly (readonly [Onward, Row])[] = [
@@ -111,6 +112,26 @@ const SAID: readonly (readonly [Onward, Row])[] = [
     ],
   ],
   [
+    "shorter",
+    [
+      "shorter, make it shorter, a bit shorter, a little shorter, much shorter, too long, it's too long, that's too long, much too long, way too long, a bit too long, not so long, not that long, not as long, half as long, half of it",
+      "kürzer, mach es kürzer, ein bisschen kürzer, etwas kürzer, viel kürzer, zu lang, das ist zu lang, es ist zu lang, viel zu lang, etwas zu lang, nicht so lang, nicht so lange, halb so lang, die Hälfte",
+      "plus court, plus courte, fais plus court, rends ça plus court, un peu plus court, beaucoup plus court, trop long, trop longue, c'est trop long, bien trop long, un peu trop long, pas si long, pas aussi long, moins long, moitié moins long, la moitié",
+      "más corto, más corta, hazlo más corto, un poco más corto, mucho más corto, demasiado largo, es demasiado largo, muy largo, es muy largo, un poco largo, no tan largo, menos largo, la mitad de largo",
+      "mais curto, mais curta, faz mais curto, um pouco mais curto, bem mais curto, longo demais, é longo demais, tá longo demais, muito longo, é muito longo, tá muito longo, não tão longo, menos longo, metade, a metade",
+    ],
+  ],
+  [
+    "longer",
+    [
+      "longer, make it longer, a bit longer, a little longer, much longer, too short, it's too short, that's too short, much too short, way too short, a bit too short, not long enough, longer than that, twice as long, double the length",
+      "länger, mach es länger, ein bisschen länger, etwas länger, viel länger, zu kurz, das ist zu kurz, es ist zu kurz, viel zu kurz, etwas zu kurz, nicht lang genug, nicht lange genug, doppelt so lang, doppelt so lange",
+      "plus long, plus longue, fais plus long, rends ça plus long, un peu plus long, beaucoup plus long, trop court, trop courte, c'est trop court, bien trop court, un peu trop court, pas assez long, pas assez longue, deux fois plus long",
+      "más largo, más larga, hazlo más largo, un poco más largo, mucho más largo, demasiado corto, es demasiado corto, muy corto, es muy corto, un poco corto, no es lo bastante largo, el doble de largo",
+      "mais longo, mais longa, faz mais longo, um pouco mais longo, bem mais longo, curto demais, é curto demais, tá curto demais, muito curto, é muito curto, tá muito curto, não é longo o bastante, o dobro",
+    ],
+  ],
+  [
     "again",
     [
       "again, once more, one more time, another time, do it again, do that again, and again, the same again",
@@ -133,11 +154,11 @@ const SAID: readonly (readonly [Onward, Row])[] = [
   [
     "both",
     [
-      "the other one too, the other one as well, the other too, and the other one too, same for the other one, same on the other one, the same for the other one, the same on the other one, on both, on both of them, for both, do it to both",
-      "die andere auch, die andere genauso, die andere ebenso, und die andere auch, bei der anderen auch, auf der anderen auch, das Gleiche bei der anderen, das Gleiche auf der anderen, das andere auch, bei beiden, auf beiden, für beide",
-      "l'autre aussi, et l'autre aussi, pareil pour l'autre, pareil sur l'autre, la même chose sur l'autre, la même chose pour l'autre, sur les deux, pour les deux",
-      "el otro también, la otra también, y el otro también, y la otra también, lo mismo en el otro, lo mismo en la otra, igual en el otro, en los dos, en ambos, para los dos",
-      "o outro também, a outra também, e o outro também, e a outra também, o mesmo no outro, o mesmo na outra, igual no outro, nos dois, em ambos, para os dois",
+      "the other one too, the other one as well, the other too, and the other one too, same for the other one, same on the other one, the same for the other one, the same on the other one, on both, on both of them, for both, do it to both, do that on both, do it on both, on the other one too, on the other one as well, on the other too, the other side too, the other side as well, on the other side too, on the other side as well, same on the other side, the same on the other side, do the same on the other side, do the same on the other one, do the same to the other one, do that on the other one too, do that to the other one too, same on the right, same on the left, the same on the right, the same on the left, on the right too, on the left too, on the right as well, on the left as well",
+      "die andere auch, die andere genauso, die andere ebenso, und die andere auch, bei der anderen auch, auf der anderen auch, das Gleiche bei der anderen, das Gleiche auf der anderen, das andere auch, bei beiden, auf beiden, für beide, auf der anderen Seite auch, bei der anderen genauso, auf der anderen genauso, das Gleiche auf der anderen Seite, das Gleiche bei der anderen Seite, dasselbe auf der anderen Seite, dasselbe bei der anderen, dasselbe auf der anderen, mach das bei der anderen auch, mach das auf der anderen auch, mach das Gleiche bei der anderen, mach das Gleiche auf der anderen, das Gleiche rechts, das Gleiche links, dasselbe rechts, dasselbe links, rechts auch, links auch, mach das rechts auch, mach das links auch",
+      "l'autre aussi, et l'autre aussi, pareil pour l'autre, pareil sur l'autre, la même chose sur l'autre, la même chose pour l'autre, sur les deux, pour les deux, sur l'autre aussi, de l'autre côté aussi, pareil de l'autre côté, la même chose de l'autre côté, fais pareil sur l'autre, fais pareil pour l'autre, fais pareil de l'autre côté, fais la même chose sur l'autre, pareil à droite, pareil à gauche, à droite aussi, à gauche aussi",
+      "el otro también, la otra también, y el otro también, y la otra también, lo mismo en el otro, lo mismo en la otra, igual en el otro, en los dos, en ambos, para los dos, en el otro también, en la otra también, en el otro lado también, lo mismo en el otro lado, igual en la otra, igual en el otro lado, haz lo mismo en el otro, haz lo mismo en la otra, haz lo mismo en el otro lado, lo mismo a la derecha, lo mismo a la izquierda, a la derecha también, a la izquierda también",
+      "o outro também, a outra também, e o outro também, e a outra também, o mesmo no outro, o mesmo na outra, igual no outro, nos dois, em ambos, para os dois, no outro também, na outra também, do outro lado também, o mesmo do outro lado, igual na outra, igual do outro lado, faz o mesmo no outro, faz o mesmo na outra, faz o mesmo do outro lado, o mesmo à direita, o mesmo à esquerda, na direita também, na esquerda também, à direita também, à esquerda também",
     ],
   ],
   [
@@ -201,20 +222,20 @@ const off = (v: number, by: number) => Math.max(0, on(v, by));
 const each = <T extends Partial<Record<string, number>>>(o: T, by: number): T =>
   Object.fromEntries(Object.entries(o).map(([k, v]) => [k, off(v as number, by)])) as T;
 
+/** What was done last, and what has become of it since. */
+export type Done = Touch & {
+  /** How fast it runs by now, "slower" and all the "more" and "less" since taken together. */
+  paced?: number;
+};
 /**
  * A change taken further, or back: what is to be done to the record as it is
- * now, and what "more" goes on from the next time. `held`: a hand (the pad
- * "slow") holds the record back, so its speed is one from its own. Null where
- * there is nothing to be more of, or no more of it to be had.
+ * now, and what "more" goes on from the next time. Null where there is nothing
+ * to be more of, or no more of it to be had.
  */
-export function further(
-  last: Touch,
-  by: number,
-  held = false,
-): { touch: Touch; last: Touch } | null {
+export function further(last: Done, by: number): { touch: Touch; last: Done } | null {
   const { effects, pads, rate, vinyl, tone, level, drums, semitones, bpm } = last;
   const touch: Touch = {};
-  const next: Touch = { ...last };
+  const next: Done = { ...last };
   if (effects) next.effects = touch.effects = each(effects, by);
   if (pads) next.pads = touch.pads = each(pads, by);
   for (const k of ["low", "mid", "high"] as const)
@@ -227,14 +248,14 @@ export function further(
     if (tone <= -0.55 && touch.tone > -0.55) touch.pads = { ...touch.pads, water: 0 };
   }
   if (rate !== undefined && rate !== 1) {
-    const share = by > 0 ? 0.7 * by : by;
+    const all = last.paced ?? rate;
+    const gone = Math.abs(all - 1) < 0.01;
+    // "less" goes no further than back to its own speed; the opposite as far the other way as it first went
+    const less = rate < 1 ? Math.min(rate ** by, 1 / all) : Math.max(rate ** by, 1 / all);
     if (by <= -1) next.rate = 1 / rate;
-    if (held && rate < 1) {
-      // however slow it had become, the opposite is as much faster as "faster" is by itself
-      touch.rate = by <= -1 ? Math.min(1.19, 1 / rate) : Math.min(0.99, rate ** (1 + share));
-      next.rate = touch.rate;
-      if (by <= -1) touch.pads = { ...touch.pads, slow: 0 };
-    } else touch.rate = by <= -1 ? rate ** -2 : rate ** share;
+    if (by > 0 || by <= -1 || !gone)
+      touch.rate = by <= -1 ? 1 / (all * rate) : by > 0 ? rate ** (0.7 * by) : less;
+    next.paced = all * (touch.rate ?? 1);
     if (vinyl !== undefined) touch.vinyl = vinyl;
   }
   // how loud and how high are said from where they are
@@ -256,8 +277,9 @@ export function further(
     typeof a === "object" && a && b
       ? Object.entries(a).every(([k, v]) => same(v, (b as Record<string, unknown>)[k]))
       : a === b;
-  const moves = level || semitones || drums || beat || (rate && rate !== 1);
-  return !by || (!moves && same(touch, last)) ? null : { touch, last: next };
+  const moves = level || semitones || drums || beat || touch.rate !== undefined;
+  const nothing = !Object.keys(touch).some((k) => k !== "vinyl");
+  return !by || nothing || (!moves && same(touch, last)) ? null : { touch, last: next };
 }
 
 const LITTLE: Row = ["a little", "ein bisschen", "un peu", "un poco", "um pouco"];
@@ -310,6 +332,8 @@ const JUMP: Length = { n: 10, of: "seconds" };
 /** A move of the hand once more, further, or the other way; null where there is no such thing. */
 export function moveOnward(move: DeckMove, by: Onward): DeckMove | null {
   if (by === "again") return ONCE_MORE.has(move.do) ? move : null;
+  if (by === "shorter" || by === "longer")
+    return /^(?:loop|shorter|longer)$/.test(move.do) ? { do: by } : null;
   if (typeof by !== "number" || !by) return null;
   if (move.do === "ahead" || move.do === "behind") {
     const to = by > 0 ? move.do : (TURNED[move.do] as DeckMove).do;

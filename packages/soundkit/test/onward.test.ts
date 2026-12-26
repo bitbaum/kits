@@ -87,6 +87,12 @@ test("onward: how much further, in five languages", () => {
     again  | once more          | noch einmal         | encore une fois    | otra vez            | mais uma vez
     other  | no, the other one  | nein, die andere    | non, l'autre       | no, la otra         | não, a outra
     both   | the other one too  | die andere auch     | l'autre aussi      | la otra también     | a outra também
+    both   | same on the right  | das Gleiche rechts  | pareil à droite    | lo mismo a la derecha | o mesmo à direita
+    both   | on the other one too | bei der anderen auch | sur l'autre aussi | en el otro también | no outro também
+    shorter | too long          | zu lang             | trop long          | demasiado largo     | longo demais
+    shorter | not that long     | nicht so lang       | pas si long        | no tan largo        | não tão longo
+    longer | longer             | länger              | plus long          | más largo           | mais longo
+    longer | that's too short   | das ist zu kurz     | c'est trop court   | es muy corto        | é curto demais
     enough | that's enough      | das reicht          | ça suffit          | ya basta            | já chega
     no     | no                 | nein                | non                | no                  | não
     null   | more echo          | mehr Echo           | plus d'écho        | más eco             | mais eco
@@ -102,7 +108,7 @@ test("onward: how much further, in five languages", () => {
 });
 
 test("onward: a change to the sound goes further, and never past its end", () => {
-  const go = (last: Touch, by: number, held = false) => further(last, by, held)?.touch ?? null;
+  const go = (last: Touch, by: number) => further(last, by)?.touch ?? null;
   assert.deepEqual(go({ effects: { echo: 0.6 } }, 1), { effects: { echo: 0.78 } });
   assert.deepEqual(go({ effects: { echo: 0.6 } }, -0.5), { effects: { echo: 0.3 } });
   assert.deepEqual(go({ effects: { echo: 0.6 } }, -2), { effects: { echo: 0 } }, "no echo");
@@ -145,6 +151,9 @@ test("onward: a change to the sound goes further, and never past its end", () =>
 test("onward: a move of the hand once more, further, or the other way", () => {
   const ten = { n: 10, of: "seconds" } as const;
   assert.deepEqual(moveOnward({ do: "scratch" }, "again"), { do: "scratch" });
+  assert.deepEqual(moveOnward({ do: "loop" }, "shorter"), { do: "shorter" });
+  assert.deepEqual(moveOnward({ do: "shorter" }, "longer"), { do: "longer" });
+  assert.equal(moveOnward({ do: "scratch" }, "shorter"), null, "nothing goes round");
   assert.equal(moveOnward({ do: "backwards" }, "again"), null, "it runs backwards already");
   assert.deepEqual(moveOnward({ do: "ahead", by: ten }, 1), { do: "ahead", by: ten });
   assert.deepEqual(moveOnward({ do: "ahead", by: ten }, 0.5), {
@@ -311,19 +320,64 @@ test("on a desk: the drums alone get louder, and whoever says 'faster' lets go o
 
   change({ rate: 0.84, vinyl: true });
   assert.ok(desk.pads.on(0).slow > 0);
-  const slower = further({ rate: 0.84, vinyl: true }, 1, true) ?? assert.fail();
+  const slower = further({ rate: 0.84, vinyl: true }, 1) ?? assert.fail();
   const was = desk.pads.on(0).slow;
   change(slower.touch);
   assert.ok(desk.pads.on(0).slow > was, "slower still");
+  change({ rate: 1 });
+  change({ rate: 0.84, vinyl: true });
   change({ rate: 1.19, vinyl: true });
   assert.deepEqual([desk.pads.on(0).slow, decks[0].state().rate], [0, 1], "as fast as it was");
   change({ rate: 1.19, vinyl: true });
   assert.equal(decks[0].state().rate, 1.19);
   change({ rate: 1 });
   change({ rate: 0.84, vinyl: true });
-  const other = further({ rate: 0.84, vinyl: true }, -2, true) ?? assert.fail();
+  const other = further({ rate: 0.84, vinyl: true }, -2) ?? assert.fail();
   change(other.touch);
   assert.equal(desk.pads.on(0).slow, 0);
   assert.ok(Math.abs(decks[0].state().rate - 1.19) < 1e-3, "faster by as much");
-  assert.equal(further({ rate: 0.6, vinyl: true }, -2, true)?.touch.rate, 1.19, "and no more");
+
+  // "slower", "slower", "slower": every one of them is heard, also where a hand can hold it back no further
+  const speed = () => {
+    const { slow } = desk.pads.on(0);
+    return decks[0].state().rate * (slow ? 0.9 - 0.2 * slow : 1);
+  };
+  const near = (is: number, why?: string) =>
+    assert.ok(Math.abs(speed() - is) < 0.01, `${why ?? "its speed"}: ${speed()}, not ${is}`);
+  const slow = { rate: 0.84, vinyl: true };
+  change({ rate: 1 });
+  for (const is of [0.84, 0.71, 0.59, 0.5]) {
+    change(slow);
+    near(is, "slower still");
+  }
+  change({ rate: 1.19, vinyl: true });
+  near(0.59, "faster, and slower than it was made all the same");
+  change({ rate: 1 });
+  near(1);
+  // faster, and then slower: as it was
+  change({ rate: 1.19, vinyl: true });
+  change(slow);
+  assert.deepEqual([desk.pads.on(0).slow, decks[0].state().rate], [0, 1]);
+  // "slower", "more", "too much": between the two; "less" ends where it began
+  let at = further(slow, 1) ?? assert.fail();
+  change(slow);
+  change(at.touch);
+  near(0.743);
+  at = further(at.last, -0.5) ?? assert.fail();
+  change(at.touch);
+  near(0.81, "too much");
+  for (let i = 0; i < 3; i++) {
+    const less = further(at.last, -0.5);
+    if (less) change((at = less).touch);
+  }
+  near(1, "less and less slow");
+  assert.equal(further(at.last, -0.5), null, "nothing is left of it");
+  // the opposite of all of that is as much faster as "faster" is
+  change(slow);
+  const more = further(slow, 1) ?? assert.fail();
+  change(more.touch);
+  change((further(more.last, -2) ?? assert.fail()).touch);
+  near(1.19);
+  change({ rate: 0.5 });
+  assert.equal(decks[0].state().rate, 0.5, "half speed is half of its own");
 });

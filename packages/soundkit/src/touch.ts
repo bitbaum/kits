@@ -12,7 +12,7 @@ import type { Deck } from "./deck.js";
 import type { Desk } from "./desk.js";
 import { folded } from "./letters.js";
 import { EFFECTS, MOTIONS, type DeckState, type Effect, type Mixer } from "./mixer.js";
-import { PADS, type Pad } from "./pads.js";
+import { PADS, type Pad, heldFor, slowedTo } from "./pads.js";
 import { STYLES } from "./styles.js";
 
 export type Touch = {
@@ -419,11 +419,13 @@ export function applyTouch(t: Touch, on: { mixer: Mixer; deck: 0 | 1; beat: Beat
   if (t.beat || t.bass || (t.bpm !== undefined && beat.groove())) beat.start();
 }
 
+const NEARLY_HALF = 0.6;
+const NEARLY_TWICE = 1.7;
 /** Said so, it is half or twice the speed, and not a record that is held back a little. */
-const isStep = (rate: number) => rate <= 0.6 || rate >= 1.7;
+const isStep = (rate = 1, vinyl = false) => !vinyl && (rate <= NEARLY_HALF || rate >= NEARLY_TWICE);
 
 /** What a touch means on a desk: the pads that do it. "Under water" is one pad there, not a filter and a room. */
-function padsOf(t: Touch, held: boolean): Partial<Record<Pad, number>> {
+function padsOf(t: Touch): Partial<Record<Pad, number>> {
   const out: Partial<Record<Pad, number>> = { ...t.pads };
   const e = t.effects ?? {};
   const tone = t.tone ?? 0;
@@ -432,10 +434,21 @@ function padsOf(t: Touch, held: boolean): Partial<Record<Pad, number>> {
   if (e.echo !== undefined) out.echo = e.echo;
   if (e.space !== undefined && !out.water) out.room = e.space;
   if (e.drive !== undefined && !out.radio) out.distort = e.drive;
-  if (t.rate !== undefined && t.rate < 1 && held)
-    out.slow = Math.min(1, Math.max(0.05, (0.9 - t.rate) / 0.2));
   if (t.rate === 1) out.slow = 0;
   return out;
+}
+
+/**
+ * "Slower" and "faster" said of a record nobody mixes with: a hand holds it back or lets go of it, and once more is
+ * further. How much it holds then, and how fast the record itself runs; `was` is that before.
+ */
+function paced(rate: number, held: number, was: number): { slow: number; rate: number } {
+  // one that had been made faster is that much less so first
+  const own = was > 1.1 ? 1 : was;
+  const all = (was / own) * slowedTo(held) * rate;
+  // it goes on where a hand can hold it back no further
+  if (all < 0.95) return { slow: heldFor(all), rate: own * Math.min(1, all / slowedTo(1)) };
+  return { slow: 0, rate: Math.abs(all - 1) < 0.01 ? own : own * all };
 }
 
 /**
@@ -470,7 +483,13 @@ export function applyTouchToDeck(
     if (t.beat === undefined) beat.stop();
     beat.setLevel(BEAT_LEVEL);
   }
-  const pads = padsOf(t, !inStep && !isStep(t.rate ?? 1));
+  const pads = padsOf(t);
+  const held = desk.pads.on(deck).slow;
+  let rate: number | undefined;
+  if (t.rate && t.rate !== 1 && !isStep(t.rate, t.vinyl) && t.pads?.slow === undefined) {
+    if (!inStep) ({ slow: pads.slow, rate } = paced(t.rate, held, was));
+    else if (held && t.rate > 1) [pads.slow, rate] = [0, was];
+  }
   for (const p of PADS) {
     const v = pads[p];
     if (v !== undefined) desk.pads.set(deck, p, v);
@@ -490,16 +509,12 @@ export function applyTouchToDeck(
 
   const steady = (d.grid()?.steady ?? 0) >= 0.6;
   const own = d.state().bpm;
-  // whoever holds a record back and says "faster" lets it go
-  const letGo = !!t.rate && t.rate > 1 && !isStep(t.rate) && t.pads?.slow === undefined;
-  const freed = letGo && desk.pads.on(deck).slow > 0;
-  if (freed) desk.pads.set(deck, "slow", 0);
-  const byHand = t.rate !== undefined && t.rate < 1 && pads.slow !== undefined;
-  if (t.rate === 1) lead.setRate(1);
-  else if (t.rate !== undefined && !byHand && !freed)
-    // "half speed" is half of its own, however it was bent before
-    lead.setRate((isStep(t.rate) && !isStep(was) ? 1 : was) * t.rate);
-  else if (t.bpm !== undefined && steady && own) {
+  // "half speed" is half of its own, however it was bent before
+  if (t.rate !== undefined && rate === undefined)
+    rate = t.rate === 1 ? 1 : (isStep(t.rate, t.vinyl) && !isStep(was) ? 1 : was) * t.rate;
+  if (rate !== undefined) {
+    if (rate !== was) lead.setRate(rate);
+  } else if (t.bpm !== undefined && steady && own) {
     // "128 bpm" said of a record that has a beat is its speed; 64 will do as well
     const by = [0.5, 1, 2].map((k) => ((t.bpm as number) * k) / own);
     lead.setRate(

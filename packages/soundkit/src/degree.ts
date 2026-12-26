@@ -35,12 +35,12 @@ const LESS_OF: Record<string, string> = {
 };
 /** What goes the other way: "happier" for "sadder"; null where nothing does. */
 export const lessOf = (means: string): string | null => LESS_OF[means] ?? null;
-/** Only music that is written in notes can have more or fewer of them; a record is made calmer, or gets a beat. */
-const ON_A_RECORD: Record<string, string | null> = {
+/** Only music that is written in notes can have more or fewer of them; a record is made calmer, or gets a beat, or is another one. */
+const ON_A_RECORD: Record<string, string> = {
   emptier: "calmer",
   fuller: "add a beat",
-  "make it longer": null,
-  "make it shorter": null,
+  "make it longer": "something long",
+  "make it shorter": "something short",
 };
 
 type Row = readonly [en: string, de: string, fr: string, es: string, pt: string];
@@ -297,7 +297,7 @@ const AROUND: Record<Lang, string> = {
     "es|esta|esto|eso|este|suena|queda|la|el|lo|musica|cancion|tema|pieza|un|una|poco|poquito|mucho|muy|para|mi|gusto|me|parece|todavia|aun|por|favor|" +
     "ahora|hazlo|hazla|haz|ponlo|ponla|que|sea|suene|realmente|bastante|tan|y|pero|no|ay|oye|mas|bien",
   pt:
-    "e|isso|isto|esta|ta|ficou|soa|a|o|musica|faixa|cancao|som|um|uma|pouco|pouquinho|muito|pra|para|mim|meu|gosto|acho|parece|ainda|por|favor|agora|" +
+    "e|isso|isto|essa|esta|ta|ficou|soa|a|o|musica|peca|faixa|cancao|som|um|uma|pouco|pouquinho|muito|pra|para|mim|meu|gosto|acho|parece|ainda|por|favor|agora|" +
     "deixa|deixe|faz|faca|meio|bem|realmente|tao|ele|ela|mas|nao|ai|que|me|mais",
 };
 
@@ -373,7 +373,7 @@ const MARKS: Record<Lang, readonly Mark[]> = {
     mark("less", ` ${IS.es} (?:un poc[oa]|un poquito|algo|medio) (?!mas|menos)${X} $`),
     mark("more", ` no (?:\\p{L}+ )?(?:muy|realmente) ${X} $`),
     mark("yet", `(?<! (?:el|l[ao]s?)) mas ${X} $`),
-    mark("bad", `(?: ${IS.es}|^ (?:que (?!sue|sea|est)|tan )) ?${X} $`),
+    mark("bad", `(?: ${IS.es}(?= )|^ (?:que (?!sue|sea|est)|tan )) ?${X} $`),
   ],
   pt: [
     mark("more", ` nao (?:\\p{L}+ )?${X} o (?:bastante|suficiente) `),
@@ -387,7 +387,7 @@ const MARKS: Record<Lang, readonly Mark[]> = {
     mark("less", ` ${IS.pt} (?:um pouc[oa]|um pouquinho|meio|algo) (?!mais|menos)${X} $`),
     mark("more", ` nao (?:\\p{L}+ )?(?:muito|realmente) ${X} $`),
     mark("yet", `(?<! (?:[ao]s?)) mais ${X} $`),
-    mark("bad", `(?: ${IS.pt}|^ (?:que (?!so[ea]|seja|fique|est)|tao )) ?${X} $`),
+    mark("bad", `(?: ${IS.pt}(?= )|^ (?:que (?!so[ea]|seja|fique|est)|tao )) ?${X} $`),
   ],
 };
 /** "Das ist sehr laut", "está muy alto": of these it is a complaint also without "too". */
@@ -398,7 +398,14 @@ const SAID_SO: Partial<Record<Lang, RegExp>> = {
   es: / (?:es|esta|suena|queda) (?:muy|tan|bastante) /u,
   pt: / (?:e|ta|esta|soa|ficou) (?:muito|tao|bem) /u,
 };
-const MINDED = new Set(["louder", "quieter", "slower", "faster"]);
+const MINDED = new Set([
+  "louder",
+  "quieter",
+  "slower",
+  "faster",
+  "make it longer",
+  "make it shorter",
+]);
 
 const NOUN = / (?:musique|morceau|chanson|musica|cancion|tema|pieza|faixa|cancao) ?$/u;
 
@@ -507,8 +514,8 @@ export function degreeIn(text: string, page: string, o: DegreeOptions = {}): Deg
       if (way === "bad" && !word?.bad && !(SAID_SO[lang]?.test(s) && MINDED.has(named))) continue;
       const means = way === "more" || way === "yet" ? named : LESS_OF[named];
       if (!means) continue;
-      const here = o.studio || !(means in ON_A_RECORD) ? means : ON_A_RECORD[means];
-      return here ? { means: here, minds: way !== "yet", ...(asks ? { asks } : {}) } : null;
+      const here = (!o.studio && ON_A_RECORD[means]) || means;
+      return { means: here, minds: way !== "yet", ...(asks ? { asks } : {}) };
     }
   }
   return null;

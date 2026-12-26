@@ -224,7 +224,7 @@ test("plainly: two things in one breath", () => {
       refrain: "the best part",
       kippen: "backwards",
       hauch: "with reverb",
-      feierabend: "stop in a while",
+      zapfenstreich: "stop in a while",
       ausmachen: "stop",
       kreis: "loop this",
     }).filter(([w]) => text.toLowerCase().includes(w));
@@ -243,7 +243,7 @@ test("plainly: two things in one breath", () => {
   assert.equal(two("hol den Refrain, du weisst schon"), "the best part");
   assert.equal(two("hol den Refrain, den Refrain mein ich"), "the best part");
   // "in an hour, then off" is one thing
-  assert.equal(two("in einer Stunde Feierabend, dann ausmachen"), "stop in 60 minutes");
+  assert.equal(two("in einer Stunde Zapfenstreich, dann ausmachen"), "stop in 60 minutes");
   assert.equal(words("drum and bass", "en", hears("distorted", 0.6)), "drum and bass");
 });
 
