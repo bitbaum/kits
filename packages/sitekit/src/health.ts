@@ -22,6 +22,8 @@ export interface Health {
   accounts: boolean;
   mail: boolean;
   ai: boolean;
+  /** Everything built here that people cannot use yet, by name. Empty is the goal. */
+  off: string[];
 }
 
 /**
@@ -30,8 +32,13 @@ export interface Health {
  * A product may report more parts of its own (which sign-in methods are set
  * up, say): they are carried through and decide nothing.
  */
-export function summariseHealth<T extends Omit<Health, 'ok'>>(input: T): T & { ok: boolean } {
-  return { ok: input.db === 'up' && input.accounts, ...input };
+export function summariseHealth<T extends Omit<Health, 'ok' | 'off'>>(
+  input: T,
+): T & { ok: boolean; off: string[] } {
+  const off = Object.entries(input)
+    .filter(([, value]) => value === false)
+    .map(([part]) => part);
+  return { ok: input.db === 'up' && input.accounts, ...input, off };
 }
 
 // Read through `globalThis`: this package is typed for the browser too.

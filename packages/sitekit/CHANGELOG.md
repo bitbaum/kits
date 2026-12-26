@@ -7,7 +7,7 @@ Application adoption and deployment evidence are tracked separately.
 
 ## 0.14.0 — 2026-12-26
 
-- **`@bitbaum/sitekit/health`: what `/api/health` answers, in one place.** `summariseHealth` (healthy = the database answers and people can sign in), `buildCommit`, `probeWithin` (a product's own table probe, with a time limit) and `healthResponse` (200 or 503, never cached). The product template wrote these forty lines into every product, 26 by the fleet's count on 2026-12-26; a product keeps only its probe. No React, no DOM: safe in a route.
+- **`@bitbaum/sitekit/health`: what `/api/health` answers, in one place.** `summariseHealth` (healthy = the database answers and people can sign in; a product's own parts are carried through, and `off` names every part that is switched off), `buildCommit`, `probeWithin` (a product's own table probe, with a time limit) and `healthResponse` (200 or 503, never cached). The product template wrote these forty lines into every product, 26 by the fleet's count on 2026-12-26; a product keeps only its probe. No React, no DOM: safe in a route.
 
 ## 0.13.6 — 2026-12-18
 

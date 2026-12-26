@@ -15,6 +15,8 @@ test("a product's own parts are carried through and decide nothing", () => {
   const health = summariseHealth({ ...parts, sharedSignIn: false });
   assert.equal(health.sharedSignIn, false);
   assert.equal(health.ok, true);
+  assert.deepEqual(health.off, ['mail', 'ai', 'sharedSignIn'], 'what is switched off, by name');
+  assert.deepEqual(summariseHealth({ ...parts, mail: true, ai: true }).off, []);
 });
 
 test('only a full commit id is a commit', () => {
@@ -40,5 +42,5 @@ test('the response says 503 with the same body, and is never cached', async () =
   assert.equal(good.headers.get('cache-control'), 'no-store');
   const bad = healthResponse(summariseHealth({ ...parts, db: 'down' }));
   assert.equal(bad.status, 503);
-  assert.deepEqual(await bad.json(), { ok: false, ...parts, db: 'down' });
+  assert.deepEqual(await bad.json(), { ok: false, ...parts, db: 'down', off: ['mail', 'ai'] });
 });
