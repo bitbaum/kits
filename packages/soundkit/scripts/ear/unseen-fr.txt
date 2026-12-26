@@ -1,0 +1,531 @@
+## loop this
+boucle
+Tu peux répéter ce bout encore et encore, s'il te plaît ?
+ça c'est trop bon, fais-le tourner sans arrêt
+loope-moi ça
+cale une boucle ici
+boucle 8 temps
+répète les deux prochaines secondes sans arrêt
+fais tourner 16 mesures
+juste quatre beats en rond stp
+balance une loop d'un demi-temps
+repete-moi huit mesures d'affilée, encore et encore
+
+## stop the loop
+laisse filer
+arrete la boucle
+déboucle
+
+## shorter loop
+divise la boucle par deux
+raccourcis la boucle
+Tu peux faire une boucle un peu plus courte ?
+resserre la loop
+moitié moins long stp
+boucle plus petite
+racourcis le truc qui tourne
+
+## longer loop
+plus long
+double la boucle
+trop courte la loop, mets-en plus
+boucle plus grande
+ralonge la boucle
+
+## backwards
+à l'envers
+Tu peux le lire en marche arrière, s'il te plaît ?
+fais-le tourner dans l'autre sens
+mets-le à lenvers
+marche arrière toute
+je veux entendre la chanson à rebours
+
+## forwards
+arrête le reverse
+Tu peux le refaire tourner dans le bon sens, s'il te plaît ?
+enlève la marche arrière
+a lendroit stp
+
+## scratch
+scratch
+fais wiki-wiki avec le disque
+gratte le vinyle comme un DJ
+envoie du scratch
+scrache un peu
+
+## build it up
+montée
+fais-nous languir avant que ça pète
+que ça grimpe de plus en plus, mais lâche pas encore
+fais monté la sauce
+chauffe le truc progressivement
+
+## drop it
+lâche tout !
+lache les basses et tout, c'est le moment
+maintenant, que ça parte
+
+## bring in the next one
+passe à l'autre
+bascule
+fais la transition vers l'autre disque
+je veux entendre l'autre maintenant
+switche sur l'autre galette
+suivant
+morceau suivant
+mixe le prochain
+Tu peux faire entrer la chanson suivante, s'il te plaît ?
+envoie le son d'après
+amène le morçeau suivant
+cale-moi le prochain track dans le mix
+
+## play both
+fais-moi entendre les deux disques en même temps
+Tu peux mettre les deux à la fois, s'il te plaît ?
+superpose-les
+crossfader au milieu
+je veux les deux galettes dans les oreilles
+monte les deux
+pas l'un ou l'autre, les deux d'un coup
+
+## make them fit
+synchro
+cale-les
+fais en sorte que les deux disques collent ensemble
+Tu peux les mettre au même tempo et dans la même tonalité ?
+arrange-toi pour qu'ils aillent bien ensemble, même vitesse
+
+## swap the bass
+swap de basse
+file le bas du spectre à l'autre platine
+echange la basse
+
+## only this one
+solo
+seulement ce disque
+fais taire l'autre et garde celui-ci
+
+## mute it
+muet
+
+## unmute it
+son
+réactive le son de ce disque
+démute-le
+rouvre le son sur cette platine
+qu'on l'entende à nouveau
+ok il peut reparler
+
+## fade out
+fade out
+Tu peux faire un fondu de sortie sur ce disque, s'il te plaît ?
+fais disparaître le morceau progressivement
+shunte-moi ça
+diminue jusqu'au silence puis stop
+
+## the best part
+le refrain
+va au meilleur moment
+saute au refrain
+amène-moi là où ça devient bien
+direct le moment qui tue
+file au chorus
+
+## skip the intro
+passe l'intro
+zappe l'intro
+Tu peux aller juste après l'intro, s'il te plaît ?
+trop longue l'intro, avance après
+sans l'intro
+dépasse l'entrée en matière
+
+## the middle
+saute à la moitié du morceau
+à mi-chemin
+pose l'aiguille au milieu
+direct à 50 %
+avance jusqu'à la mi-temps du titre
+
+## the end
+Tu peux aller à la fin du morceau, s'il te plaît ?
+file aux dernières notes
+
+## from the beginning
+recommence
+depuis le début
+remets ce morceau au début
+encore une fois celui-ci
+on la refait depuis le début
+rejoue-le une fois
+recomence
+reprends à zéro
+j'ai raté le début, remets-le
+recommence
+reprends au début
+Tu peux relancer la chanson depuis le commencement, s'il te plaît ?
+rembobine tout
+retour à la case départ
+encore une fois dès la première seconde
+rejoue-le en entier à partir du départ
+
+## jump ahead
+saute 8 mesures en avant
+Tu peux avancer d'une minute, s'il te plaît ?
+zappe une vingtaine de secondes
+pousse un peu, genre 5 secondes vers la suite
+
+## jump back
+10 secondes en arrière
+recul de deux minute
+remonte de 16 mesures
+
+## undo
+annuler
+Tu peux défaire ce que tu viens de faire, s'il te plaît ?
+nan laisse tomber ce dernier truc
+ctrl z
+retire ce que je viens de demander
+c'était une erreur, reviens à l'état d'avant
+
+## slower
+un peu plus lentement
+moins vite
+tu peux ralentir un peu, s'il te plaît ?
+ralenti un chouia
+doucement sur la vitesse
+
+## faster
+accélère un peu
+monte légèrement les BPM
+un peu plus d'allant, s'il vous plaît
+accelere un tout petit peu
+
+## half speed
+deux fois plus lent
+tu peux diviser le tempo par deux ?
+mets-le en x0,5
+vitesse réduite de moitié, s'il te plaît
+joue ça à 50 % de la vitesse
+deux fois moins vite
+a demi-vitesse
+
+## double speed
+tu peux le passer en double vitesse ?
+à 200 % de la vitesse, s'il vous plaît
+
+## normal speed
+vitesse normale
+x1
+arrête d'accélérer ou ralentir, joue à la vitesse de base
+
+## higher
+plus aigu dans la hauteur des notes
+tu peux le jouer un ton au-dessus ?
+des notes plus hautes, s'il te plaît
+monte la hauteur du son, genre voix de schtroumpf
+
+## lower
+descends la tonalité
+tu peux le jouer un ton en dessous ?
+transpose vers le bas, s'il te plaît
+des notes plus graves
+baisse la hauteur, pas le volume
+
+## louder
+plus fort
+augmente le volume
+à fond !
+Pourriez-vous monter un peu le volume ?
+monte un peu
+plus for
+tu peux augmenter le volume, s'il te plaît ?
+on n'entend rien
+mets à fond les ballons
+
+## quieter
+baisse le son
+c'est trop fort
+mes oreilles !
+bese le son
+diminue
+moins fort
+baisse le son
+pourriez-vous diminuer un peu le volume ?
+ça me casse les oreilles
+
+## more bass
+monte les graves
+tu peux renforcer un peu les basses fréquences ?
+je veux que ça cogne dans le ventre
+mets du gros son en bas, les basses à donf
+
+## less bass
+ça bourdonne trop en bas, calme ça
+les basses sont trop présentes
+un poil moins de boum-boum
+
+## no bass
+coupe complètement les graves
+tu peux enlever toute la basse ?
+supprime totalement les basses fréquences
+mets un passe-haut, je ne veux plus rien dans le grave
+plus aucune basse, s'il vous plait
+
+## no treble
+coupe les aigus
+enlève tout le haut du spectre
+mets un passe-bas qui vire les aigus
+je ne veux plus entendre les sons stridents
+
+## no mids
+vire les mediums
+
+## darker
+comme si c'était sous une couverture
+un son plus feutré
+assombris le timbre
+
+## brighter
+plus clair
+ajoute de la brillance
+
+## under water
+sous l'eau
+fais comme si on était au fond d'une piscine
+tu peux donner un effet aquatique ?
+noie le morceau
+ambiance fond marin
+
+## with an echo
+mets un écho
+tu peux ajouter un delay ?
+que les notes se répètent comme dans la montagne
+un petit effet d'écho, s'il vous plaît
+balance de l'echo
+
+## with reverb
+tu peux simuler une grande salle de concert ?
+donne de l'espace, genre hall immense
+comme si ça résonnait sous une grande voûte
+
+## distorted
+saturé
+un truc bien rugueux et sale
+mets de l'overdrive
+fais grésiller et cracher le son, bien dégueu
+un peu de grain sale, s'il te plaît
+
+## like an old radio
+tu peux faire comme si ça sortait d'un vieux poste à transistors ?
+genre musique d'attente au bout du fil
+un son TSF d'époque
+ça doit sonner comme au bigophone
+comme sur les grandes ondes, s'il vous plaît
+
+## chopped up
+mets un gate rythmique
+decoupe ça
+
+## stutter
+fais bégayer le son
+répète des tout petits bouts en boucle rapide
+tu peux mettre un effet stutter ?
+un glitch qui bégaie, s'il te plaît
+comme un disque qui accroche et répète
+begaiement
+
+## wobbly
+fais chevroter la hauteur
+ajoute du pleurage
+cassete qui deconne
+
+## from side to side
+balade le son de gauche à droite
+effet 8D
+que la musique aille et vienne entre mes deux écouteurs
+gauche droite gauche droitte
+
+## swirling
+fais tourbillonner le son
+du phasing comme dans les années 70
+
+## no echo
+enlève l'écho
+stop les répétitions en écho
+ras le bol de cet écho, vire-le
+enleve l'echo
+
+## no reverb
+enlève la réverb
+sans réverbération
+tu peux remettre le son bien sec ?
+on sort de la cathédrale
+coupe la reverb, s'il vous plaît
+plus de résonance de grande pièce du tout
+vire la reverbe
+
+## add a beat
+mets un beat
+tu peux coller des percussions dessus ?
+balance une rythmique
+un kick et une caisse claire par-dessus
+rajoute un bit
+balance une prod trap
+je veux des percus afrobeat avec ça
+un beat lo-fi
+
+## no beat
+enlève la batterie
+sans le beat
+tu peux retirer les percussions, s'il te plaît ?
+coupe la rythmique
+stop les tambours
+vire le poum-tchak
+enleve le beat
+
+## another beat
+un autre beat
+change de rythme à la batterie
+tu peux me proposer une autre rythmique ?
+remplace la batterie par une autre, s'il vous plaît
+
+## as it was
+réinitialise tout
+remets tout comme à l'origine
+version originale, s'il te plaît
+pourriez-vous rejouer l'œuvre telle qu'elle était ?
+
+## stop
+arrête ça
+chut
+éteins tout
+
+## play
+reprends
+remets la musique
+continu
+Reprenez la lecture, s'il vous plaît
+
+## next
+zappe ça
+morceau suivant s'il te plaît
+saute celui-là
+la suivante !
+suivnat
+
+## the one before
+tu peux remettre la musique juste avant ?
+celle d'avant, stp
+recule d'un titre
+
+## I love this
+j'adore
+garde-le en favori
+coup de cœur
+ajoute à mes préférés
+jadore ça
+Pourriez-vous mémoriser ce morceau ? Il me plaît beaucoup.
+ah ouais lourd, mets-le de côté
+
+## never play this again
+plus jamais ça
+quelle horreur, plus jamais
+à la poubelle pour toujours
+je naime pas, ne le rejoue plus jamais
+Veuillez ne plus jamais me proposer ce titre
+celle-là je peux pas, vire-la définitivement
+
+## what is this?
+c'est quoi ce morceau
+qui joue ?
+c'est de qui ce truc ?
+ça s'appelle comment ?
+
+## stop in a while
+minuteur 45 min
+encore dix minutes et stop
+Pourriez-vous arrêter la musique dans un quart d'heure ?
+joue pendant 2 heures puis coupe
+stop dans 30 minuts
+joue jusqu'à 7h30
+stop à midi
+Pouvez-vous arrêter la musique à une heure du matin ?
+eteins a 21h
+tu t'arrêtes à 18h pile
+
+## stop after this one
+plus rien après celle-là
+la dernière pour la route, ensuite silence
+à la fin de celui-là tu t'arrêtes
+
+## until I fall asleep
+jusqu'à ce que je m'endorme
+laisse tourner jusqu'à ce que je dorme
+jusqu'au dodo
+quand je ronfle tu peux couper
+jusqua ce que je m'endorme
+je m'endors avec, arrête-toi après
+
+## don't stop
+finalement ne t'arrête pas
+oublie la minuterie
+pas de coupure auto en fait
+laisse tomber le timer, continue
+je reste debout, coupe pas tout seul
+plus de limite de temps
+
+## more like this
+un truc similaire
+Auriez-vous d'autres morceaux dans le même esprit ?
+mets-en d'autres comme celui-là
+j'en veux d'autres du même tonneau
+
+## write a new song
+compose un truc calme pour dormir
+fais-moi un son techno pour le sport
+Pourriez-vous créer une valse joyeuse originale ?
+un nouveau beat lo-fi
+ponds-moi une drum and bass bien sombre
+compoz un morceau ambient
+fabrique une musique inédite pleine d'espoir
+
+## in another style
+transforme la Sonate au clair de lune en lo-fi
+Pourriez-vous faire le Canon de Pachelbel en dubstep ?
+le Printemps de Vivaldi à la sauce house
+remixe l'Hymne à la joie en house
+
+## a wish
+un truc joyeux
+de quoi m'apaiser
+je suis à cran, calme-moi avec de la musique
+ambiance romantique
+j'ai la rage là, mets un truc qui va avec
+musique nostalgique
+un truc serain
+musique pour cuisiner
+je fais le ménage, mets du son
+séance de sport
+Auriez-vous quelque chose pour un dîner entre amis ?
+pour mon footing
+je peins, accompagne-moi
+ambiance d'automne
+soirée d'été sur la terrasse
+de la techno
+j'ai envie de drum and bass
+de la musique baroque, s'il vous plaît
+de la musique traditionnelle bretonne
+du chant gregorien
+un peu de house
+t'as quelque chose avec de la cornemuse ?
+juste de la guitare
+sans voix
+mets du Chopin
+j'ai envie de Satie
+t'as du Berlioz ?
+Pouvez-vous me faire écouter Fauré ?
+Saint Saens
+je voudrais entendre la Callas
+un truc triste avec des cordes pour un soir de pluie
+je révise, du lo-fi tranquille sans paroles
+drum and bass pêchue pour la route

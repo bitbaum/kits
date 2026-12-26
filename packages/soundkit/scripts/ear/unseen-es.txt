@@ -1,0 +1,542 @@
+## loop this
+bucle
+repite esta parte una y otra vez
+esto está brutal, que no pare de sonar este trozo
+quedate pegado en este pedazo
+dale vueltas a este fragmento, tío
+loop de 4 compases
+déjame 16 compases dando vueltas
+solo cuatro beats una y otra vez
+métele un loop de medio tiempo
+pon diez segundos en repetición
+dos compaces en bucle
+quiero que se repitan 8 golpes
+
+## stop the loop
+¿Puedes salir del bucle, por favor?
+ya estuvo bueno, que continúe la canción
+fuera loop
+desactiva la repeticion
+sal del bucel
+
+## shorter loop
+mitad de loop
+acorta el bucle
+ese bucle está muy largo, recórtalo
+parte el loop a la mitad
+más chiquito el bucle
+reduce lo que se repite
+aprieta más ese bucle
+
+## longer loop
+más largo
+¿Puedes hacer el loop un poco más largo, porfa?
+está muy cortito, mete más en la repetición
+el doble de largo
+estira ese loop
+alrga el bucle
+
+## backwards
+pon el disco al revés
+dale la vuelta, que suene al reves
+que gire en sentido contrario
+quiero oírlo de atrás para adelante
+
+## forwards
+¿Puedes volver a reproducirlo en el sentido normal?
+ya no al revés, ponlo bien
+hacia adelante de nuevo
+sin reverse
+endereza el sentido del disco
+
+## scratch
+scratch
+haz un scratch
+ráyalo como un DJ
+métele unos scratches
+scratchea eso
+mueve el vinilo pa'lante y pa'trás como los pinchadiscos
+quiero escuchar ese chirrido de DJ
+
+## build it up
+sube la tensión
+métele presión, cada vez más
+
+## drop it
+drop
+¡suéltalo!
+ahora sí, todo el power
+dale caña, que explote
+sueltalo ya
+tira el dorp
+desata la locura en este momento
+
+## bring in the next one
+¿Puedes pasar al otro plato, por favor?
+ahora quiero oír el otro
+crossfade al de al lado
+tírate pal otro lado
+cede el turno al otro vinilo
+cambai al otro
+mezcla la próxima canción
+¿Puedes meter el siguiente tema, por favor?
+pincha otra, la que toca ahora en la lista
+trae el próximo temazo
+sigiente
+mete la que viene en la mezcla
+
+## play both
+los dos a la vez
+que se escuchen ambos discos
+¿Puedes ponerlos juntos, por favor?
+superponlos
+
+## make them fit
+haz que los dos discos peguen
+¿Puedes igualar el tempo y el tono, por favor?
+que vayan al mismo ritmo y en la misma clave
+sincronisalos
+suenan fatal juntos, ajústalos para que casen
+
+## swap the bass
+intercambia bajos
+¿Puedes hacer el cambio de bajos, por favor?
+bass swap
+relevo de bajo
+
+## only this one
+quita el otro, me quedo con este
+este a solas
+aísla esta pista
+
+## mute it
+mutea este
+quítale el sonido pero que siga girando
+cállalo
+sin audio en este plato
+que este no se oiga un rato, pero que no se detenga
+
+## unmute it
+sonido
+quítale el mute
+que suene otra ves
+
+## fade out
+fade out
+ve bajando este disco hasta que se apague
+¿Puedes hacer que se vaya apagando suavemente, por favor?
+que muera poquito a poco
+fundido de salida
+bájalo despacio hasta el silencio y páralo
+que se vaya yendo hasta desaparecer
+apágalo gradualmente
+
+## the best part
+salta a la mejor parte
+llévame a lo chido
+directo al temazo, la parte buena
+ve al estrivillo
+adelanta hasta el subidón
+quiero la parte que todos cantan
+
+## skip the intro
+¿Puedes saltarte el principio instrumental de entrada, por favor?
+la intro es eterna, sáltala
+quita la intro y ve a donde arranca de verdad
+brinca la entrada
+ve justo después de la introducion
+
+## the middle
+la mitad
+ve al medio
+¿Puedes ir al centro del tema, por favor?
+pon la aguja a la mitad
+a medio camino
+vete a la mitá
+justo en el ecuador de la pista
+al 50 por ciento
+brinca hasta la media canción
+
+## the end
+salta al final de la canción
+¿Puedes ir a la última parte del tema, por favor?
+quiero oír cómo termina
+vete hasta el cierre
+pon el outro
+
+## from the beginning
+otra vez desde el principio
+repítela una vez
+reinicia esta pieza
+empieza de nuevo
+repitela desde el comienzo
+me perdí el comienzo, vuelve a empezarla
+desde el principio
+regrésala al comienzo
+vuelve a arrancar el tema
+la aguja al arranque otra vez
+
+## jump ahead
+adelanta 30 segundos
+10 segundos más adelante
++15 segundos
+sáltate cuatro compases
+adelnta dos minutos
+córrele como 5 segundos más
+
+## jump back
+10 segundos atrás
+regresa 8 compases
+échalo pa'trás unos veinte segundos
+-15 segundos
+rebobina cuatro compases
+me lo perdí, 5 segundos para atrás
+
+## undo
+deshaz eso
+anula lo último
+¿Puedes revertir lo que acabas de hacer, por favor?
+cancela mi última orden
+me equivoqué, échate para atrás con ese cambio
+
+## slower
+más despacio
+mas lentito
+frena un poco
+no tan rápido, que se disfrute con calma
+
+## faster
+acelera un poquito
+métele un poco de velocidad, tío
+me gustaría que fuera algo más ágil
+
+## half speed
+ponlo en x0.5
+a mitad de velosidad porfa
+
+## double speed
+al doble de velocidad
+el doble de rápido
+duplica el tempo
+¿me lo pones a doble velocidad?
+al 200 por ciento de velocidad
+multiplica por dos las pulsaciones, a toda leche
+
+## normal speed
+ponlo en x1
+quítale el cambio de velocidad
+tempo de origen porfis
+
+## higher
+más agudo de tono
+sube unos semitonos
+sube el pitch
+ponlo más agudito, como de ardilla
+
+## lower
+más grave de tono
+¿podrías tocarlo en una tonalidad más baja?
+baja el pitch
+que las notas suenen mas graves
+afinación más baja, no el volumen
+
+## louder
+más fuerte
+dale más caña al volumen
+a todo volumen
+¿le puedes subir un poco, por favor?
+súbele, güey
+añade unos decibelios
+
+## quieter
+bajale un poco
+me va a reventar los oídos
+¿puedes ponerlo más flojito?
+que suene menos
+¿le puedes bajar un poco, por favor?
+está demasiado fuerte
+bájale dos rayitas
+bajale al volumen
+
+## more bass
+más bajos
+que retumbe
+ponle más pegada abajo
+potencia los graves, porfa
+
+## less bass
+bájale un poco a los graves
+retumba demasiado, suaviza la parte baja
+recorta un poco los graves en el ecualizador
+
+## no bass
+sin bajos
+quita los graves por completo
+cero bajo
+¿puedes eliminar todos los graves?
+corta totalmente las frecuencias bajas
+no quiero nada de bajos
+ponle un filtro pasa altos que no deje ni un grave
+fuera los graves del todo, orale
+
+## no treble
+sin agudos
+quita los agudos
+¿podrías eliminar las notas altas?
+ponle un pasa bajos para que no quede nada de agudos
+
+## no mids
+sin medios
+corta la zona media del ecualizador por completo
+
+## darker
+que suene apagado
+¿podrías darle un sonido más opaco?
+como si tuviera una manta encima
+amortigua el sonido
+
+## brighter
+más claro, porfa
+suena apelmazado, despéjalo
+
+## under water
+que suene como si estuviera sumergido
+efecto acuático
+como desde el fondo del mar
+ahógalo en agua, porfa
+debajo del aqua
+
+## with an echo
+¿puedes añadir un efecto de delay?
+que se repitan las notas como en las montañas
+quiero que rebote el sonido y vuelva
+
+## with reverb
+como en una catedral
+ponle reverb
+
+## distorted
+que suene sucio
+¿puedes meterle distorsión?
+satúralo
+con overdrive, por favor
+distorcionalo
+
+## like an old radio
+como música de espera al teléfono
+sonido de emisora AM de los años 40
+con voz de lata, como de aparato viejo
+como de rdio vieja
+
+## chopped up
+córtalo en trozos
+¿puedes hacer que suene entrecortado, a pedacitos?
+ponle un gate rítmico
+en rebanadas con huecos en medio
+
+## stutter
+que tartamudee
+como un CD rayado
+¿puedes repetir trocitos minúsculos muy seguido?
+efecto stutter
+que se trabe y repita ta-ta-ta
+hazlo glitchear con microrrepeticiones
+
+## wobbly
+como una cinta vieja
+que baile la afinación, plis
+
+## from side to side
+paséalo de izquierda a derecha
+que se mueva de un auricular al otro y vuelva
+balancea el sonido entre los dos lados
+de oreja a oreja, porfa, ida y buelta
+
+## swirling
+efecto psicodélico envolvente de fase
+métele un flanger setentero
+
+## no echo
+apaga el delay
+ya basta de eco
+kita el eco
+
+## no reverb
+quita la reverb
+¿puedes dejar el sonido seco otra vez?
+sácanos de la catedral
+elimina el efecto de sala
+apaga el reverb, porfa
+que ya no suene a iglesia
+
+## add a beat
+¿puedes meterle percusión?
+quiero oírlo con tambores
+agrega bombo y caja, por favor
+métele bataca
+ponle bateria
+ponle un beat de reguetón
+batería de hip hop
+quiero percusión de salsa con esto
+un bombo techno a saco
+
+## no beat
+quita la batería
+silencia el ritmo de batería
+ya no quiero el chunda chunda
+kita la bateria
+
+## another beat
+siguiente patrón de batería
+
+## as it was
+deshaz todos los cambios
+¿puedes quitar todos los efectos y ajustes?
+todo como orignalmente
+
+## stop
+para
+apágalo ya
+¿puedes parar la música, por favor?
+basta
+detén la reproducción
+ya estuvo, apaga eso
+paar
+
+## play
+sigue
+dale
+reanuda
+vuelve a poner la música donde estaba
+continúa, porfa
+quita la pausa
+sige tocando
+
+## next
+sáltatela
+siguente
+esta no, pon la próxima
+
+## the one before
+anterior
+una para atrás
+¿puedes volver a la pista anterior?
+devuélvete una
+anteriro
+atrás
+
+## I love this
+me encanta
+guárdala
+a favoritos
+esta pieza me gusta mucho
+está buenísima, guárdamela
+dale like a esta
+acuérdate de que esta me gustó
+
+## never play this again
+no me la vuelvas a poner
+odio esta, bloquéala
+qué horror, jamás otra vez
+no me gusta nada, elimínala para siempre
+
+## what is this?
+cómo se llama esta pieza
+oye, ¿qué rola es esta?
+nombre de la cancion
+quien canta esta
+
+## stop in a while
+apágate en 20 minutos
+ponle un timer de 15
+para a las 11 de la noche
+suena hasta las siete y media
+¿puedes detenerte a la una de la madrugada?
+hasta las diez menos cuarto y ya
+corta a las 3, que tengo una llamada
+
+## stop after this one
+termina esta pieza y apágate
+esta es la última
+después de esta ya nada
+al terminar esta, apagas
+solo hasta que acabe esta
+
+## until I fall asleep
+suena mientras me quedo dormido y luego apágate
+déjala puesta hasta que me duerma, porfa
+¿puedes tocar hasta que concilie el sueño?
+cuando ya esté roncando, apaga
+asta que me duerma
+que siga hasta que me venza el sueño
+
+## don't stop
+olvida el timer
+quita el apagado automático
+¿puedes anular la parada programada?
+nada de temporizador
+sin límite de tiempo ya
+
+## more like this
+del mismo estilo
+la misma onda, porfa
+
+## write a new song
+escríbeme una pieza nueva para piano
+hazme un tema techno para entrenar
+un beat lofi nuevo
+quiero una composición triste para cuarteto de cuerda
+armate un drum and bass oscuro
+componme una pieza ambient desde cero
+crea música nueva que suene esperanzadora
+
+## in another style
+Para Elisa en techno
+convierte el Claro de Luna de Beethoven en lo-fi
+¿puedes hacer el Canon de Pachelbel en dubstep?
+la Primavera de Vivaldi pero house
+Clair de Lune versión ambient, porfa
+remezcla el Himno a la alegría en drum and bass
+bolero de ravel rollo lofi
+
+## a wish
+algo alegre
+música para relajarme los nervios
+anímame
+algo melancólico
+estoy de bajón
+¿me pones algo romántico?
+algo nostalgico
+quiero sentirme eufórico
+música para cocinar
+para entrenar en el gym
+para hacer yoga
+estoy leyendo un libor
+salgo a correr
+está nevando, pon algo acorde
+algo de madrugada
+rollo otoñal
+hay tormenta, ¿qué pega?
+noche de verano en la terraza
+algo de música barroca, por favor
+mete dubstep
+un poco de IDM
+piano
+me gustaría escuchar chelo
+sin batería
+solo guitarra
+sin voces
+ponme algo con flauta
+órgano de tubos
+Bach
+me apetece Mozart
+Paco de Lucía
+pon a Beethoven
+una de Vivaldi, porfa
+piano tranquilo sin voz
+algo triste con cuerdas para una tarde de lluvia
+estoy estudiando, lo-fi suave sin letra
+barroco alegre mientras cocino
+ambient oscuro para la noche
+¿me pones Chopin romántico para cenar?
+drum and bass animado pa manejar

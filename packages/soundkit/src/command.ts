@@ -16,9 +16,11 @@ export type Command =
   | "next"
   | "back"
   | "again"
-  /** What somebody thinks of what plays: more like it, or never again. */
+  /** What somebody thinks of what plays: a favourite, or never again. */
   | "love"
   | "never"
+  /** Others that are like what plays. */
+  | "like"
   /** Into a playlist. */
   | "keep"
   | "louder"
@@ -123,6 +125,13 @@ const WORDS: Record<Command, readonly [string, string, string, string, string]> 
     "más bajo, menos fuerte, baja el volumen, bájalo, bájale, bajar el volumen, menos volumen, ponlo más bajo, no tan alto, no tan fuerte, demasiado alto, demasiado fuerte, está demasiado alto, está demasiado fuerte, muy alto, está muy alto, está muy fuerte",
     "mais baixo, menos volume, abaixa o volume, abaixar o volume, abaixa o som, baixa o volume, baixa o som, deixa mais baixo, não tão alto, muito alto, está muito alto, tá muito alto, alto demais, está alto demais, tá alto demais",
   ],
+  like: [
+    "more like it, something like it, more of it, more of these, more of the same, similar, something similar, play something similar, similar songs, similar music, songs like it, music like it, sounds like it, same vibe, the same vibe, same style, same kind of music, in it style, stay in it style",
+    "mehr davon, mehr wie das, mehr sowas, mehr so was, mehr in der art, etwas in der art, was in der art, sowas in der art, so was in der art, noch sowas, noch so was, noch so eins, ähnlich, ähnliches, etwas ähnliches, was ähnliches, ähnliche musik, ähnliche lieder, gleiche stimmung, die gleiche stimmung, gleicher stil, im gleichen stil, in dem stil",
+    "encore comme ça, plus comme ça, quelque chose comme ça, encore du comme ça, dans le même genre, du même genre, dans le même style, du même style, similaire, quelque chose de similaire, un truc similaire, des morceaux similaires, musique similaire, pareil, même ambiance, la même ambiance, dans cette veine",
+    "más así, más como esto, algo así, algo como esto, más de esto, más de lo mismo, parecido, parecida, algo parecido, similar, algo similar, música parecida, canciones parecidas, del mismo estilo, en el mismo estilo, en la misma línea",
+    "mais assim, mais como isso, algo assim, algo como isso, mais disso, mais dessas, mais do mesmo, parecido, parecida, algo parecido, similar, algo similar, música parecida, músicas parecidas, do mesmo estilo, no mesmo estilo, na mesma linha",
+  ],
   what: [
     "what is it, which is it, what is playing, which is playing, what is it playing, what is it called, what's the name, what's its name, what's the name of it, what's the title, what am I hearing, what am I listening to, who is it, who is playing, who is singing, who plays it, who sings it, who wrote it, who made it, who composed it, who is it by, who is the artist, who is the composer, who is the singer, tell me more, tell me about it, tell me more about it, more about it, about it",
     "was ist das, was für ein lied ist das, was ist das für ein lied, welches ist das, was läuft, was läuft da, was läuft hier, was läuft da für ein lied, was spielt, was spielt da, was höre ich, was höre ich da, was höre ich hier, wie heißt das, wie ist der name, wie ist der titel, wer ist das, wer spielt, wer spielt da, wer spielt das, wer singt, wer singt da, wer singt das, wer hat das geschrieben, wer hat das komponiert, wer hat das gemacht, von wem ist das, wer ist der künstler, wer ist der komponist, mehr darüber, erzähl mir mehr, erzähl mir mehr darüber, erzähl mir was darüber",
@@ -141,7 +150,9 @@ const POLITE = words(
     "bitte|jetzt|mal|gerade|eben|(?:kannst|konntest|wurdest) du|mir|" +
     "sil (?:te|vous) plait|maintenant|en ce moment|(?:peux|pourrais) tu|tu (?:peux|pourrais)|vous pouvez|" +
     "por favor|ahora|ahora mismo|puedes|podrias|agora|(?:voce )?(?:pode|poderia)|" +
-    "thanks|thank you|danke|merci|gracias|obrigad[oa]",
+    "thanks|thank you|danke|merci|gracias|obrigad[oa]|" +
+    "pls|plz|pretty please|if you can|if possible|bro|bruh|dude|yo|bitteschon|biddeschon|wenns geht|alter|digga|ey|" +
+    "stp|svp|sil te plait|si possible|si tu peux|porfa|porfis|si puedes|tio|pf|pfv|faz favor|por gentileza|se puder|cara|mano",
 );
 /** What it is called: these are read over, wherever they stand. */
 const THING =
@@ -191,6 +202,10 @@ function wordsIn(lang: Lang): Map<string, Command> {
   known.set(lang, all);
   return all;
 }
+
+/** Everything a button is called in one language. */
+export const commandWords = (lang: Lang): string[] =>
+  Object.values(WORDS).map((row) => row[LANGS.indexOf(lang)] as string);
 
 /** "Undo that", "stopp bitte", "I love this song": the button somebody means; null when more than that was said. */
 export function commandIn(text: string, lang = "en"): Command | null {

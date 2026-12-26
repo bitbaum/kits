@@ -353,8 +353,8 @@ const PICTURES: readonly (readonly [Touch, string, string, string, string, strin
     "party, dance, danceable, dancefloor, dance floor, disco, clubby, in a club, to dance to",
     "party, tanzen, zum tanzen, tanzbar, tanzbarer, tanzfläche, disco, disko, im club",
     "fête, danser, pour danser, dansant, dansante, piste de danse, boîte de nuit, discothèque, disco, en club",
-    "fiesta, bailar, para bailar, bailable, pista de baile, discoteca, disco",
-    "festa, dançar, para dançar, dançante, pista de dança, discoteca, disco",
+    "fiesta, bailar, para bailar, bailable, pista de baile, discoteca, música disco, ritmo disco, beat disco",
+    "festa, dançar, para dançar, dançante, pista de dança, discoteca, música disco, ritmo disco, batida disco, beat disco",
   ],
   [
     { beat: "techno" },
@@ -391,19 +391,19 @@ const PICTURES: readonly (readonly [Touch, string, string, string, string, strin
   ],
   [
     { rate: slow(3), vinyl: true },
-    "too quick",
-    "zu schnell",
-    "trop rapide, trop vite",
-    "demasiado rápido, demasiado rápida",
-    "rápido demais, rápida demais",
+    "too quick, not so fast, not that fast, not so quick",
+    "zu schnell, nicht so schnell, nicht ganz so schnell",
+    "trop rapide, trop vite, pas si vite, pas aussi vite, moins vite",
+    "demasiado rápido, demasiado rápida, no tan rápido, no tan rápida, menos rápido",
+    "rápido demais, rápida demais, não tão rápido, não tão rápida, menos rápido",
   ],
   [
     { rate: 1 / slow(3), vinyl: true },
-    "",
-    "zu langsam",
-    "trop lent, trop lente, trop lentement",
-    "demasiado lento, demasiado lenta, demasiado despacio",
-    "lento demais, lenta demais, devagar demais",
+    "not so slow, not that slow",
+    "zu langsam, nicht so langsam, nicht ganz so langsam",
+    "trop lent, trop lente, trop lentement, pas si lent, pas si lentement, moins lent",
+    "demasiado lento, demasiado lenta, demasiado despacio, no tan lento, no tan lenta, no tan despacio",
+    "lento demais, lenta demais, devagar demais, não tão lento, não tão lenta, não tão devagar",
   ],
   [
     { level: -0.3 },
@@ -951,6 +951,34 @@ export type Said = {
 /** German: "traurig" is "trauriger", "dunkel" is "dunkler". */
 const furtherOf = (w: string) => `${folded(w).replace(/([^aeiou])el$/, "$1l")}er`;
 
+/**
+ * Words that say nothing about music in this language, though they look like
+ * one that does, here or in English: French "celle" is no cello, "passe" not
+ * the past and "côté" no coast, Spanish "sea" is no sea and German "war" no
+ * war; what lies on a deck is a "disco" in Spanish and Portuguese.
+ */
+const NOT_MUSIC: Record<Lang, string> = {
+  en: "",
+  de: "war, wars, wär, wäre, wider, spring, springt, weiter, rein, läuft",
+  fr: "passe, passes, passer, passé, celle, celles, côté, côtés, parce, partie, parties, repasse, traîne, court",
+  es: "sea, mando, manda, cuenta, plato, calla, disco, discos",
+  pt: "joga, desliga, passada, tranca, disco, discos",
+};
+const unsaid = new Map<Lang, ReadonlySet<string>>();
+const notMusic = (lang: Lang): ReadonlySet<string> => {
+  let k = unsaid.get(lang);
+  if (!k) unsaid.set(lang, (k = new Set(list(NOT_MUSIC[lang]).map(folded))));
+  return k;
+};
+
+/** "Música disco" is music all the same. */
+const KIND = /(?:m[uú]sica|ritmo|batida|beat|nu) $/i;
+/** A sentence without those words: "rasca el disco" asks for no disco. */
+export const onlyMusic = (text: string, lang: Lang): string =>
+  text.replace(/\p{L}+/gu, (w, at: number) =>
+    notMusic(lang).has(folded(w)) && !KIND.test(text.slice(0, at)) ? "" : w,
+  );
+
 const tables = new Map<Lang, Said>();
 /** Everything that is said about sound in one of the languages, with the English words among it. */
 export function saidIn(lang: Lang): Said {
@@ -1061,6 +1089,14 @@ export function saidIn(lang: Lang): Said {
           .filter((w) => !w.includes(" "))
           .map(folded),
       );
+  for (const w of notMusic(lang)) {
+    delete lexicon.feel[w];
+    delete lexicon.energy[w];
+    delete lexicon.must[w];
+    delete lexicon.means?.[w];
+    lexicon.skip.push(w);
+    if (w.startsWith("disco")) put(w, "skip");
+  }
   for (const k of ["offers", "besides", "insteads"] as const)
     lexicon.skip.push(...list(SMALL.en[k]).filter((w) => !w.includes(" ")));
   t = {
@@ -1109,7 +1145,7 @@ const TIMES: Record<Lang, string> = {
 };
 const known = new Map<Lang, Set<string>>();
 /** The words that belong to a language here, those inside a phrase too: "zimmer nebenan" is German also when only "zimmer" is there. */
-function wordsOf(lang: Lang): Set<string> {
+export function wordsOf(lang: Lang): Set<string> {
   let k = known.get(lang);
   if (k) return k;
   k = new Set<string>();
@@ -1215,6 +1251,7 @@ function momentsOf(lang: Lang): Set<string> {
  */
 function knownAs(w: string, lang: Lang, also?: ReadonlySet<string>): string | null {
   if (NAMED.has(folded(w))) return null; // "blues" is not more than one "blue", and is no word of one language
+  if (notMusic(lang).has(folded(w))) return w; // "calla" is no street
   const words = wordsOf(lang);
   const wished = also ?? momentsOf(lang);
   const known = (x: string) => words.has(folded(x)) || wished.has(folded(x));
@@ -1248,17 +1285,24 @@ function knownAs(w: string, lang: Lang, also?: ReadonlySet<string>): string | nu
     }
   return null;
 }
+/** Is it a word that means something here, with one of its endings or without? */
+export const isWordOf = (w: string, lang: Lang): boolean => knownAs(w, lang) !== null;
+/** "Plus d'écho" is more of it, "plus d'écho du tout" is none. */
+const NONE_AT_ALL = /(?<!\p{L})plus d(?:e |['’])(.+?) du tout(?!\p{L})/giu;
 /**
  * A sentence with those endings off, wherever a word is only known without:
  * here, or among the words of whoever asks (`also`). `readSay` and
  * `changeByWords` do it themselves; do it before `readWish` and `readTouch`.
  */
 export const bare = (text: string, lang: Lang, also?: ReadonlySet<string>): string =>
-  text.normalize("NFC").replace(new RegExp(`${DRUM_AND_BASS}|\\p{L}+(?:-\\p{L}+)*`, "giu"), (w) => {
-    if (w.includes(" ")) return w;
-    const parts = () => w.split("-").map((x) => knownAs(x, lang, also) ?? x);
-    return knownAs(w, lang, also) ?? (NAMED.has(folded(w)) ? w : parts().join("-"));
-  });
+  text
+    .normalize("NFC")
+    .replace(NONE_AT_ALL, lang === "fr" ? "sans $1" : "$&")
+    .replace(new RegExp(`${DRUM_AND_BASS}|\\p{L}+(?:-\\p{L}+)*`, "giu"), (w) => {
+      if (w.includes(" ")) return w;
+      const parts = () => w.split("-").map((x) => knownAs(x, lang, also) ?? x);
+      return knownAs(w, lang, also) ?? (NAMED.has(folded(w)) ? w : parts().join("-"));
+    });
 
 /**
  * Which of the languages a sentence is in, by how many of its words are known

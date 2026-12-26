@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.21.0 — 2026-12-26
+
+It understands what is meant, however it is said, and still without asking anybody.
+
+- New: an ear. `earFrom(EAR)` hears which of a hundred things a sentence means, in five
+  languages at once: 100 KB, a fifth of a millisecond, no network. The numbers are an entry of
+  their own, `@bitbaum/soundkit/ear`, so a page can load them when somebody begins to write.
+- New: `plainly` says a sentence once more in words the rest of the package is sure of:
+  "crank up the tension" is "build it up", "hol mich zum Refrain" is "the best part". What the
+  lists understand stays as it was said. Two things in one breath come back as two; how long,
+  how much, when and which record are taken from the words. Of the sentences the lists alone
+  did right 21 to 49 in 100, it is now 85, measured on 1,900 it never saw.
+- Understood as well: slips of the finger ("lautr", "srcatch"), figures ("+15 s", "2x",
+  "-6 dB", "150 % speed"), lengths nobody counts ("a few seconds", "anderthalb Takte", "une
+  dizaine de secondes"), decimals.
+- New moves: `groove` (another beat; `anotherGroove` says which), `pilot` and `hands` (mix by
+  itself, or by hand), `record` and `unrecord`. New button: `like`, "more like this".
+- "Not so fast" is slower, not at its own speed. "Take the drums out" is about what plays.
+  "Plus d'écho du tout" is none. French "passe" is not the past any more and "celle" no cello;
+  Spanish "disco" is a record, unless it is "música disco"; "gas" is no kind of techno.
+
 ## 0.20.0 — 2026-12-26
 
 What a DJ says and does: in one sentence, by hand, or on a controller.

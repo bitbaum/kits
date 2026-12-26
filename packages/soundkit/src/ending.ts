@@ -72,7 +72,7 @@ const HOURS: Record<string, number> = {
   doze: 12,
 };
 /** The clock time in a sentence, in minutes from now, whether the music goes on until then, and the rest of the sentence. */
-function clockIn(text: string, lang: Lang, now: Date) {
+export function clockIn(text: string, lang: Lang, now: Date) {
   const g = saidIn(lang).lexicon.grammar;
   if (!g) return null;
   const [until, at, midnight, hour, half] = CLOCK[lang];

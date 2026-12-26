@@ -600,6 +600,9 @@ const THIS =
 /** How it sounds, not what it is: "make it sound like the sea", "an octave lower". */
 const SOUNDS = "sounds?|klingen|klingt|klinge|sonner?|sonnait|suen[ea]|sonar|so[ea]|soar";
 const OCTAVE = "o(?:c|k)ta[vb][ea]n?|oitavas?";
+/** "Take the drums out": out of what plays. */
+const OUT =
+  "take|cut|kill|lose|remove|raus|weg|nimm|enl[ei]ve|retire|vire|quit[ae]|saca|fuera|tir[ae]|corta|remov[ae]";
 /** What plays, called a song or not called at all: "goes with this song", "goes with this", not "goes with this weather". */
 const TUNE =
   "(?:song|track|tune|piece|record|lied|stuck|titel|musik|platte|morceau|titre|chanson|musique|disque|cancion|tema|pieza|disco|musica|faixa|peca)";
@@ -635,8 +638,8 @@ function staysOn(
   const open = isEmptyWish(wish) && !wish.unknown.length;
   if (deck.find?.where === "beside") return has(s, WITH_IT) || (open && has(s, FITS));
   // "techno" alone is no change, though a techno beat could be put under it
-  if (!deck.change || deck.unknown.length || Object.keys(deck.change).join() === "beat")
-    return false;
+  if (!deck.change || deck.unknown.length) return false;
+  if (Object.keys(deck.change).join() === "beat") return deck.change.beat === false && has(s, OUT);
   const points = has(s, THIS);
   const feels = Object.keys(wish.feel).length || Object.keys(wish.must).length;
   // a name nobody here has: "like an old radio"

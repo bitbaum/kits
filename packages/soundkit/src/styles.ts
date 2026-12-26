@@ -422,7 +422,6 @@ export const STYLES: Record<string, Style> = {
       "minimal",
       "dub",
       "monolake",
-      "gas",
       "wolfgang voigt",
       "hypnotic",
       "detroit",

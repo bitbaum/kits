@@ -268,6 +268,21 @@ export function grooveFor(t: Track | null): string {
   return fits ?? ((t?.sound?.motion ?? 0) > 0.6 ? "breakbeat" : "trip hop");
 }
 
+/**
+ * Another groove for the same piece than the one it has: the next that can keep
+ * its beat, round and round; of all of them where it has none, or where hardly
+ * any can. The one that suits it best where it has none yet.
+ */
+export function anotherGroove(now: string | null, t: Track | null): string {
+  const best = grooveFor(t);
+  if (!now) return best;
+  const bpm = t?.sound?.bpm;
+  const all = Object.keys(GROOVES);
+  const fits = bpm ? all.filter((g) => tempoFor(GROOVES[g] as Groove, bpm).follows) : [];
+  const list = fits.length > 2 ? fits : all;
+  return list[(list.indexOf(now) + 1) % list.length] ?? best;
+}
+
 /** Tempo from taps: the middle gap of the last few. Null until there are enough, or when they are not a beat. */
 export function tapTempo(times: readonly number[]): number | null {
   const last = times.slice(-8);
