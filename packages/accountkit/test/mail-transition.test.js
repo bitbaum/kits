@@ -147,3 +147,69 @@ test("by default, mail sends a confirmation link but nobody waits for it", async
     await pg.close();
   }
 });
+
+test("signing up with an address that has an account mails its owner a way in, and tells the page nothing", async () => {
+  const pg = new PGlite();
+  try {
+    const db = drizzle(pg, { schema: schema.authSchema });
+    await (await pushSchema(schema.authSchema, db)).apply();
+    const site = { url: "https://example.ch", title: "Example", slug: "twice" };
+    const sent = [];
+    const auth = createAuthInstance({
+      site,
+      env: {
+        NODE_ENV: "test",
+        BETTER_AUTH_SECRET:
+          "synthetic-second-sign-up-secret-with-more-than-32-characters",
+      },
+      database: db,
+      mail: {
+        configured: true,
+        send: async (kind, to, url) => sent.push({ kind, to, url }),
+      },
+      emailConfirmation: "before-sign-in",
+    });
+    const signUp = (password, callbackURL) =>
+      auth.handler(
+        new Request(site.url + "/api/auth/sign-up/email", {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: site.url },
+          body: JSON.stringify({
+            name: "",
+            email: "twice@example.ch",
+            password,
+            callbackURL,
+          }),
+        }),
+      );
+    const first = await signUp("the first password", "/start");
+    const second = await signUp("another password", "/start");
+    assert.equal(second.status, first.status);
+    assert.deepEqual(
+      Object.keys((await second.json()).user).sort(),
+      Object.keys((await first.json()).user).sort(),
+    );
+    assert.deepEqual(
+      sent.map(({ kind, to }) => [kind, to]),
+      [
+        ["verify", "twice@example.ch"],
+        ["magicLink", "twice@example.ch"],
+      ],
+    );
+
+    const opened = await auth.handler(new Request(sent[1].url));
+    assert.equal(
+      new URL(opened.headers.get("location"), site.url).pathname,
+      "/start",
+    );
+    assert.ok(
+      opened.headers.getSetCookie().some((c) => c.includes("session_token")),
+    );
+
+    // Never a link that leads off this site.
+    await signUp("another password", "//elsewhere.example");
+    assert.ok(!sent.some(({ url }) => url.includes("elsewhere")));
+  } finally {
+    await pg.close();
+  }
+});
