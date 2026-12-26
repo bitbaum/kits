@@ -230,9 +230,10 @@ export function further(
     const share = by > 0 ? 0.7 * by : by;
     if (by <= -1) next.rate = 1 / rate;
     if (held && rate < 1) {
-      touch.rate = by <= -1 ? 1 / rate : Math.min(0.99, rate ** (1 + share));
+      // however slow it had become, the opposite is as much faster as "faster" is by itself
+      touch.rate = by <= -1 ? Math.min(1.19, 1 / rate) : Math.min(0.99, rate ** (1 + share));
+      next.rate = touch.rate;
       if (by <= -1) touch.pads = { ...touch.pads, slow: 0 };
-      else next.rate = touch.rate;
     } else touch.rate = by <= -1 ? rate ** -2 : rate ** share;
     if (vinyl !== undefined) touch.vinyl = vinyl;
   }

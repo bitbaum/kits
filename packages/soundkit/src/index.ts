@@ -74,6 +74,7 @@ export {
   keyDistance,
   noteName,
   writtenKey,
+  keyCalled,
   inKey,
   intoKey,
   type Key,

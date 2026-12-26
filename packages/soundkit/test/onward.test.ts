@@ -324,5 +324,6 @@ test("on a desk: the drums alone get louder, and whoever says 'faster' lets go o
   const other = further({ rate: 0.84, vinyl: true }, -2, true) ?? assert.fail();
   change(other.touch);
   assert.equal(desk.pads.on(0).slow, 0);
-  assert.ok(Math.abs(decks[0].state().rate - 1 / 0.84) < 1e-9, "faster by as much");
+  assert.ok(Math.abs(decks[0].state().rate - 1.19) < 1e-3, "faster by as much");
+  assert.equal(further({ rate: 0.6, vinyl: true }, -2, true)?.touch.rate, 1.19, "and no more");
 });
