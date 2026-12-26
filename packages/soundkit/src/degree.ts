@@ -549,7 +549,7 @@ const SAID: Record<string, string> = {
 };
 
 /** "A little" or "much", where that was said. */
-function amount(text: string, lang: Lang): string {
+export function amount(text: string, lang: Lang): string {
   const list = listOf(saidIn(lang).touches);
   const words = folded(text).match(/[\p{L}\p{N}'-]+/gu) ?? [];
   let found = "";

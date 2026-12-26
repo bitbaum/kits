@@ -389,7 +389,11 @@ function lengthIn(s: string, g: Grammar): { length?: string[]; rest: string } {
     ],
     ["short", beside(w.short, "(?:[a-z'-]+,? ){0,2}"), is(w.short)],
     // "long ambient tracks"
-    ["long", beside(w.long, w.other ? `(?:(?!(?:${w.other})\\b)[a-z'-]+ )?` : ""), is(w.long)],
+    [
+      "long",
+      beside(w.long, w.other ? `(?:(?!(?:${w.other})\\b)[a-z'-]+,? ){0,2}` : ""),
+      is(w.long),
+    ],
   ] as const) {
     const m = re.exec(s);
     if (m) return { length: [length], rest: s.replace(m[0], m[0].replace(word, " ")) };

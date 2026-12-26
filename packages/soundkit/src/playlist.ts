@@ -3,11 +3,20 @@
  * small enough to travel in a link.
  */
 import type { Catalogue, Track } from "./catalogue.js";
-import { answerWish, readWish, wishScore, type Arc, type Lexicon, type Wish } from "./ask.js";
+import {
+  answerWish,
+  closeness,
+  readWish,
+  wishScore,
+  type Arc,
+  type Lexicon,
+  type Wish,
+} from "./ask.js";
 import { smoothOrder } from "./match.js";
 import { mixCost } from "./mix.js";
 import { drawSeed, seeded } from "./order.js";
 import { energyOf } from "./sound.js";
+import { furtherThan, steered, steerIn, type Steer } from "./steer.js";
 import type { StorageLike } from "./player.js";
 
 export type Playlist = {
@@ -90,12 +99,27 @@ export type MadeSet = {
   relaxed: string[];
   /** How many of them, at the beginning, are what was asked for. What follows is what comes nearest, up to the length. */
   own: number;
+  /** "Calmer": where the set goes from what played. */
+  steer?: Steer;
+};
+const lengthOf = (list: readonly Track[]) => list.reduce((n, t) => n + t.seconds, 0);
+/** The first of them, until that is `seconds` long. */
+const upTo = (list: readonly Track[], seconds: number) => {
+  let sum = 0;
+  return list.filter((t) => {
+    const room = sum < seconds;
+    sum += t.seconds;
+    return room;
+  });
 };
 
 /**
  * "Something melancholic for a rainy night, no singing, an hour" → a set, in
  * order. `day` and `take` vary it: pieces that answer equally well change
  * places from day to day, so the same words are not always the same first piece.
+ *
+ * "Calmer", "a bit darker", said while something plays (`beside`), go on from
+ * there: music like it, further that way.
  */
 export function makeSet(
   cat: Catalogue,
@@ -110,12 +134,52 @@ export function makeSet(
     cost?: (a: Track, b: Track) => number;
     /** How much more, or less, than 1 this listener likes a piece (`recommender().odds`). */
     odds?: (t: Track) => number;
+    /** What plays. */
+    beside?: Track | null;
+    /** How it should be other than that, where the words do not say it. */
+    steer?: Steer;
+    /** The language of the page. */
+    lang?: string;
   } = {},
 ): MadeSet {
   const wish = o.wish ?? readWish(words, cat, o.lexicon);
   const seconds = (wish.minutes ?? o.minutes ?? 45) * 60;
-  const { tracks, relaxed, more } = answerWish(cat, wish);
   const shown = (t: Track) => !o.hidden?.includes(t.id);
+  const steer = o.beside
+    ? (o.steer ?? steerIn(words, cat, { ...(o.lang ? { lang: o.lang } : {}), lexicon: o.lexicon }))
+    : null;
+  if (steer && o.beside) {
+    const led = steered(steer, o.beside, cat, { without: o.hidden, odds: o.odds });
+    if (led.length) {
+      const dice = drawSeed(o.day ?? 0, o.take ?? 0);
+      // "another one" is one of the next best
+      const at = new Map(led.map((t, i) => [t, i + (o.take ? 9 * seeded(dice + i * 7919) : 0)]));
+      const near = led.sort((a, b) => (at.get(a) as number) - (at.get(b) as number));
+      const pool = upTo(near, seconds * 1.2);
+      const own = orderSet(pool, {
+        seconds,
+        seed: dice,
+        ...(pool[0] ? { from: pool[0].id } : {}),
+        ...(o.cost ? { cost: o.cost } : {}),
+      });
+      // few are that slow: then what is most like them, and does not lead back
+      const missing = seconds - lengthOf(own);
+      const others = missing < 60 ? [] : cat.tracks.filter((t) => shown(t) && !led.includes(t));
+      const like = others
+        .filter((t) => t !== o.beside && furtherThan(steer, o.beside as Track, t, cat) > -0.05)
+        .map((t) => ({ t, near: closeness(t, own) }))
+        .sort((a, b) => b.near - a.near)
+        .map((x) => x.t);
+      return {
+        tracks: [...own, ...upTo(like, missing)],
+        wish,
+        relaxed: [],
+        own: own.length,
+        steer,
+      };
+    }
+  }
+  const { tracks, relaxed, more } = answerWish(cat, wish);
   const answers = tracks.filter(shown);
   const take = o.take ?? 0;
   const dice = drawSeed(o.day ?? 0, take);
@@ -148,15 +212,6 @@ export function makeSet(
   }
   const usable = answers.sort((x, y) => (place.get(x) as number) - (place.get(y) as number));
   // half as much again as is needed, so that the order has a choice, but not so much that the feeling thins out
-  const upTo = (list: readonly Track[], length: number) => {
-    let sum = 0;
-    return list.filter((t) => {
-      const room = sum < length;
-      sum += t.seconds;
-      return room;
-    });
-  };
-  const lengthOf = (list: readonly Track[]) => list.reduce((n, t) => n + t.seconds, 0);
   const pool = upTo(usable, seconds * 1.5);
   const missing = seconds - lengthOf(pool);
   const rest = missing > 60 ? upTo(more.filter(shown), missing) : [];

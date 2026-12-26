@@ -130,13 +130,13 @@ like Satie, but stranger | wie Satie, aber seltsamer | comme Satie, mais plus é
 /** How long a piece should be, and what is long itself: a drive, a night, the music as a whole. */
 const LONG = `
 short | something short | etwas Kurzes | quelque chose de court | algo corto | algo curto
-short | short piano pieces | kurze Klavierstücke | des morceaux courts de piano | piezas cortas de piano | peças curtas de piano
+short | short piano pieces | kurze Klavierstücke / ein kurzes Klavierstück | des morceaux courts de piano | piezas cortas de piano | peças curtas de piano
 short | a short, sad song | ein kurzes, trauriges Lied | une chanson courte et triste | una canción corta y triste | uma canção curta e triste
 short | nothing too long | nichts zu Langes | rien de trop long | nada muy largo | nada muito longo
 short | sad, under three minutes | traurig, unter drei Minuten | triste, moins de trois minutes | triste, menos de tres minutos | triste, menos de três minutos
 short, medium | nothing longer than five minutes | nichts länger als fünf Minuten | rien de plus de cinq minutes | nada de más de cinco minutos | nada mais longo que cinco minutos
 long | something longer | etwas Längeres | quelque chose de plus long | algo más largo | algo mais longo
-long | long pieces | lange Stücke | de longs morceaux | piezas largas | peças longas
+long | long pieces | lange Stücke / ein langes ruhiges Klavierstück | de longs morceaux | piezas largas | peças longas
 long | pieces over six minutes | Stücke über sechs Minuten | des morceaux de plus de six minutes | piezas de más de seis minutos | peças de mais de seis minutos
 - | music for a long night | Musik für eine lange Nacht | musique pour une longue nuit | música para una noche larga | música para uma noite longa
 - | twenty minutes of calm | zwanzig Minuten Ruhe | vingt minutes de calme | veinte minutos de calma | vinte minutos de calma
@@ -162,12 +162,14 @@ test("a set: short pieces and long ones", () => {
     .split("\n")
     .map((row) => row.split(" | "))
     .flatMap(([want, ...said]) =>
-      said.flatMap((words, i) => {
-        const lang = langOf(words, LANGUAGES[i] as string);
-        const { must } = readWish(bare(words, lang), SHELF, saidIn(lang).lexicon);
-        const got = must.length?.join(", ") ?? "-";
-        return got === want ? [] : [`${words}: ${got}, not ${want}`];
-      }),
+      said.flatMap((ways, i) =>
+        ways.split(" / ").flatMap((words) => {
+          const lang = langOf(words, LANGUAGES[i] as string);
+          const { must } = readWish(bare(words, lang), SHELF, saidIn(lang).lexicon);
+          const got = must.length?.join(", ") ?? "-";
+          return got === want ? [] : [`${words}: ${got}, not ${want}`];
+        }),
+      ),
     );
   assert.deepEqual(wrong, []);
 });

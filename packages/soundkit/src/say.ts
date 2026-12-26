@@ -24,6 +24,7 @@ import { LOCKS } from "./fit.js";
 import { folded } from "./letters.js";
 import { readIdea } from "./idea.js";
 import { bare, feltAs, onlyMusic, type Lang } from "./said.js";
+import { steered, steerIn, type Steer } from "./steer.js";
 import {
   hearTouch,
   isEmptyTouch,
@@ -48,6 +49,8 @@ export type Find = {
   bpm?: number;
   /** Compared with what is there, "slower" or "darker": -1 less of it, 1 more. */
   than?: Partial<Record<Than, -1 | 1>>;
+  /** "Something calmer", "a darker one": like what is there, and further that way. */
+  steer?: Steer;
   /** The words themselves, for titles and names. */
   words: string;
   /** They are the title of a piece, so that one is meant, whatever else they may say. */
@@ -249,6 +252,8 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
     if (tone) than.bright = tone < 0 ? -1 : 1;
     if (low) than.bass = low < 0 ? -1 : 1;
     if (Object.keys(than).length) f.than = than;
+    const steer = o.loaded ? steerIn(words, cat, { lang: o.lang, lexicon }) : null;
+    if (steer) f.steer = steer;
     return find(f, unknown);
   }
   if (sounds) return change(heard.touch, unknown);
@@ -302,6 +307,17 @@ export function answerFind(
       ? [...by]
       : [];
   const known = f.wish.akin ? null : by;
+  const led = f.steer && o.beside ? steered(f.steer, o.beside, cat, { without }) : [];
+  if (f.steer && led.length) {
+    const place = new Map(led.map((t, i) => [t, 1 - i / led.length]));
+    return led
+      .filter((t) => f.beat === undefined || f.beat === hasBeat(t))
+      .sort((a, b) => value(b) - value(a))
+      .slice(0, o.limit ?? 12);
+    function value(t: Track): number {
+      return (place.get(t) as number) + 0.4 * suits(t);
+    }
+  }
   const than = Object.entries(f.than ?? {}) as [Than, -1 | 1][];
   // "something slower" is slower than what is there; "a slow beat" is slow by itself
   const beside = f.beat === undefined ? o.beside : null;

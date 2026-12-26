@@ -186,6 +186,7 @@ export {
   type OfferOptions,
   type Recommender,
 } from "./taste.js";
+export { steerIn, steered, steerOnward, furtherThan, type Steer } from "./steer.js";
 export { withSound, soundDistance, energyOf, waveOf, type Sound, type Sounds } from "./sound.js";
 export {
   readWish,

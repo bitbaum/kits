@@ -832,7 +832,8 @@ const GRAMMARS: Record<Exclude<Lang, "en">, Grammar> = {
     wake: "wach|weck",
     akin: "(?:so )?(?:ahnlich )?wie|a la|im stil(?:e)? (?:von|des|der)|erinnert an|richtung",
     length: {
-      piece: "stucke?n?|lied(?:er|ern)?|songs?|titel|tracks?|musik|aufnahmen?|melodien?|nummern?",
+      piece:
+        "stucke?n?|lied(?:er|ern)?|songs?|titel|tracks?|musik|konzerte?|walzer|aufnahmen?|melodien?|nummern?",
       some: "et?was|irgendwas|was",
       short: "kurz(?:er|est)?(?:e[mnrs]?)?",
       long: "lang(?:er)?(?:e[mnrs]?)?|langst(?:e[mnrs]?)",
