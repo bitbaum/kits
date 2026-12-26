@@ -4,19 +4,22 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, 
 import { DEFAULT_ATTACHMENT_LIMITS, acceptsImages, } from "../attachments.js";
 import { localConversationStore } from "../stores.js";
 import { unansweredTurn } from "../send-queue.js";
+import { spokenAnswer } from "../voice-turn.js";
 import { ChatScreen } from "./Screen.js";
 import { ChatStarters, ChatThread, } from "./Thread.js";
 import { Composer } from "./Composer.js";
 import { readAttachmentFiles } from "./use-attachments.js";
 import { ChatHistory } from "./ChatHistory.js";
 import { useViewportHeight } from "./hooks.js";
-import { IconCollapse, IconExpand, IconGhost, IconMenu, IconMore, IconNewChat, IconX, } from "./icons.js";
+import { IconCollapse, IconExpand, IconGhost, IconMenu, IconMore, IconNewChat, IconWaveform, IconX, } from "./icons.js";
+import { VoiceMode } from "./VoiceMode.js";
 import { useChatApp, } from "./use-chat-app.js";
 export const DEFAULT_CHAT_APP_LABELS = {
     chats: "Chats",
     openChats: "Open your chats",
     closeChats: "Close chats",
     newChat: "New chat",
+    talk: "Talk",
     untitled: "New chat",
     more: "More for this chat",
     temporary: "Temporary chat",
@@ -95,7 +98,7 @@ let fallbackStore = null;
  * `store` that keeps chats (or nothing: the device then keeps them) — plus
  * its words. Everything a person sees and does is the same in every product.
  */
-export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStore, placeholder = "Ask anything", name = "", makeTitle, starters, startersTitle, empty, composer, thread, footnote, fill = "viewport", expandable = false, onExpandedChange, temporaryChats = true, onShare, conversationId, onConversationChange, rememberKey = "ck-chat:open", search, headerStart, headerEnd, locale, railQuery = "(min-width: 64rem)", labels: labelOverrides, className, initialMessage, deepLinkParam, deepLinkAutoSend = false, stopKeepsPartial, failureMessage, onTemporaryEnd, chipsFor, historySlot, historyEmpty, hostList = false, onListChange, }, ref) {
+export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStore, placeholder = "Ask anything", name = "", makeTitle, starters, startersTitle, empty, composer, thread, footnote, fill = "viewport", expandable = false, onExpandedChange, temporaryChats = true, onShare, conversationId, onConversationChange, rememberKey = "ck-chat:open", search, talk, headerStart, headerEnd, locale, railQuery = "(min-width: 64rem)", labels: labelOverrides, className, initialMessage, deepLinkParam, deepLinkAutoSend = false, stopKeepsPartial, failureMessage, onTemporaryEnd, chipsFor, historySlot, historyEmpty, hostList = false, onListChange, }, ref) {
     const labels = {
         ...DEFAULT_CHAT_APP_LABELS,
         ...labelOverrides,
@@ -174,6 +177,52 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
         openConversation: app.open,
     };
     useImperativeHandle(ref, () => handle);
+    // Voice mode's turn: sent like a typed one, answered from the thread.
+    const [talking, setTalking] = useState(false);
+    const spoken = useRef(null);
+    const appNow = useRef(app);
+    appNow.current = app;
+    const speakTurn = useRef((text) => {
+        spoken.current?.reject(new Error("superseded"));
+        return new Promise((resolve, reject) => {
+            const now = appNow.current;
+            spoken.current = {
+                known: new Set(now.messages.map((m) => m.id)),
+                wasBusy: false,
+                resolve,
+                reject,
+            };
+            void now.send(text).then((sent) => {
+                if (sent || !spoken.current)
+                    return;
+                spoken.current = null;
+                reject(new Error("not sent"));
+            });
+        });
+    }).current;
+    const queuedCount = app.queued.length;
+    useEffect(() => {
+        const turn = spoken.current;
+        if (!turn)
+            return;
+        const busy = app.busy || queuedCount > 0;
+        if (busy)
+            turn.wasBusy = true;
+        const answer = spokenAnswer(app.messages, turn.known, busy, turn.wasBusy);
+        if (answer === undefined)
+            return;
+        spoken.current = null;
+        if (answer === null)
+            turn.reject(new Error("no answer"));
+        else
+            turn.resolve(answer);
+    }, [app.messages, app.busy, queuedCount]);
+    const endTalk = useRef(() => {
+        spoken.current?.reject(new Error("ended"));
+        spoken.current = null;
+        setTalking(false);
+    }).current;
+    const talkOptions = typeof talk === "object" ? talk : {};
     // The arrival, once — StrictMode's rehearsal mount included (`taken` is
     // kept across it), and only after the list is in so nothing moves it.
     const taken = useRef(false);
@@ -316,7 +365,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
                     }, children: _jsx("input", { name: "title", defaultValue: current.title, "aria-label": labels.renameField, autoFocus: true, onBlur: (e) => e.currentTarget.form?.requestSubmit(), onKeyDown: (e) => {
                             if (e.key === "Escape")
                                 setRenaming(false);
-                        } }) })) : (_jsxs(_Fragment, { children: [_jsxs("span", { className: "ck-app-title-text", children: [app.temporary && _jsx(IconGhost, {}), _jsx("span", { className: "ck-truncate", children: title })] }), app.temporary && _jsx("span", { className: "ck-app-title-note", children: labels.temporaryNote })] })) }), headerEnd, expandable && (_jsx("button", { type: "button", className: "ck-glass ck-app-icon ck-app-expand", "aria-label": expanded ? labels.collapse : labels.expand, title: expanded ? labels.collapse : labels.expand, "aria-pressed": expanded, onClick: () => setExpanded(!expanded), children: expanded ? _jsx(IconCollapse, {}) : _jsx(IconExpand, {}) })), _jsx("button", { type: "button", className: "ck-glass ck-app-icon", "aria-label": labels.newChat, title: labels.newChat, onClick: app.newChat, children: _jsx(IconNewChat, {}) }), menu.length > 0 && _jsx(HeaderMenu, { label: labels.more, items: menu })] }));
+                        } }) })) : (_jsxs(_Fragment, { children: [_jsxs("span", { className: "ck-app-title-text", children: [app.temporary && _jsx(IconGhost, {}), _jsx("span", { className: "ck-truncate", children: title })] }), app.temporary && _jsx("span", { className: "ck-app-title-note", children: labels.temporaryNote })] })) }), headerEnd, talk && (_jsx("button", { type: "button", className: "ck-glass ck-app-icon ck-app-talk", "aria-label": labels.talk, title: labels.talk, onClick: () => setTalking(true), children: _jsx(IconWaveform, {}) })), expandable && (_jsx("button", { type: "button", className: "ck-glass ck-app-icon ck-app-expand", "aria-label": expanded ? labels.collapse : labels.expand, title: expanded ? labels.collapse : labels.expand, "aria-pressed": expanded, onClick: () => setExpanded(!expanded), children: expanded ? _jsx(IconCollapse, {}) : _jsx(IconExpand, {}) })), _jsx("button", { type: "button", className: "ck-glass ck-app-icon", "aria-label": labels.newChat, title: labels.newChat, onClick: app.newChat, children: _jsx(IconNewChat, {}) }), menu.length > 0 && _jsx(HeaderMenu, { label: labels.more, items: menu })] }));
     const above = deleting && current ? (_jsxs("div", { className: "ck-app-confirm", role: "group", "aria-label": labels.deleteAsk(title), children: [_jsx("p", { children: labels.deleteAsk(title) }), _jsxs("div", { className: "ck-history-pair", children: [_jsx("button", { type: "button", className: "ck-history-danger", onClick: () => {
                             setDeleting(false);
                             void app.remove(current.id);
@@ -353,7 +402,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
                             fill: (text) => fillBox(text),
                         })
                         : undefined, renderBefore: thread?.renderBefore, readFromQuestion: thread?.readFromQuestion, speaker: thread?.speaker, share: thread?.share, onFeedback: onFeedback ? (f) => onFeedback({ ...f, conversationId: app.stored }) : undefined, labels: thread?.labels, empty: empty ??
-                        (starters && starters.length > 0 ? (_jsx(ChatStarters, { starters: starters, title: startersTitle, onPick: (text) => void app.send(text) })) : (_jsx("div", { className: "ck-starters", children: startersTitle && _jsx("div", { className: "ck-starters-title", children: startersTitle }) }))), children: typeof thread?.after === "function" ? thread.after(app.messages) : thread?.after }, app.activeId ?? (app.temporary ? "temporary" : "new")) })] }));
+                        (starters && starters.length > 0 ? (_jsx(ChatStarters, { starters: starters, title: startersTitle, onPick: (text) => void app.send(text) })) : (_jsx("div", { className: "ck-starters", children: startersTitle && _jsx("div", { className: "ck-starters-title", children: startersTitle }) }))), children: typeof thread?.after === "function" ? thread.after(app.messages) : thread?.after }, app.activeId ?? (app.temporary ? "temporary" : "new")) }), talk && (_jsx(VoiceMode, { open: talking, onClose: endTalk, name: name || undefined, onTurn: speakTurn, dictation: typeof composer?.voice === "object" ? composer.voice : undefined, speaker: talkOptions.speaker, labels: talkOptions.labels }))] }));
 });
 /** The wire shape only: a preview URL never leaves the page. */
 function stripPreview(a) {

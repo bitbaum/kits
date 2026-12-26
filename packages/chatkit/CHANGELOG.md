@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.67.0 — 2026-12-26 — the assistant has one place: bottom right
+
+Each product put its assistant somewhere else (a header icon in Solon, a bar in Heidi), and the shared dock was a second, poorer chat: no microphone, no files, no history, English only.
+
+- **`<ChatCorner open onOpenChange label>`** around a `ChatApp`: a button in the bottom right corner, round on a phone and with its name from 48rem. The chat behind it is the whole screen on a phone and a panel beside the page, which stays usable, on a wide one. The chat is mounted on the first opening and kept, so it goes on while the reader moves between pages.
+- The button leaves the screen while someone types on a touch screen, keeps clear of the home indicator, and carries `data-fc-avoid`. A product with a bottom bar sets `--ck-corner-lift`.
+- `ChatDock` stays for who uses it; new work takes `ChatCorner`.
+- Checked in a real browser at 390 and 1440 px (`test/browser-corner.mjs`).
+
 ## 0.66.0 — 2026-12-26 — every chat can be talked to, with one word
 
 A bot's chat in OrangeCat had the voice button and the Cat's chat, one row above it in the same list, did not: each product mounted `VoiceMode` by hand, next to a chat it had built by hand, and a chat on `ChatApp` had nowhere to put it.

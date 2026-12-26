@@ -75,6 +75,8 @@ export { VoiceMode, DEFAULT_VOICE_MODE_LABELS } from "./VoiceMode.js";
 export type { VoiceModeProps, VoiceModeLabels } from "./VoiceMode.js";
 export type { SpeechController } from "./use-speech.js";
 export { Sheet, prefersSheet } from "./Sheet.js";
+export { ChatCorner, CORNER_PANEL_QUERY } from "./ChatCorner.js";
+export type { ChatCornerProps } from "./ChatCorner.js";
 export { ModelSheet, ModelPicker, ModelChip, DEFAULT_MODEL_SHEET_LABELS } from "./ModelSheet.js";
 export { ProviderAppLimit } from "./ProviderAppLimit.js";
 export type { ProviderAppLimitProps } from "./ProviderAppLimit.js";

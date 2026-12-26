@@ -7,12 +7,15 @@ import { type ChatMessageData, type FooterInfo, type MessageChip, type Starter, 
 import { type ComposerProps } from "./Composer.js";
 import type { RenderLink } from "./Markdown.js";
 import type { RichRenderers } from "./renderers.js";
+import { type VoiceModeLabels } from "./VoiceMode.js";
 import { type ChatAppProblem, type ChatTransport, type SendOptions } from "./use-chat-app.js";
 export type ChatAppLabels = {
     chats: string;
     openChats: string;
     closeChats: string;
     newChat: string;
+    /** The header button that opens a spoken conversation (`talk`). */
+    talk: string;
     /** The title of a chat nobody has named and that has no words yet. */
     untitled: string;
     more: string;
@@ -163,6 +166,18 @@ export type ChatAppProps = {
     rememberKey?: string | null;
     /** Your own list search (e.g. `@bitbaum/searchkit`); default: every word in the title. */
     search?: (list: ConversationSummary[], query: string) => ConversationSummary[];
+    /**
+     * A spoken conversation over this chat: a header button opens `VoiceMode`,
+     * and every turn spoken there is an ordinary turn of the open chat (sent,
+     * shown, stored and answered like a typed one). The microphone takes the
+     * composer's `voice` options, so a product sets `transcribeUrl` once.
+     * `true` reads answers in the browser's voice; give `speaker` for a studio
+     * voice and `labels` for a translated screen.
+     */
+    talk?: boolean | {
+        speaker?: Speaker | null;
+        labels?: Partial<VoiceModeLabels>;
+    };
     /** Product controls in the header: before the title, and before New chat. */
     headerStart?: ReactNode;
     headerEnd?: ReactNode;
