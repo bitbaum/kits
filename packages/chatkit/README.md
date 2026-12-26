@@ -462,6 +462,25 @@ serverWritesTurns: true })` signed in. Gains: a temporary chat.
   reload (the footnote promises "stays in this tab" and today nothing does).
   Signed out keeps its own "Sign in to ask Solon" screen instead of ChatApp.
 
+### The assistant's corner — `ChatCorner` (0.67)
+
+Where people look for an assistant is the bottom right corner, so that is where
+every product has it:
+
+```tsx
+const [open, setOpen] = useState(false);
+
+<ChatCorner open={open} onOpenChange={setOpen} label="Ask Loki">
+  <ChatApp fill="parent" transport={transport} store={store} />
+</ChatCorner>;
+```
+
+A round button on a phone, with its name from 48rem. Behind it is the whole
+chat, with its microphone, files and history: the full screen on a phone, a
+panel beside the page on a wide one. Mount it once in the layout and the
+conversation goes on from page to page. `hideButton` for a page that shows the
+chat itself; `--ck-corner-lift` for a product with a bar along the bottom.
+
 ### The microphone
 
 `voice` is on by default. Give it a server leg so it works everywhere:
