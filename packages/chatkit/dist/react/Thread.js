@@ -6,6 +6,7 @@ import { useClipboard, useStickToBottom } from "./hooks.js";
 import { BranchNavigator } from "./AgentPrimitives.js";
 import { DictationField } from "./DictationField.js";
 import { dropReplyLabel, extractReplies } from "../replies.js";
+import { DEFAULT_WAITING_LABELS, STILL_WORKING_AFTER_MS, waitingLabel } from "../waiting.js";
 import { AnswerActions, DEFAULT_ANSWER_ACTIONS_LABELS, } from "./AnswerActions.js";
 import { IconArrowDown, IconCheck, IconChevron, IconCopy, IconFile, IconPencil, IconRetry, IconSwap, IconX, IconStop, } from "./icons.js";
 /** "3m 38s", "42s", "1h 02m" — the ChatGPT app's unit words, so a product
@@ -24,7 +25,8 @@ export const DEFAULT_THREAD_LABELS = {
     thoughtFor: "Thought for {time}",
     thought: "What it did",
     thinking: "Thinking",
-    working: "Working on it",
+    working: DEFAULT_WAITING_LABELS.working,
+    stillWorking: DEFAULT_WAITING_LABELS.stillWorking,
     stopped: "Stopped. Send it again to retry.",
     unanswered: "This was not answered. The page closed or the answer stopped before it was done.",
     jump: "Jump to the latest message",
@@ -106,7 +108,9 @@ export function ChatMessage({ message, onRetry, another, renderLink = defaultRen
     // a phone must not stand between them.
     if (last || message.failed)
         cls.push("ck-turn-pinned");
-    return (_jsxs("div", { className: cls.join(" "), children: [showSpeaker && message.speaker && _jsx(SpeakerLine, { speaker: message.speaker, labels: labels }), message.thinking && _jsx(ThinkingRow, { thinking: message.thinking, labels: labels }), message.failed ? (_jsx("p", { className: "ck-failed", role: "status", children: message.failure?.message || message.content || labels.failed })) : (_jsx(Markdown, { text: parsed.text, citations: message.citations, renderLink: renderLink, onReply: last ? onReply : undefined, renderers: renderers, alertLabels: labels.alerts, codeLabels: codeLabels(labels) })), footer, message.failed ? ((message.failure?.action || another || (onRetry && message.failure?.retry !== false)) && (_jsxs("div", { className: "ck-turn-actions", children: [message.failure?.action && (_jsx("a", { className: "ck-action ck-failure-action", href: message.failure.action.href, children: message.failure.action.label })), onRetry && message.failure?.retry !== false && (_jsxs("button", { type: "button", className: "ck-action", onClick: onRetry, children: [_jsx(IconRetry, {}), _jsx("span", { children: labels.retry })] })), another && _jsx(Another, { message: message, another: another, labels: labels })] }))) : (_jsxs(AnswerActions, { text: parsed.text, onRetry: onRetry, speaker: speaker, share: share, labels: labels, messageId: message.id, onFeedback: onFeedback, children: [_jsx(Versions, { message: message, onVersion: onVersion, labels: labels }), another && _jsx(Another, { message: message, another: another, labels: labels })] })), last && onReply && !message.failed && replies.length > 0 && (_jsx(ChatReplies, { replies: replies, onPick: onReply, label: labels.replies }))] }));
+    if (message.failed)
+        cls.push("ck-turn-failed");
+    return (_jsxs("div", { className: cls.join(" "), children: [showSpeaker && message.speaker && _jsx(SpeakerLine, { speaker: message.speaker, labels: labels }), message.thinking && _jsx(ThinkingRow, { thinking: message.thinking, labels: labels }), message.failed ? (_jsx("p", { className: "ck-failed", role: "status", "data-ck-failure": message.failure?.kind, children: message.failure?.message || message.content || labels.failed })) : (_jsx(Markdown, { text: parsed.text, citations: message.citations, renderLink: renderLink, onReply: last ? onReply : undefined, renderers: renderers, alertLabels: labels.alerts, codeLabels: codeLabels(labels) })), footer, message.failed ? ((message.failure?.action || another || (onRetry && message.failure?.retry !== false)) && (_jsxs("div", { className: "ck-turn-actions", children: [message.failure?.action && (_jsx("a", { className: "ck-action ck-failure-action", href: message.failure.action.href, children: message.failure.action.label })), onRetry && message.failure?.retry !== false && (_jsxs("button", { type: "button", className: "ck-action", onClick: onRetry, children: [_jsx(IconRetry, {}), _jsx("span", { children: labels.retry })] })), another && _jsx(Another, { message: message, another: another, labels: labels })] }))) : (_jsxs(AnswerActions, { text: parsed.text, onRetry: onRetry, speaker: speaker, share: share, labels: labels, messageId: message.id, onFeedback: onFeedback, children: [_jsx(Versions, { message: message, onVersion: onVersion, labels: labels }), another && _jsx(Another, { message: message, another: another, labels: labels })] })), last && onReply && !message.failed && replies.length > 0 && (_jsx(ChatReplies, { replies: replies, onPick: onReply, label: labels.replies }))] }));
 }
 /** "Ask another AI" in the row under an answer, and who wrote this one. */
 function Another({ message, another, labels, }) {
@@ -136,6 +140,25 @@ export function ChatReplies({ replies, onPick, label = DEFAULT_THREAD_LABELS.rep
     if (replies.length === 0)
         return null;
     return (_jsx("div", { className: "ck-replies", role: "group", "aria-label": label, children: replies.map((r, i) => (_jsx("button", { type: "button", className: i === 0 ? "ck-reply ck-reply-lead" : "ck-reply", disabled: disabled, onClick: () => onPick(r), children: r }, r))) }));
+}
+/**
+ * The dots and one line while no word has arrived. The line changes once,
+ * after `STILL_WORKING_AFTER_MS`, so a slow answer does not read as a page
+ * that hung (`waiting.ts`). Mounted per live turn: the clock starts with it.
+ */
+function LiveWaiting({ status, since, labels, }) {
+    const [slow, setSlow] = useState(false);
+    // The clock is read in the effect, never while rendering: the server and
+    // the first paint agree on the first line whatever the time is.
+    useEffect(() => {
+        const waited = since === undefined ? 0 : Date.now() - since;
+        const timer = setTimeout(() => setSlow(true), Math.max(0, STILL_WORKING_AFTER_MS - waited));
+        return () => clearTimeout(timer);
+    }, [since]);
+    return (_jsxs("p", { className: "ck-live", role: "status", "aria-live": "polite", "data-ck-waiting": slow ? "slow" : "new", children: [_jsxs("span", { className: "ck-dots", "aria-hidden": true, children: [_jsx("span", {}), _jsx("span", {}), _jsx("span", {})] }), waitingLabel(slow ? STILL_WORKING_AFTER_MS : 0, {
+                working: labels.working,
+                ...(labels.stillWorking ? { stillWorking: labels.stillWorking } : {}),
+            }, status)] }));
 }
 /**
  * "Thought for 3m 38s ›" above an answer, opening to the steps; while a turn
@@ -175,7 +198,7 @@ export function ChatThread({ messages, live = null, loading = false, stopped = f
     const lastAnswer = [...messages].reverse().find((m) => m.role === "assistant");
     return (_jsxs("div", { className: "ck-thread-wrap", children: [_jsx("div", { ref: scrollRef, className: "ck-thread", onScroll: onScroll, children: _jsxs("div", { className: "ck-thread-inner", children: [messages.map((m, index) => (_jsxs(Fragment, { children: [renderBefore?.(m, { index, messages }) ?? null, _jsx(ChatMessage, { message: m, onRetry: onRetry && (onVersion || m.id === lastAnswer?.id) && !live
                                         ? () => onRetry(m)
-                                        : undefined, another: (onVersion || m.id === lastAnswer?.id) && !live ? another : undefined, onEdit: onEdit && !live ? (text) => onEdit(m, text) : undefined, onVersion: live ? undefined : onVersion, renderLink: renderLink, showSpeaker: named, footer: renderFooter?.(m, { isLatest: m.id === lastAnswer?.id, index }), last: m.id === lastAnswer?.id, onReply: live || stopped ? undefined : onReply, speaker: speaker, share: share, onFeedback: onFeedback, renderers: renderers, labels: labels })] }, m.id))), live && (_jsxs("div", { className: "ck-turn ck-turn-answer", children: [named && live.speaker && _jsx(SpeakerLine, { speaker: live.speaker, labels: labels }), live.steps && live.steps.length > 0 && (_jsx(ThinkingRow, { thinking: { steps: live.steps }, live: true, labels: labels })), live.text ? (_jsx(Markdown, { text: extractReplies(live.text, { streaming: true }).text, renderLink: renderLink, renderers: renderers, alertLabels: labels.alerts, codeLabels: codeLabels(labels) })) : live.steps && live.steps.length > 0 ? null : (_jsxs("p", { className: "ck-live", role: "status", "aria-live": "polite", children: [_jsxs("span", { className: "ck-dots", "aria-hidden": true, children: [_jsx("span", {}), _jsx("span", {}), _jsx("span", {})] }), live.status ?? labels.working] })), onStop && (_jsxs("button", { type: "button", className: "ck-stop", onClick: onStop, children: [_jsx(IconStop, {}), labels.stop] }))] })), stopped && !live && (_jsx("p", { className: "ck-stopped", role: "status", children: labels.stopped })), unanswered && !stopped && !live && !loading && (_jsxs("div", { className: "ck-unanswered", role: "status", children: [_jsx("p", { children: labels.unanswered }), onRetry && (_jsxs("button", { type: "button", className: "ck-action", onClick: () => onRetry(), children: [_jsx(IconRetry, {}), _jsx("span", { children: labels.retry })] }))] })), children, _jsx("div", { ref: endRef })] }) }), !following && (_jsx("button", { type: "button", className: `ck-jump${pageScroll ? " ck-jump-page" : ""}`, onClick: jumpToBottom, "aria-label": labels.jump, title: labels.jump, children: _jsx(IconArrowDown, {}) }))] }));
+                                        : undefined, another: (onVersion || m.id === lastAnswer?.id) && !live ? another : undefined, onEdit: onEdit && !live ? (text) => onEdit(m, text) : undefined, onVersion: live ? undefined : onVersion, renderLink: renderLink, showSpeaker: named, footer: renderFooter?.(m, { isLatest: m.id === lastAnswer?.id, index }), last: m.id === lastAnswer?.id, onReply: live || stopped ? undefined : onReply, speaker: speaker, share: share, onFeedback: onFeedback, renderers: renderers, labels: labels })] }, m.id))), live && (_jsxs("div", { className: "ck-turn ck-turn-answer", children: [named && live.speaker && _jsx(SpeakerLine, { speaker: live.speaker, labels: labels }), live.steps && live.steps.length > 0 && (_jsx(ThinkingRow, { thinking: { steps: live.steps }, live: true, labels: labels })), live.text ? (_jsx(Markdown, { text: extractReplies(live.text, { streaming: true }).text, renderLink: renderLink, renderers: renderers, alertLabels: labels.alerts, codeLabels: codeLabels(labels) })) : live.steps && live.steps.length > 0 ? null : (_jsx(LiveWaiting, { status: live.status, since: live.since, labels: labels })), onStop && (_jsxs("button", { type: "button", className: "ck-stop", onClick: onStop, children: [_jsx(IconStop, {}), labels.stop] }))] })), stopped && !live && (_jsx("p", { className: "ck-stopped", role: "status", children: labels.stopped })), unanswered && !stopped && !live && !loading && (_jsxs("div", { className: "ck-unanswered", role: "status", children: [_jsx("p", { children: labels.unanswered }), onRetry && (_jsxs("button", { type: "button", className: "ck-action", onClick: () => onRetry(), children: [_jsx(IconRetry, {}), _jsx("span", { children: labels.retry })] }))] })), children, _jsx("div", { ref: endRef })] }) }), !following && (_jsx("button", { type: "button", className: `ck-jump${pageScroll ? " ck-jump-page" : ""}`, onClick: jumpToBottom, "aria-label": labels.jump, title: labels.jump, children: _jsx(IconArrowDown, {}) }))] }));
 }
 /** What a starter shows, what it sends, and its language. */
 export function starterParts(s) {
