@@ -66,6 +66,14 @@ const SILENCE_ARTEFACTS = new Set([
   "applaus",
   "applause",
   "copyright wdr",
+  // From Skif's own list, which this one replaced (2026-12-26): the same
+  // captions over silence in French and Italian, and the subtitle community's
+  // credit in German and French.
+  "thank you for watching",
+  "untertitel der amara org community",
+  "merci",
+  "sous titres réalisés par la communauté d amara org",
+  "grazie",
 ]);
 
 function normalise(text: string): string {

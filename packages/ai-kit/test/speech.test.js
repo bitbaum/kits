@@ -22,11 +22,23 @@ test("configured only with the speech key", () => {
 });
 
 test("Whisper's silence artefacts are recognised; real speech passes", () => {
-  for (const s of ["Untertitelung des ZDF, 2020", "Amen.", "Thank you.", "", "  "])
+  for (const s of [
+    "Untertitelung des ZDF, 2020",
+    "Amen.",
+    "Thank you.",
+    "",
+    "  ",
+    "Merci.",
+    "Grazie.",
+    "Thank you for watching.",
+    "Sous-titres réalisés par la communauté d'Amara.org",
+    "Untertitel der Amara.org-Community",
+  ])
     assert.equal(looksLikeSilence(s), true, s);
   for (const s of [
     "Vielen Dank für Ihre Hilfe, können Sie mir sagen",
     "What is the gallium price?",
+    "Merci pour votre aide, pouvez-vous me dire",
   ])
     assert.equal(looksLikeSilence(s), false, s);
 });
