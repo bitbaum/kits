@@ -1057,7 +1057,10 @@ try {
     await page.goto(`${base}?lightning=${locale}`);
     const screen = page.locator("#auth-lightning");
     const words = authLabelsFor(locale).lightning;
-    await screen.locator(".acct-auth-more > summary").click();
+    // Lightning sits behind the arrow only where a product shows the ways
+    // that are not connected yet (`moreWays`); otherwise it is on the screen.
+    const more = screen.locator(".acct-auth-more > summary");
+    if (await more.count()) await more.click();
     await screen.getByRole("button", { name: words.withLightning }).click();
     const qr = screen.getByRole("img", { name: words.qr });
     await qr.waitFor();
