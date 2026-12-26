@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.65.0 — 2026-12-26 — no word of the chat arrives in English unnoticed
+
+- **`untranslatedLabels(given, notShown)`** (`@bitbaum/chatkit/react`): names every label a product does not give, by part (thread, app, composer, field, comments, answer actions, code block, attach menu, voice mode, model sheet). A label left out is drawn in this package's English in every language the product speaks, and every label is optional, so the type-checker cannot see it: «Queue a message…» stood in Heidi's German chat while an answer ran, and the first run of this check there found nine more. A translated product calls it in one test and fails on the next release that adds a label, until it is translated or listed as never shown; a list entry that is given after all, or gone, is reported too. `CHAT_LABEL_DEFAULTS` is the list of parts with their words.
+
 ## 0.64.0 — 2026-12-26 — a slow answer says it is still coming
 
 - **The waiting line changes once.** Three dots and "Working on it" are true for the first seconds; a rationed free model or a turn that walks to its third model takes 20 to 40, and a page that says nothing reads as hung. After `STILL_WORKING_AFTER_MS` (8 s) without a word the thread says "Still working. This answer is taking longer than usual." (`ThreadLabels.stillWorking`, optional, so no product has to change). A product that translated `working` and has no `stillWorking` yet keeps its own line, so no English sentence appears in a translated chat. `LiveTurn.status` still wins: an app that knows what the turn is doing says that. `LiveTurn.since` gives the turn's start when the app knows it; without it the clock starts when the line appears. The rule is `waitingLabel` in `waiting.ts`, exported, so a product that draws its own thread says the same thing at the same time.

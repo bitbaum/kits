@@ -108,6 +108,12 @@ export { RichAnswerBlock, ChartTableFigure } from "./RichBlock.js";
 export { RichRenderersContext, useRichRenderers } from "./renderers.js";
 export type { RichRenderers } from "./renderers.js";
 export { ChatApp, DEFAULT_CHAT_APP_LABELS, takeDeepLink } from "./ChatApp.js";
+export {
+  CHAT_LABEL_DEFAULTS,
+  untranslatedLabels,
+  type ChatLabelPart,
+  type LabelGaps,
+} from "./label-audit.js";
 export type {
   ChatAppProps,
   ChatAppLabels,

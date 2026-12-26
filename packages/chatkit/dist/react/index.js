@@ -30,6 +30,7 @@ export { useClipboard, useStickToBottom, useViewportHeight, useAutoGrow } from "
 export { RichAnswerBlock, ChartTableFigure } from "./RichBlock.js";
 export { RichRenderersContext, useRichRenderers } from "./renderers.js";
 export { ChatApp, DEFAULT_CHAT_APP_LABELS, takeDeepLink } from "./ChatApp.js";
+export { CHAT_LABEL_DEFAULTS, untranslatedLabels, } from "./label-audit.js";
 export { ChatHistory } from "./ChatHistory.js";
 export { useChatApp, isTemporaryId, ChatTurnError, chatTurnFailure, turnFailureError, } from "./use-chat-app.js";
 export { ToolTimeline, ReasoningBlock, ScreenSuggestionCard, ApprovalCard, ContextMeter, ModelEscalationBar, ContextPills, BranchNavigator, } from "./AgentPrimitives.js";
