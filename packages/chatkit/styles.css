@@ -858,6 +858,10 @@
 .ck-md ul,
 .ck-md ol {
   padding-left: 1.25em;
+  list-style: disc;
+}
+.ck-md ol {
+  list-style: decimal;
 }
 .ck-md li + li {
   margin-top: 0.25em;
@@ -870,9 +874,7 @@
 .ck-md > .ck-md-h + * {
   margin-top: 0.5em;
 }
-/* Headings with air above them, large enough to be the signposts of a long
-   answer — the ChatGPT app's "4. The complete architecture" is a heading you
-   can find again while scrolling, not a bold line. */
+/* Headings with air above them: the signposts of a long answer. */
 .ck-md > * + .ck-md-h {
   margin-top: 1.75em;
 }

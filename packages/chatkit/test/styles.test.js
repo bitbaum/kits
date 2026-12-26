@@ -120,3 +120,9 @@ test("a message's actions button can take focus: hidden by opacity, never by dis
   assert.match(act, /height:\s*2\.75rem/);
   assert.match(rule(messenger, ".ck-msgr-act:focus-visible"), /opacity:\s*1/);
 });
+
+test("a list in an answer keeps its numbers and dots whatever reset the host has", () => {
+  const css = readFileSync(new URL("../styles/chat.css", import.meta.url), "utf8");
+  assert.match(css, /\.ck-md ol \{\s*list-style: decimal;/);
+  assert.match(css, /\.ck-md ul,\s*\.ck-md ol \{[^}]*list-style: disc;/);
+});

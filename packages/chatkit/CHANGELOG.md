@@ -3,6 +3,7 @@
 ## 0.67.1 — 2026-12-26 — the corner is narrow on a wide screen too
 
 - The chips of an answer's sources ran past the edge of the corner panel: they shrink to it now, and a source's number no longer breaks in two.
+- **Numbered steps have their numbers, lists their dots.** A host with Tailwind's reset took them away, so "1. 2. 3." read as three loose lines.
 - The chat's title is not drawn in the corner, where it had room for one word; the list of chats has it in full.
 
 ## 0.67.0 — 2026-12-26 — the assistant has one place: bottom right
