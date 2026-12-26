@@ -6,7 +6,7 @@
  * No model and no network. Where nothing was understood it says so, and an app
  * may ask a model to say the same thing in words that are known here.
  */
-import { isBy, isEmptyWish, readWish, type Lexicon } from "./ask.js";
+import { isBy, isEmptyWish, readWish, type Lexicon, type Wish } from "./ask.js";
 import type { Catalogue, Track } from "./catalogue.js";
 import { changeByWords, keyWords, modeSaid, type Changed } from "./change.js";
 import { FEELINGS } from "./compose.js";
@@ -553,14 +553,70 @@ function adds(text: string, cat: Catalogue, o: Pick<BriefOptions, "lang" | "lexi
   return !!readSay(text, cat, { ...said, ...(lexicon ? { lexicon } : {}), loaded: true }).change;
 }
 
+/** It is about what plays: "make it slower", "accélère-la", "mach das lauter"; an article at the start is none ("das Schnellste"). */
+const THIS =
+  "it|this|that|es|ihn|ca|cela|essa|esse|isso|isto|deixa|deixe|(?<=\\p{L} )(?:das|den|die|sie|la|le)|" +
+  "\\p{L}+-(?:la|le|moi)|(?:haz|pon|deja|sube|baja|quita)(?:lo|la)|\\p{L}{3,}[aei](?:lo|la)|que (?:suene|soe)";
+/** How it sounds, not what it is: "make it sound like the sea", "an octave lower". */
+const SOUNDS = "sounds?|klingen|klingt|klinge|sonner?|sonnait|suen[ea]|sonar|so[ea]|soar";
+const OCTAVE = "o(?:c|k)ta[vb][ea]n?|oitavas?";
+/** What plays, called a song or not called at all: "goes with this song", "goes with this", not "goes with this weather". */
+const TUNE =
+  "(?:song|track|tune|piece|record|lied|stuck|titel|musik|platte|morceau|titre|chanson|musique|disque|cancion|tema|pieza|disco|musica|faixa|peca)";
+const THIS_ONE =
+  "(?:it|es|dazu|hierzu|ca|cela|esto|eso|isso|isto|(?:this|that|das|dies|dem|diesem|dieser|ce|cette|esta|este|essa|esse)" +
+  `(?= ${TUNE} | (?:one|with|and|mit|und|avec|et|con|y|com|e) | $))`;
+/** Another record is meant for beside it: "mix it with Satie", "was passt dazu?", "un deuxième disque". */
+const WITH_IT =
+  `(?:mix|mixe|blend|combine|layer|mische?|kombiniere?|verbinde|melange|mezcla|combina|mistura|misture) ${THIS_ONE}|` +
+  `(?:melange|mixe|combine)-l[ea]|(?:mezcla|combina)l[oa]|(?:mistura|misture) com|` +
+  `(?:fits?|goes|go|works?|passt|passen|passend) (?:well |zu )?(?:with )?${THIS_ONE}|dazu (?:passt|passen)|` +
+  `(?:beside|next to|avec|con|com) ${THIS_ONE}|avec(?= $)|daneben|a cote|al lado|ao lado|` +
+  `(?:second|zweite|zweites|deuxieme|seconde|segund[oa]) ${TUNE}`;
+/** "What would fit?": with what plays, where nothing else is named. */
+const FITS =
+  "fits?|goes|passt|passen|passend|passende[ns]?|irait|convient|pega|encaja|combina|encaixa";
+/**
+ * Whether a sentence is about what plays, which goes on: another record beside
+ * it, or another sound for it: "slowed and reverb", "make it slower", "like
+ * through a wall". Where a word also stands for music that can be found, that
+ * is meant: "under water", "slower", "darker" alone.
+ */
+function staysOn(
+  text: string,
+  cat: Catalogue,
+  wish: Wish,
+  o: Pick<BriefOptions, "lang" | "lexicon">,
+) {
+  const said = saidIn(langOf(text, o.lang ?? "en"));
+  const { lexicon } = o;
+  const deck = readSay(text, cat, { ...said, ...(lexicon ? { lexicon } : {}), loaded: true });
+  const s = ` ${plain(text)} `;
+  const open = isEmptyWish(wish) && !wish.unknown.length;
+  if (deck.find?.where === "beside") return has(s, WITH_IT) || (open && has(s, FITS));
+  // "techno" alone is no change, though a techno beat could be put under it
+  if (!deck.change || deck.unknown.length || Object.keys(deck.change).join() === "beat")
+    return false;
+  const points = has(s, THIS);
+  const feels = Object.keys(wish.feel).length || Object.keys(wish.must).length;
+  // a name nobody here has: "like an old radio"
+  const names = wish.titles?.length || (wish.like.length && !wish.akin) || wish.bpm || wish.arc;
+  // "dreh auf" says nothing at all where music is found
+  if (has(s, OCTAVE) || open) return true;
+  if (feels || names) return points && has(s, SOUNDS);
+  // the search does not know the word and the deck does, or the sentence points at what plays
+  return wish.unknown.length > 0 || !!wish.akin || points;
+}
+
 /**
  * What a sentence wants that is said where music is found:
  *
  * - `find`: music that is there. Most sentences.
  * - `make`: something that has to be made first: "Für Elise as a tango", "write me a song".
  * - `remake`: what plays now, made anew: "make it a tango". Only where something is on (`loaded`).
- * - `add`: something laid over what plays, which goes on: "add a beat", "give it some echo". Only
- *   where something is on. "Techno", "with a beat", "I want to dance" are music to be found.
+ * - `add`: something for what plays, which goes on: "add a beat", "slowed and reverb", "make it
+ *   slower", "mix it with Satie", "what goes with this?". Only where something is on. "Techno",
+ *   "with a beat", "slower" are music to be found.
  * - `any`: whatever comes: "surprise me", "play something".
  */
 export type Aim = "find" | "make" | "remake" | "add" | "any";
@@ -579,6 +635,7 @@ export function aimOf(
     // "Chopin for strings" may be either, so there it is the title that counts
     if (!v.like || wish.titles?.length) return "make";
   } else if (v && (!v.like || has(s, OF_IT))) return "remake";
+  if (o.loaded && !v && staysOn(text, cat, wish, o)) return "add";
   // "something beautiful" wants something, but not just anything
   const any = s.search(SOMEBODY_WRITES) < 0 && wantsAny(s, false) && isEmptyWish(wish);
   return any ? "any" : "find";

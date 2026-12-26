@@ -265,18 +265,8 @@ export {
   type SayOptions,
   type Than,
 } from "./say.js";
-export {
-  LANGS,
-  commandIn,
-  langFrom,
-  langOf,
-  bare,
-  saidIn,
-  lexiconFor,
-  type Command,
-  type Lang,
-  type Said,
-} from "./said.js";
+export { LANGS, langFrom, langOf, bare, saidIn, lexiconFor, type Lang, type Said } from "./said.js";
+export { commandIn, type Command } from "./command.js";
 export { PADS, TAP, createPads, type Held, type Pad, type Pads, type PadsOptions } from "./pads.js";
 export {
   checkProject,

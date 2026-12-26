@@ -662,6 +662,30 @@ test("said where music is found: whether it is there, has to be made, or may be 
       "put drums under it | | mets une batterie dessous | ponle bater\u00eda | p\u00f5e bateria embaixo",
     ],
     ["add", "add some echo | | ajoute de l'\u00e9cho"],
+    // how it sounds is said of what plays, wherever no music is called so
+    ["add", "slowed and reverb | langsamer mit Hall | ralenti avec de la réverbération"],
+    ["add", "more echo | mehr Echo | plus d'écho | más eco | mais eco"],
+    ["add", "make it slower | mach es langsamer | rends-le plus lent | hazlo más lento"],
+    ["add", "speed it up | mach das schneller | accélère-la | acelérala | acelera essa"],
+    ["add", "like through a wall | wie durch eine Wand | comme à travers un mur"],
+    ["add", "like an old radio | wie ein altes Radio | comme une vieille radio"],
+    ["add", "turn up the bass | dreh den Bass auf | monte les basses | sube los graves"],
+    ["add", "make it sound sad | | | que suene bajo el agua"],
+    ["add", "an octave lower | eine Oktave tiefer | une octave plus bas"],
+    ["add", "nightcore | dreh auf"],
+    // another record beside it, which is not what goes with wine
+    ["add", "mix it with Satie | mix es mit Satie | mélange-le avec Satie | mézclalo con Satie"],
+    ["add", "what goes with this? | was passt dazu? | qu'est-ce qui va avec ? | qué pega con esto"],
+    ["add", "what would fit? | was würde passen? | qu'est-ce qui irait bien ?"],
+    ["add", "a second record | | mets Chopin à côté | pon a Chopin al lado | mistura com Satie"],
+    ["find", "what goes with wine? | was passt zu Wein? | quelque chose qui va avec la pluie"],
+    ["find", "a mix for dancing | ein Mix zum Tanzen | un mélange de jazz et de classique"],
+    ["find", "something that fits this weather | was passt zu diesem Wetter?"],
+    // a word that is a kind of music as well is a wish for that music
+    ["find", "slower | langsamer | plus lent | más lento | mais lento"],
+    ["find", "under water | unter Wasser | sous l'eau | bajo el agua | debaixo d'água"],
+    ["find", "the fastest | das Schnellste | le plus rapide | la más rápida"],
+    ["find", "make it darker | mach es ruhiger | plus sombre"],
   ];
   for (const [aim, row] of during)
     for (const [i, x] of row

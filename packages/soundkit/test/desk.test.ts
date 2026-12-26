@@ -242,6 +242,22 @@ test("desk: a pad that is tapped stays, one that is held goes with the hand", ()
   assert.ok(Object.values(desk.pads.on(0)).every((v) => v === 0));
 });
 
+test("desk: a new record begins at its own speed, and is slowed down like the one before", () => {
+  const { desk, decks, wait } = rig();
+  desk.pads.set(0, "slow", 1);
+  wait(1);
+  near(decks[0].state().bpm, 84, 0.01);
+  decks[0].loaded(300, evenGrid(120, 300));
+  desk.loaded(0, "satie-gymnopedie-1");
+  desk.tick();
+  near(decks[0].state().bpm, 120, 0.01);
+  decks[0].loaded(300, evenGrid(120, 300));
+  desk.loaded(0, "satie-gymnopedie-3");
+  desk.pads.set(0, "slow", 1);
+  wait(1);
+  near(decks[0].state().bpm, 84, 0.01);
+});
+
 test("desk: what is done is written down while it records", () => {
   const { desk, asked, key, wait } = rig();
   desk.record(true);

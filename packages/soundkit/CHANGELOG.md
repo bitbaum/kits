@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.19.0 — 2026-12-26
+
+What people say while they listen is done, in place of a search for music called so.
+
+- `commandIn` knows nine more buttons: `next`, `back`, `again`, `love`, `never`, `keep`,
+  `louder`, `quieter`, `what`. "Skip this one", "Was läuft da?", "j'adore ce morceau", "no me
+  gusta". "Song", "Lied", "morceau" are read over, so "the next" is also "the next song", and
+  so are courtesies and missing apostrophes. In Make, new words may mean a button now: go on
+  where your app has none for it.
+- `aimOf` answers `add` for whatever changes the sound of what plays: "slowed and reverb",
+  "make it slower", "like through a wall", "turn up the bass"; and for another record beside
+  it: "mix it with Satie", "what goes with this?". A word that is a kind of music too stays a
+  wish for that music: "under water", "slower", "darker".
+- New: `player.volume()` and `player.setVolume(v)`, for this visit.
+- "An octave lower" is an octave, not a note. "Turn up the bass" is more bass, not all of it
+  louder. More words in German, French, Spanish and Portuguese for slower, muffled, in
+  pieces, more bass and no bass.
+- "Alto" no longer stops the music: in Portuguese it is "loud".
+- Fixed: a record put on where the one before was slowed down could not be slowed down
+  itself: the pad was lit and nothing happened.
+
 ## 0.18.0 — 2026-12-26
 
 What is said where music is found is taken as it is meant, and more of it is understood.

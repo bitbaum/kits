@@ -212,6 +212,36 @@ const memory = (): StorageLike & { data: Map<string, string> } => {
 };
 const instant = (cb: (n: number) => void) => cb(1e9);
 
+test("player: as loud as it is told to be, now and with the next piece", async () => {
+  const audio = fakeAudio();
+  const p = createPlayer({
+    catalogue: cat,
+    audio: audio as AudioLike,
+    src: (t) => `audio/${t.id}.mp3`,
+    frame: instant,
+    clock: () => 0,
+  });
+  let changes = 0;
+  p.subscribe((e) => void (changes += Number(e === "change")));
+  p.setVolume(0.4);
+  assert.equal(p.volume(), 0.4);
+  assert.equal(changes, 1);
+  // nothing plays: nothing is heard of it yet
+  assert.equal(audio.volume, 1);
+  await p.play();
+  assert.equal(audio.volume, 0.4);
+  p.setVolume(3);
+  assert.equal(audio.volume, 1);
+  p.setVolume(0.5);
+  p.next();
+  await Promise.resolve();
+  assert.equal(audio.volume, 0.5);
+  // a pause stays silent, whatever is turned meanwhile
+  p.pause();
+  p.setVolume(0.8);
+  assert.equal(audio.volume, 0);
+});
+
 test("player: play draws for the moment, fades in, ends into the next, remembers the visit", async () => {
   const audio = fakeAudio();
   const session = memory();
