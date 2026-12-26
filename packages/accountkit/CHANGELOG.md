@@ -4,6 +4,13 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.42.2 — 2026-12-26
+
+- Fixed: with `emailConfirmation: "before-sign-in"`, signing up with an address
+  that already has an account said "We sent a link" and sent nothing. The
+  mailbox now gets a sign-in link to that account; the page still tells nobody
+  whether an address is registered.
+
 ## 0.42.1 — 2026-12-26
 
 - Fixed: after signing out, "Google or GitHub" (the shared sign-in) signed a

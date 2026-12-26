@@ -366,6 +366,16 @@ async function providerTokens(
   };
 }
 
+/** The page of this site a sign-up asked to land on; its front page otherwise. */
+async function callbackOf(request: Request | undefined): Promise<string> {
+  const body: unknown = await request?.json().catch(() => null);
+  const url =
+    body && typeof body === "object" && "callbackURL" in body
+      ? body.callbackURL
+      : null;
+  return typeof url === "string" && /^\/(?![/\\])/.test(url) ? url : "/";
+}
+
 export function createAuthInstance(options: CreateAuthOptions): Auth {
   const env = options.env ?? process.env;
   const { site, mail } = options;
@@ -636,6 +646,20 @@ export function createAuthInstance(options: CreateAuthOptions): Auth {
       // Only a product that opted into "before-sign-in", and only with mail:
       // without mail a link could never arrive and would strand every account.
       requireEmailVerification: methods.verifyEmail,
+      // The sign-up page answers "we sent you a link" for an address that has
+      // an account too, so it never tells a stranger who is registered. The
+      // owner of the mailbox really gets one: it signs them in to that account.
+      onExistingUserSignUp: methods.magicLink
+        ? async ({ user }, request) => {
+            await auth.api.signInMagicLink({
+              body: {
+                email: user.email,
+                callbackURL: await callbackOf(request),
+              },
+              headers: request?.headers ?? new Headers(),
+            });
+          }
+        : undefined,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: mail.configured
         ? async ({ user, url, token }) => {
