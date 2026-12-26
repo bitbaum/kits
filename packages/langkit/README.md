@@ -358,7 +358,7 @@ one object per language holding strings and small functions, and a `swiss()`
 walk for `de-CH`. `test/biaslens-proof.test.js` does this migration on a copy
 of that file and shows all 107 entries say the same in four languages.
 
-1. **Declare the languages** once (`lib/languages.ts`, above) and delete the
+1. **Declare the languages** once (`lib/languages.ts`, above) and delete the <!-- docs-truth: keep — a file of the app being migrated, not of this repository -->
    app's own list, names and `isLocale`.
 
 2. **Draft the message files.** A function that only places its arguments
@@ -395,7 +395,7 @@ of that file and shows all 107 entries say the same in four languages.
    zero as singular; Russian needs `one`, `few` and `many`. The check tells
    you which are missing.
 
-4. **Create the messages** (`lib/messages.ts`, above) and run
+4. **Create the messages** (`lib/messages.ts`, above) and run <!-- docs-truth: keep — a file of the app being migrated, not of this repository -->
    `langkit check messages`. Fix what it finds.
 
 5. **Change the call sites**, one table at a time. Both can live side by side.
@@ -450,7 +450,7 @@ Nothing about the messages or the components changes.
    `verify` (`--pending` for namespaces the app has declared untranslated).
    Expect findings the old test could not see; the survey lists the ones
    found on 2026-11-29.
-4. Replace `components/LocaleSwitcher.tsx` with `LanguageSwitcher`, passing
+4. Replace `components/LocaleSwitcher.tsx` with `LanguageSwitcher`, passing <!-- docs-truth: keep — a file of the app being migrated, not of this repository -->
    next-intl's `Link`.
 5. If the app parses `Accept-Language` or reads a locale cookie itself,
    replace that with `pickLocale`.

@@ -16,12 +16,10 @@ three different companies. Copies drift; imports cannot.
 ## Retheming the entire stack
 
 1. Edit the block marked `▼▼▼ THE KNOBS ▼▼▼` in `tokens.css` for a retheme, or update the optional `composition.css` contract for interface improvements.
-2. Bump `package.json`'s version **and** set the matching explicit `.github/release-request.txt`; submit a PR and pass package CI.
-3. A successful **main-branch push CI** triggers `tag-approved-release.yml`. It tags only the exact latest verified SHA and never rewrites an existing version tag.
-4. The tag workflow explicitly dispatches `publish.yml`; npm publishing is still guarded by `NPM_PUBLISHING` and requires trusted-publishing bootstrap. If that variable is off, a Git tag exists but **no npm release** is claimed.
-5. Upgrade consumers to the confirmed Git tag, published npm version, or an exact source-commit SHA; run their frozen-lockfile CI.
-
-The one-time release request does not automatically approve future version bumps: a request must match the manifest version.
+2. Raise the version in this package's `package.json`, with its entry in `CHANGELOG.md`; submit a PR and pass CI.
+3. The merge is the release: the push to main publishes every package whose version it changed, through `scripts/ci-publish.sh` at the root of the repository (its README, "Checks and releases"). No tag and no request file is needed, and a version already on npm is skipped.
+4. Confirm the version is on npm (`npm view @bitbaum/design-tokens version`) before saying it is released.
+5. Upgrade consumers to the published npm version; run their frozen-lockfile CI.
 
 Changing the display typeface is **one line**:
 
@@ -109,12 +107,8 @@ and reduced-motion support. Apps own typography, colours, spacing adjustments,
 components and their content. Do **not** render all information as cards: the
 grammar deliberately offers whitespace and hairline lists.
 
-**Release contract:** the new composition subpath first appears in
-source version `1.2.0`; `v1.1.0` does **not** include it. The verified
-tagging pipeline only tags a version explicitly requested in
-`.github/release-request.txt` after main CI is green. Verify the
-`v1.2.0` Git ref and the registry separately before claiming either is
-published. Until then, use a verified exact commit SHA. Existing
+**Release contract:** the composition subpath is in every version from
+`1.2.0` on, which is on npm; `1.1.0` does **not** include it. Existing
 `tokens.css` consumers do not change appearance by opting out.
 
 ## The contract
