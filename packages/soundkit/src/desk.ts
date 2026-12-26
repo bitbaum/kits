@@ -373,7 +373,8 @@ export function createDesk(o: DeskOptions): Desk {
     const d = o.decks[deck];
     const s = d.state();
     const n = how.bars ?? 4;
-    if (going) return 0;
+    // one that is only joining may be there before it is over
+    if (going && going.style !== "join") return 0;
     calm(true);
     if (!s.playing || !n) return 0;
     const g = beatOf(d);

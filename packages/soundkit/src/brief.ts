@@ -58,8 +58,8 @@ export type Brief =
    * Bob"): somebody who understands them may still answer. `also`: "slower".
    */
   | { do: "any"; surprise?: true; unknown?: string[]; minor?: boolean; also?: string }
-  /** Only a manner was named, and nothing is open: of whatever piece the app offers. */
-  | { do: "manner"; style: string }
+  /** Only a manner was named, and nothing is open: of whatever piece the app offers. `also`: "slow". */
+  | { do: "manner"; style: string; also?: string }
   | { do: "change"; changed: Changed; absent?: string[] }
   | { do: "nothing"; changed: Changed | null };
 
@@ -80,6 +80,15 @@ const WRITES =
   "(?:compose|write|invent|improvise)(?: me| us)?|(?:komponiere?|schreibe?|erfinde?|improvisiere?)(?: mir| uns)?|" +
   "(?:ecris|ecrivez|composez|invente|inventez|improvisez|compose)(?:-moi|-nous)?|" +
   "(?:compon|escribe|inventa|improvisa)(?:me|nos)?|(?:componha|escreva|escreve|invente)(?:-me|-nos)?";
+/**
+ * How it should go is no name of a piece, though "lent" and "lento" stand in many a title. "Slower",
+ * "plus lent" and "langsamer" alone ask for a change.
+ */
+const GOES =
+  / (?:slow|slowly|fast|quick|langsame[ns]?|schnelle[ns]?|(?<= ein(?:en|em)? )(?:langsamer|schneller)|(?<! (?:plus|moins|mas|mais|menos) )(?:lente?|lentement|rapide|vite|lent[oa]|despacio|rapid[oa]|devagar))(?= )/g;
+/** "A sad piano piece", "ein fröhliches Lied": one that is not there yet, whatever is open. "Ein Stück langsamer" is a little slower. */
+const A_WHOLE_ONE =
+  /^ (?:an? (?:[\p{L}'-]+ ){0,5}?(?:song|piece|track)(?! of )|(?:eine?n?|une?|una?|uma?) (?:[\p{L}'-]+ ){0,5}?(?:\p{L}*lied|(?!fruh)\p{L}*stuck(?! (?!uber)\p{L}+er )|song|track|titel|chanson|morceau|titre|cancion|pieza|tema|musica|peca|cancao|faixa)) /u;
 /** Somebody who says so wants something that is not there yet. */
 const ASKS =
   "something|anything|irgendwas|irgendetwas|was neues|(?:et)?was (?:mit|ohne|von|wie|aus|fur|zum|zur|ganz|neues|anderes|\\p{L}+es)|" +
@@ -155,6 +164,8 @@ const UNSURE = words(
     "se elige elegir ayuda nuevo nueva otro otra " +
     "sei ideia escolhe escolha ajuda novo nova outro outra",
 );
+/** And who names only a part of one. */
+const PARTLY = words("melody loop idea jingle melodie idee boucle melodia bucle");
 /** What may stand beside them and says no more. */
 const BESIDE = words(
   "a an the me us you i i'm it it's its to for of up please just some new nice good great cool beautiful lovely pretty interesting fun one don't dont do not no want would like can could have here now " +
@@ -169,8 +180,12 @@ function wantsAny(s: string, open: boolean): boolean {
   const said = wordsIn(s.replace(/ (?:lo que sea|tanto faz)(?= )/g, " algo"));
   const one = (l: ReadonlySet<string>) => said.some((w) => l.has(w));
   return (
-    (one(ANY) || (one(MAKES) && (!open || one(SONG))) || (!open && (one(UNSURE) || one(SONG)))) &&
-    said.every((w) => [ANY, MAKES, SONG, BESIDE, UNSURE].some((l) => l.has(w)))
+    (one(ANY) ||
+      (one(MAKES) && (!open || one(SONG))) ||
+      (!open && (one(UNSURE) || one(SONG) || one(PARTLY)))) &&
+    said.every((w) =>
+      [ANY, MAKES, SONG, BESIDE, UNSURE, ...(open ? [] : [PARTLY])].some((l) => l.has(w)),
+    )
   );
 }
 
@@ -243,6 +258,13 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
   const said = saidIn(langOf(whole, lang));
   const lexicon = o.lexicon ?? said.lexicon;
   const s = ` ${plain(whole)} `;
+  if (open && A_WHOLE_ONE.test(s)) {
+    const anew = readBrief(text, cat, { ...o, project: null });
+    if (anew.do === "new" || anew.do === "any") return anew;
+  }
+  /** "Slow", "rapide", and the sentence without it. */
+  const goes = (s.match(GOES) ?? []).join("").trim();
+  const still = s.replace(GOES, "");
   const writes = open ? has(s.replace(SOMEBODY_WRITES, ""), WRITES) : asksToWrite(s);
   const words = writes
     ? whole
@@ -250,8 +272,14 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
         .filter((x) => !ASKING.test(plain(x)))
         .join(" ")
     : whole;
-  const idea = readIdea(words, cat.tracks, o.styles);
-  const { left } = idea;
+  const heard = readIdea(words, cat.tracks, o.styles);
+  const { left } = heard;
+  // a piece that is only found by how it goes is none: "un tango lent" is not the one that is marked "Assez lent"
+  const known = goes && still.trim() ? readIdea(still, cat.tracks, o.styles).tracks : null;
+  const idea =
+    known && !cat.tracks.some((t) => plain(t.title) === left)
+      ? { ...heard, tracks: heard.tracks.filter((t) => known.includes(t)) }
+      : heard;
   const feels = (x: string) => readWish(bare(x, said.lang), cat, lexicon);
   const wish = feels(idea.rest || (idea.style ? "" : words));
   const strongest = (feel: Record<string, number>) =>
@@ -312,8 +340,14 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
   // "another version" and "something else" are about what is open
   const instead = own.some((d) => d.what === "other" || d.what === "else");
   const surprise = wordsIn(s).some((w) => SURPRISE.has(w)) || has(s, "lo que sea|tanto faz");
-  if (((!instead || surprise) && wantsAny(s, !!open)) || (!open && has(s, SIMILAR)))
-    return { do: "any", ...(surprise ? { surprise } : {}) };
+  if (((!instead || surprise) && wantsAny(still, !!open)) || (!open && has(s, SIMILAR)))
+    return { do: "any", ...(surprise ? { surprise } : {}), ...(goes ? { also: goes } : {}) };
+
+  // "back to normal speed" of what goes at its own: that was understood, and nothing is to be done
+  if (changed && !changed.did.length && !changed.unknown.length) {
+    const { touch } = hearTouch(bare(words, said.lang), said.touches);
+    if (!isEmptyTouch(touch)) return { do: "nothing", changed };
+  }
 
   // whose music it is to move like: "something like Satie", "write a new Chopin", "a new piece like Für Elise"
   const named = feels(words);
@@ -363,8 +397,10 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
   // "make a techno track": nothing is open, so it is no wish for another manner
   const makes = !open && wordsIn(s).some((w) => MAKES.has(w));
   const isSong = makes && wordsIn(s).some((w) => SONG.has(w));
-  // "make me a beat", and there is nothing yet that it could go under
-  const isBeat = makes && has(s, OF_THE_BEAT);
+  // "make me a beat", "a beat", and there is nothing yet that it could go under
+  const isBeat =
+    (makes || (!open && !piece && /^ (?:an?|some|eine?n?|une?|una?|uma?) /.test(s))) &&
+    has(s, OF_THE_BEAT);
   const asked =
     isNew ||
     writes ||
@@ -447,7 +483,11 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
       sure: false,
       also: "",
     };
-  if (idea.style && !open) return { do: "manner", style: idea.style };
+  if (idea.style && !open) {
+    // "a slow waltz" is called so
+    const slow = goes && readIdea(still, cat.tracks, o.styles).style === idea.style;
+    return { do: "manner", style: idea.style, ...(slow ? { also: goes } : {}) };
+  }
   if (changed?.did.length) return { do: "change", changed };
   return { do: "nothing", changed };
 }

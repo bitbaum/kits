@@ -128,6 +128,9 @@ export const TOUCHES: Record<string, Touch> = {
   radio: { tone: 0.5, effects: { drive: 0.35 } },
   telephone: { tone: 0.5, effects: { drive: 0.35 } },
   "less bass": { low: -0.6 },
+  "less low notes": { low: -0.6 },
+  "fewer low notes": { low: -0.6 },
+  "more low notes": { low: 0.6 },
   "no bass": { bass: false, low: -1 },
   "without bass": { bass: false, low: -1 },
   "without the bass": { bass: false, low: -1 },
@@ -463,7 +466,9 @@ export function applyTouchToDeck(
   const steady = (d.grid()?.steady ?? 0) >= 0.6;
   const own = d.state().bpm;
   if (t.rate === 1) lead.setRate(1);
-  else if (t.rate !== undefined && pads.slow === undefined) lead.setRate(was * t.rate);
+  else if (t.rate !== undefined && pads.slow === undefined)
+    // "half speed" is half of its own, however it was bent before
+    lead.setRate((isStep(t.rate) && !isStep(was) ? 1 : was) * t.rate);
   else if (t.bpm !== undefined && steady && own) {
     // "128 bpm" said of a record that has a beat is its speed; 64 will do as well
     const by = [0.5, 1, 2].map((k) => ((t.bpm as number) * k) / own);

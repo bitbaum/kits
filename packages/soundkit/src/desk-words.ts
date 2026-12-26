@@ -69,7 +69,7 @@ export const DESK_WORDS: readonly (readonly [Touch, string, string, string, stri
   ],
   [
     { low: -1, bass: false },
-    "cut the bass, cut bass, cut the lows, no lows, kill the lows, take the bass out, take out the bass, take the lows out, bass out, lows out, no low end, without lows",
+    "cut the bass, cut bass, cut the lows, no lows, kill the lows, take the bass out, take out the bass, take the lows out, bass out, lows out, no low end, without lows, no low notes, without low notes, cut the low notes",
     "bass raus, bass weg, bässe raus, bässe weg, ohne bässe, keine bässe, schneid den bass raus",
     "coupe la basse, coupe les basses, sans basses, enlève la basse, enlève les basses",
     "corta el bajo, corta los graves, quita el bajo, quita los graves, sin graves, fuera graves, saca el bajo, saca los graves",
@@ -85,7 +85,7 @@ export const DESK_WORDS: readonly (readonly [Touch, string, string, string, stri
   ],
   [
     { high: -1 },
-    "cut the highs, cut the treble, cut the tops, no highs, no treble, kill the highs, kill the treble, take the highs out, take out the highs, highs out, treble out, without highs, without treble",
+    "cut the highs, cut the treble, cut the tops, no highs, no treble, kill the highs, kill the treble, take the highs out, take out the highs, highs out, treble out, without highs, without treble, no high notes, without high notes, cut the high notes",
     "höhen raus, höhen weg, ohne höhen, keine höhen, ohne die höhen",
     "coupe les aigus, sans aigus, sans les aigus, enlève les aigus",
     "corta los agudos, quita los agudos, sin agudos, sin los agudos, fuera agudos, saca los agudos",
@@ -93,7 +93,7 @@ export const DESK_WORDS: readonly (readonly [Touch, string, string, string, stri
   ],
   [
     { high: 0 },
-    "highs back, highs back in, treble back, treble back in, back the highs, back the treble",
+    "highs back, highs back in, treble back, treble back in, back the highs, back the treble, high notes back",
     "höhen zurück, höhen wieder rein, höhen wieder an, höhen wieder dazu",
     "remets les aigus, ramène les aigus",
     "devuelve los agudos, vuelven los agudos",
@@ -101,7 +101,7 @@ export const DESK_WORDS: readonly (readonly [Touch, string, string, string, stri
   ],
   [
     { high: 0.5 },
-    "more highs, more treble, highs up, treble up, boost the highs, boost the treble, turn up the treble, turn up the highs, more high end",
+    "more highs, more treble, highs up, treble up, boost the highs, boost the treble, turn up the treble, turn up the highs, more high end, more high notes",
     "mehr höhen, höhen rauf, höhen hoch, höhen anheben",
     "plus d'aigus, monte les aigus, booste les aigus",
     "más agudos, sube los agudos",
@@ -109,7 +109,7 @@ export const DESK_WORDS: readonly (readonly [Touch, string, string, string, stri
   ],
   [
     { high: -0.5 },
-    "less highs, fewer highs, less treble, highs down, treble down, turn down the treble, turn down the highs, less high end",
+    "less highs, fewer highs, less treble, highs down, treble down, turn down the treble, turn down the highs, less high end, less high notes, fewer high notes",
     "weniger höhen, höhen runter, höhen absenken",
     "moins d'aigus, baisse les aigus",
     "menos agudos, baja los agudos",
@@ -117,7 +117,7 @@ export const DESK_WORDS: readonly (readonly [Touch, string, string, string, stri
   ],
   [
     { mid: -1 },
-    "cut the mids, no mids, kill the mids, take the mids out, take out the mids, mids out, without mids",
+    "cut the mids, no mids, kill the mids, take the mids out, take out the mids, mids out, without mids, no middle, cut the middle, kill the middle, without the middle",
     "mitten raus, mitten weg, ohne mitten, keine mitten",
     "coupe les médiums, sans médiums, enlève les médiums",
     "corta los medios, quita los medios, sin medios, saca los medios",
@@ -125,7 +125,7 @@ export const DESK_WORDS: readonly (readonly [Touch, string, string, string, stri
   ],
   [
     { mid: 0 },
-    "mids back, mids back in, back the mids",
+    "mids back, mids back in, back the mids, middle back",
     "mitten zurück, mitten wieder rein",
     "remets les médiums",
     "devuelve los medios",
@@ -133,7 +133,7 @@ export const DESK_WORDS: readonly (readonly [Touch, string, string, string, stri
   ],
   [
     { mid: 0.5 },
-    "more mids, mids up",
+    "more mids, mids up, more middle, boost the middle, boost the mids",
     "mehr mitten",
     "plus de médiums",
     "más medios",
@@ -141,7 +141,7 @@ export const DESK_WORDS: readonly (readonly [Touch, string, string, string, stri
   ],
   [
     { mid: -0.5 },
-    "less mids, fewer mids, mids down",
+    "less mids, fewer mids, mids down, less middle",
     "weniger mitten",
     "moins de médiums",
     "menos medios",
