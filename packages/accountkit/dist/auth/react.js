@@ -158,7 +158,7 @@ export function OidcButtons({ client, methods, labels = DEFAULT_AUTH_LABELS, cla
  * OIDC buttons this deployment has switched on. A second factor, when the
  * account has one, is asked for on the same card.
  */
-export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, locale, next, signInPath, signUpLink, initialError = false, codeDoor, moreWays = false, }) {
+export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, locale, next, signInPath, signUpLink, initialError = false, codeDoor, moreWays = true, }) {
     const c = merge(classes);
     const [step, setStep] = useState(codeDoor?.first ? "code" : "start");
     const [linkedCode, setLinkedCode] = useState();
@@ -372,7 +372,7 @@ export { uiLocalesFor } from "./ui-locales.js";
  */
 export function SignUpForm({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, locale, next, signUpPath, signInPath = signUpPath.endsWith("/sign-up")
     ? signUpPath.replace(/sign-up$/, "sign-in")
-    : "/sign-in", signInLink, }) {
+    : "/sign-in", signInLink, moreWays = true, }) {
     const c = merge(classes);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -434,9 +434,10 @@ export function SignUpForm({ client, methods, labels = DEFAULT_AUTH_LABELS, clas
             // An existing account with a second factor finishes on sign-in.
             onTwoFactor: () => window.location.assign(`${signInPath}?twoFactor=1&next=${encodeURIComponent(next)}`), onBack: () => setLightning(false) }));
     }
-    return (_jsxs("div", { className: c.stack, children: [_jsx(OidcButtons, { client: client, methods: methods, labels: labels, classes: classes, callbackURL: next, errorCallbackURL: `${signInPath}?error=oidc&next=${encodeURIComponent(next)}`, onError: fail, locale: locale }), methods.lightning && client.lightning && (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: () => setLightning(true), disabled: busy, children: unbroken(lightningWords(labels).withLightning) })), (hasOidc(methods) || methods.lightning) && (_jsx(Divider, { label: labels.orEmail, className: c.divider })), _jsxs("form", { onSubmit: submit, className: c.stack, children: [_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-email", className: c.label, children: labels.email }), _jsx("input", { id: "acct-email", type: "email", className: c.input, autoComplete: "email", value: email, onChange: (e) => setEmail(e.target.value), required: true })] }), !passwordless && (_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-password", className: c.label, children: labels.password }), _jsx(PasswordField, { id: "acct-password", value: password, onChange: setPassword, classes: c, labels: labels })] })), _jsx(ErrorLine, { message: error, className: c.error }), _jsx("button", { type: "submit", className: c.button, disabled: busy || (passwordless && !methods.magicLink), children: unbroken(passwordless
+    const lightningButton = methods.lightning && client.lightning && (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: () => setLightning(true), disabled: busy, children: unbroken(lightningWords(labels).withLightning) }));
+    return (_jsxs("div", { className: c.stack, children: [_jsx(OidcButtons, { client: client, methods: methods, labels: labels, classes: classes, callbackURL: next, errorCallbackURL: `${signInPath}?error=oidc&next=${encodeURIComponent(next)}`, onError: fail, locale: locale }), !moreWays && lightningButton, (hasOidc(methods) || (methods.lightning && !moreWays)) && (_jsx(Divider, { label: labels.orEmail, className: c.divider })), _jsxs("form", { onSubmit: submit, className: c.stack, children: [_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-email", className: c.label, children: labels.email }), _jsx("input", { id: "acct-email", type: "email", className: c.input, autoComplete: "email", value: email, onChange: (e) => setEmail(e.target.value), required: true })] }), !passwordless && (_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-password", className: c.label, children: labels.password }), _jsx(PasswordField, { id: "acct-password", value: password, onChange: setPassword, classes: c, labels: labels })] })), _jsx(ErrorLine, { message: error, className: c.error }), _jsx("button", { type: "submit", className: c.button, disabled: busy || (passwordless && !methods.magicLink), children: unbroken(passwordless
                             ? (labels.sendLink ?? DEFAULT_AUTH_LABELS.sendLink)
-                            : labels.createAccount) }), !passwordless && methods.magicLink && (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: withLink, disabled: busy, children: unbroken(labels.signUpWithLink) }))] }), _jsxs("p", { className: c.hint, children: [labels.haveAccount, " ", signInLink] })] }));
+                            : labels.createAccount) }), !passwordless && methods.magicLink && (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: withLink, disabled: busy, children: unbroken(labels.signUpWithLink) }))] }), moreWays && (_jsx(MoreWays, { methods: methods, labels: labels, children: lightningButton })), _jsxs("p", { className: c.hint, children: [labels.haveAccount, " ", signInLink] })] }));
 }
 function Section({ title, id, classes, children, }) {
     return (_jsxs("section", { className: classes.section, "aria-labelledby": id, children: [_jsx("h2", { id: id, className: classes.sectionTitle, children: title }), children] }));
@@ -447,7 +448,7 @@ function secretOf(uri) {
     return secret ? secret.replace(/(.{4})(?=.)/g, "$1 ") : null;
 }
 /** Everything about one's own account, and the way out of it. */
-export function AccountPanel({ locale, client, methods, labels = DEFAULT_AUTH_LABELS, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile = false, picture = false, moreWays = false, signInPath = "/sign-in", }) {
+export function AccountPanel({ locale, client, methods, labels = DEFAULT_AUTH_LABELS, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile = false, picture = false, moreWays = true, signInPath = "/sign-in", }) {
     const c = merge(classes);
     const a = labels.account;
     const [problem, setProblem] = useState(null);

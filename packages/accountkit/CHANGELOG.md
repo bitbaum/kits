@@ -4,6 +4,14 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.42.0 — 2026-12-26
+
+- Changed: `moreWays` is on by default, on `SignInForm` and `AccountPanel`. It
+  shipped switched off, so a new product had no sign of Google, Apple, GitHub,
+  Meta or X unless somebody knew to ask. `moreWays={false}` leaves them out.
+- New: `moreWays` on `SignUpForm`, on by default too.
+- Lightning login sits behind the same arrow wherever the arrow is shown.
+
 ## 0.41.1 — 2026-12-25
 
 - Fixed: a long email address on `AccountPanel` pushed the whole page sideways

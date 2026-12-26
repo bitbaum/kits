@@ -1057,6 +1057,7 @@ try {
     await page.goto(`${base}?lightning=${locale}`);
     const screen = page.locator("#auth-lightning");
     const words = authLabelsFor(locale).lightning;
+    await screen.locator(".acct-auth-more > summary").click();
     await screen.getByRole("button", { name: words.withLightning }).click();
     const qr = screen.getByRole("img", { name: words.qr });
     await qr.waitFor();
