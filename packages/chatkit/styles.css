@@ -3305,6 +3305,131 @@ a.ck-turn-chip:hover {
   cursor: not-allowed;
 }
 
+/* ── ChatCorner: the assistant's place in every product, bottom right ──────
+   The button is a round one on a phone and says its name from 48rem; the chat
+   is the whole screen on a phone and a panel beside the page from 48rem.
+   A product with a bar along the bottom sets --ck-corner-lift to its height. */
+.ck-corner-button {
+  position: fixed;
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + var(--ck-corner-lift, 0px) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--ck-corner-z, 60);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 3.5rem;
+  min-height: 3.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ck-accent);
+  color: var(--ck-on-accent);
+  box-shadow: 0 6px 24px color-mix(in srgb, #000 28%, transparent);
+  font: 600 0.9375rem / 1 var(--ck-font);
+  cursor: pointer;
+  transition: transform 0.15s ease-out;
+}
+.ck-corner-button:hover {
+  transform: translateY(-2px);
+}
+.ck-corner-button:focus-visible {
+  outline: 2px solid var(--ck-accent);
+  outline-offset: 3px;
+}
+.ck-corner-button > svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.ck-corner-label {
+  display: none;
+}
+.ck-corner-dot {
+  position: absolute;
+  top: 0.125rem;
+  right: 0.125rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--ck-bg);
+  border-radius: 999px;
+  background: var(--ck-danger);
+}
+/* While a thumb types, the keyboard leaves little room: the button is not in it. */
+@media (pointer: coarse) {
+  body:has(:is(input, textarea, select, [contenteditable="true"]):focus) .ck-corner-button {
+    visibility: hidden;
+  }
+}
+@media print {
+  .ck-corner-button,
+  .ck-corner {
+    display: none;
+  }
+}
+.ck-corner {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ck-corner-z, 60);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--ck-page);
+  color: var(--ck-fg);
+  font-family: var(--ck-font);
+}
+.ck-corner[open] {
+  display: flex;
+  flex-direction: column;
+  animation: ck-rise 0.18s ease-out;
+}
+.ck-corner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: calc(0.375rem + env(safe-area-inset-top, 0px)) 0.5rem 0 1rem;
+}
+.ck-corner-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.ck-corner-chat {
+  flex: 1;
+  min-height: 0;
+}
+@media (min-width: 48rem) {
+  .ck-corner-button {
+    min-height: 3rem;
+    padding: 0 1.25rem 0 1rem;
+  }
+  .ck-corner-label {
+    display: inline;
+  }
+  .ck-corner {
+    inset: auto 1rem 1rem auto;
+    width: 27rem;
+    height: min(44rem, calc(100dvh - 2rem));
+    overflow: hidden;
+    border: 1px solid var(--ck-line);
+    border-radius: var(--ck-radius);
+    box-shadow: 0 18px 60px color-mix(in srgb, #000 35%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ck-corner[open] {
+    animation: none;
+  }
+  .ck-corner-button {
+    transition: none;
+  }
+}
+
 /* ── VoiceMode: a spoken conversation ─────────────────────────────────────
    Its own section (and styles/voice.css) so a widget that embeds only the
    chat sheet does not carry a full-screen call it never opens. */
