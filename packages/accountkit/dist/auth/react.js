@@ -10,6 +10,7 @@ import { deviceName } from "./device.js";
 import { PasswordField } from "./password-field.js";
 import { PictureField } from "./picture-field.js";
 import { MoreWays, ProviderMark, knownProviderId } from "./providers.js";
+import { idpByRow } from "./ways-rows.js";
 import { QrCode } from "./qr.js";
 import { LightningLogin, lightningWords, } from "./lightning-login.js";
 /** Class names styled by @bitbaum/accountkit/styles.css on --acct-* variables. */
@@ -652,6 +653,24 @@ export function AccountPanel({ locale, client, methods, labels = DEFAULT_AUTH_LA
             ? lightningWords(labels).name
             : (oidc.find((o) => o.id === id)?.label ?? id);
     const [linkingLightning, setLinkingLightning] = useState(false);
+    // The shared sign-in is one id for every provider behind it; the server
+    // knows which one this person used (./ways). Until it answers, and for an
+    // account from before it could say, the row keeps the general name.
+    const [ways, setWays] = useState([]);
+    useEffect(() => {
+        let live = true;
+        void client.ways
+            ?.list()
+            .then((r) => {
+            if (live && r.data?.ways)
+                setWays(r.data.ways);
+        })
+            .catch(() => { });
+        return () => {
+            live = false;
+        };
+    }, [client]);
+    const idps = idpByRow(linked, ways);
     // A link to their address is a way in too; without it the list was empty for
     // everybody who signs in by nothing else.
     const byLink = methods.magicLink && user.email !== null;
@@ -663,7 +682,11 @@ export function AccountPanel({ locale, client, methods, labels = DEFAULT_AUTH_LA
                         } })), answer("profile"), _jsxs("form", { onSubmit: saveName, className: c.stack, children: [_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-display-name", className: c.label, children: labels.displayName }), _jsx("input", { id: "acct-display-name", className: c.input, maxLength: 80, value: name, onChange: (e) => {
                                             setName(e.target.value);
                                             setSaved(false);
-                                        } })] }), _jsxs("dl", { className: c.hint, children: [_jsxs("div", { children: [_jsxs("dt", { style: { display: "inline" }, children: [labels.email, ": "] }), _jsxs("dd", { style: { display: "inline", margin: 0 }, children: [user.email ?? a.noEmail, user.email && !user.emailVerified && ` (${a.unverified})`] })] }), (a.roles[user.role] ?? user.role) && (_jsxs("div", { children: [_jsxs("dt", { style: { display: "inline" }, children: [a.role, ": "] }), _jsx("dd", { style: { display: "inline", margin: 0 }, children: a.roles[user.role] ?? user.role })] }))] }), _jsxs("div", { children: [_jsx("button", { type: "submit", className: c.button, disabled: busy, children: unbroken(a.save) }), " ", saved && _jsx("span", { role: "status", children: a.saved })] })] })] })), _jsxs(Section, { title: a.methods, id: "acct-methods", classes: c, children: [(linked.length > 0 || byLink) && (_jsxs("ul", { className: "acct-auth-rows", children: [byLink && !linked.includes("credential") && (_jsx("li", { children: _jsxs("span", { className: "acct-auth-row-words", children: [_jsx("span", { children: labels.email }), _jsx("span", { className: "acct-auth-row-more", children: user.email })] }) })), linked.map((id) => (_jsx("li", { children: _jsx("span", { className: "acct-auth-row-words", children: _jsx("span", { children: methodName(id) }) }) }, id)))] })), answer("methods"), _jsxs("div", { className: c.stack, children: [oidc
+                                        } })] }), _jsxs("dl", { className: c.hint, children: [_jsxs("div", { children: [_jsxs("dt", { style: { display: "inline" }, children: [labels.email, ": "] }), _jsxs("dd", { style: { display: "inline", margin: 0 }, children: [user.email ?? a.noEmail, user.email && !user.emailVerified && ` (${a.unverified})`] })] }), (a.roles[user.role] ?? user.role) && (_jsxs("div", { children: [_jsxs("dt", { style: { display: "inline" }, children: [a.role, ": "] }), _jsx("dd", { style: { display: "inline", margin: 0 }, children: a.roles[user.role] ?? user.role })] }))] }), _jsxs("div", { children: [_jsx("button", { type: "submit", className: c.button, disabled: busy, children: unbroken(a.save) }), " ", saved && _jsx("span", { role: "status", children: a.saved })] })] })] })), _jsxs(Section, { title: a.methods, id: "acct-methods", classes: c, children: [(linked.length > 0 || byLink) && (_jsxs("ul", { className: "acct-auth-rows", children: [byLink && !linked.includes("credential") && (_jsx("li", { children: _jsxs("span", { className: "acct-auth-row-words", children: [_jsx("span", { children: labels.email }), _jsx("span", { className: "acct-auth-row-more", children: user.email })] }) })), linked.map((id, i) => {
+                                const idp = idps[i];
+                                const mark = idp ? knownProviderId(idp) : null;
+                                return (_jsx("li", { children: _jsx("span", { className: "acct-auth-row-words", children: _jsxs("span", { className: "acct-auth-row-way", children: [mark && _jsx(ProviderMark, { id: mark }), idp ?? methodName(id)] }) }) }, `${id}:${i}`));
+                            })] })), answer("methods"), _jsxs("div", { className: c.stack, children: [oidc
                                 .filter((o) => o.on && !linked.includes(o.id))
                                 .map((o) => (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: () => link(o.id), disabled: busy, children: unbroken(fill(a.link, { method: o.label })) }, o.id))), methods.lightning &&
                                 client.lightning &&

@@ -48,12 +48,27 @@ export declare function lightningClient(): {
  * cannot be written into a published declaration file. It talks only to this
  * origin (/api/auth), which is all a strict CSP's `connect-src 'self'` allows.
  */
+/** Which provider is behind each linked way (./ways), for AccountPanel. */
+export declare function waysClient(): {
+    id: string;
+    getActions: ($fetch: PluginFetch) => {
+        ways: {
+            list: () => Fetched<{
+                ways: {
+                    providerId: string;
+                    idp?: string;
+                }[];
+            }>;
+        };
+    };
+};
 export declare function authClientPlugins(): [
     ReturnType<typeof twoFactorClient>,
     ReturnType<typeof passkeyClient>,
     ReturnType<typeof magicLinkClient>,
     ReturnType<typeof emailOTPClient>,
-    ReturnType<typeof lightningClient>
+    ReturnType<typeof lightningClient>,
+    ReturnType<typeof waysClient>
 ];
 export {};
 //# sourceMappingURL=client.d.ts.map

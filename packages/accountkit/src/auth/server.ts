@@ -28,6 +28,7 @@ import { authSchema } from "./schema.js";
 import { factorForAllMethods } from "./factor.js";
 import { mintSignInCode, signInCodePlugins } from "./sign-in-code.js";
 import { lightningPlugin } from "./lightning.js";
+import { idpMark, waysPlugin } from "./ways.js";
 import { createPasswordHasher, type BcryptLike } from "./hash.js";
 import {
   domainCredentialsPlugin,
@@ -337,6 +338,24 @@ export function oidcProvider(client: OidcClient): GenericOAuthConfig {
 
 export type Auth = ReturnType<typeof betterAuth>;
 
+/**
+ * What is kept of an id_token about to be stored: the provider's label as
+ * `idp:<label>`, or null. better-auth has already encrypted the token by now.
+ */
+async function idpKept(
+  value: unknown,
+  context: AuthContext | undefined,
+): Promise<string | null> {
+  if (typeof value !== "string" || !value) return null;
+  let plain = value;
+  try {
+    if (context) plain = await decryptOAuthToken(value, context);
+  } catch {
+    // Not encrypted after all: decoded as it is.
+  }
+  return idpMark(plain) ?? idpMark(value);
+}
+
 /** The tokens on an account about to be stored, as the provider sent them. */
 async function providerTokens(
   data: Record<string, unknown>,
@@ -600,18 +619,25 @@ export function createAuthInstance(options: CreateAuthOptions): Auth {
                 ...data,
                 accessToken: null,
                 refreshToken: null,
-                idToken: null,
+                // Never the token: only which provider it names (./ways).
+                idToken: await idpKept(data.idToken, context?.context),
               },
             };
           },
         },
         update: {
-          before: async (data) => ({
+          before: async (data, context) => ({
             data: {
               ...data,
               accessToken: null,
               refreshToken: null,
-              idToken: null,
+              // A sign-in brings a fresh id_token and so the provider's name;
+              // an update without one leaves what is known as it is.
+              ...(typeof data.idToken === "string" && data.idToken
+                ? { idToken: await idpKept(data.idToken, context?.context) }
+                : "idToken" in data
+                  ? { idToken: null }
+                  : {}),
             },
           }),
         },
@@ -726,6 +752,8 @@ export function createAuthInstance(options: CreateAuthOptions): Auth {
         : []),
       ...(providers.length > 0 ? [genericOAuth({ config: providers })] : []),
       ...(methods.lightning ? [lightningPlugin(site)] : []),
+      // Which provider is behind each linked way, for the account page.
+      ...(providers.length > 0 ? [waysPlugin()] : []),
       ...(options.plugins ?? []),
       // Lets server actions set cookies; keep it last.
       nextCookies(),

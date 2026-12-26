@@ -27,6 +27,7 @@ import { deviceName } from "./device.js";
 import { PasswordField } from "./password-field.js";
 import { PictureField } from "./picture-field.js";
 import { MoreWays, ProviderMark, knownProviderId } from "./providers.js";
+import { idpByRow, type AccountWay } from "./ways-rows.js";
 import { QrCode } from "./qr.js";
 import {
   LightningLogin,
@@ -93,6 +94,10 @@ export interface AuthClientLike extends PasswordRecoveryClient {
   updateUser(input: { name?: string; image?: string | null }): Result;
   deleteUser(input: { password?: string }): Result;
   linkSocial(input: { provider: string; callbackURL?: string }): Result;
+  /** Which provider is behind each linked way (authClientPlugins has it). */
+  ways?: {
+    list(): Result<{ ways: AccountWay[] }>;
+  };
   twoFactor: {
     verifyTotp(input: { code: string; trustDevice?: boolean }): Result;
     verifyBackupCode(input: { code: string; trustDevice?: boolean }): Result;
@@ -1534,6 +1539,23 @@ export function AccountPanel({
         ? lightningWords(labels).name
         : (oidc.find((o) => o.id === id)?.label ?? id);
   const [linkingLightning, setLinkingLightning] = useState(false);
+  // The shared sign-in is one id for every provider behind it; the server
+  // knows which one this person used (./ways). Until it answers, and for an
+  // account from before it could say, the row keeps the general name.
+  const [ways, setWays] = useState<AccountWay[]>([]);
+  useEffect(() => {
+    let live = true;
+    void client.ways
+      ?.list()
+      .then((r) => {
+        if (live && r.data?.ways) setWays(r.data.ways);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [client]);
+  const idps = idpByRow(linked, ways);
   // A link to their address is a way in too; without it the list was empty for
   // everybody who signs in by nothing else.
   const byLink = methods.magicLink && user.email !== null;
@@ -1612,13 +1634,20 @@ export function AccountPanel({
                 </span>
               </li>
             )}
-            {linked.map((id) => (
-              <li key={id}>
-                <span className="acct-auth-row-words">
-                  <span>{methodName(id)}</span>
-                </span>
-              </li>
-            ))}
+            {linked.map((id, i) => {
+              const idp = idps[i];
+              const mark = idp ? knownProviderId(idp) : null;
+              return (
+                <li key={`${id}:${i}`}>
+                  <span className="acct-auth-row-words">
+                    <span className="acct-auth-row-way">
+                      {mark && <ProviderMark id={mark} />}
+                      {idp ?? methodName(id)}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
         {answer("methods")}
