@@ -25,13 +25,17 @@ import {
   notesNeeded,
   openStage,
   soundKey,
+  soundsInTime,
   type Samples,
   type Sounds,
   type Stage,
 } from "./stage.js";
 
 export type StudioOptions = {
-  /** Makes a sound: `makeSound` in a worker, with the recording it needs. */
+  /**
+   * Makes a sound: `makeSound` in a worker, with the seconds of the recording it
+   * needs (`takesFrom`).
+   */
   make: (recipe: Recipe, bpm: number) => Promise<Samples>;
   context?: () => AudioContext;
   /** Where it goes. Default the speakers. */
@@ -267,44 +271,60 @@ export function createStudio(o: StudioOptions) {
   }
 
   /** Every sound of a project; those that are there are not made again. */
-  async function soundsOf(p: Project, told?: (done: number, of: number) => void): Promise<Sounds> {
-    const list = needed(p);
-    let done = 0;
-    const out = new Map<string, AudioBuffer>();
-    await Promise.all(
-      list.map(async ([id, r]) => {
-        out.set(id, await soundOf(r, p.bpm));
-        told?.(++done, list.length);
-      }),
+  const soundsOf = async (p: Project): Promise<Sounds> =>
+    new Map(
+      await Promise.all(needed(p).map(async ([id, r]) => [id, await soundOf(r, p.bpm)] as const)),
     );
-    return out;
-  }
 
   /**
    * Take a project, or a changed one. Knobs, notes and cuts are heard at once;
    * when sounds have to be made first, the old state plays on until they are.
+   *
+   * With `from`, the beat it is heard from, only what sounds in the first seconds
+   * from there has to be made first: the rest is made while it plays, and joins
+   * in (`sounds()` is done when all of it is there, or says what went wrong).
    */
-  async function set(next: Project): Promise<void> {
+  async function set(next: Project, { from }: { from?: number } = {}): Promise<void> {
     const mine = ++wanted;
-    const list = (coming = needed(next));
-    const missing = list.some(([, r]) => !ready.has(soundKey(r, next.bpm)));
-    if (missing) {
-      making = { done: 0, of: list.length };
+    const { list, first } = soundsInTime(next, from);
+    coming = list;
+    const waits = from === undefined ? list : list.slice(0, first);
+    const isReady = ([, r]: [string, Recipe]) => ready.has(soundKey(r, next.bpm));
+    /** Those that are there. */
+    const there = (): Sounds =>
+      new Map(
+        list
+          .filter(isReady)
+          .map(([id, r]) => [id, ready.get(soundKey(r, next.bpm)) as AudioBuffer]),
+      );
+    if (!waits.every(isReady)) {
+      making = { done: 0, of: waits.length };
       tell();
-    }
-    let sounds: Sounds;
-    try {
-      sounds = missing
-        ? await soundsOf(next, (done, of) => {
+      let done = 0;
+      try {
+        await Promise.all(
+          waits.map(async ([, r]) => {
+            await soundOf(r, next.bpm);
             if (mine !== wanted) return;
-            making = { done, of };
+            making = { done: ++done, of: waits.length };
             tell();
-          })
-        : new Map(list.map(([id, r]) => [id, ready.get(soundKey(r, next.bpm)) as AudioBuffer]));
-    } finally {
-      if (mine === wanted) making = null;
+          }),
+        );
+      } finally {
+        if (mine === wanted) making = null;
+      }
     }
     if (mine !== wanted) return;
+    const sounds = there();
+    if (sounds.size < list.length)
+      void Promise.all(list.map(([, r]) => soundOf(r, next.bpm))).then(
+        () => {
+          if (project !== next) return;
+          stage?.set(next, there());
+          joining = true;
+        },
+        () => {}, // `sounds()` tells whoever asks for all of it
+      );
     const c = context();
     const here = position();
     const tempo = project !== null && project.bpm !== next.bpm;

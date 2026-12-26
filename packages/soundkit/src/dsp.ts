@@ -174,6 +174,12 @@ export function warp(
   return out;
 }
 
+/** One turn of a circle in so many steps: nobody hears a phase that was thrown more finely. */
+const TURN = 1024;
+const turns = Float32Array.from({ length: TURN * 1.25 }, (_, i) =>
+  Math.sin((2 * Math.PI * i) / TURN),
+);
+
 /**
  * A moment held for as long as wanted: the colours of the sound stay and its
  * events melt into one cloud (after Paul Nasca's extreme stretch: long windows
@@ -191,38 +197,54 @@ export function cloud(
   );
   const pitch = Math.pow(2, (o.semitones ?? 0) / 12);
   const total = Math.ceil(o.seconds * rate);
-  return channels.map((c) => {
-    const out = new Float32Array(total);
-    const re = new Float32Array(size);
-    const im = new Float32Array(size);
+  const out = channels.map(() => new Float32Array(total));
+  const re = new Float32Array(size);
+  const im = new Float32Array(size);
+  // the two sides go through one transform, one as its real part and one as its imaginary: they come apart again by symmetry
+  for (let pair = 0; pair < channels.length; pair += 2) {
+    const [l, r] = [channels[pair] as Float32Array, channels[pair + 1]];
+    const [outL, outR] = [out[pair] as Float32Array, out[pair + 1]];
     for (let at = -hop; at < total; at += hop) {
       const mid = (o.from + (Math.max(0, at) / total) * (o.to - o.from)) * rate;
       for (let i = 0; i < size; i++) {
-        re[i] = between(c, mid + (i - size / 2) * pitch) * (w[i] as number);
-        im[i] = 0;
+        const x = mid + (i - size / 2) * pitch;
+        re[i] = between(l, x) * (w[i] as number);
+        im[i] = r ? between(r, x) * (w[i] as number) : 0;
       }
       fft(re, im);
-      for (let k = 0; k <= size / 2; k++) {
-        const m = Math.hypot(re[k] as number, im[k] as number);
-        const turn = o.chance() * 2 * Math.PI;
-        const x = k === 0 || k === size / 2 ? 0 : m * Math.cos(turn);
-        const y = k === 0 || k === size / 2 ? 0 : m * Math.sin(turn);
-        re[k] = x;
-        im[k] = -y; // conjugated, so a forward transform goes back
-        if (k > 0 && k < size / 2) {
-          re[size - k] = x;
-          im[size - k] = y;
-        }
+      re[0] = im[0] = re[hop] = im[hop] = 0;
+      let dice = 1 + Math.floor(o.chance() * 0x7ffffffe); // thrown on from here for this window
+      for (let k = 1; k < hop; k++) {
+        const a = re[k] as number;
+        const b = im[k] as number;
+        const c = re[size - k] as number;
+        const d = im[size - k] as number;
+        dice ^= dice << 13;
+        dice ^= dice >>> 17;
+        dice ^= dice << 5;
+        const one = dice & (TURN - 1);
+        const two = (dice >>> 12) & (TURN - 1);
+        const left = Math.sqrt((a + c) * (a + c) + (b - d) * (b - d)) / 2;
+        const right = r ? Math.sqrt((b + d) * (b + d) + (c - a) * (c - a)) / 2 : 0;
+        const lx = left * (turns[one + TURN / 4] as number);
+        const ly = left * (turns[one] as number);
+        const rx = right * (turns[two + TURN / 4] as number);
+        const ry = right * (turns[two] as number);
+        // conjugated, so that a forward transform goes back
+        re[k] = lx - ry;
+        im[k] = -(ly + rx);
+        re[size - k] = lx + ry;
+        im[size - k] = ly - rx;
       }
       fft(re, im);
-      for (let i = 0; i < size; i++) {
-        const t = at + i;
-        if (t >= 0 && t < total)
-          out[t] = (out[t] as number) + ((re[i] as number) / size) * (w[i] as number) * 0.9;
+      for (let i = Math.max(0, -at); i < size && at + i < total; i++) {
+        const by = ((w[i] as number) * 0.9) / size;
+        outL[at + i] = (outL[at + i] as number) + (re[i] as number) * by;
+        if (outR) outR[at + i] = (outR[at + i] as number) - (im[i] as number) * by;
       }
     }
-    return out;
-  });
+  }
+  return out;
 }
 
 /** Bring the average loudness to `db` below full, without letting a peak through. */

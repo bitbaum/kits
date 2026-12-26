@@ -69,6 +69,16 @@ export {
   type Selection,
 } from "./filters.js";
 export {
+  mapMp3,
+  mp3Seconds,
+  packMp3,
+  unpackMp3,
+  cutMp3,
+  mp3Of,
+  type Mp3Map,
+  type Mp3Cut,
+} from "./mp3.js";
+export {
   parseKey,
   camelot,
   keyDistance,
@@ -237,7 +247,7 @@ export {
   type StorageLike,
 } from "./player.js";
 export { fft, warp, cloud, resample, even, type TimeMap } from "./dsp.js";
-export { hear, keyOf, type Heard, type TuneNote } from "./hear.js";
+export { hear, keyOf, keysOf, type Heard, type TuneNote } from "./hear.js";
 export { tuneOf, packTune, unpackTune } from "./tune.js";
 export { pulseOf, EVEN, type Pulse } from "./pulse.js";
 export {
@@ -372,6 +382,8 @@ export {
 export { drumSounds, noiseSound } from "./kit.js";
 export {
   makeSound,
+  takesFrom,
+  soundsInTime,
   soundKey,
   openStage,
   renderAlong,

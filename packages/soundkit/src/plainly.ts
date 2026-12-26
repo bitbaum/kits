@@ -337,6 +337,10 @@ const NO_BUT = /^\s*(?:no|nope|nah|nein|nee|nö|non|não|nao)\s*[,.!:;–—-]+\
 export const insteadIn = (text: string): string | null =>
   NO_BUT.test(text) ? text.replace(NO_BUT, "") : null;
 
+/** "The whole record again" is the whole record. */
+const AGAIN =
+  /\s+(?:again|wieder|nochmal|noch (?:ein)?mal|(?:de|à) nouveau|otra vez|de nuevo|outra vez|de novo)[\s.!]*$/iu;
+
 /** Works a thing out once: a part of a sentence is looked at in every way it could belong to the others. */
 function once<T>(work: (words: string) => T): (words: string) => T {
   const had = new Map<string, T>();
@@ -373,7 +377,7 @@ export function plainly(said: string, cat: Catalogue, o: PlainOptions = {}): Pla
   const isInTheLists = (words: string): boolean => {
     const { phrases, rest } = phrasesIn(words);
     const count = (s: string) => s.trim().split(/\s+/).length;
-    return phrases.length === 1 && count(rest) <= count(phrases[0] as string);
+    return phrases.length === 1 && count(rest.replace(AGAIN, "")) <= count(phrases[0] as string);
   };
   /** " on the left one", where the words say of which record they are and the meaning is about one. */
   const sideOf = (words: string, means: string, lang: Lang): string => {

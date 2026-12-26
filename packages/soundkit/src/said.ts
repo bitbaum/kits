@@ -505,11 +505,11 @@ const PICTURES: readonly (readonly [Touch, string, string, string, string, strin
   ],
   [
     { reset: true },
-    "normal, back to normal, as it was, as before, like before, cleaner, clean it, clean it up, clean up the sound",
-    "original, zurücksetzen, sauber, normal, wieder normal, wie es war, wie vorher, wie zuvor, wie am anfang, ohne effekte",
-    "original, réinitialiser, réinitialise, propre, nettoie, nettoie-le, nettoie ça, nettoie le son, normal, comme avant, comme c'était, comme au début, sans effets, sans effet",
-    "original, restablecer, restablece, limpio, limpia, límpialo, limpia el sonido, normal, como antes, como estaba, como era, sin efectos",
-    "original, redefinir, redefine, limpo, limpa, limpa isso, limpa o som, normal, como antes, como estava, como era, sem efeitos",
+    "normal, back to normal, as it was, as before, like before, cleaner, clean it, clean it up, clean up the sound, whole record, the whole record, the full record, whole track, the whole track, full track, the full track, whole song, the whole song, full song, the full song, the whole piece, all of it again",
+    "original, zurücksetzen, sauber, normal, wieder normal, wie es war, wie vorher, wie zuvor, wie am anfang, ohne effekte, die ganze platte, wieder die ganze platte, das ganze stück, wieder das ganze stück, der ganze track, den ganzen track, das ganze lied, wieder das ganze lied, die ganze aufnahme",
+    "original, réinitialiser, réinitialise, propre, nettoie, nettoie-le, nettoie ça, nettoie le son, normal, comme avant, comme c'était, comme au début, sans effets, sans effet, tout le disque, le disque entier, de nouveau tout le disque, tout le morceau, le morceau entier, de nouveau tout le morceau, tout le titre, le titre entier, de nouveau tout",
+    "original, restablecer, restablece, limpio, limpia, límpialo, limpia el sonido, normal, como antes, como estaba, como era, sin efectos, todo el disco, el disco entero, todo el tema, el tema entero, toda la pieza, la pieza entera, toda la canción, la canción entera",
+    "original, redefinir, redefine, limpo, limpa, limpa isso, limpa o som, normal, como antes, como estava, como era, sem efeitos, o disco inteiro, o disco todo, a faixa inteira, a faixa toda, a música inteira, a música toda, a peça inteira, a peça toda",
   ],
 ];
 
