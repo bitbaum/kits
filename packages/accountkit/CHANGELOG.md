@@ -4,6 +4,18 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.43.0 — 2026-12-26
+
+- Changed: the shared sign-in is one button for each provider it publishes
+  ("Continue with Google", "Continue with GitHub"), each with its mark. The
+  single button "Continue with Google or GitHub" left people unsure which of
+  the two they were using. Each button sends `idp_hint`, and the shared
+  sign-in goes straight to that provider.
+- Changed: `moreWays` is off by default again on `SignInForm`, `SignUpForm`
+  and `AccountPanel`. A way that is not set up is not shown; a product that
+  wants the greyed-out list passes `moreWays`.
+- New: `signinButtons(labels, providers)`.
+
 ## 0.42.2 — 2026-12-26
 
 - Fixed: with `emailConfirmation: "before-sign-in"`, signing up with an address

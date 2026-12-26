@@ -235,4 +235,19 @@ export function signinButtonLabel(labels, providers) {
         : `${providers.slice(0, -1).join(", ")} ${or} ${providers[providers.length - 1]}`;
     return fill(template, { providers: names });
 }
+/**
+ * The shared sign-in's buttons: one for each provider it publishes, each
+ * reading "Continue with <provider>" in the product's language and carrying
+ * the provider's name as the hint the shared sign-in goes straight to. When
+ * the list is not known (an older deployment), the one general button.
+ */
+export function signinButtons(labels, providers) {
+    if (!providers || providers.length === 0)
+        return [{ key: "bitbaum-signin", label: labels.withSignin }];
+    return providers.map((name) => ({
+        key: `bitbaum-signin:${name.trim().toLowerCase()}`,
+        label: signinButtonLabel(labels, [name]),
+        hint: name.trim(),
+    }));
+}
 //# sourceMappingURL=labels.js.map

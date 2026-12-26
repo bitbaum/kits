@@ -132,3 +132,54 @@ test("GitHub is offered once: the shared button names the other providers", asyn
     text.includes(signinButtonLabel(en, ["Google"]).replace(/\u00a0/g, " ")),
   );
 });
+
+test("the shared sign-in is one button for each provider, and each says where it goes", async () => {
+  const { signinButtons } = await import("../dist/auth/index.js");
+  const { DEFAULT_AUTH_LABELS, authLabelsFor } =
+    await import("../dist/auth/index.js");
+  const buttons = signinButtons(DEFAULT_AUTH_LABELS, ["Google", "GitHub"]);
+  assert.deepEqual(
+    buttons.map((b) => [b.label, b.hint]),
+    [
+      ["Continue with Google", "Google"],
+      ["Continue with GitHub", "GitHub"],
+    ],
+  );
+  assert.equal(new Set(buttons.map((b) => b.key)).size, 2);
+  assert.match(
+    signinButtons(authLabelsFor("de"), ["Google"])[0].label,
+    /Google$/,
+  );
+  // An older deployment that does not publish its providers keeps one button.
+  const one = signinButtons(DEFAULT_AUTH_LABELS, undefined);
+  assert.equal(one.length, 1);
+  assert.equal(one[0].hint, undefined);
+});
+
+test("the sign-in form draws those buttons, never one that names two providers", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { SignInForm } = await import("../dist/auth/react.js");
+  const html = renderToStaticMarkup(
+    createElement(SignInForm, {
+      client: {},
+      methods: {
+        password: false,
+        passkey: false,
+        magicLink: false,
+        lightning: false,
+        orangecat: false,
+        github: false,
+        signin: true,
+        signinProviders: ["Google", "GitHub"],
+      },
+      next: "/",
+      signInPath: "/sign-in",
+      signUpLink: null,
+    }),
+  );
+  const text = html.replace(/<[^<>]*>/g, "\n").replace(/&nbsp;|\u00a0/g, " ");
+  assert.match(text, /Continue with Google\n/);
+  assert.match(text, /Continue with GitHub\n/);
+  assert.doesNotMatch(text, /Google or GitHub/);
+});

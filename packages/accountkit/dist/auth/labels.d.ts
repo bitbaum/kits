@@ -246,4 +246,15 @@ export declare function signinProvidersBeside(providers: readonly string[] | und
     github?: boolean;
 }): readonly string[] | undefined;
 export declare function signinButtonLabel(labels: AuthLabels, providers: readonly string[] | undefined): string;
+/**
+ * The shared sign-in's buttons: one for each provider it publishes, each
+ * reading "Continue with <provider>" in the product's language and carrying
+ * the provider's name as the hint the shared sign-in goes straight to. When
+ * the list is not known (an older deployment), the one general button.
+ */
+export declare function signinButtons(labels: AuthLabels, providers: readonly string[] | undefined): {
+    key: string;
+    label: string;
+    hint?: string;
+}[];
 //# sourceMappingURL=labels.d.ts.map

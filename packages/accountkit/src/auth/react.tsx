@@ -17,6 +17,7 @@ import {
   authErrorText,
   fill,
   signinButtonLabel,
+  signinButtons,
   signinProvidersBeside,
   type AuthError,
   type AuthLabels,
@@ -25,7 +26,7 @@ import { ConfirmIdentity, needsFreshSession } from "./confirm.js";
 import { deviceName } from "./device.js";
 import { PasswordField } from "./password-field.js";
 import { PictureField } from "./picture-field.js";
-import { MoreWays, ProviderMark } from "./providers.js";
+import { MoreWays, ProviderMark, knownProviderId } from "./providers.js";
 import { QrCode } from "./qr.js";
 import {
   LightningLogin,
@@ -393,37 +394,46 @@ export function OidcButtons({
 }) {
   const c = merge(classes);
   const [busy, setBusy] = useState<string | null>(null);
-  const providers = [
-    methods.orangecat ? { id: "orangecat", label: labels.withOrangecat } : null,
-    methods.signin
-      ? {
-          id: "bitbaum-signin",
-          label: signinButtonLabel(
-            labels,
-            signinProvidersBeside(methods.signinProviders, {
-              github: methods.github,
-            }),
-          ),
-        }
-      : null,
-    methods.github
-      ? {
-          id: "github",
-          label: labels.withGithub ?? DEFAULT_AUTH_LABELS.withGithub!,
-        }
-      : null,
-  ].filter((p): p is { id: string; label: string } => p !== null);
+  type Way = { key: string; id: string; label: string; hint?: string };
+  // One button for each provider the shared sign-in publishes. A single
+  // button reading "Continue with Google or GitHub" left people unsure which
+  // of the two they were using, and after one visit it went to the same one
+  // every time (tlonix.com, 2026-12-26). Each button names one provider and
+  // tells the shared sign-in so (`idp_hint`), which then goes straight there.
+  const shared: Way[] = methods.signin
+    ? signinButtons(
+        labels,
+        signinProvidersBeside(methods.signinProviders, {
+          github: methods.github,
+        }),
+      ).map((b) => ({ ...b, id: "bitbaum-signin" }))
+    : [];
+  const providers: Way[] = [
+    ...(methods.orangecat
+      ? [{ key: "orangecat", id: "orangecat", label: labels.withOrangecat }]
+      : []),
+    ...shared,
+    ...(methods.github
+      ? [
+          {
+            key: "github",
+            id: "github",
+            label: labels.withGithub ?? DEFAULT_AUTH_LABELS.withGithub!,
+          },
+        ]
+      : []),
+  ];
   if (providers.length === 0) return null;
   return (
     <div className={c.stack}>
       {providers.map((provider) => (
         <button
-          key={provider.id}
+          key={provider.key}
           type="button"
           className={c.buttonQuiet}
           disabled={busy !== null}
           onClick={async () => {
-            setBusy(provider.id);
+            setBusy(provider.key);
             const uiLocales = UI_LOCALES_PROVIDERS.includes(provider.id)
               ? uiLocalesFor(locale)
               : undefined;
@@ -431,8 +441,13 @@ export function OidcButtons({
               provider: provider.id,
               callbackURL,
               errorCallbackURL,
-              ...(uiLocales
-                ? { additionalParams: { ui_locales: uiLocales } }
+              ...(uiLocales || provider.hint
+                ? {
+                    additionalParams: {
+                      ...(uiLocales ? { ui_locales: uiLocales } : {}),
+                      ...(provider.hint ? { idp_hint: provider.hint } : {}),
+                    },
+                  }
                 : {}),
             });
             if (error) {
@@ -441,8 +456,10 @@ export function OidcButtons({
             }
           }}
         >
-          {/* The shared button names several; only a single one has its mark. */}
           {provider.id === "github" && <ProviderMark id="github" />}
+          {provider.hint && knownProviderId(provider.hint) && (
+            <ProviderMark id={knownProviderId(provider.hint)!} />
+          )}
           {unbroken(provider.label)}
         </button>
       ))}
@@ -468,7 +485,7 @@ export function SignInForm({
   signUpLink,
   initialError = false,
   codeDoor,
-  moreWays = true,
+  moreWays = false,
 }: Common & {
   /** Where to land, already localised (`/de/account`). */
   next: string;
@@ -1010,7 +1027,7 @@ export function SignUpForm({
     ? signUpPath.replace(/sign-up$/, "sign-in")
     : "/sign-in",
   signInLink,
-  moreWays = true,
+  moreWays = false,
 }: Common & {
   next: string;
   signUpPath: string;
@@ -1241,7 +1258,7 @@ export function AccountPanel({
   deletion,
   ownProfile = false,
   picture = false,
-  moreWays = true,
+  moreWays = false,
   signInPath = "/sign-in",
 }: Common & {
   user: {
