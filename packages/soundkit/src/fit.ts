@@ -22,11 +22,10 @@
  * it: move the notes, change the speed, start in another place, turn a bass
  * down. All of it can be done to a recording while it plays.
  */
-import { gridOf, secondsAt, syncRate } from "./grid.js";
+import { gridOf, LOCKS, secondsAt, syncRate } from "./grid.js";
 import type { Heard } from "./hear.js";
 
-/** From this much steadiness on, another recording can be locked to it. */
-export const LOCKS = 0.6;
+export { LOCKS };
 /** As much as two parts of one piece rub: up to here notes agree. */
 export const AGREE = 0.115;
 /** As much as a piece rubs against itself a semitone up. */
@@ -44,9 +43,23 @@ export type NotesFit = "agree" | "moved" | "rub";
 export type BeatFit = "step" | "brings" | "floats" | "free" | "apart";
 export type RoomFit = "clear" | "basses" | "middles" | "voices";
 
-/** What is turned on a deck so that both have room: -1 to 1 for the bands, 0 to 1 for the loudness; `drums` -1 takes its drums out. */
-export type Made = { low: number; mid: number; high: number; level: number; drums: number };
-export const AS_IT_IS: Made = Object.freeze({ low: 0, mid: 0, high: 0, level: 1, drums: 0 });
+/** What is turned on a deck so that both have room: -1 to 1 for the bands, 0 to 1 for the loudness; `drums` -1 takes its drums out, `music` -1 everything else. */
+export type Made = {
+  low: number;
+  mid: number;
+  high: number;
+  level: number;
+  drums: number;
+  music: number;
+};
+export const AS_IT_IS: Made = Object.freeze({
+  low: 0,
+  mid: 0,
+  high: 0,
+  level: 1,
+  drums: 0,
+  music: 0,
+});
 
 export type Fit = {
   /** 0–1: how well the two stand together as they were recorded, and with the changes. */

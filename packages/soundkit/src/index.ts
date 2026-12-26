@@ -434,6 +434,10 @@ export {
 export {
   gridOf,
   evenGrid,
+  evened,
+  isEven,
+  keepsTime,
+  KNOWN,
   beatAt,
   secondsAt,
   tempoAt,
@@ -480,6 +484,7 @@ export {
   type Deck,
   type DeckNow,
   type DeckOptions,
+  type Leader,
   type StretchLike,
   type StretchOrder,
 } from "./deck.js";

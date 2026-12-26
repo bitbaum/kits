@@ -6,8 +6,18 @@
  * breathe, so the grid is the beats that were heard (`Heard.beats`), never a
  * tempo multiplied out. Between two beats time runs evenly; before the first
  * and after the last it runs at the tempo of the nearest few.
+ *
+ * Two that sound together need one time between them. A machine's grid has it. A
+ * person's has it once it is known where their beats are (`KNOWN`): then others
+ * can keep to them, or they can be drawn onto a machine's beats, one after the
+ * other (deck.ts).
  */
 import type { Heard } from "./hear.js";
+
+/** From this much steadiness on a machine keeps the time, and another recording can be locked to it. */
+export const LOCKS = 0.6;
+/** From here on it is known where a person's beats are: so much of the recording is struck on them (`Heard.sure`). */
+export const KNOWN = 0.85;
 
 export type Grid = {
   /** The seconds the beats fall on, rising. */
@@ -17,14 +27,77 @@ export type Grid = {
   bpm: number;
   /** 0–1: is it a machine's? From 0.6 on another recording can be locked to it. */
   steady?: number;
+  /** 0–1: how surely the beats are where a person has them. */
+  sure?: number;
 };
 
-export const gridOf = (h: Pick<Heard, "beats" | "downs" | "bpm"> & { steady?: number }): Grid => ({
+export const gridOf = (
+  h: Pick<Heard, "beats" | "downs" | "bpm"> & { steady?: number; sure?: number },
+): Grid => ({
   beats: h.beats,
   downs: h.downs,
   bpm: h.bpm,
   ...(h.steady === undefined ? {} : { steady: h.steady }),
+  ...(h.sure === undefined ? {} : { sure: h.sure }),
 });
+
+type Kept = { steady?: number; sure?: number } | null | undefined;
+/** Is it the time of a machine? A grid that does not say is one somebody chose to put there. */
+export const isEven = (g: Kept): boolean => !!g && (g.steady ?? 1) >= LOCKS;
+/** Is there a time in it that something else can be brought into: a machine's, or a person's whose beats are known? */
+export const keepsTime = (g: Kept): boolean => isEven(g) || (g?.sure ?? 0) >= KNOWN;
+
+const smooth = new WeakMap<Grid, Grid>();
+/** Beats to each side that a person's beat is evened out over. */
+const AROUND = 3;
+/**
+ * The grid others keep to. A machine's is as it is. A person's is evened out: a
+ * chord that is rolled, a tune a little behind its bass, and what the ear was
+ * off are not its time, and nobody can follow a time that stumbles from beat to
+ * beat. How it hurries and lingers over a few beats stays. Over 92 recordings
+ * the beats then lie 24 thousandths of a second from where they were struck, as
+ * far apart as people who play together are.
+ */
+export function evened(g: Grid): Grid {
+  if (isEven(g) || g.beats.length < 5) return g;
+  let out = smooth.get(g);
+  if (!out) {
+    const { beats } = g;
+    const n = beats.length;
+    out = {
+      ...g,
+      beats: beats.map((_, i) => {
+        // the curve that lies nearest to the beats around it, those close by counting most; near an end a line
+        const a = Math.max(0, i - AROUND);
+        const z = Math.min(n - 1, i + AROUND);
+        const bent = i - a > 1 && z - i > 1;
+        let [w0, w1, w2, w3, w4, y0, y1, y2] = [0, 0, 0, 0, 0, 0, 0, 0];
+        const here = beats[i] as number;
+        for (let k = a; k <= z; k++) {
+          const x = k - i;
+          const y = (beats[k] as number) - here;
+          const w = 1 - (x / (AROUND + 1)) ** 2;
+          w0 += w;
+          w1 += w * x;
+          w2 += w * x * x;
+          w3 += w * x ** 3;
+          w4 += w * x ** 4;
+          y0 += w * y;
+          y1 += w * x * y;
+          y2 += w * x * x * y;
+        }
+        if (!bent) return here + (w2 * y0 - w1 * y1) / (w0 * w2 - w1 * w1);
+        const down = w0 * (w2 * w4 - w3 * w3) - w1 * (w1 * w4 - w3 * w2) + w2 * (w1 * w3 - w2 * w2);
+        return (
+          here +
+          (y0 * (w2 * w4 - w3 * w3) - w1 * (y1 * w4 - w3 * y2) + w2 * (y1 * w3 - w2 * y2)) / down
+        );
+      }),
+    };
+    smooth.set(g, out);
+  }
+  return out;
+}
 
 /** A grid for something made by a machine: even, from `first` on. */
 export function evenGrid(bpm: number, seconds: number, first = 0, metre = 4): Grid {

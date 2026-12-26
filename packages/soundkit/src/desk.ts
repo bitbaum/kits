@@ -14,9 +14,9 @@
  * Nothing here makes sound: decks and channels are handed in.
  */
 import { CONTROLS, type Control, type ControlMove, type DeckControl } from "./controls.js";
-import type { Deck } from "./deck.js";
-import { AS_IT_IS, LOCKS, type Made } from "./fit.js";
-import { barOf, nextBar } from "./grid.js";
+import { SYNC_MOST, type Deck } from "./deck.js";
+import { AS_IT_IS, type Made } from "./fit.js";
+import { barOf, evened, isEven, keepsTime, nextBar, syncRate, tempoAt, type Grid } from "./grid.js";
 import { equalPower } from "./mix.js";
 import { MOTIONS, type Strip } from "./mixer.js";
 import type { Climb } from "./riser.js";
@@ -230,10 +230,10 @@ export function createDesk(o: DeskOptions): Desk {
     s.effect("drive", Math.max(v(`${d}.drive`), most("drive")));
     for (const x of MOTIONS) s.motion(x, v(`${d}.${x}`));
     s.listen(v(`${d}.listen`) > 0);
-    // drums that were left behind come back only where this one is all but alone: two beats out of step are heard at once
-    const beside = both ? clamp((i ? 1 - v("fader") : v("fader")) / 0.25, 0, 1) : 0;
-    const drums = clamp(v(`${d}.drums`) + m.drums * Math.cbrt(beside), 0, 1);
-    const music = v(`${d}.music`);
+    // what was left behind comes back only where this one is all but alone: two beats out of step, or two harmonies, are heard at once
+    const beside = Math.cbrt(both ? clamp((i ? 1 - v("fader") : v("fader")) / 0.25, 0, 1) : 0);
+    const drums = clamp(v(`${d}.drums`) + m.drums * beside, 0, 1);
+    const music = clamp(v(`${d}.music`) + m.music * beside, 0, 1);
     const told = loud[i]!;
     if (told.drums === drums && told.music === music) return;
     Object.assign(told, { drums, music });
@@ -288,7 +288,7 @@ export function createDesk(o: DeskOptions): Desk {
       o.onAsk?.("record", to > 0);
     } else if (control === "auto") o.onAsk?.("auto", to > 0);
     // somebody wants them: what was left behind to fit is there again
-    if (name === "drums" && to > 0) made[i] = { ...made[i]!, drums: 0 };
+    if ((name === "drums" || name === "music") && to > 0) made[i] = { ...made[i]!, [name]: 0 };
     values[control] = to;
     note(control, to);
     if (name === "echo" || name === "speed" || name === "sync") {
@@ -343,20 +343,29 @@ export function createDesk(o: DeskOptions): Desk {
 
   const beatOf = (d: Deck) => {
     const g = d.grid();
-    // a grid that does not say is one somebody chose to put there
-    return g && (g.steady ?? 1) >= LOCKS ? g : null;
+    return isEven(g) ? g : null;
   };
-  /** The moment of the clock at which the next bar of a playing deck begins; as soon as can be when it keeps no beat. */
+  /** The time a deck keeps, a machine's or a person's; null where nothing can be brought into it. */
+  const timeOf = (d: Deck): Grid | null => {
+    const g = d.grid();
+    return g && keepsTime(g) ? evened(g) : null;
+  };
+  /** The moment of the clock at which the next bar of a playing deck begins; as soon as can be when it keeps no time. */
   function onTheBar(d: Deck, least: number): number {
     const now = o.now();
-    const g = beatOf(d);
+    const g = timeOf(d);
     const s = d.state();
     if (!g || !s.playing || !s.bpm) return now + least;
-    const speed = s.bpm / (g.bpm || s.bpm);
     const place = d.positionAt(now);
+    const speed = s.bpm / (tempoAt(g, place) || s.bpm);
     return now + (nextBar(g, place, least * speed) - place) / speed;
   }
-  /** A waiting deck comes in on the other one's bar, in step if the two can walk in step. Gives the moment. */
+  /**
+   * A waiting deck comes in on the other one's bar, in step if the two can be
+   * brought into one time. Gives the moment. A machine's beat leads: beside
+   * somebody's playing it comes in at the tempo they have there, and from its
+   * first beat on they are drawn along.
+   */
   function bringIn(to: 0 | 1, least: number, from?: number): number {
     const into = o.decks[to];
     const other = o.decks[to ? 0 : 1];
@@ -367,7 +376,18 @@ export function createDesk(o: DeskOptions): Desk {
       return o.now();
     }
     const at = onTheBar(other, least);
-    if (beatOf(into) && beatOf(other) && into.sync(other, true)) values[`${DECKS[to]}.sync`] = 1;
+    const theirs = timeOf(other);
+    const mine = timeOf(into);
+    if (mine && theirs) {
+      if (isEven(mine) && !isEven(theirs)) {
+        const tempo = tempoAt(theirs, other.positionAt(at), 16) * other.state().rate;
+        const rate = syncRate(mine.bpm, tempo, SYNC_MOST);
+        if (rate) {
+          into.setRate(rate);
+          if (other.sync(into, true)) values[`${DECKS[to ? 0 : 1]}.sync`] = 1;
+        }
+      } else if (into.sync(other, true)) values[`${DECKS[to]}.sync`] = 1;
+    }
     into.start({ at, ...(from === undefined ? {} : { from }) });
     return at;
   }
