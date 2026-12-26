@@ -368,7 +368,10 @@ export type Did = {
   key?: string;
   bpm?: number;
 };
-/** The names of what can happen to a sound; each but the last two also as "less …". */
+/**
+ * The names of what can happen to a sound; each but the last two also as "less …", and "no …" where
+ * there is none of it left (dirtier, echo, space, wobble, crushed, pumping).
+ */
 export const SOUND_WORDS = [
   "darker",
   "brighter",
@@ -434,7 +437,7 @@ function asMade<T extends { touch: Touch; unknown: string[] }>(h: T, words: stri
 function soundOf(t: Touch): string[] {
   const out: string[] = [];
   const add = (what: string, v: number | undefined) => {
-    if (v !== undefined) out.push(v > 0 ? what : `less ${what}`);
+    if (v !== undefined) out.push(v > 0 ? what : `${v ? "less" : "no"} ${what}`);
   };
   if (t.tone) out.push(t.tone < 0 ? "darker" : "brighter");
   add("dirtier", t.effects?.drive);
@@ -950,7 +953,9 @@ export function changeByWords(
       for (const [what, k, by, called] of TURNS)
         if (has(w, called)) {
           const neg = refused || too || has(w, LESS);
-          const go = by * lot * (neg ? -1 : 1);
+          // "no echo" is none, however much there was; "not so dry" is a step the other way
+          const none = refused && !too && !has(w, LESS) && by > 0 && k !== "tone";
+          const go = none ? -1 : by * lot * (neg ? -1 : 1);
           // said of all of it, dark and dirt are the point that bends the whole
           if (roles.length || (k !== "tone" && k !== "drive"))
             knob(roles.length ? roles : null, k, go);
@@ -959,7 +964,7 @@ export function changeByWords(
             bendBy(0, go < 0 ? Math.min(-go * 1.4, -bendOf(now).y) : -go * 1.4);
           else knob(null, k, go);
           did.push({
-            what: neg ? `less ${what}` : what,
+            what: none ? `no ${what}` : neg ? `less ${what}` : what,
             ...(roles.length ? { parts: roles } : {}),
           });
         }

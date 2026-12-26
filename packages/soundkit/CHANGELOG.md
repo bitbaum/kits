@@ -7,7 +7,8 @@ A sentence goes on from the one before.
 - New: `settled` reads a sentence against what a deck has now. "Darker", "more bass", "more
   echo" said twice went nowhere the second time; now each goes further, and never past the end.
   "Less echo" leaves some of it (it took it off), "a little echo" and "echo 30 %" are so much,
-  however much there was, and "less bass" after "more bass" is about as it was.
+  however much there was, and "less bass" after "more bass" is about as it was. In a piece
+  written in notes "no echo" is none as well (`no echo` in `Did.what`); it was a step less.
 - New: what follows. `onwardIn` hears "a bit more", "too much", "the opposite", "the same on
   the other one", "no, not that", "it was better before", "shorter"; `further`, `moveOnward`
   and `sayOnward` do it for a sound, a move and a piece written in notes. `insteadIn` is "no,
