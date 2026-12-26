@@ -12,7 +12,7 @@ import { instrumentsOf, selectTracks, type Selection } from "./filters.js";
 import { LOCKS } from "./fit.js";
 import { folded as plain } from "./letters.js";
 import { meansIn, type Means } from "./moments.js";
-import { asCalledHere, isWork, nameWord, piecesNamed } from "./names.js";
+import { asCalledHere, isKindOfPiece, isWork, nameWord, piecesNamed } from "./names.js";
 import { energyOf, soundDistance } from "./sound.js";
 
 export type Arc = "steady" | "rise" | "fall" | "wave";
@@ -145,6 +145,8 @@ export const LEXICON: Lexicon = {
     dreamlike: { Dreamlike: 1 },
     floating: { Dreamlike: 1, Vast: 0.4 },
     hazy: { Dreamlike: 1 },
+    ethereal: { Dreamlike: 1, Vast: 0.5 },
+    liquid: { Dreamlike: 0.8, Serene: 0.5 },
     sad: { Melancholic: 1 },
     melancholic: { Melancholic: 1 },
     melancholy: { Melancholic: 1 },
@@ -239,6 +241,10 @@ export const LEXICON: Lexicon = {
     japanese: "East Asia",
     china: "East Asia",
     chinese: "East Asia",
+    korea: "East Asia",
+    korean: "East Asia",
+    asia: "East Asia",
+    asian: "East Asia",
     india: "South Asia",
     indian: "South Asia",
     african: "Sub-Saharan Africa",
@@ -247,6 +253,11 @@ export const LEXICON: Lexicon = {
     ukrainian: "Eastern Europe",
     persian: "Middle East",
     iranian: "Middle East",
+    iran: "Middle East",
+    persia: "Middle East",
+    arabic: "Middle East",
+    arabian: "Middle East",
+    oriental: "Middle East",
     indonesian: "Southeast Asia",
     bali: "Southeast Asia",
   },
@@ -256,11 +267,12 @@ export const LEXICON: Lexicon = {
     "song songs playlist set mix sound sounds sounding tracks track play put make give want would like feel feeling feels mood vibe " +
     "help please maybe slowly " +
     "very really bit little more most kind sort that this but or so just please while when from into through day today now then time " +
-    "can could need let lets go going get getting ready am are was as if not too also old good nice beautiful great long short start end ending " +
-    "pretty lovely gorgeous wonderful amazing awesome cool best better favourite favorite famous popular new random whatever special surprise " +
+    "can could need let lets go going get getting ready am are was as if not too also old good nice great long short start end ending " +
+    "pretty wonderful amazing awesome cool best better favourite favorite famous popular new random whatever special surprise " +
     "everything all any one ones who which he she they them his her their there here what how wants perfect right proper real lot lots " +
     "full during after before around about than up down out off over have has had having do does doing did makes making come comes " +
-    "can't cannot couldn't i've it's that's there's let's know year years times days week weekend lately still where's late session glass cup " +
+    "can't cannot couldn't i've it's that's there's let's know year years times days week weekend lately still where's late session glass cup only solely purely simply falling " +
+    "monday tuesday wednesday thursday friday saturday " +
     "style genre type should must might other another different again listen listening hear show find search looking look ideas idea stuff thing things kinda"
   ).split(" "),
 };
@@ -564,6 +576,7 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
 
   // what nothing else knows may be a name all the same: "Beethoven's fifth", "a sonata", "Mondscheinsonate".
   // One such word next to others that do mean something is none ("a calm soul"), unless it is all of a title
+  // or a kind of piece ("a slow waltz")
   if (!wish.titles && (wish.unknown.length || (wish.like.length && numbers.length))) {
     const said = [...wish.like, ...wish.unknown, ...numbers].map(nameWord);
     const { found, all, has } = piecesNamed(said, cat.tracks, true);
@@ -577,7 +590,11 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
       best &&
       best.score >= 0.55 * all &&
       (called.length > 1 ||
-        (called.length === 1 && (byThem || isEmptyWish(wish) || whole())) ||
+        (called.length === 1 &&
+          (byThem ||
+            isEmptyWish(wish) ||
+            isKindOfPiece(nameWord(called[0] as string)) ||
+            whole())) ||
         (byThem && numbers.some(is)))
     ) {
       wish.titles = found.filter((x) => x.score >= 0.85 * best.score).map((x) => x.t.id);

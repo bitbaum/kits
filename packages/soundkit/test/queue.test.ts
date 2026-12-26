@@ -282,6 +282,38 @@ function hands() {
 const soon = () => new Promise<void>((r) => setTimeout(r, 0));
 const named = (name: string) => Object.assign(new Error(name), { name });
 
+test("player: the first piece can be named before the press, and is the one that plays", async () => {
+  const audio = fakeAudio();
+  const session = memory();
+  const o = {
+    catalogue: cat,
+    audio: audio as AudioLike,
+    src: (t: Track) => t.id,
+    session,
+    now: () => new Date(2026, 11, 20, 22),
+    frame: instant,
+    clock: () => 0,
+  };
+  const drawn = createPlayer({ ...o, audio: fakeAudio() as AudioLike, session: null });
+  await drawn.play();
+  const p = createPlayer(o);
+  let told = 0;
+  p.subscribe(() => told++);
+  p.cue();
+  const named = p.track().id;
+  assert.equal(named, drawn.track().id);
+  assert.notEqual(named, cat.tracks[0]!.id); // the first of the list is nobody's choice
+  assert.deepEqual([told, audio.src, p.started(), session.data.size], [1, "", false, 0]);
+  p.cue(); // named once
+  assert.equal(told, 1);
+  await p.play();
+  assert.equal(audio.src, named);
+  // one that was left in the middle stays
+  const later = createPlayer({ ...o, audio: fakeAudio() as AudioLike });
+  later.cue();
+  assert.equal(later.track().id, named);
+});
+
 test("player: a pause counts from the press, and play takes it back while it fades", async () => {
   const audio = fakeAudio();
   const time = hands();

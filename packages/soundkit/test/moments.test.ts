@@ -181,6 +181,15 @@ washing the dishes | Geschirr spülen | en faisant la vaisselle | lavando los pl
 playing chess | Schach spielen | jouer aux échecs | jugando al ajedrez | jogando xadrez
 in the bathtub | in der Badewanne | dans mon bain | en la bañera | na banheira
 I need courage | ich brauche Mut | j'ai besoin de courage | necesito valor | preciso de coragem
+in love | verliebt | amoureux | enamorado | apaixonado
+something beautiful | etwas Schönes | quelque chose de beau | algo hermoso | algo lindo
+an underground club | ein Underground-Club | un club underground | un club underground | um clube underground
+old music | alte Musik | musique ancienne | música antigua | música antiga
+wake me up | weck mich auf | réveille-moi | despiértame | me acorde
+euphoric | euphorisch | euphorique | eufórico | eufórico
+music to disappear in | Musik zum Verschwinden | musique pour disparaître | música para desaparecer | música para sumir
+only strings | nur Streicher | seulement des cordes | solo cuerdas | só cordas
+the end of the day | das Ende des Tages | la fin de la journée | el final del día | o fim do dia
 `;
 test("moments: the same moment asks for the same in five languages", () => {
   for (const line of SAME.trim().split("\n")) {
@@ -191,6 +200,26 @@ test("moments: the same moment asks for the same in five languages", () => {
       assert.deepEqual(wish(words, MOMENT_LANGS[i + 1]), want, `${words}, as ${english}`),
     );
   }
+});
+
+test("moments: where music is from is said in five languages", () => {
+  const rows: Record<string, string> = {
+    "East Asia": "Japanese | japanische | japonaise | japonesa | japonesa",
+    "South Asia": "from India | aus Indien | de l'Inde | de la India | da Índia",
+    "Sub-Saharan Africa": "from Africa | aus Afrika | d'Afrique | de África | da África",
+    "Eastern Europe": "Russian | russische | russe | rusa | russa",
+    "Middle East": "Persian | persische | persane | persa | persa",
+    "Southeast Asia": "from Bali | aus Bali | de Bali | de Bali | de Bali",
+  };
+  const [t] = cat.tracks;
+  const all = Object.keys(rows).map((region) => ({ ...t!, id: region, region }));
+  const world = { ...cat, regions: Object.keys(rows), tracks: all } as Catalogue;
+  for (const [region, row] of Object.entries(rows))
+    row.split("|").forEach((words, i) => {
+      const lang = MOMENT_LANGS[i]!;
+      const w = readWish(bare(words.trim(), lang), world, saidIn(lang).lexicon);
+      assert.deepEqual([w.must.region, w.unknown], [[region], []], words);
+    });
 });
 
 test("moments: each finds what one would put on", () => {

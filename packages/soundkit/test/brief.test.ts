@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   aimOf,
+  type Aim,
   byHand,
   FEELINGS,
   mannerAfter,
@@ -644,4 +645,34 @@ test("said where music is found: whether it is there, has to be made, or may be 
     assert.equal(aimOf(x, cat, { loaded: true }), "remake", x);
   for (const x of ["like Satie", "a rainy night", "something like Satie"])
     assert.equal(aimOf(x, cat, { loaded: true }), "find", x);
+  // a kind of music is music to be found; only what is to be added goes over what plays
+  const during: [Aim, string][] = [
+    ["find", "techno | Techno | techno | techno | techno"],
+    ["find", "with a beat | mit Beat | avec du rythme | con ritmo | com ritmo"],
+    ["find", "I want to dance | ich will tanzen | en dansant | quiero bailar | quero dan\u00e7ar"],
+    ["find", "put on some techno | leg Techno auf"],
+    [
+      "add",
+      "add a beat | leg einen Beat drunter | ajoute un beat | a\u00f1ade un ritmo | adicione uma batida",
+    ],
+    ["add", "add house beats | House-Beats dazu | ajoute des beats house"],
+    ["add", "give it a beat | gib ihm einen Beat | donne-lui un beat | dale un ritmo"],
+    [
+      "add",
+      "put drums under it | | mets une batterie dessous | ponle bater\u00eda | p\u00f5e bateria embaixo",
+    ],
+    ["add", "add some echo | | ajoute de l'\u00e9cho"],
+  ];
+  for (const [aim, row] of during)
+    for (const [i, x] of row
+      .split("|")
+      .map((w) => w.trim())
+      .entries()) {
+      const lang = ["en", "de", "fr", "es", "pt"][i];
+      if (!x) continue;
+      assert.equal(aimOf(x, cat, { lang, loaded: true }), aim, x);
+      // with nothing on there is nothing to add it to
+      if (aim === "add") assert.notEqual(aimOf(x, cat, { lang }), "add", x);
+    }
+  assert.equal(aimOf("something beautiful", cat), "find");
 });

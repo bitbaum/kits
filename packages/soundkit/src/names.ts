@@ -275,6 +275,13 @@ const indexes = new WeakMap<readonly Track[], Index>();
 const forms = new Set(Object.values(WORKS));
 /** Is it a kind of work, "sonata"? */
 export const isWork = (w: string): boolean => forms.has(w);
+const pieces = new Set(
+  "waltz nocturne prelude mazurka polonaise etude fugue toccata requiem aria minuet serenade".split(
+    " ",
+  ),
+);
+/** Is it what one piece may be, "waltz"? Nobody means anything else by it; a march may be a month. */
+export const isKindOfPiece = (w: string): boolean => forms.has(w) || pieces.has(w);
 function indexOf(tracks: readonly Track[]): Index {
   const old = indexes.get(tracks);
   if (old) return old;

@@ -31,7 +31,8 @@ player.setSelection({
   region: ["East Asia"],
   instrumental: ["1"],
 });
-await player.play(); // the first press draws a piece for this moment and fades in
+player.cue(); // draws the piece for this moment, so that the button can name it
+await player.play(); // and the first press plays it
 ```
 
 ## What it decides
@@ -180,6 +181,7 @@ Where music is looked for, a sentence may want some that is not there yet:
 aimOf("a rainy night", catalogue); // "find": there is some, look for it
 aimOf("write me a lullaby", catalogue); // "make": new music, whatever lullabies there are
 aimOf("make it a tango", catalogue, { loaded: true }); // "remake": what plays, in another manner
+aimOf("add a beat", catalogue, { loaded: true }); // "add": over what plays, which goes on
 aimOf("surprise me", catalogue); // "any"
 ```
 

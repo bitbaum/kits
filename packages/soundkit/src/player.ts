@@ -88,6 +88,11 @@ export type Player = {
   wasPlaying(): boolean;
   position(): number;
   duration(): number;
+  /**
+   * Draw the piece the first press will play, so that a button can name it. Nothing is
+   * loaded and nothing is kept; without it the draw is made by `play()`.
+   */
+  cue(): void;
   play(): Promise<void>;
   pause(): void;
   toggle(): void;
@@ -247,8 +252,13 @@ export function createPlayer(o: PlayerOptions): Player {
     emit("change");
   }
 
-  function play(): Promise<void> {
+  /** The first piece of a visit, unless there is one. */
+  const begin = () => {
     if (q.fresh) q = Q.begin(q, cat.tracks, opts());
+  };
+
+  function play(): Promise<void> {
+    begin();
     if (leaving && !audio.paused) {
       // taken back while it fades: it swells again from where it is
       leaving = false;
@@ -358,6 +368,11 @@ export function createPlayer(o: PlayerOptions): Player {
     wasPlaying: () => was,
     position,
     duration,
+    cue() {
+      if (!q.fresh) return;
+      begin();
+      emit("change");
+    },
     play,
     pause,
     toggle: () => (playing() ? pause() : void play()),
