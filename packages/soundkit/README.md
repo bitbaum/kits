@@ -460,7 +460,7 @@ long cymbal stays with the music. The bass and the voice cannot be taken out lik
 ## Two at once: do they fit, and why
 
 ```ts
-const fit = fitOver({ heard: a, at: decks[0].position() }, b);
+const fit = fitOver({ heard: a, at: decks[0].positionAt(now()) }, b);
 fit.notes; // { is: "moved", semitones: 1, before: 0.42, after: 0.93 }: one semitone up and they agree
 fit.beat; // { is: "brings", rate: 1, bpm: 84 }: the new one brings the beat, the other floats over it
 fit.room; // { is: "basses" }: one bass has to wait
