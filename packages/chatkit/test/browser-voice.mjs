@@ -240,6 +240,62 @@ try {
     check(!overflow, "nothing scrolls sideways at 320px");
     await context.close();
   }
+  // ── the same call, from the chat's own Talk button ──────────────────────
+  // ChatApp with `talk`: a product writes no voice code, and what is spoken
+  // is a turn of the open chat like a typed one.
+  {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 800 },
+      permissions: ["microphone"],
+    });
+    const page = await context.newPage();
+    await page.goto(`${base}?app=1`);
+    const talk = page.locator(".ck-app-talk");
+    await talk.waitFor({ timeout: 5000 });
+    const box = await talk.boundingBox();
+    check(box && box.width >= 40 && box.height >= 40, "the chat's header has a Talk button");
+    await talk.click();
+    await until(page, "listening");
+    await page.waitForTimeout(700);
+    await page.locator(".ck-voicemode-orb").click();
+    await until(page, "speaking");
+    check(
+      (await page.evaluate(() => window.__voice.spoken.at(-1))) === "The report, at five.",
+      "a spoken turn is answered by the chat's own transport and read aloud",
+    );
+    check(
+      (await page.evaluate(() => window.__voice.turns.join("|"))) === "what is next today",
+      "the turn was sent once, with the words that were heard",
+    );
+    await until(page, "listening");
+    await page.locator(".ck-voicemode-end").click();
+    await page.waitForSelector("dialog.ck-voicemode:not([open])", { state: "attached" });
+    const thread = await page.locator(".ck-app").innerText();
+    check(
+      thread.includes("what is next today") && thread.includes("The report, at five."),
+      "both sides of the spoken turn stand in the chat after the call",
+    );
+    await context.close();
+  }
+  // No answer from the chat ends the call with words, as everywhere else.
+  {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 800 },
+      permissions: ["microphone"],
+    });
+    const page = await context.newPage();
+    await page.goto(`${base}?app=1&answer=`);
+    await page.locator(".ck-app-talk").click();
+    await until(page, "listening");
+    await page.waitForTimeout(700);
+    await page.locator(".ck-voicemode-orb").click();
+    await until(page, "off");
+    check(
+      (await page.locator(".ck-voicemode-reason").innerText()).trim().length > 0,
+      "a turn the chat could not answer ends the call and says so",
+    );
+    await context.close();
+  }
 } finally {
   await browser.close();
   server.close();

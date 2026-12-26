@@ -957,6 +957,10 @@ where the browser's own recogniser runs) and cuts in while the answer is read.
 Open it from a tap. The microphone and the voice are never both open, and
 neither is open once the call is over; nothing heard twice, a failed
 transcription or an answer that never comes each end the call in words.
+A chat on `ChatApp` needs none of this: `<ChatApp talk />` puts a Talk button
+in the header and every spoken turn is a turn of the open chat (give
+`talk={{ speaker, labels }}` for a studio voice or a translated screen).
+
 `useVoiceMode` is the loop without the screen; `voiceModeReducer` is its rules.
 
 ### Under every answer — Copy, Listen, Share
