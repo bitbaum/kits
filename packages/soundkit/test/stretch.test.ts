@@ -277,6 +277,22 @@ describe("a record", () => {
     assert.ok(loudness(L, 2.2 * RATE, 2.3 * RATE) < 1e-3);
   });
 
+  it("lets the one before fade out when another is laid on it", () => {
+    const low = make(3, (t) => 0.5 * Math.sin(PI2 * 60 * t));
+    const r = record(low);
+    r.tell({ schedule: { output: 0, active: true, input: 0 } }, 0);
+    const at = 128 * 100;
+    run(r, 0, at);
+    r.tell({ schedule: { active: false, input: 0 } }, at);
+    r.tell({ layOut: 0, size: 1 }, at);
+    const [L] = run(r, at, at + 1280);
+    let step = Math.abs((L[0] as number) - (low[at - 1] as number));
+    for (let i = 1; i < L.length; i++)
+      step = Math.max(step, Math.abs((L[i] as number) - (L[i - 1] as number)));
+    assert.ok(step < 0.01, `a crack of ${step}`);
+    assert.equal(L[1000], 0);
+  });
+
   it("gives back a piece of itself", () => {
     let got: Float32Array[] = [];
     const r = record(noise, noise, (m) => "ask" in m && (got = m.channels));

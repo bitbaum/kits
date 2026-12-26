@@ -202,6 +202,8 @@ function look(read: ReadSound, at: number, step: number, re: Float32Array, im: F
 /** One reading of the recording. There are two while one place goes over into another. */
 class Voice {
   on = false;
+  /** What it plays: it ends with the recording it began with. */
+  private read: ReadSound = () => {};
   /** Speed and pitch apart from each other; otherwise the samples as they are. */
   apart = false;
   /** How loud it is, what it goes to, and by how much a sample. */
@@ -236,6 +238,7 @@ class Voice {
 
   begin(read: ReadSound, s: number, at: number, step: number, apart: boolean) {
     this.on = true;
+    this.read = read;
     this.apart = apart;
     this.step = step;
     this.at = step === 1 ? Math.round(at) : at;
@@ -258,8 +261,8 @@ class Voice {
   }
 
   /** The next window: its middle at `at` of the recording, its sound from `offset` on in what is summed up. */
-  private window(read: ReadSound, at: number, offset: number, first: boolean) {
-    const { re, im, outRe, outIm, wasRe, wasIm, step } = this;
+  private window(at: number, offset: number, first: boolean) {
+    const { read, re, im, outRe, outIm, wasRe, wasIm, step } = this;
     const even = Math.abs(at - this.at - HOP * step) < 0.01;
     // so much closer to the middle, or further from it, does everything in the window lie when it is heard
     const bend = first ? 0 : (HOP * step) / (at - this.at) - 1;
@@ -447,37 +450,30 @@ class Voice {
     return this.step === 1 ? Math.round(at) : at;
   }
   /** One of the windows it begins with; false when all of them are there. */
-  prepare(read: ReadSound, whole: Stretcher): boolean {
+  prepare(whole: Stretcher): boolean {
     if (!this.fresh) return false;
     const k = BEGIN - this.fresh;
-    this.window(read, this.place(this.hop + k * HOP, whole), k * HOP - HALF, k === 0);
+    this.window(this.place(this.hop + k * HOP, whole), k * HOP - HALF, k === 0);
     this.fresh--;
     return true;
   }
   /** The next hop: the last window that lies over it is looked at, and what the ones before gave moves up. */
-  private next(read: ReadSound, whole: Stretcher) {
+  private next(whole: Stretcher) {
     const s = this.hop;
     if (this.begun) {
       this.sumL.copyWithin(0, HOP);
       this.sumR.copyWithin(0, HOP);
       this.sumL.fill(0, SIZE - HOP);
       this.sumR.fill(0, SIZE - HOP);
-      this.window(read, this.place(s + HALF, whole), 0, false);
-    } else while (this.prepare(read, whole));
+      this.window(this.place(s + HALF, whole), 0, false);
+    } else while (this.prepare(whole));
     this.begun = true;
     this.hop = s + HOP;
     this.left = HOP;
   }
 
   /** The next `count` samples, added to `L` and `R` from `offset` on. */
-  play(
-    read: ReadSound,
-    whole: Stretcher,
-    L: Float32Array,
-    R: Float32Array,
-    offset: number,
-    count: number,
-  ) {
+  play(whole: Stretcher, L: Float32Array, R: Float32Array, offset: number, count: number) {
     for (let done = 0; done < count && this.on;) {
       let n = count - done;
       let l = outL;
@@ -485,7 +481,7 @@ class Voice {
       let first = 0;
       let scale = 1;
       if (this.apart) {
-        if (!this.left) this.next(read, whole);
+        if (!this.left) this.next(whole);
         n = Math.min(n, this.left);
         l = this.sumL;
         r = this.sumR;
@@ -493,7 +489,7 @@ class Voice {
         scale = 1 / WHOLE;
         this.left -= n;
       } else {
-        readAt(read, this.at, this.step, n, outL, outR);
+        readAt(this.read, this.at, this.step, n, outL, outR);
         this.at += n * this.step;
       }
       for (let i = 0; i < n; i++) {
@@ -530,8 +526,13 @@ export class Stretcher {
   private ready: { voice: Voice; part: Segment } | null = null;
   constructor(
     readonly rate: number,
-    private readonly read: ReadSound,
+    private read: ReadSound,
   ) {}
+  /** Another recording lies there from now on; what still sounds of the one before ends with that. */
+  put(read: ReadSound): void {
+    this.read = read;
+    this.drop();
+  }
 
   /**
    * What is to happen from a moment of the clock on (`output`, in seconds; now
@@ -583,7 +584,7 @@ export class Stretcher {
 
   /** The next `count` samples from the clock's `s` on, added to `L` and `R`. */
   play(s: number, L: Float32Array, R: Float32Array, count = L.length): void {
-    const { plan, read } = this;
+    const { plan } = this;
     for (let done = 0; done < count;) {
       const now = s + done;
       while (plan.length > 1 && (plan[1] as Segment).s <= now) {
@@ -610,8 +611,7 @@ export class Stretcher {
           this.start(g, now, main.at - HOP * main.step, 0.004, 0.004);
         else n = Math.min(n, main.left || HOP);
       } else if (main && !natural(g)) this.start(g, now, main.at, 0.02, 0.02);
-      for (const v of this.voices)
-        if (v.on && v !== this.ready?.voice) v.play(read, this, L, R, done, n);
+      for (const v of this.voices) if (v.on && v !== this.ready?.voice) v.play(this, L, R, done, n);
       done += n;
     }
     this.prepare(s + count);
@@ -620,10 +620,7 @@ export class Stretcher {
   private prepare(now: number) {
     const { main } = this;
     const next = this.plan[1];
-    if (this.ready && this.ready.part !== next) {
-      this.ready.voice.on = false;
-      this.ready = null;
-    }
+    if (this.ready?.part !== next) this.drop();
     if (!next?.active || natural(next) || (next.on && main?.apart)) return;
     if (!this.ready) {
       const voice = this.free();
@@ -631,7 +628,12 @@ export class Stretcher {
       const at = next.on && main ? main.at + (next.s - now) * main.step : next.input;
       this.lay(voice, next, next.s, at);
     }
-    this.ready.voice.prepare(this.read, this);
+    this.ready.voice.prepare(this);
+  }
+  /** What was looked at for later is not wanted any more. */
+  private drop() {
+    if (this.ready) this.ready.voice.on = false;
+    this.ready = null;
   }
   /** A voice nobody hears, or the one that is heard least. */
   private free(): Voice {

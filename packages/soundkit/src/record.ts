@@ -12,7 +12,7 @@
  * and `createRecord` is what a page holds in its hand.
  */
 import type { StretchOrder } from "./deck.js";
-import { readAlong, Stretcher } from "./stretch.js";
+import { readAlong, Stretcher, type ReadSound } from "./stretch.js";
 
 export { Stretcher, type ReadSound } from "./stretch.js";
 
@@ -53,11 +53,16 @@ const FASTEST = 14;
 /** How often a hand's record says where it is, in seconds. */
 const TELLS = 0.03;
 
+/** A recording in parts of `size` samples, and the drums in them, as far as they are here. */
+type Reel = {
+  size: number;
+  parts: (Float32Array[] | null)[];
+  beat: (Int16Array[] | null | undefined)[];
+};
+
 export class RecordPlayer {
-  private parts: (Float32Array[] | null)[] = [];
-  private beat: (Int16Array[] | null)[] = [];
-  private size = 1;
-  private total = 0;
+  private reel: Reel = { size: 1, parts: [], beat: [] };
+  private read: ReadSound = () => {};
   /** Loudness of the drums and of the rest: what it goes to, and at the beginning and the end of this moment. */
   private readonly aim = { drums: 1, music: 1 };
   private readonly was = { drums: 1, music: 1 };
@@ -84,7 +89,7 @@ export class RecordPlayer {
     private readonly rate: number,
     private readonly say: (m: RecordSays) => void = () => {},
   ) {
-    this.stretcher = new Stretcher(rate, this.read);
+    this.stretcher = new Stretcher(rate, this.reads(this.reel));
     // what runs for the first time runs slowly: once through everything while nobody listens
     const [l, r] = [new Float32Array(128), new Float32Array(128)];
     this.stretcher.schedule({ output: 0, active: true, input: 0, rate: 1.1, semitones: 1 }, 0);
@@ -97,20 +102,23 @@ export class RecordPlayer {
   /** What a page tells it; `clock` is the next sample. */
   tell(m: RecordOrder, clock: number): void {
     if ("layOut" in m) {
-      this.total = m.layOut;
-      this.size = Math.max(1, m.size);
-      this.parts = Array.from({ length: Math.ceil(m.layOut / this.size) }, () => null);
-      this.beat = [];
+      const size = Math.max(1, m.size);
+      const parts = Array.from({ length: Math.ceil(m.layOut / size) }, () => null);
+      this.reel = { size, parts, beat: [] };
+      this.read = this.reads(this.reel);
+      // what still sounds of the one before ends with that one, not with a crack
+      this.stretcher.put(this.read);
       this.hand.mode = "";
     } else if ("part" in m) {
-      if (m.part < this.parts.length) this.parts[m.part] = m.channels;
-    } else if ("drums" in m) this.beat[m.drums] = m.channels;
+      if (m.part < this.reel.parts.length) this.reel.parts[m.part] = m.channels;
+    } else if ("drums" in m) this.reel.beat[m.drums] = m.channels;
     else if ("loud" in m) Object.assign(this.aim, m.loud);
     else if ("schedule" in m) this.stretcher.schedule(m.schedule, clock);
     else if ("hand" in m) this.takes(m.hand, clock);
     else {
       const channels = [new Float32Array(m.count), new Float32Array(m.count)];
-      this.copy(m.from, m.count, channels[0] as Float32Array, channels[1] as Float32Array);
+      const [L, R] = channels as [Float32Array, Float32Array];
+      copy(this.reel, m.from, m.count, L, R);
       this.say({ ask: m.ask, channels });
     }
   }
@@ -128,55 +136,35 @@ export class RecordPlayer {
     this.turned(s, L, R, count);
   }
 
-  /** What lies in the recording there, as it was recorded; silence where there is nothing, or nothing yet. */
-  private copy(from: number, count: number, L: Float32Array, R: Float32Array) {
-    const { size, parts } = this;
-    const end = from + count;
-    for (let at = from; at < end;) {
-      const p = Math.floor(at / size);
-      const to = Math.min(end, (p + 1) * size);
-      const part = parts[p];
-      const left = part?.[0];
-      const a = at - p * size;
-      const n = left ? Math.max(0, Math.min(to - at, left.length - a)) : 0;
-      if (left && n) {
-        L.set(left.subarray(a, a + n), at - from);
-        R.set((part[1] ?? left).subarray(a, a + n), at - from);
-      }
-      L.fill(0, at - from + n, to - from);
-      R.fill(0, at - from + n, to - from);
-      at = to;
-    }
-  }
-
-  /** As it is to be heard: the drums in it and the rest of it, each as loud as somebody wants it. */
-  private readonly read = (from: number, count: number, L: Float32Array, R: Float32Array) => {
-    this.copy(from, count, L, R);
-    const { was, now, size, beat } = this;
-    if (was.drums === 1 && was.music === 1 && now.drums === 1 && now.music === 1) return;
-    const end = from + count;
-    for (let at = Math.max(0, from); at < end;) {
-      const p = Math.floor(at / size);
-      const to = Math.min(end, (p + 1) * size);
-      const drums = beat[p];
-      const left = drums?.[0];
-      // not taken out yet: as it was recorded
-      if (left) {
-        const right = drums[1] ?? left;
-        const n = Math.min(to - at, left.length - (at - p * size));
-        for (let i = 0; i < n; i++) {
-          const o = at - from + i;
-          const x = o / count;
-          const music = was.music + (now.music - was.music) * x;
-          const more = (was.drums + (now.drums - was.drums) * x - music) / 16384;
-          const k = at - p * size + i;
-          L[o] = music * (L[o] as number) + more * (left[k] as number);
-          R[o] = music * (R[o] as number) + more * (right[k] as number);
+  /** Reads a recording as it is to be heard: the drums in it and the rest of it, each as loud as somebody wants it. */
+  private reads(reel: Reel): ReadSound {
+    const { was, now } = this;
+    const { size, beat } = reel;
+    return (from, count, L, R) => {
+      copy(reel, from, count, L, R);
+      if (was.drums === 1 && was.music === 1 && now.drums === 1 && now.music === 1) return;
+      const end = from + count;
+      for (let at = Math.max(0, from); at < end;) {
+        const p = Math.floor(at / size);
+        const to = Math.min(end, (p + 1) * size);
+        const drums = beat[p];
+        const left = drums?.[0];
+        // not taken out yet: as it was recorded
+        if (left) {
+          const right = drums[1] ?? left;
+          const a = at - p * size;
+          for (let k = a, o = at - from; k < left.length && o < to - from; k++, o++) {
+            const x = o / count;
+            const music = was.music + (now.music - was.music) * x;
+            const more = (was.drums + (now.drums - was.drums) * x - music) / 16384;
+            L[o] = music * (L[o] as number) + more * (left[k] as number);
+            R[o] = music * (R[o] as number) + more * (right[k] as number);
+          }
         }
+        at = to;
       }
-      at = to;
-    }
-  };
+    };
+  }
 
   private takes(o: HandOrder, clock: number) {
     const h = this.hand;
@@ -258,5 +246,31 @@ export class RecordPlayer {
       h.told = t;
       this.say({ hand: { at: h.at, speed: h.speed } });
     }
+  }
+}
+
+/** What lies in the recording there, as it was recorded; silence where there is nothing, or nothing yet. */
+function copy(
+  { size, parts }: Reel,
+  from: number,
+  count: number,
+  L: Float32Array,
+  R: Float32Array,
+) {
+  const end = from + count;
+  for (let at = from; at < end;) {
+    const p = Math.floor(at / size);
+    const to = Math.min(end, (p + 1) * size);
+    const part = parts[p];
+    const left = part?.[0];
+    const a = at - p * size;
+    const n = left ? Math.max(0, Math.min(to - at, left.length - a)) : 0;
+    if (left && n) {
+      L.set(left.subarray(a, a + n), at - from);
+      R.set((part[1] ?? left).subarray(a, a + n), at - from);
+    }
+    L.fill(0, at - from + n, to - from);
+    R.fill(0, at - from + n, to - from);
+    at = to;
   }
 }
