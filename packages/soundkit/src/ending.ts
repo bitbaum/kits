@@ -91,7 +91,11 @@ function clockIn(text: string, lang: Lang, now: Date) {
   const [, on, atMidnight, halfOf, whole, ...more] = m;
   const said = numbers[(halfOf ?? whole) as string] ?? Number(halfOf ?? whole ?? 0);
   // "halb elf" is half past ten
-  const minute = halfOf ? (lang === "de" ? -30 : 30) : Number(more.find((x) => /^\d/.test(x ?? "")) ?? 0);
+  const minute = halfOf
+    ? lang === "de"
+      ? -30
+      : 30
+    : Number(more.find((x) => /^\d/.test(x ?? "")) ?? 0);
   if (said > 24 || minute > 59) return null;
   // "at 11" is the next one, by day or by night, unless it says which
   const noon = more.find((x) => x === "a" || x === "p");
@@ -159,7 +163,9 @@ export function endingIn(text: string, lang = "en", now = new Date()): Ending | 
     commandIn(s, l) === "stop" || moveIn(s, l)?.do === "fade" || !tidy(s.replace(OVER, " "));
   /** An order to stop, with or without the small words around it. */
   const isStop = (s: string, l: string) =>
-    s !== "" && (isOver(s, l) || (tidy(s.replace(AROUND, " ")) !== "" && isOver(tidy(s.replace(AROUND, " ")), l)));
+    s !== "" &&
+    (isOver(s, l) ||
+      (tidy(s.replace(AROUND, " ")) !== "" && isOver(tidy(s.replace(AROUND, " ")), l)));
   const isPlay = (s: string, l: string) => {
     const left = tidy(s.replace(AROUND, " "));
     return left === "" || commandIn(left, l) === "play";

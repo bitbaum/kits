@@ -258,7 +258,7 @@ export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): B
   const said = saidIn(langOf(whole, lang));
   const lexicon = o.lexicon ?? said.lexicon;
   const s = ` ${plain(whole)} `;
-  if (open && A_WHOLE_ONE.test(s)) {
+  if (open && A_WHOLE_ONE.test(s) && !has(s, NEW)) {
     const anew = readBrief(text, cat, { ...o, project: null });
     if (anew.do === "new" || anew.do === "any") return anew;
   }

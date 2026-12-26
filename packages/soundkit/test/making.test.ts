@@ -294,6 +294,11 @@ test("what somebody says about a track in their own words happens to it", () => 
       assert.deepEqual(c.unknown, [], what);
     }
   }
+  // "tune" is no part here, and what stands as it is wished has been understood
+  const off = changeByWords(p, "out of tune");
+  assert.deepEqual([off.did[0]?.by, off.project.tracks.some((t) => t.mute)], [["wobble"], false]);
+  const as = changeByWords(p, "open the filter");
+  assert.deepEqual([as.did, as.unknown, as.project], [[], [], p]);
   const lost = changeByWords(p, "make it sound expensive");
   assert.deepEqual([lost.did, lost.unknown], [[], ["expensive"]]);
   assert.equal(lost.project, p);
@@ -361,6 +366,7 @@ test("single drums by their names, a key by its name, and where the beat drops",
   assert.ok(gone > 0 && gone <= p.metre * 2);
   assert.equal(drop.beats, p.beats);
   assert.ok(drum(say("add a break"), "kick").length < drum(drop, "kick").length);
+  assert.equal(drum(say("build it up"), "kick").length, drum(drop, "kick").length);
   const back = say("play it backwards");
   assert.ok(
     of(back, "original").every((t) => t.clips.every((c) => c.kind === "sound" && c.reverse)),

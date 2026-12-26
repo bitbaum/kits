@@ -500,6 +500,8 @@ test("say: a change is carried out with the pads of the desk, and taken back who
   assert.equal(decks[0].state().rate, 1);
   change("10% faster");
   assert.equal(decks[0].state().rate, 1.1);
+  change("half speed");
+  assert.equal(decks[0].state().rate, 0.5, "of its own, however it was bent before");
   const before = done.length;
   change("cut the bass");
   assert.equal(laid["0.low"], -1);

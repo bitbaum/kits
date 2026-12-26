@@ -287,6 +287,21 @@ test("desk: a build-up gets thinner and shorter, holds its breath for a beat, an
   near(heard[0]!.tone, 0);
 });
 
+test("desk: a record builds up while the other one joins it, and not while it goes over", () => {
+  const { desk, rose, key, wait } = rig();
+  key("KeyA");
+  wait(1);
+  desk.join(1, { seconds: 30 });
+  wait(3);
+  assert.ok(desk.build(0) > 0);
+  assert.equal(rose.length, 1);
+  assert.equal(desk.build(0, { bars: 0 }), 0);
+  desk.go(1, { style: "fade", seconds: 20 });
+  wait(1);
+  assert.equal(desk.build(0), 0);
+  assert.equal(desk.state().building, null);
+});
+
 test("desk: building up as the way over drops the other record, and one that floats is cut in the time of what comes", () => {
   const { desk, decks, heard, over, rose, key, wait, now } = rig();
   key("KeyA");

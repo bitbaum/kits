@@ -410,7 +410,19 @@ input.onmidimessage = (e) => {
 };
 // call desk.tick() on every frame: it moves what takes time and keeps the decks in step
 desk.pads.set(0, "water", 0.6); // eight things to do to a record: PADS
+desk.set("a.swirl", 0.6); // and three that move by themselves: MOTIONS
 desk.go(1, { style: "spin" }); // WAYS_OVER, on the next bar
+desk.swapBass(); // one gives it up, the other gets it
+```
+
+A build-up and a drop: the record gets thinner and higher, its last beats go round
+in shorter and shorter loops, a beat of silence, and on the bar it is all there again.
+
+```ts
+const riser = createRiser(ctx, ctx.destination); // noise that climbs, and drums that roll
+createDesk({ ..., onRise: (climb) => (climb ? riser.start(climb) : riser.stop()) });
+desk.build(0); // over four bars; again, or { bars: 0 }, calls it off
+desk.go(1, { style: "rise" }); // the same, and it is the other record that drops
 ```
 
 ## Two at once: do they fit, and why
@@ -443,6 +455,35 @@ if (said.find) load(answerFind(said.find, catalogue, { beside: piece })[0]);
 said.find?.where; // "beside": "mix it with Satie", "what fits?"; "instead": "something else"
 said.unknown; // what it did not understand: ask the person, or a model
 ```
+
+## What a DJ says
+
+`readSay` reads what is said about the sound. What a hand does comes first:
+
+```ts
+stepsIn("loop four bars, then no bass on the right");
+// [{ move: { do: "loop", long: { n: 4, of: "bars" } } }, { on: 1, words: "no bass" }]
+moveIn("play it backwards"); // { do: "backwards" }; null for what is no such move
+moveIn("go to the best part"); // { do: "place", at: "best" }
+placeOf("best", { track, heard, seconds }); // and where that is, in seconds
+```
+
+Each step is a move or words for `readSay`, and `on` says which record is meant, where
+that was said. `moves.ts` lists them all: loops, going over, both together, ahead and
+back, places, backwards, a scratch, a build-up, a drop, the bass changing places, and more.
+
+And when it should stop:
+
+```ts
+endingIn("stop in 20 minutes"); // 20
+endingIn("play until midnight"); // the minutes that are left
+endingIn("until I fall asleep"); // SLEEPY, half an hour
+endingIn("stop after this one"); // "piece": player.stopAfter(true)
+endingIn("don't stop"); // "never"
+player.pause(20_000); // out over twenty seconds, for somebody who is nearly asleep
+```
+
+All of it in English, German, French, Spanish and Portuguese, without a model.
 
 ## What somebody likes
 

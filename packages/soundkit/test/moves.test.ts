@@ -60,6 +60,11 @@ test("moves: what is a button as well does the same there", () => {
 
 test("endings: when the music is to stop", () => {
   all(ENDINGS, (s, lang) => String(endingIn(s, lang) ?? "-"));
+  // by the clock: it is half past nine in the evening
+  const now = new Date(2026, 11, 26, 21, 30);
+  all(CLOCKS, (s, lang) => String(endingIn(s, lang, now) ?? "-"));
+  assert.equal(endingIn("stop at 11", "en", new Date(2026, 11, 26, 9, 0)), 120);
+  assert.equal(endingIn("until midnight", "en", new Date(2026, 11, 26, 0, 0)), 24 * 60);
 });
 
 const NOTHING = { tracks: [], genres: [], regions: [], eras: [], moods: [], vibes: [] };
@@ -159,6 +164,8 @@ other:"mach lauter" |  | mach die andere lauter
 - | add a beat | mach einen Beat dazu | ajoute un beat | añade un ritmo | adiciona uma batida
 - | drop the beat | ohne Beat | sans batterie | sin batería | sem bateria
 - | another one | was anderes | autre chose | otra cosa | outra coisa
+place at=best | from the best part | ab der besten Stelle | à partir du meilleur passage | desde la mejor parte | a partir da melhor parte
+place at=best | just the best part | nur die schönste Stelle | seulement le meilleur passage | solo la mejor parte | só a melhor parte
 mute | mute it | schalte es stumm | mets-le en sourdine | siléncialo | muta isso
 unmute | bring it back | hol es zurück | ramène-le | tráelo de vuelta | traz de volta
 1:mute | mute the right one | die rechte stumm | coupe le son à droite | silencia la derecha | silencia a direita
@@ -227,6 +234,38 @@ never | cancel the timer | kein Timer | annule le minuteur | cancela el temporiz
 - | something for the end of the day | etwas für den Feierabend | pour la fin de la journée | para el final del día | para o fim do dia
 - | play 20 minutes of Chopin | spiel 20 Minuten Chopin | joue 20 minutes de Chopin | toca 20 minutos de Chopin | toca 20 minutos de Chopin
 - | after the rain | nach dem Regen | après la pluie | después de la lluvia | depois da chuva
+`;
+
+const CLOCKS = `
+150 | stop at midnight | um Mitternacht aufhören | arrête à minuit | para a medianoche | para à meia-noite
+150 | turn the music off at midnight | mach die Musik um Mitternacht aus | éteins la musique à minuit | apaga la música a medianoche | desliga a música à meia-noite
+150 | play until midnight | spiel bis Mitternacht | joue jusqu'à minuit | toca hasta medianoche | toca até meia-noite
+150 | until midnight | bis Mitternacht | jusqu'à minuit | hasta medianoche | até a meia-noite
+90 | stop at 11 | um 11 aufhören | arrête à 11 h | para a las 11 | para às 11
+90 | turn it off at 11 pm | um 23 Uhr ausschalten | éteins à 23 h | apágala a las 23:00 | desliga às 23h
+105 | stop at 11:15 | stopp um 23:15 | arrête à 23h15 | para a las 23:15 | para às 23:15
+90 | play until 11 | spiel bis elf | joue jusqu'à 23 heures | sigue tocando hasta las 11 | continua até as 11
+90 | keep playing until 11 pm | spiel bis 23 Uhr weiter | continue jusqu'à 23 h | sigue hasta las once | toca até as onze
+60 | stop at half past ten | um halb elf aufhören | arrête à 22 heures et demie | para a las diez y media | para às dez e meia
+30 | sleep timer | Schlaftimer | minuteur | temporizador | temporizador
+30 | set a sleep timer | stell einen Schlaftimer | mets un minuteur | pon un temporizador | coloca um temporizador
+30 | until I fall asleep | bis ich einschlafe | jusqu'à ce que je m'endorme | hasta que me duerma | até eu dormir
+30 | play until I'm asleep | spiel, bis ich eingeschlafen bin | joue jusqu'à ce que je dorme | toca hasta que me duerma | toca até eu adormecer
+30 | stop when I'm asleep | hör auf, wenn ich eingeschlafen bin | arrête quand je dors | para cuando me duerma | para quando eu dormir
+20 | only 20 more minutes | nur noch 20 Minuten | plus que 20 minutes | solo 20 minutos más | só mais 20 minutos
+20 | 20 more minutes, then stop | noch 20 Minuten, dann aus | encore 20 minutes, puis arrête | 20 minutos más y luego para | mais 20 minutos e depois para
+20 | fade out in 20 minutes | in 20 Minuten ausblenden | fondu dans 20 minutes
+20 |  | in 20 Minuten ist Schluss | dans 20 minutes c'est fini
+- | fade out in 10 seconds | in 10 Sekunden ausblenden
+- | at the sea | am Meer | à la mer | en el mar | no mar
+- | music for 11 pm | Musik für 23 Uhr
+- | until the morning comes | bis zum Morgen | jusqu'au matin | hasta la mañana | até de manhã
+- | 11 | elf | onze | once | onze
+- | a rainy night at 3 am | eine Regennacht um 3 Uhr
+- | go to 1:30 | zu 1:30 | va à 1:30 | ve a 1:30 | vai para 1:30
+- | loop at 11
+- | a las cinco de la tarde |  |  | a las cinco de la tarde
+- | round midnight | um Mitternacht | à minuit | a medianoche | à meia-noite
 `;
 
 const WORDS = `

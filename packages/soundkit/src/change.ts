@@ -909,9 +909,13 @@ export function changeByWords(
         continue;
       }
     }
-    // "a slow tango": the manner, and how; but "a slow waltz" is called so
-    if (manner && !own && !too && !asked.length && !kit.length) {
-      const rest = w.split(" ").filter((x) => !SIMPLE.has(x)).join(" ");
+    // "a slow tango": the manner, and how; but "a slow waltz" is called so, and "like an old tape" is a sound
+    const isSound = heard.heard.some((x) => x.includes(" ") && mannerIn(` ${flat(x)} `) === manner);
+    if (manner && !own && !too && !asked.length && !kit.length && !isSound) {
+      const rest = w
+        .split(" ")
+        .filter((x) => !SIMPLE.has(x))
+        .join(" ");
       const itsName = mannerIn(rest) !== manner;
       if (itsName) {
         now = untouched;
