@@ -83,17 +83,13 @@ const refused = (s: string, name: string) =>
     s.slice(0, s.indexOf(` ${name} `) + 1),
   );
 
-/** "make a remix of the fifth sonata a la boards of canada". `more` adds names for styles in other languages. */
-export function readIdea(
-  text: string,
-  tracks: readonly Track[],
-  more: Record<string, string> = {},
-): Idea {
-  let s = asCalledHere(` ${plain(text)} `);
-  // what stands in a title says nothing of a manner: "Music for Piano, Koto and Tape"
-  const title = titleIn(s, tracks);
-  if (title) s = s.replace(` ${title.said} `, ` ${TITLE} `);
-  const names: [string, string][] = Object.entries(STYLES).flatMap(([k, v]) =>
+const NO_MORE: Record<string, string> = {};
+const called = new WeakMap<Record<string, string>, [string, string][]>();
+/** What every style is called, in the order in which they are looked for. */
+function namesOf(more: Record<string, string>): readonly [string, string][] {
+  let names = called.get(more);
+  if (names) return names;
+  names = Object.entries(STYLES).flatMap(([k, v]) =>
     [k, ...v.called].map((n): [string, string] => [plain(n), k]),
   );
   names.push(["drumnbass", "liquid drum and bass"], ["rhythmnsound", "dub techno"]);
@@ -102,6 +98,21 @@ export function readIdea(
   // drums" is a manner only where nothing else is
   const last = ([n, k]: [string, string]) => (n.startsWith("no ") ? 2 : byHand(k) ? 1 : 0);
   names.sort((a, b) => last(a) - last(b) || b[0].length - a[0].length);
+  called.set(more, names);
+  return names;
+}
+
+/** "make a remix of the fifth sonata a la boards of canada". `more` adds names for styles in other languages. */
+export function readIdea(
+  text: string,
+  tracks: readonly Track[],
+  more: Record<string, string> = NO_MORE,
+): Idea {
+  let s = asCalledHere(` ${plain(text)} `);
+  // what stands in a title says nothing of a manner: "Music for Piano, Koto and Tape"
+  const title = titleIn(s, tracks);
+  if (title) s = s.replace(` ${title.said} `, ` ${TITLE} `);
+  const names = namesOf(more);
   let style: string | null = null;
   let rest = s;
   // "minimal music" is not "minimal", whichever of the two has a beat

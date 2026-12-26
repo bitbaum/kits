@@ -108,11 +108,11 @@ const SO: Record<string, readonly [Row, Row]> = {
     ],
     [
       "aggressive|hectic|frantic|nervous|restless|stressful|stressy|stressed|chaotic|agitated|manic|jumpy|violent|" +
-        "overwhelming|exhausting|tiring|annoying|busy|frenetic|crazy|tense|full on|in my face",
-      "aggressiv|hektisch|nervos|unruhig|stressig|chaotisch|aufgeregt|aufgedreht|anstrengend|nervig|brutal|gehetzt|verruckt|hibbelig|ubertrieben",
-      "agressi(?:f|ve)s?|agitee?s?|nerveu(?:x|se)s?|stressante?s?|chaotiques?|excitee?s?|violente?s?|brutale?s?|fatigante?s?|bourrine?s?|speed|frenetiques?|enervante?s?|dingues?|fous?|folles?",
+        "overwhelming|exhausting|tiring|busy|frenetic|crazy|tense|full on|in my face",
+      "aggressiv|hektisch|nervos|unruhig|stressig|chaotisch|aufgeregt|aufgedreht|anstrengend|brutal|gehetzt|verruckt|hibbelig|ubertrieben",
+      "agressi(?:f|ve)s?|agitee?s?|nerveu(?:x|se)s?|stressante?s?|chaotiques?|excitee?s?|violente?s?|brutale?s?|fatigante?s?|bourrine?s?|speed|frenetiques?|dingues?|fous?|folles?",
       "agresiv[oa]s?|agitad[oa]s?|nervios[oa]s?|estresantes?|caotic[oa]s?|violent[oa]s?|acelerad[oa]s?|frenetic[oa]s?|brutal(?:es)?|agobiantes?|cansin[oa]s?|loc[oa]s?|pesad[oa]s?",
-      "agressiv[oa]s?|agitad[oa]s?|nervos[oa]s?|estressantes?|caotic[oa]s?|violent[oa]s?|acelerad[oa]s?|frenetic[oa]s?|brutal|cansativ[oa]s?|louc[oa]s?|puxad[oa]s?|irritantes?",
+      "agressiv[oa]s?|agitad[oa]s?|nervos[oa]s?|estressantes?|caotic[oa]s?|violent[oa]s?|acelerad[oa]s?|frenetic[oa]s?|brutal|cansativ[oa]s?|louc[oa]s?|puxad[oa]s?",
     ],
   ],
   slower: [
@@ -466,6 +466,8 @@ export type Degree = {
   /** "Something less sad": that is other music, and not what plays. */
   asks?: true;
 };
+const WEAK =
+  /(?<!\p{L})(?:weak|faint|feeble|subtle|schwach|dezent|faibles?|discrete?s?|debil(?:es)?|floj[oa]s?|frac[oa]s?|discret[oa]s?)(?!\p{L})/u;
 export type DegreeOptions = {
   /** Is it an open piece in the studio? Then it can be made longer, and emptier. */
   studio?: boolean;
@@ -511,6 +513,8 @@ export function degreeIn(text: string, page: string, o: DegreeOptions = {}): Deg
       const sound = only ? null : nameOf(hearTouch(bare(x) || x, saidIn(lang).touches).touch);
       const named = word?.means ?? sound;
       if (!named) continue;
+      // "the echo is too weak": there is to be more of it
+      if (sound && way === "less" && WEAK.test(x)) return { means: sound, minds: true };
       if (way === "bad" && !word?.bad && !(SAID_SO[lang]?.test(s) && MINDED.has(named))) continue;
       const means = way === "more" || way === "yet" ? named : LESS_OF[named];
       if (!means) continue;

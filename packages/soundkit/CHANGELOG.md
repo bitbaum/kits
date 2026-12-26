@@ -22,6 +22,15 @@ A sentence goes on from the one before.
 - New: the drums' own loudness (`Touch.drums`, "louder drums"); three questions in `commandIn`
   ("facts", "why", "help"); short and long pieces (`wish.must.length`); "…, then stop";
   `keyCalled` says keys as people call them in five languages.
+- New: a part of what plays, while something plays. "The bass is too loud", "less drums" and
+  "make this song slower" change it, for `aimOf` and `plainly` alike; they looked for other
+  music, or began to write a new song. "Music with more bass" still looks for some.
+- Fixed: nothing does its opposite. "I can't hear the echo", "je peux vivre sans écho", "apaga
+  la batería" and "the echo has to go" are heard as what they ask for. Every effect, wanted and
+  unwanted, in fifty ways and five languages: of 1,470 sentences 245 did the opposite, now none.
+- Fixed: a sentence is read at once. One with words that nobody knows looked through all the
+  titles time and again, up to six seconds long. On average it is 6 ms now; it was 190. Needs
+  `@bitbaum/searchkit` 0.2.5.
 - Understood as well: turning a thing down or up, per cent of an effect, "the echo is too
   loud", high and low cut, a telephone filter, more words for the speed. French "plus de" is
   more of it, and "marre de la batterie" is none.

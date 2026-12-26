@@ -76,11 +76,11 @@ const WORDS: Record<Command, readonly [string, string, string, string, string]> 
     "salva, salvar, salve, salva isso, guarda, guardar, guarda isso, baixar, baixa, exportar",
   ],
   next: [
-    "next, the next, play next, play the next, play me the next, go to the next, next up, skip, skip it, skip to the next, forward, move on, not this, boring, this is boring",
-    "weiter, nächstes, nächster, nächste, das nächste, den nächsten, spiel das nächste, spiel den nächsten, geh zum nächsten, zum nächsten, überspringen, das überspringen, überspring das, spring weiter, skip, nicht das, das nicht, langweilig, das ist langweilig",
-    "suivant, suivante, le suivant, la suivante, le morceau suivant, la chanson suivante, joue le suivant, joue la suivante, passe, passer, passe au suivant, passe à la suivante, passer au suivant, passer à la suivante, passe ça, saute, sauter, saute ça, pas ça, pas celle-là, pas celui-là, ennuyeux, c'est ennuyeux",
-    "siguiente, la siguiente, el siguiente, la canción siguiente, pon la canción siguiente, pasa, pasar, pásala, pasa a la siguiente, pon la siguiente, toca la siguiente, salta, saltar, sáltala, salta esto, sáltate esto, sáltatela, esta no, aburrido, qué aburrido, es aburrido",
-    "próxima, próximo, a próxima, o próximo, a música seguinte, toca a próxima, passa para a próxima, pula para a próxima, pula, pular, pule, pula isso, pular isso, avança, avançar, essa não, chato, que chato, é chato, isso é chato",
+    "next, the next, play next, play the next, play me the next, go to the next, next up, skip, skip it, skip to the next, forward, move on, not this, boring, this is boring, annoying, too annoying, this is annoying, this is too annoying, that is annoying",
+    "weiter, nächstes, nächster, nächste, das nächste, den nächsten, spiel das nächste, spiel den nächsten, geh zum nächsten, zum nächsten, überspringen, das überspringen, überspring das, spring weiter, skip, nicht das, das nicht, langweilig, das ist langweilig, nervt, das nervt, das nervt mich, dieses nervt, nervig, zu nervig, das ist nervig, das ist zu nervig",
+    "suivant, suivante, le suivant, la suivante, le morceau suivant, la chanson suivante, joue le suivant, joue la suivante, passe, passer, passe au suivant, passe à la suivante, passer au suivant, passer à la suivante, passe ça, saute, sauter, saute ça, pas ça, pas celle-là, pas celui-là, ennuyeux, c'est ennuyeux, ça m'énerve, cette m'énerve, ce m'énerve, énervant, c'est énervant, agaçant, c'est agaçant",
+    "siguiente, la siguiente, el siguiente, la canción siguiente, pon la canción siguiente, pasa, pasar, pásala, pasa a la siguiente, pon la siguiente, toca la siguiente, salta, saltar, sáltala, salta esto, sáltate esto, sáltatela, esta no, aburrido, qué aburrido, es aburrido, me molesta, esto me molesta, esta me molesta, qué molesto, es molesto, irritante, demasiado irritante, es irritante, qué irritante",
+    "próxima, próximo, a próxima, o próximo, a música seguinte, toca a próxima, passa para a próxima, pula para a próxima, pula, pular, pule, pula isso, pular isso, avança, avançar, essa não, chato, que chato, é chato, isso é chato, essa é chata, que chata, isso me irrita, essa me irrita, irritante, irritante demais, isso é irritante, que irritante",
   ],
   back: [
     "previous, the previous, play the previous, go to the previous, go back to the previous, the last, last, play the last, the song before, the song before this, play the song before",
@@ -214,6 +214,8 @@ export const kernel = (text: string): string =>
         .replace(/[^\p{L}\p{N}]+/gu, " ")
         .replace(IS, "$1 is")
         .replace(CEST, "ca est")
+        // "just the drums" is not "the drums, please"
+        .replace(/\bjust (?=the\b)/g, "only ")
         .replace(POLITE, " "),
     )
       .replace(IT, " it ")

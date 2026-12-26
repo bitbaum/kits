@@ -715,13 +715,13 @@ type Small = {
 };
 const SMALL: Record<Lang, Small> = {
   en: {
-    no: "no more, get rid of, switch off, turn off, hate, sick of, tired of, can't stand, can't take",
+    no: "no more, get rid of, switch off, turn off, hate, sick of, tired of, can't stand, can't take, can't bear, annoying, annoys, annoy, irritating, unbearable, horrible, awful, drives me crazy, drives me mad, drives me nuts, drive me crazy, drive me mad, drive me nuts, on my nerves, bothers, bother, disturbs, disturb, disturbing, distracting, distracts, has to go, have to go, must go, needs to go, need to go, should go, gotta go, nobody needs, no one needs, who needs, no need for, do without, live without, lose, cut, cut out, enough of, enough with",
     down: "down",
-    less: "less, fewer, reduce, too much, too many, not so much, not so many, not that much, not as much, less of, tone down, dial back, cut back on, ease off, go easy on",
-    yes: "with, but, add, more, switch on, turn on",
+    less: "less, fewer, reduce, too much, too many, not so much, not so many, not that much, not as much, less of, tone down, dial back, cut back on, ease off, go easy on, too strong, too present, too prominent, too dominant, too intense",
+    yes: "with, but, add, more, switch on, turn on, stronger, boost, raise, increase, not enough, too weak, too faint, too subtle, bring back",
     little: "a little, a little bit, a bit, a touch, a tad, slightly, somewhat, kind of, sort of",
     lots: "very, a lot, lots, lots of, a lot of, much, far, really, extremely, totally, completely, way, so much, super, fully",
-    skip: "as, if, were, was, came, come, coming, comes, played, playing, plays, sounded, sounding, being, someone, somebody, from, inside, down, up, there, here, thing, one, please, could, can, you, he, she, they, whole, everything, all, now, just, so, too, than, for, by, or, should, feel, feels, hear, heard, sung, sing, we, are, am, got, get, go, going, bring, start, i'm, i'd, that's, there's, then, back, only, any, when, while, near, two, record, version, again, once again, what, which, how, well, good, best, else, right, left, maybe, bit, same, try, tries, give, tonight, getting, ready, simply, purely, solely, falling, move, notch, i'll, do, that, this, these, those, yes, much, its, our, your, their, whom, whose, where, why, even, yet, ever, always, both, each, few, such, own, will, shall, may, done, been, made, goes, take, quite, way, until",
+    skip: "as, if, were, was, came, come, coming, comes, played, playing, plays, sounded, sounding, being, someone, somebody, from, inside, down, up, there, here, thing, one, please, could, can, you, he, she, they, whole, everything, all, now, just, so, too, than, for, by, or, should, feel, feels, hear, heard, sung, sing, we, are, am, got, get, go, going, bring, start, i'm, i'd, that's, there's, then, back, only, any, when, while, near, two, record, version, again, once again, what, which, how, well, good, best, else, right, left, maybe, bit, same, try, tries, give, tonight, getting, ready, simply, purely, solely, falling, move, notch, i'll, do, that, this, these, those, yes, much, its, our, your, their, whom, whose, where, why, even, yet, ever, always, both, each, few, such, own, will, shall, may, done, been, made, goes, take, quite, way, until, love, adore, miss, need, needs, missing, thanks",
     asks: "play, find, search, load, something, anything, another, other, next, piece, song, track, tune, music",
     points: "this, that, these, those, the, it, its, my",
     turns: "make, turn, more, get, let, let's",
@@ -733,19 +733,19 @@ const SMALL: Record<Lang, Small> = {
     insteads: "another, other, next, else, instead, different, replace, swap, rather",
   },
   de: {
-    no: "ohne, kein, keine, keinen, keiner, nicht, weg, raus, nicht mehr, nimm, hasse, hass, nervt, stört, satt",
+    no: "ohne, kein, keine, keinen, keiner, nicht, weg, raus, nicht mehr, nimm, hasse, hass, nervt, nerven, stört, stören, satt, unerträglich, schrecklich, furchtbar, auf die nerven, auf den geist, macht mich wahnsinnig, macht mich verrückt, machen mich wahnsinnig, gefällt mir nicht, gefallen mir nicht, muss gehen, überflüssig, niemand braucht, keiner braucht, wer braucht, hör auf mit, hört auf mit, genug, genug von, genug vom, schmeiß, schmeiss, wirf, entfernen, entferne, weglassen",
     down: "runter, herunter, runterdrehen, herunterdrehen",
-    less: "weniger, zu viel, zu viele, nicht so viel, nicht so viele, nicht ganz so viel, reduzier, reduziere, verringer, verringere",
+    less: "weniger, zu viel, zu viele, nicht so viel, nicht so viele, nicht ganz so viel, reduzier, reduziere, verringer, verringere, zu stark, zu präsent, zu dominant, zu heftig, zu intensiv",
     off: "aus",
-    yes: "mit, aber, doch, dazu, mehr, plus",
+    yes: "mit, aber, doch, dazu, mehr, plus, stärker, kräftiger, erhöh, erhöhe, verstärk, verstärke, nicht genug, nicht genügend, zu schwach, zu dezent",
     little: "ein wenig, ein bisschen, bisschen, leicht, etwas, ein klein wenig, ein klein bisschen",
     lots: "sehr, stark, viel, richtig, kräftig, extrem, total, ganz, voll, super, viel viel",
-    skip: "mach, mache, macht, machs, mach's, machen, lass, lasse, dreh, drehe, gib, leg, lege, füge, hinzu, hinzufügen, pack, tu, setz, stell, es, er, sie, wir, man, als, ob, wie, so, käme, kommt, kommen, komme, wäre, würde, klänge, klingt, klinge, klingen, klingend, tönt, gespielt, spielt, soll, sollte, könnte, kann, kannst, ist, sind, war, hat, haben, hätte, das, der, die, den, dem, des, ein, eine, einen, einem, einer, eines, aus, im, in, am, an, auf, zu, zum, zur, von, vom, bei, beim, für, durch, unter, über, hinter, und, oder, dann, noch, mal, einmal, bitte, mir, mich, ich, will, möchte, gern, gerne, hier, da, dort, dieses, diese, dieser, diesen, ihn, ihm, ihr, stück, lied, song, musik, klang, sound, ton, wenig, alles, ganze, ganzen, darunter, drunter, darüber, drüber, drauf, drin, jemand, sein, seinem, einfach, fast, wirklich, wieder, du, würdest, nur, jetzt, platte, version, fassung, wenn, gerade, nach, was, welche, welches, gut, besten, vielleicht, rechts, links, dafür, davon, bisschen, würde, noch einmal, eins, gleiche, selbe, versuch, versuche, probier, probiere, bin, bist, habe, hab, mag, brauche, etwas, heute, stimmung, sehr, ganz, mein, meine, meinen, meiner, uns, unser, unsere, nichts, alle, gute, guten, gutes, neu, neue, neues, lang, lange, langer, langes, langen, schauen, ansehen, gucken, sehen, hören, höre, anhören, passt, passend, passende, tag, tage, woche, wochenende, montag, dienstag, mittwoch, donnerstag, freitag, samstag, während, glas, tasse, haus, wohnung, fürs, ans, ins, aufs, übers, ums, mit einem, wo, wer, mehr, gehen, gehe, geht, geh, fertig, bereit, bloß, lediglich, ausschließlich, lieder, songs, stücke, bring, bringt, um, dein, deine, euer, nein, ja, wen, wann, warum, auch, immer, beide, jeder, jede, jedes, solche, eigene, wird, darf, muss, tun, tut, werden, nimm, ziemlich, ding, dinge, selbst",
+    skip: "mach, mache, macht, machs, mach's, machen, lass, lasse, dreh, drehe, gib, leg, lege, füge, hinzu, hinzufügen, pack, tu, setz, stell, es, er, sie, wir, man, als, ob, wie, so, käme, kommt, kommen, komme, wäre, würde, klänge, klingt, klinge, klingen, klingend, tönt, gespielt, spielt, soll, sollte, könnte, kann, kannst, ist, sind, war, hat, haben, hätte, das, der, die, den, dem, des, ein, eine, einen, einem, einer, eines, aus, im, in, am, an, auf, zu, zum, zur, von, vom, bei, beim, für, durch, unter, über, hinter, und, oder, dann, noch, mal, einmal, bitte, mir, mich, ich, will, möchte, gern, gerne, hier, da, dort, dieses, diese, dieser, diesen, ihn, ihm, ihr, stück, lied, song, musik, klang, sound, ton, wenig, alles, ganze, ganzen, darunter, drunter, darüber, drüber, drauf, drin, jemand, sein, seinem, einfach, fast, wirklich, wieder, du, würdest, nur, jetzt, platte, version, fassung, wenn, gerade, nach, was, welche, welches, gut, besten, vielleicht, rechts, links, dafür, davon, bisschen, würde, noch einmal, eins, gleiche, selbe, versuch, versuche, probier, probiere, bin, bist, habe, hab, mag, brauche, etwas, heute, stimmung, sehr, ganz, mein, meine, meinen, meiner, uns, unser, unsere, nichts, alle, gute, guten, gutes, neu, neue, neues, lang, lange, langer, langes, langen, schauen, ansehen, gucken, sehen, hören, höre, anhören, passt, passend, passende, tag, tage, woche, wochenende, montag, dienstag, mittwoch, donnerstag, freitag, samstag, während, glas, tasse, haus, wohnung, fürs, ans, ins, aufs, übers, ums, mit einem, wo, wer, mehr, gehen, gehe, geht, geh, fertig, bereit, bloß, lediglich, ausschließlich, lieder, songs, stücke, bring, bringt, um, dein, deine, euer, nein, ja, wen, wann, warum, auch, immer, beide, jeder, jede, jedes, solche, eigene, wird, darf, muss, tun, tut, werden, nimm, ziemlich, ding, dinge, selbst, mag, fehlt, fehlen, brauche, brauchen, braucht, füg, müsste, dürfte, schalte, schalt, können, könnten, könnt",
     asks: "spiel, spiele, such, suche, finde, noch eins, noch eine, noch einer, noch einen, irgendwas, irgendetwas, etwas mit, etwas ohne, etwas von, etwas wie, etwas aus, etwas für, etwas zum, was mit, was von, was für, anderes, andere, anderen, nächstes, nächste, musik, lied, song, stück",
     points:
       "dieses, diese, diesen, dieser, das, die, den, der, dem, es, mein, meine, dies, ihn, sie",
     turns: "mach, mache, macht, machs, mach's, lass, mehr, soll",
-    adds: "hinzu, hinzufügen, füge, dazu, darunter, drunter, darüber, drüber, obendrauf, leg, lege",
+    adds: "hinzu, hinzufügen, füge, dazu, darunter, drunter, darüber, drüber, obendrauf, leg, lege, füg",
     offers:
       "passt, passen, passend, passende, passendes, passt dazu, vorschlag, vorschläge, schlag, vor, empfiehl, empfehlung, überrasch, überrasche, überrasch mich, egal, wähl, wähle, such du aus, hilfe, hilf mir, idee, ideen, was jetzt, was soll, was nun, soll ich",
     besides:
@@ -754,14 +754,15 @@ const SMALL: Record<Lang, Small> = {
       "stattdessen, statt, noch eins, noch eine, noch einer, noch einen, anderes, andere, anderen, anderer, nächstes, nächste, nächsten, ersetze, ersetz, tausch, tausche, lieber",
   },
   fr: {
+    off: "dehors",
     down: "baisse, baisser, baissez, descends",
-    less: "moins, moins de, trop, trop de, pas tant de, pas autant de, réduis, réduire, réduisez, diminue, diminuer",
-    no: "sans, pas, pas de, pas du tout, plus du tout, non, déteste, marre de, gêne, m'énerve, m'énervent, me saoule, supporte plus, supporte pas, enlève, enlever, retire, retirer, coupe, aucun, aucune, plus aucun, plus aucune",
-    yes: "avec, mais, plus, plus de, plus d'",
+    less: "moins, moins de, trop, trop de, pas tant de, pas autant de, réduis, réduire, réduisez, diminue, diminuer, trop présent, trop présente, trop marqué, trop marquée, trop intense",
+    no: "sans, pas, pas de, pas du tout, plus du tout, non, déteste, marre de, gêne, gênent, agace, agacent, agaçant, agaçante, énervant, énervante, insupportable, insupportables, affreux, affreuse, m'énerve, m'énervent, me saoule, me rend fou, me rend folle, me rendent fou, sur les nerfs, tape sur les nerfs, me plaît pas, me plaisent pas, supporte plus, supporte pas, enlève, enlever, retire, retirer, coupe, aucun, aucune, plus aucun, plus aucune, dérange, dérangent, dérangeant, dégage, dégagez, vire, virer, virez, supprime, supprimer, supprimez, arrête, arrêter, arrêtez, assez de, assez du, passer de, personne n'a besoin, peux plus de, peux plus, en peux plus de",
+    yes: "avec, mais, plus, plus de, plus d', remets, remettre, remonte, monte, monter, augmente, augmenter, pousse, renforce, pas assez, pas assez de, trop discret, trop discrète, active, activer, trop faible, trop faibles",
     // not "un peu plus": the "plus" belongs to what follows, "un peu plus sombre"
     little: "un peu, un peu de, légèrement, un petit peu, un brin",
     lots: "très, beaucoup, beaucoup de, beaucoup plus, beaucoup plus de, fortement, vraiment, extrêmement, bien plus, super",
-    skip: "ajoute, ajouter, ajoutez, fais, fait, faire, faites, rends, rendre, rendez, mets, mettre, mettez, donne, donnez, laisse, comme, si, que, qui, quand, c'était, c'est, était, étaient, est, ce, ça, cela, ceci, cet, cette, ces, joué, jouée, joue, jouer, venait, vient, venant, sonne, sonner, sonnait, son, musique, morceau, chanson, pièce, piste, titre, le, la, les, l', un, une, des, du, de, d', à, au, aux, et, ou, en, en train de, dans, sur, sous, pour, par, chez, depuis, moi, me, je, tu, il, elle, on, nous, vous, te, plaît, s'il, s'il te plaît, s'il vous plaît, veux, voudrais, peux, pouvez, peu, tout, toute, entière, dessous, dessus, dedans, là, ici, quelqu'un, bien, fond, version, disque, encore, maintenant, juste, quoi, quel, quelle, qu'est-ce, est-ce, irait, à nouveau, encore une fois, peut-être, droite, gauche, quelque, chose, même, essaie, essaye, essayez, essayer, suis, ai, avons, besoin, envie, écouter, entendre, aujourd'hui, humeur, très, bon, bonne, bonnes, nouveau, nouvelle, long, longue, longs, longues, regarder, voir, entre, se, quelques, mes, ses, leur, votre, notre, bord, jour, journée, semaine, week-end, lundi, mardi, mercredi, jeudi, vendredi, samedi, pendant, verre, tasse, maison, arrive, aller, vais, va, vas, allons, allez, aller, sortir, prêt, prête, ce soir, seulement, uniquement, rien, rien que, simplement, musiques, chansons, morceaux, fin, réveille, réveillez, réveiller, reviens, revenir, retourne, retourner, ton, ta, tes, sont, oui, pourquoi, comment, alors, aussi, toujours, tous, chaque, peut, pourrait, doit, dois, ont, avait, être, met, prends, prenez, fois, eu",
+    skip: "ajoute, ajouter, ajoutez, fais, fait, faire, faites, rends, rendre, rendez, mets, mettre, mettez, donne, donnez, laisse, comme, si, que, qui, quand, c'était, c'est, était, étaient, est, ce, ça, cela, ceci, cet, cette, ces, joué, jouée, joue, jouer, venait, vient, venant, sonne, sonner, sonnait, son, musique, morceau, chanson, pièce, piste, titre, le, la, les, l', un, une, des, du, de, d', à, au, aux, et, ou, en, en train de, dans, sur, sous, pour, par, chez, depuis, moi, me, je, tu, il, elle, on, nous, vous, te, plaît, s'il, s'il te plaît, s'il vous plaît, veux, voudrais, peux, pouvez, peu, tout, toute, entière, dessous, dessus, dedans, là, ici, quelqu'un, bien, fond, version, disque, encore, maintenant, juste, quoi, quel, quelle, qu'est-ce, est-ce, irait, à nouveau, encore une fois, peut-être, droite, gauche, quelque, chose, même, essaie, essaye, essayez, essayer, suis, ai, avons, besoin, envie, écouter, entendre, aujourd'hui, humeur, très, bon, bonne, bonnes, nouveau, nouvelle, long, longue, longs, longues, regarder, voir, entre, se, quelques, mes, ses, leur, votre, notre, bord, jour, journée, semaine, week-end, lundi, mardi, mercredi, jeudi, vendredi, samedi, pendant, verre, tasse, maison, arrive, aller, vais, va, vas, allons, allez, aller, sortir, prêt, prête, ce soir, seulement, uniquement, rien, rien que, simplement, musiques, chansons, morceaux, fin, réveille, réveillez, réveiller, reviens, revenir, retourne, retourner, ton, ta, tes, sont, oui, pourquoi, comment, alors, aussi, toujours, tous, chaque, peut, pourrait, doit, dois, ont, avait, être, met, prends, prenez, fois, eu, adore, manquent, devrait, devraient, doivent, pourrais, pouvons, peuvent",
     asks: "joue, jouez, trouve, trouvez, cherche, cherchez, quelque chose, autre, autre chose, suivant, suivante, musique, chanson, morceau",
     points: "ce, cette, cet, ces, le, la, les, mon, ma, ça",
     turns: "rends, rendre, rendez, fais, plus, encore plus",
@@ -774,13 +775,14 @@ const SMALL: Record<Lang, Small> = {
       "à la place, plutôt, autre, autre chose, suivant, suivante, remplace, remplacer, différent",
   },
   es: {
+    off: "fuera, afuera",
     down: "baja, bajar, bájale, baje",
-    less: "menos, demasiado, demasiada, demasiados, demasiadas, no tanto, no tanta, reduce, reducir, disminuye",
-    no: "sin, no, odio, harto de, harta de, molesta, no soporto, no aguanto, no aguanto más, quita, quitar, quítale, saca, sacar, ningún, ninguna, elimina, ya no",
-    yes: "con, pero, más, con más",
+    less: "menos, demasiado, demasiada, demasiados, demasiadas, no tanto, no tanta, reduce, reducir, disminuye, demasiado presente, muy presente, demasiado marcado, demasiado marcada",
+    no: "sin, no, odio, harto de, harta de, molesta, molestan, fastidia, fastidian, irrita, irritan, insoportable, insoportables, horrible, me vuelve loco, me vuelve loca, me vuelven loco, de los nervios, no me gusta, no me gustan, no soporto, no aguanto, no aguanto más, quita, quitar, quítale, saca, sacar, ningún, ninguna, elimina, ya no, basta de, basta con, no más",
+    yes: "con, pero, más, con más, falta, faltan, le falta, hace falta, muy débil, demasiado débil, muy flojo, demasiado flojo, muy floja",
     little: "un poco, un poco de, un poquito, ligeramente, algo",
     lots: "muy, mucho, mucha, mucho más, mucha más, bastante, extremadamente, totalmente, súper",
-    skip: "sobre, acerca, añade, añadir, añádele, agrega, haz, hazlo, hazla, hacer, haga, que, suene, suena, sonar, sonara, sonido, como, si, cuando, el, la, los, las, lo, un, una, unos, unas, de, del, al, a, en, y, o, por, para, desde, dentro, debajo, encima, detrás, través, me, mi, te, tu, se, es, está, estuviera, estuviese, fuera, fuese, viniera, viene, venga, tocado, tocada, tocara, toca, quiero, quisiera, puedes, favor, por favor, esto, este, esta, eso, ese, esa, aquí, ahí, música, canción, pieza, tema, pon, ponle, ponlo, poner, dale, deja, poco, todo, toda, alguien, ser, sea, uno, ahora, versión, fondo, qué, cuál, bien, mejor, otra vez, de nuevo, quizás, derecha, izquierda, mismo, misma, prueba, intenta, probar, cosa, distinto, distinta, diferente, estoy, estamos, soy, tengo, necesito, ganas, escuchar, oír, hoy, muy, bueno, buena, nuevo, nueva, largo, larga, largos, largas, mirar, ver, entre, mis, su, sus, nuestro, nuestra, ánimo, humor, día, semana, fin, lunes, martes, miércoles, jueves, viernes, sábado, mientras, casa, copa, taza, vaso, salir, salgo, salimos, ir, voy, vas, vamos, listo, lista, solo, sólo, solamente, únicamente, junto, junta, juntos, simplemente, músicas, canciones, piezas, vuelve, volver, vuelva, vaya, trae, tráeme, pongo, añado, están, usted, vosotros, nosotros, ellos, ellas, era, eran, tan, quién, dónde, allí, entonces, aún, todavía, vez, también, siempre, todos, ambos, cada, tal, puede, puedo, podría, va, debe, hace, tiene, tenía, estar, toma, realmente, sí",
+    skip: "sobre, acerca, añade, añadir, añádele, agrega, haz, hazlo, hazla, hacer, haga, que, suene, suena, sonar, sonara, sonido, como, si, cuando, el, la, los, las, lo, un, una, unos, unas, de, del, al, a, en, y, o, por, para, desde, dentro, debajo, encima, detrás, través, me, mi, te, tu, se, es, está, estuviera, estuviese, fuera, fuese, viniera, viene, venga, tocado, tocada, tocara, toca, quiero, quisiera, puedes, favor, por favor, esto, este, esta, eso, ese, esa, aquí, ahí, música, canción, pieza, tema, pon, ponle, ponlo, poner, dale, deja, poco, todo, toda, alguien, ser, sea, uno, ahora, versión, fondo, qué, cuál, bien, mejor, otra vez, de nuevo, quizás, derecha, izquierda, mismo, misma, prueba, intenta, probar, cosa, distinto, distinta, diferente, estoy, estamos, soy, tengo, necesito, ganas, escuchar, oír, hoy, muy, bueno, buena, nuevo, nueva, largo, larga, largos, largas, mirar, ver, entre, mis, su, sus, nuestro, nuestra, ánimo, humor, día, semana, fin, lunes, martes, miércoles, jueves, viernes, sábado, mientras, casa, copa, taza, vaso, salir, salgo, salimos, ir, voy, vas, vamos, listo, lista, solo, sólo, solamente, únicamente, junto, junta, juntos, simplemente, músicas, canciones, piezas, vuelve, volver, vuelva, vaya, trae, tráeme, pongo, añado, están, usted, vosotros, nosotros, ellos, ellas, era, eran, tan, quién, dónde, allí, entonces, aún, todavía, vez, también, siempre, todos, ambos, cada, tal, puede, puedo, podría, va, debe, hace, tiene, tenía, estar, toma, realmente, sí, encanta, encantan, gusta, gustan, quieres, debería, deberían, deben, tendría, tendrían, colocar, podemos, podríamos, podrías",
     asks: "toca, reproduce, busca, encuentra, algo, otra, otro, siguiente, música, canción, pieza",
     points: "este, esta, esto, ese, esa, el, la, lo, mi",
     turns: "haz, hazlo, hazla, ponlo, ponla, más, que suene",
@@ -792,14 +794,15 @@ const SMALL: Record<Lang, Small> = {
     insteads: "en lugar, en vez, otra, otro, siguiente, reemplaza, reemplazar, distinta, distinto",
   },
   pt: {
+    off: "fora",
     down: "abaixa, abaixe, abaixar, baixa",
-    less: "menos, demais, não tanto, não tanta, reduz, reduza, reduzir, diminui, diminua",
-    no: "sem, não, odeio, incomoda, não aguento, não aguento mais, não suporto, tira, tire, tirar, nenhum, nenhuma, remove, remova, chega de",
+    less: "menos, demais, não tanto, não tanta, reduz, reduza, reduzir, diminui, diminua, presente demais, muito presente, marcado demais, marcada demais",
+    no: "sem, não, odeio, incomoda, incomodam, irrita, irritam, irritante, irritantes, insuportável, chato, chata, horrível, me deixa louco, me deixa louca, me deixam louco, me dá nos nervos, não gosto de, não gosto do, não gosto da, não gosto dos, não aguento, não aguento mais, não suporto, tira, tire, tirar, nenhum, nenhuma, remove, remova, chega de, basta de, basta do, basta da, elimina, elimine, eliminar",
     // "no" is "in the" here
-    yes: "com, mas, mais, com mais, no, na, nos, nas",
+    yes: "com, mas, mais, com mais, no, na, nos, nas, falta, faltam, fraco demais, fraca demais, muito fraco, muito fraca",
     little: "um pouco, um pouco de, um pouquinho, levemente, ligeiramente",
     lots: "muito, muita, muito mais, muita mais, bastante, extremamente, totalmente, super",
-    skip: "sobre, acerca, adiciona, adicione, adicionar, acrescenta, acrescente, faz, faça, fazer, que, soe, soa, soar, som, como, se, quando, o, a, os, as, um, uma, uns, umas, de, do, da, dos, das, ao, à, e, ou, em, por, pelo, pela, para, pra, num, numa, lo, la, desde, dentro, debaixo, embaixo, em cima, atrás, através, me, meu, minha, te, é, está, estivesse, fosse, viesse, vindo, vem, tocado, tocada, tocasse, toca, quero, queria, pode, favor, por favor, isto, isso, este, esta, esse, essa, aqui, aí, música, canção, peça, faixa, põe, ponha, pôr, coloca, coloque, deixa, deixe, dá, pouco, tudo, toda, todo, alguém, ser, seja, fundo, quarto, agora, versão, qual, bem, melhor, outra vez, de novo, novamente, talvez, direita, esquerda, algo, mesmo, mesma, tenta, tente, experimenta, experimente, coisa, estou, estamos, sou, tenho, preciso, vontade, escutar, ouvir, hoje, muito, muita, bom, boa, novo, nova, longo, longa, longos, longas, olhar, ver, entre, minhas, meus, seu, sua, nosso, nossa, humor, clima, dia, semana, fim, segunda, terça, quarta, quinta, sexta, sábado, enquanto, casa, taça, xícara, copo, sair, ir, vou, vai, vamos, indo, pronto, pronta, só, somente, apenas, unicamente, junto, junta, juntos, simplesmente, acorda, acorde, acordar, músicas, canções, peças, segunda-feira, terça-feira, quarta-feira, quinta-feira, sexta-feira, volta, volte, voltar, traz, traga, trazer, eu, ponho, estão, tá, tão, tava, você, ele, ela, eles, elas, nós, são, era, eram, sim, quem, onde, então, ainda, também, sempre, todos, ambos, cada, tal, posso, poderia, deve, tem, tinha, estar, toma, realmente, vez",
+    skip: "sobre, acerca, adiciona, adicione, adicionar, acrescenta, acrescente, faz, faça, fazer, que, soe, soa, soar, som, como, se, quando, o, a, os, as, um, uma, uns, umas, de, do, da, dos, das, ao, à, e, ou, em, por, pelo, pela, para, pra, num, numa, lo, la, desde, dentro, debaixo, embaixo, em cima, atrás, através, me, meu, minha, te, é, está, estivesse, fosse, viesse, vindo, vem, tocado, tocada, tocasse, toca, quero, queria, pode, favor, por favor, isto, isso, este, esta, esse, essa, aqui, aí, música, canção, peça, faixa, põe, ponha, pôr, coloca, coloque, deixa, deixe, dá, pouco, tudo, toda, todo, alguém, ser, seja, fundo, quarto, agora, versão, qual, bem, melhor, outra vez, de novo, novamente, talvez, direita, esquerda, algo, mesmo, mesma, tenta, tente, experimenta, experimente, coisa, estou, estamos, sou, tenho, preciso, vontade, escutar, ouvir, hoje, muito, muita, bom, boa, novo, nova, longo, longa, longos, longas, olhar, ver, entre, minhas, meus, seu, sua, nosso, nossa, humor, clima, dia, semana, fim, segunda, terça, quarta, quinta, sexta, sábado, enquanto, casa, taça, xícara, copo, sair, ir, vou, vai, vamos, indo, pronto, pronta, só, somente, apenas, unicamente, junto, junta, juntos, simplesmente, acorda, acorde, acordar, músicas, canções, peças, segunda-feira, terça-feira, quarta-feira, quinta-feira, sexta-feira, volta, volte, voltar, traz, traga, trazer, eu, ponho, estão, tá, tão, tava, você, ele, ela, eles, elas, nós, são, era, eram, sim, quem, onde, então, ainda, também, sempre, todos, ambos, cada, tal, posso, poderia, deve, tem, tinha, estar, toma, realmente, vez, amo, gosto, saudade, colocar, deveria, deveriam, devia, deviam, devem, botar, bota, podemos, poderíamos",
     asks: "toque, toca algo, toca uma, busque, busca, encontre, procura, procure, algo, outra, outro, próxima, música, canção, peça",
     points: "este, esta, isso, isto, esse, essa, o, a, meu, minha",
     turns: "faz, faça, deixa, deixe, torna, torne, mais",
@@ -1380,14 +1383,107 @@ function knownAs(w: string, lang: Lang, also?: ReadonlySet<string>): string | nu
 export const isWordOf = (w: string, lang: Lang): boolean => knownAs(w, lang) !== null;
 /** "Plus d'écho" is more of it, "plus d'écho du tout" is none. */
 const NONE_AT_ALL = /(?<!\p{L})plus d(?:e |['’])(.+?) du tout(?!\p{L})/giu;
+/** What plays has these, or they lie on it. */
+const THINGS: Record<Exclude<Lang, "en">, string> = {
+  de: "echos?|delay|hall|reverb|verzerrung|phaser|flanger|tremolo|filter|schlagzeug|drums|beat|trommeln|rhythmus|bass|bässe|höhen|mitten|tiefen",
+  fr: "échos?|delay|réverbe?(?:ration)?|reverb|distorsion|phaser|flanger|trémolo|filtre|batterie|beat|rythme|percussions|tambours?|basses?|aigus|médiums|graves",
+  es: "ecos?|delay|reverb(?:eración)?|distorsión|phaser|flanger|trémolo|filtro|batería|beat|ritmo|percusión|tambor(?:es)?|bajos?|agudos|medios|graves",
+  pt: "ecos?|delay|reverb(?:eração)?|distorção|phaser|flanger|tremolo|filtro|bateria|beat|ritmo|batida|percussão|tambor(?:es)?|baixos?|agudos?|médios|graves?",
+};
+/**
+ * What is said around such a thing, put in words that stand beside it: "ich
+ * höre das Echo nicht" is an echo that is too quiet, "echo de menos el bajo" is
+ * no echo, and "para la batería" is an end to the drums. # is the thing.
+ */
+const AROUND: Record<Exclude<Lang, "en">, readonly (readonly [string, string])[]> = {
+  de: [
+    [
+      "hör(?:e|t|en)?(?: (?:ich|man|wir|den|die|das))* #(?: (?:gar|fast|überhaupt|jetzt|hier|noch))* (?:nicht|kaum)(?: (?:mehr|richtig|gut))?",
+      "$1 zu leise",
+    ],
+    [
+      "(?:kann|können)(?: (?:ich|man|wir|den|die|das))* #(?: (?:gar|fast))* (?:nicht|kaum)(?: (?:mehr|richtig|gut))* hören",
+      "$1 zu leise",
+    ],
+    [
+      "(?:bringe?|hole?)(?: (?:mir|uns|den|die|das))* (?!bass|bässe)#(?: bitte)?(?: wieder)? zurück",
+      "mit $1",
+    ],
+  ],
+  fr: [
+    [
+      "n['’]entend(?:s|ons)? (?:pas|plus|presque pas|presque plus)(?: bien)? (?:(?:la|le|les) |l['’])?#",
+      "$1 trop faible",
+    ],
+    [
+      "(?:(?:la|le|les) |l['’])?# (?:doit|doivent) (?:partir|dégager|disparaître|sauter)",
+      "sans $1",
+    ],
+    ["fai(?:s|tes) (?:partir|disparaître|sauter) (?:(?:la|le|les) |l['’])#", "sans $1"],
+    [
+      "(?:il )?(?:me |nous )?manque (?:(?:un peu )?(?:de la|du|de|des) |(?:de )?l['’]|d['’])?#",
+      "avec $1",
+    ],
+  ],
+  es: [
+    ["echo de menos (?:(?:el|la|los|las) )?#", "con $1"],
+    [
+      "no (?:se )?(?:oigo|oyen?|escucho|escuchan?)(?: (?:bien|casi|el|la|los|las))* #",
+      "$1 muy bajo",
+    ],
+    ["^\\s*(?:para|fuera|fuera con)(?: (?:ya|el|la|los|las|es[ea]))+ #", "sin $1"],
+    ["(?:corta|apaga|mata|borra|elimina)(?: (?:ya|el|la|los|las|es[ea]))+ #", "sin $1"],
+    ["(?:(?:el|la|los|las) )?# (?:sobran?|tienen? que irse)", "sin $1"],
+    ["nadie necesita (?:(?:el|la|los|las) )?#", "sin $1"],
+    ["(?:puedo|podemos|podría|podríamos) vivir sin (?:(?:el|la|los|las) )?#", "sin $1"],
+    ["(?:que )?(?:se )?(?:vaya|vayan|desaparezcan?) (?:el|la|los|las) #", "sin $1"],
+    ["(?:activa|enciende) (?:(?:el|la|los|las) )?#", "con $1"],
+    ["trae (?:(?:el|la|los|las) )?(?!(?:bajos?|graves)(?!\\p{L}))# de vuelta", "con $1"],
+  ],
+  pt: [
+    [
+      "não (?:se )?(?:ouço|ouve|escuto|consigo ouvir|dá (?:pra|para) ouvir)(?: (?:bem|direito|o|a|os|as))* #",
+      "$1 muito baixo",
+    ],
+    ["^\\s*(?:p[aá]ra|fora|fora com)(?: (?:já|o|a|os|as|ess[ea]))+ #", "sem $1"],
+    ["(?:corta|desliga|apaga|mata|elimina)(?: (?:já|o|a|os|as|ess[ea]))+ #", "sem $1"],
+    ["(?:(?:o|a|os|as) )?# (?:sobram?|t[eê]m que (?:sair|ir|sumir)|está sobrando)", "sem $1"],
+    ["ninguém precisa d(?:e|o|a|os|as) #", "sem $1"],
+    ["(?:posso|podemos|dá (?:pra|para)) viver sem (?:(?:o|a|os|as) )?#", "sem $1"],
+    ["(?:(?:o|a|os|as) )?# sum(?:a|am|ir|irem)", "sem $1"],
+    [
+      "(?:aumenta|reforça) (?:o|a|os|as) (?!(?:baixos?|graves?|bateria|beat|batida|ritmo)(?!\\p{L}))#",
+      "mais $1",
+    ],
+    ["sinto falta d(?:e|o|a|os|as) #", "com $1"],
+    ["(?:liga|ativa) (?:(?:o|a|os|as) )?#", "com $1"],
+    ["traz (?:(?:o|a|os|as) )?(?!(?:baixos?|graves?)(?!\\p{L}))# de volta", "com $1"],
+  ],
+};
+const arounds = new Map<Lang, (readonly [RegExp, string])[]>();
+function beside(text: string, lang: Lang): string {
+  if (lang === "en") return text;
+  let rows = arounds.get(lang);
+  if (!rows)
+    arounds.set(
+      lang,
+      (rows = AROUND[lang].map(([from, to]) => [
+        new RegExp(
+          `(?<!\\p{L})${from.replace("#", `(${THINGS[lang]})(?!\\p{L})`)}(?!\\p{L})`,
+          "giu",
+        ),
+        to,
+      ])),
+    );
+  return rows.reduce((x, [from, to]) => x.replace(from, to), text);
+}
 /**
  * A sentence with those endings off, wherever a word is only known without:
  * here, or among the words of whoever asks (`also`). `readSay` and
  * `changeByWords` do it themselves; do it before `readWish` and `readTouch`.
  */
 export const bare = (text: string, lang: Lang, also?: ReadonlySet<string>): string =>
-  text
-    .normalize("NFC")
+  beside(text.normalize("NFC"), lang)
     .replace(NONE_AT_ALL, lang === "fr" ? "sans $1" : "$&")
     .replace(new RegExp(`${DRUM_AND_BASS}|\\p{L}+(?:-\\p{L}+)*`, "giu"), (w) => {
       if (w.includes(" ")) return w;

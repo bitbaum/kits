@@ -3,12 +3,15 @@
  * one kind of apostrophe. Whatever compares words compares them so.
  */
 export const folded = (s: string): string =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ß/g, "ss")
-    .replace(/œ/g, "oe")
-    .replace(/æ/g, "ae")
-    .replace(/ø/g, "o")
-    .replace(/[’`´]/g, "'");
+  // most words are so already, and every sentence is compared many times over
+  /^[a-z0-9 '-]*$/.test(s)
+    ? s
+    : s
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/ß/g, "ss")
+        .replace(/œ/g, "oe")
+        .replace(/æ/g, "ae")
+        .replace(/ø/g, "o")
+        .replace(/[’`´]/g, "'");

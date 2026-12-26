@@ -128,18 +128,63 @@ const SOMETHING =
 export const PUTS_ON =
   /^\W*(?:(?:please|now|can you|could you) )*put on (?!top)|^\W*lege? .+ auf\W*$/;
 
-const small = (words: readonly string[]) => new Set(words.map(folded));
+const sets = new WeakMap<readonly string[], ReadonlySet<string>>();
+/** The words of a list as they are compared; made once for each list. */
+const small = (words: readonly string[]): ReadonlySet<string> => {
+  let set = sets.get(words);
+  if (!set) sets.set(words, (set = new Set(words.map(folded))));
+  return set;
+};
 const NONE: ReadonlySet<string> = new Set();
 const wordsOf = (s: string) => folded(s).match(/[\p{L}\p{N}'-]+/gu) ?? [];
 
 /** "Clair de lune" and "La mer" are pieces before they are pictures; so is the beginning of a long title, from two words. */
 const isTitle = (said: readonly string[], cat: Catalogue): boolean => {
   const line = said.join(" ");
-  return cat.tracks.some((t) => {
-    const title = wordsOf(t.title).join(" ");
-    return title === line || (said.length > 1 && title.startsWith(`${line} `));
-  });
+  let all = titles.get(cat.tracks);
+  if (all?.length !== cat.tracks.length)
+    titles.set(cat.tracks, (all = cat.tracks.map((t) => wordsOf(t.title).join(" "))));
+  return all.some((title) => title === line || (said.length > 1 && title.startsWith(`${line} `)));
 };
+const titles = new WeakMap<readonly Track[], string[]>();
+
+const without = new WeakMap<Lexicon, Lexicon>();
+/** A lexicon without the words that mean several things at once: "jazz", "cinematic", "like Aphex Twin". */
+function plainOnes(lexicon: Lexicon): Lexicon {
+  let plain = without.get(lexicon);
+  if (!plain) without.set(lexicon, (plain = { ...lexicon, means: {} }));
+  return plain;
+}
+
+type Called = { of: number; words: Set<string>[]; every: Set<string>; found: Map<string, boolean> };
+const called = new WeakMap<readonly Track[], Called>();
+/**
+ * Is there a piece called so, in its title or by whom it is, with one of these
+ * words? Looking for it takes a while, and a sentence is read many times over:
+ * what no piece has is not looked for, and nothing is looked for twice.
+ */
+function isCalled(line: string, one: readonly string[], cat: Catalogue): boolean {
+  const { tracks } = cat;
+  let c = called.get(tracks);
+  if (c?.of !== tracks.length) {
+    const words = tracks.map(
+      (t) => new Set(wordsOf(`${t.title} ${t.composer} ${t.performer ?? ""}`)),
+    );
+    const every = new Set(words.flatMap((w) => [...w]));
+    called.set(tracks, (c = { of: tracks.length, words, every, found: new Map() }));
+  }
+  const real = one.filter((w) => c.every.has(w));
+  if (!real.length) return false;
+  const key = `${line} | ${real.join(" ")}`;
+  let is = c.found.get(key);
+  if (is === undefined) {
+    const best = new Set(findTracks(cat, line).slice(0, 5));
+    is = tracks.some((t, i) => best.has(t) && real.some((w) => c.words[i]?.has(w)));
+    if (c.found.size > 300) c.found.clear();
+    c.found.set(key, is);
+  }
+  return is;
+}
 
 export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
   const words = text.trim();
@@ -230,7 +275,7 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
       said.some((w, i) => turns.has(w) || (mores.has(w) && (said[i + 1] ?? ",") === ","));
     // "like Boards of Canada", "make it cinematic": a manner, laid on what plays
     const manner =
-      !sounds && isEmptyWish(readWish(line, cat, { ...lexicon, means: {} }))
+      !sounds && isEmptyWish(readWish(line, cat, plainOnes(lexicon)))
         ? touchOf(readIdea(o.lang ? onlyMusic(words, o.lang) : words, []).style ?? "")
         : null;
     if (manner) return change(manner);
@@ -260,13 +305,14 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
   // nothing it knows: perhaps a title. A slip of the finger is forgiven while somebody types and sees the
   // list; a whole sentence has to name at least one word that is really there.
   const real = small(heard.unknown);
-  const there = findTracks(cat, words)
-    .slice(0, 5)
-    .some((t) => {
-      const has = new Set(wordsOf(`${t.title} ${t.composer} ${t.performer ?? ""}`));
-      return all.some((w) => w.length > 2 && real.has(w) && has.has(w));
-    });
-  if (there) return find();
+  if (
+    isCalled(
+      words,
+      all.filter((w) => w.length > 2 && real.has(w)),
+      cat,
+    )
+  )
+    return find();
   // "another one", "what goes with this?"
   return isOffer || (isAsk && !unknown.length) ? find({ any: true }) : nothing;
 }

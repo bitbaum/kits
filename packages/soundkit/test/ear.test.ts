@@ -307,7 +307,7 @@ test("plainly: French says more and no more with the same words", () => {
     ["plus de résonance", "with reverb"],
     ["plus de mids", "more mids"],
     ["je ne veux plus d'écho", "no echo"],
-    ["j'en peux plus de cet écho", "no echo"],
+    ["j'en ai ras le bol, plus jamais d'écho", "no echo"],
   ];
   const ear = earFrom(EAR);
   assert.deepEqual(

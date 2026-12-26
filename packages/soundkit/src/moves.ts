@@ -329,11 +329,11 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
     "fade out, faz um fade out, termina suavemente, acaba suavemente, vai sumindo, vai diminuindo até sumir, desliga aos poucos, some aos poucos",
   ],
   groove: [
-    "another beat, a different beat, different beat, a new beat, new beat, other beat, next beat, another groove, a different groove, next groove, new groove, another rhythm, a different rhythm, another drum beat, other drums, different drums, new drums, another drum pattern, another drum loop, change the beat, change the drums, change the groove, change the rhythm, change beat, change drums, switch the beat, switch the drums, switch the groove, switch up the beat, swap the beat, swap the drums, try another beat, give me another beat, put another beat under it, put another beat on it",
-    "anderer beat, ein anderer beat, einen anderen beat, neuer beat, ein neuer beat, einen neuen beat, nächster beat, anderer groove, einen anderen groove, neuer groove, anderer rhythmus, einen anderen rhythmus, ein anderer rhythmus, anderes schlagzeug, ein anderes schlagzeug, neues schlagzeug, andere drums, neue drums, andere trommeln, wechsle den beat, wechsel den beat, tausch den beat, tausch den beat aus, tausch das schlagzeug aus, ändere den beat, mach einen anderen beat, leg einen anderen beat drunter, probier einen anderen beat",
-    "un autre beat, autre beat, un nouveau beat, nouveau beat, un beat différent, beat suivant, un autre rythme, autre rythme, un nouveau rythme, un rythme différent, un autre groove, une autre batterie, autre batterie, une nouvelle batterie, d'autres percussions, change le beat, change de beat, change le rythme, change de rythme, change la batterie, change de batterie, change les percussions, mets un autre beat, mets un autre rythme, mets une autre batterie, essaie un autre beat",
-    "otro beat, un beat distinto, un beat diferente, un beat nuevo, siguiente beat, otro ritmo, un ritmo distinto, un ritmo diferente, un ritmo nuevo, otra batería, una batería distinta, una batería diferente, otra percusión, otro groove, cambia el beat, cambia de beat, cambia el ritmo, cambia de ritmo, cambia la batería, cambia de batería, cambia la percusión, pon otro beat, pon otro ritmo, pon otra batería, prueba otro beat, ponle otro ritmo",
-    "outro beat, um beat diferente, um beat novo, próximo beat, outro ritmo, um ritmo diferente, um ritmo novo, outra batida, uma batida diferente, uma batida nova, próxima batida, outra bateria, uma bateria diferente, outra percussão, outro groove, muda o beat, muda a batida, muda o ritmo, muda a bateria, troca o beat, troca a batida, troca o ritmo, troca a bateria, bota outro beat, bota outra batida, coloca outro beat, coloca outra batida, tenta outro beat",
+    "another beat, the drums are boring, these drums are boring, the beat is boring, this beat is boring, boring drums, boring beat, a different beat, different beat, a new beat, new beat, other beat, next beat, another groove, a different groove, next groove, new groove, another rhythm, a different rhythm, another drum beat, other drums, different drums, new drums, another drum pattern, another drum loop, change the beat, change the drums, change the groove, change the rhythm, change beat, change drums, switch the beat, switch the drums, switch the groove, switch up the beat, swap the beat, swap the drums, try another beat, give me another beat, put another beat under it, put another beat on it",
+    "anderer beat, das schlagzeug ist langweilig, der beat ist langweilig, langweiliges schlagzeug, langweiliger beat, ein anderer beat, einen anderen beat, neuer beat, ein neuer beat, einen neuen beat, nächster beat, anderer groove, einen anderen groove, neuer groove, anderer rhythmus, einen anderen rhythmus, ein anderer rhythmus, anderes schlagzeug, ein anderes schlagzeug, neues schlagzeug, andere drums, neue drums, andere trommeln, wechsle den beat, wechsel den beat, tausch den beat, tausch den beat aus, tausch das schlagzeug aus, ändere den beat, mach einen anderen beat, leg einen anderen beat drunter, probier einen anderen beat",
+    "un autre beat, la batterie est ennuyeuse, le beat est ennuyeux, le rythme est ennuyeux, autre beat, un nouveau beat, nouveau beat, un beat différent, beat suivant, un autre rythme, autre rythme, un nouveau rythme, un rythme différent, un autre groove, une autre batterie, autre batterie, une nouvelle batterie, d'autres percussions, change le beat, change de beat, change le rythme, change de rythme, change la batterie, change de batterie, change les percussions, mets un autre beat, mets un autre rythme, mets une autre batterie, essaie un autre beat",
+    "otro beat, la batería es aburrida, el beat es aburrido, el ritmo es aburrido, un beat distinto, un beat diferente, un beat nuevo, siguiente beat, otro ritmo, un ritmo distinto, un ritmo diferente, un ritmo nuevo, otra batería, una batería distinta, una batería diferente, otra percusión, otro groove, cambia el beat, cambia de beat, cambia el ritmo, cambia de ritmo, cambia la batería, cambia de batería, cambia la percusión, pon otro beat, pon otro ritmo, pon otra batería, prueba otro beat, ponle otro ritmo",
+    "outro beat, a bateria é chata, a bateria é sem graça, o beat é chato, a batida é chata, um beat diferente, um beat novo, próximo beat, outro ritmo, um ritmo diferente, um ritmo novo, outra batida, uma batida diferente, uma batida nova, próxima batida, outra bateria, uma bateria diferente, outra percussão, outro groove, muda o beat, muda a batida, muda o ritmo, muda a bateria, troca o beat, troca a batida, troca o ritmo, troca a bateria, bota outro beat, bota outra batida, coloca outro beat, coloca outra batida, tenta outro beat",
   ],
   pilot: [
     "mix by itself, mix by yourself, mix on your own, mix it for me, mix for me, you mix, you be the dj, be the dj, be my dj, dj for me, you dj, play dj, autopilot, autopilot on, automatic mix, automix, auto mix, take over, you take over, keep mixing, go on mixing",
@@ -477,11 +477,27 @@ const IN_LENGTH = new RegExp(
   `(?:^| )(?:(?:in|over|for|within|during|uber|innert|wahrend|en|sur|pendant|durante|por|de|em|a) )?${LONG}(?: (?:lang|long))?(?= |$)`,
 );
 
+const units = new Map<Lang, (readonly [Length["of"], number, RegExp])[]>();
+/** "Four bars", "half a minute", "the last bar": how a length is said in each unit; made once for each language. */
+function unitsIn(lang: Lang) {
+  let all = units.get(lang);
+  if (!all) {
+    const { numbers = {} } = saidIn(lang).lexicon.grammar ?? {};
+    // "a beat" is one of them; "a batida" is the beat
+    const counts = Object.keys(numbers).filter((w) => lang === "en" || !/^an?$/.test(w));
+    const many = `(\\d+(?:[.,]\\d+)?) ?|(${HALF}) |(${counts.join("|")}) `;
+    all = UNITS.map(([of, times, unit]) => [
+      of,
+      times,
+      alone(`(?:(?:${many})(?:(${LAST}) )?|(${LAST}) )(?:${unit})`),
+    ]);
+    units.set(lang, all);
+  }
+  return all;
+}
 /** Lengths and times out of a sentence, with a mark where they stood. */
 export function measured(text: string, lang: Lang): { line: string; long?: Length; at?: number } {
   const { numbers = {} } = saidIn(lang).lexicon.grammar ?? {};
-  // "a beat" is one of them; "a batida" is the beat
-  const counts = Object.keys(numbers).filter((w) => lang === "en" || !/^an?$/.test(w));
   let long: Length | undefined;
   let at: number | undefined;
   let line = folded(text)
@@ -495,12 +511,9 @@ export function measured(text: string, lang: Lang): { line: string; long?: Lengt
       return AT;
     });
   for (const [said, figure] of ABOUT) line = line.replace(said, figure);
-  for (const [of, times, unit] of UNITS)
+  for (const [of, times, unit] of unitsIn(lang))
     line = line.replace(
-      // "the last bar" is one of them as well
-      alone(
-        `(?:(?:(\\d+(?:[.,]\\d+)?) ?|(${HALF}) |(${counts.join("|")}) )(?:(${LAST}) )?|(${LAST}) )(?:${unit})`,
-      ),
+      unit,
       (all, digits?: string, half?: string, word?: string, last?: string, one?: string) => {
         if (long) return all;
         const n = digits ? Number(digits.replace(",", ".")) : (numbers[word as string] ?? 1);

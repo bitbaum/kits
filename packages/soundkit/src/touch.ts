@@ -278,12 +278,13 @@ export function hearTouch(
               : SKIP.has(one)
                 ? "skip"
                 : undefined;
+    if (o.apart && isBass(means) && THE.has(key[i - 1] as string) && key[i - 2] !== "de")
+      means = THE_BASS;
     if (!means) unknown.push(w[i] as string);
     else if (typeof means === "object") heard.push(w.slice(i, i + long).join(" "));
     said.push(means ?? "?");
-    // "sick of the drums" is nobody who is ill
-    const spent =
-      typeof means === "object" || (long > 1 && (means === "skip" || /^(?:sick|tired)$/.test(one)));
+    // nobody is ill in "sick of the drums", or crazy in "the echo drives me crazy"
+    const spent = typeof means === "object" || long > 1;
     for (const x of key.slice(i, i + long)) left.push(spent ? null : x);
     i += long - 1;
   }
@@ -303,9 +304,13 @@ export function hearTouch(
     // "the echo is too loud"
     const its = loud && !theirs && !AND.test(folded(s)) && thought.filter(isObject).length === 2;
     if (its) less = (loud.level as number) < 0 && thought.some(isEffect);
+    const deep = o.apart && thought.some((x) => isBass(x) || x === THE_BASS);
     thought.forEach((as, i) => {
       if (theirs && isDrums(as)) return;
-      if (its && as === loud && thought.some(isEffect)) return;
+      // a lower bass is more of it, and not all of the music a note lower
+      if (deep && isPitch(as)) return;
+      if (its && as === loud && thought.some((x) => isEffect(x) || isBass(x) || x === THE_BASS))
+        return;
       const x =
         as === "off"
           ? i === thought.length - 1
@@ -313,7 +318,9 @@ export function hearTouch(
             : "skip"
           : theirs && as === loud
             ? OF_THE_DRUMS(loud)
-            : as;
+            : its && (isBass(as) || as === THE_BASS)
+              ? OF_THE_BASS(loud)
+              : as;
       if (typeof x === "object") {
         done.push({ touch: x, no, less, much });
         much = 1;
@@ -373,9 +380,20 @@ type Meant = { touch: Touch; no: boolean; less: boolean; much: number };
 /** "Drums", and no more than that. */
 const isDrums = (x: Meaning | undefined): boolean =>
   typeof x === "object" && x.beat === true && Object.keys(x).length === 1;
+/** "Bass", and no more than that. */
+const isBass = (x: Meaning | undefined): boolean =>
+  typeof x === "object" && x.bass === true && Object.keys(x).length === 1;
+/** "Make the bass deeper": that of the record, and not a line played under it. */
+const THE_BASS: Touch = { low: 0.6 };
+const THE = small("the der den die la le les el los o os this that diesen ce cette ese esse");
+/** "Lower", "a note higher". */
+const isPitch = (x: Meaning): boolean =>
+  typeof x === "object" && x.semitones !== undefined && Object.keys(x).length === 1;
 /** "Louder", "too loud". */
 const isLoudness = (x: Meaning): x is Touch => typeof x === "object" && x.level !== undefined;
 const OF_THE_DRUMS = ({ level }: Touch): Touch => ({ drums: level });
+/** "The bass is too loud" is less bass. */
+const OF_THE_BASS = ({ level }: Touch): Touch => ({ low: 2 * (level as number) });
 const isObject = (x: Meaning): x is Touch => typeof x === "object";
 /** An echo, a room, dirt, or something that moves by itself. */
 const isEffect = (x: Meaning) =>
@@ -397,6 +415,8 @@ function add(to: Touch, { touch: t, no: none, less, much }: Meant) {
     if (t.beat === true) return void (to.drums = -most(0.3));
     if (t.bass) return void (to.low = -most(0.6));
   }
+  // without the bass is also without the line that is played under it
+  if (t === THE_BASS && none) to.bass = false;
   if (t.beat !== undefined) {
     if (no) to.beat = false;
     // a named groove is not undone by the plain word after it: "drum and bass beats"
