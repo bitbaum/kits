@@ -21,6 +21,7 @@
  */
 import { LinkFailure, linkId } from "./complete.js";
 import { classifyRateLimit, retryAfterSeconds } from "./limits.js";
+import { readQuota, type QuotaReading } from "./meter.js";
 import { walkChain, type WalkOptions } from "./walk.js";
 import type { Link } from "./chain.js";
 
@@ -61,6 +62,20 @@ export interface TranscribeOptions extends WalkOptions {
    * when.
    */
   words?: boolean;
+  /**
+   * Ask for the vendor's segments as well as the text (`verbose_json`), found
+   * on `raw`: each with its start and the vendor's own estimate that nobody
+   * spoke. What a caller needs to drop the sentence Whisper puts to silence, or
+   * to say when a sentence was said. Lighter than `words`, which implies it.
+   */
+  segments?: boolean;
+  /**
+   * What the vendor disclosed about its limits on this response, refusals
+   * included. Speech draws on the same account as chat: a transport that reads
+   * the body and drops the headers is how a pool empties for reasons no page
+   * can explain. A throwing hook never fails the transcription.
+   */
+  onQuota?: (readings: QuotaReading[]) => void;
   /** How long ONE link may take before the next is tried. Default 30s. */
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
@@ -121,7 +136,7 @@ async function transcribeLink(
     form.set("response_format", "verbose_json");
     form.append("timestamp_granularities[]", "word");
   } else {
-    form.set("response_format", "json");
+    form.set("response_format", options.segments ? "verbose_json" : "json");
   }
 
   // Its own budget per link, for the same reason `complete()` has one: a vendor
@@ -155,6 +170,15 @@ async function transcribeLink(
   } finally {
     if (timeout) clearTimeout(timeout);
     options.signal?.removeEventListener("abort", onAbort);
+  }
+
+  if (options.onQuota) {
+    try {
+      const readings = readQuota(res.headers, link);
+      if (readings.length > 0) options.onQuota(readings);
+    } catch {
+      /* the caller's sink is the caller's problem */
+    }
   }
 
   const text = await res.text();

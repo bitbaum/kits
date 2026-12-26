@@ -6,6 +6,10 @@ dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
 
+## 1.44.0 — 2026-12-26
+
+- **`transcribe`: `onQuota` and `segments`.** A transcription now reports what the vendor disclosed about its limits, on an answer and on a refusal, the way `complete` does: speech draws on the same account as chat. `segments: true` asks for the vendor's segments (start, text, its estimate that nobody spoke) without the heavier word timings; they are on `raw`. Both are what kept Loki's own Whisper request alive beside the package's.
+
 ## 1.43.0 — 2026-12-25
 
 - **`runTurn`: the turn has an owner.** Which link is asked first, how long each may take, what is remembered about one that just failed, and who steps back when the free allowance runs low were written in every product, so a fix reached one of them. Taken from Heidi's chat, once (`turn.ts`):
