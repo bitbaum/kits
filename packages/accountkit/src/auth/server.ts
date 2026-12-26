@@ -312,7 +312,9 @@ export function oidcProvider(client: OidcClient): GenericOAuthConfig {
     // straight back in by the way they used last and never saw the choice
     // (tlonix.com, 2026-12-26). `login` shows its page of ways every time;
     // the way they pick still remembers them, so it costs one click.
-    ...(client.providerId === SIGNIN_PROVIDER_ID ? { prompt: "login" as const } : {}),
+    ...(client.providerId === SIGNIN_PROVIDER_ID
+      ? { prompt: "login" as const }
+      : {}),
     scopes: ["openid", "profile", "email"],
     // Who signed in, never their provider address: see placeholderEmail.
     mapProfileToUser: (profile) => {
