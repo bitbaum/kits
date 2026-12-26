@@ -45,7 +45,7 @@ test("a provider waits behind the arrow until the shared sign-in publishes it", 
   ]);
 });
 
-test("the waiting providers are shown only where a product asks for them, and none can be pressed", () => {
+test("the waiting providers are behind the arrow on both screens, and none can be pressed", () => {
   const form = (extra, Form = SignInForm) =>
     renderToStaticMarkup(
       createElement(Form, {
@@ -60,9 +60,11 @@ test("the waiting providers are shown only where a product asks for them, and no
       }),
     );
   for (const Form of [SignInForm, SignUpForm]) {
-    // A way that is not set up is not shown (Cato, 2026-12-26).
-    assert.doesNotMatch(form({}, Form), /Apple/);
-    const html = form({ moreWays: true }, Form);
+    assert.doesNotMatch(form({ moreWays: false }, Form), /Apple/);
+    const html = form({}, Form);
+    // Not on the screen until the arrow is opened: a way that is not set up
+    // is never a button beside the ones that work.
+    assert.doesNotMatch(html, /<details[^>]*acct-auth-more"[^>]* open/);
     const rows = [
       ...html.matchAll(/<button[^>]*acct-auth-provider"[^>]*>/g),
     ].map((m) => m[0]);

@@ -171,7 +171,7 @@ export function OidcButtons({ client, methods, labels = DEFAULT_AUTH_LABELS, cla
  * OIDC buttons this deployment has switched on. A second factor, when the
  * account has one, is asked for on the same card.
  */
-export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, locale, next, signInPath, signUpLink, initialError = false, codeDoor, moreWays = false, }) {
+export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, locale, next, signInPath, signUpLink, initialError = false, codeDoor, moreWays = true, }) {
     const c = merge(classes);
     const [step, setStep] = useState(codeDoor?.first ? "code" : "start");
     const [linkedCode, setLinkedCode] = useState();
@@ -385,7 +385,7 @@ export { uiLocalesFor } from "./ui-locales.js";
  */
 export function SignUpForm({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, locale, next, signUpPath, signInPath = signUpPath.endsWith("/sign-up")
     ? signUpPath.replace(/sign-up$/, "sign-in")
-    : "/sign-in", signInLink, moreWays = false, }) {
+    : "/sign-in", signInLink, moreWays = true, }) {
     const c = merge(classes);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -461,7 +461,7 @@ function secretOf(uri) {
     return secret ? secret.replace(/(.{4})(?=.)/g, "$1 ") : null;
 }
 /** Everything about one's own account, and the way out of it. */
-export function AccountPanel({ locale, client, methods, labels = DEFAULT_AUTH_LABELS, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile = false, picture = false, moreWays = false, signInPath = "/sign-in", }) {
+export function AccountPanel({ locale, client, methods, labels = DEFAULT_AUTH_LABELS, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile = false, picture = false, moreWays = true, signInPath = "/sign-in", }) {
     const c = merge(classes);
     const a = labels.account;
     const [problem, setProblem] = useState(null);

@@ -4,6 +4,12 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.43.1 — 2026-12-26
+
+- Fixed: `moreWays` is on by default again. 0.43.0 switched it off on a
+  misreading: the ways that are not connected stay tucked behind the arrow,
+  greyed out, as since 0.42; they are never buttons beside the ways that work.
+
 ## 0.43.0 — 2026-12-26
 
 - Changed: the shared sign-in is one button for each provider it publishes

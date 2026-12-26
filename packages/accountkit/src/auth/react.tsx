@@ -485,7 +485,7 @@ export function SignInForm({
   signUpLink,
   initialError = false,
   codeDoor,
-  moreWays = false,
+  moreWays = true,
 }: Common & {
   /** Where to land, already localised (`/de/account`). */
   next: string;
@@ -1027,7 +1027,7 @@ export function SignUpForm({
     ? signUpPath.replace(/sign-up$/, "sign-in")
     : "/sign-in",
   signInLink,
-  moreWays = false,
+  moreWays = true,
 }: Common & {
   next: string;
   signUpPath: string;
@@ -1258,7 +1258,7 @@ export function AccountPanel({
   deletion,
   ownProfile = false,
   picture = false,
-  moreWays = false,
+  moreWays = true,
   signInPath = "/sign-in",
 }: Common & {
   user: {
