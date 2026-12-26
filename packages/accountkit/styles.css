@@ -634,6 +634,12 @@ a.acct-auth-button-quiet {
   color: var(--acct-fg);
   overflow-wrap: anywhere;
 }
+/* A way in with its provider's mark ("Google"), on the account page. */
+.acct-auth-row-way {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
 .acct-auth-row-more {
   font-size: 0.8125rem;
   color: var(--acct-fg-3);

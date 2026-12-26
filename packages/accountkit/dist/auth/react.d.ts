@@ -1,6 +1,7 @@
 import { type ReactNode } from "react";
 import type { SignInMethods } from "./methods.js";
 import { DEFAULT_AUTH_LABELS, authErrorText, fill, type AuthError, type AuthLabels } from "./labels.js";
+import { type AccountWay } from "./ways-rows.js";
 import { type LightningClient } from "./lightning-login.js";
 /**
  * The account screens every product shows: sign in, create an account, and
@@ -83,6 +84,12 @@ export interface AuthClientLike extends PasswordRecoveryClient {
         provider: string;
         callbackURL?: string;
     }): Result;
+    /** Which provider is behind each linked way (authClientPlugins has it). */
+    ways?: {
+        list(): Result<{
+            ways: AccountWay[];
+        }>;
+    };
     twoFactor: {
         verifyTotp(input: {
             code: string;
