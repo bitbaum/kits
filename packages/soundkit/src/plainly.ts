@@ -282,6 +282,23 @@ const FELT: Record<string, string> = {
   wilder: "livelier",
 };
 
+/**
+ * "Plus d'écho", "plus de batterie": only the voice tells in French whether that
+ * is more of it or no more. Written down it is more, unless something else in the
+ * sentence says no.
+ */
+const MORE_OF = /(?<!\p{L})plus d(?:e |')/u;
+const NO_MORE =
+  /(?<!\p{L})(?:n(?:e |')|(?:non|pas|rien|jamais|aucune?|du tout|fini|assez|marre|peux plus|stop|arretez?|enlevez?|sans)(?!\p{L}))/u;
+const MORE: Record<string, string> = {
+  "no echo": "with an echo",
+  "no reverb": "with reverb",
+  "no distortion": "distorted",
+  "no beat": "more drums",
+  "no bass": "more bass",
+  "no mids": "more mids",
+  "no treble": "brighter",
+};
 /** "No, slower": not what was done, but this. */
 const NO_BUT = /^\s*(?:no|nope|nah|nein|nee|nö|non|não|nao)\s*[,.!:;–—-]+\s*(?=\p{L}|\d)/iu;
 /** What somebody says instead: "no, loop it" is "loop it" in place of what was done last; null where nothing is put right. */
@@ -293,7 +310,13 @@ export function plainly(said: string, cat: Catalogue, o: PlainOptions): Plain[] 
   const text = ((o.loaded ?? true) && insteadIn(said)) || said;
   const page = langFrom(o.lang ?? "en");
   const loaded = o.loaded ?? true;
-  const ear: Ear = o.ear ?? (() => []);
+  const ear: Ear = (words) => {
+    const [best, ...others] = o.ear?.(words) ?? [];
+    const more = best && MORE[best.means];
+    if (!more || langOf(words, page) !== "fr") return best ? [best, ...others] : [];
+    const s = folded(words);
+    return [{ ...best, means: MORE_OF.test(s) && !NO_MORE.test(s) ? more : best.means }, ...others];
+  };
   const as = (words: string): Plain => ({ words, lang: page });
   const read = (words: string, lang: Lang): Say => {
     const said = saidIn(langOf(words, lang));

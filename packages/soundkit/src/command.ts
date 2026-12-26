@@ -119,14 +119,14 @@ const WORDS: Record<Command, readonly [string, string, string, string, string]> 
   ],
   louder: [
     "louder, make it louder, turn it up, turn up, turn up the volume, turn the volume up, volume up, more volume, too quiet, this is too quiet, I can't hear it, I can't hear anything",
-    "lauter, mach das lauter, mach lauter, lauter machen, das lauter machen, dreh auf, dreh lauter, dreh das lauter, lautstärke hoch, zu leise, das ist zu leise, ich höre nichts",
+    "lauter, stell lauter, stell das lauter, das lauter stellen, das lauter drehen, lauter stellen, lauter drehen, mach das lauter, mach lauter, lauter machen, das lauter machen, dreh auf, dreh lauter, dreh das lauter, lautstärke hoch, zu leise, das ist zu leise, ich höre nichts",
     "plus fort, monte, monte le son, monte le volume, augmente le son, augmente le volume, mets plus fort, rends-le plus fort, pas assez fort, ce n'est pas assez fort, c'est pas assez fort, je n'entends rien",
     "más alto, más fuerte, sube el volumen, súbelo, súbele, subir el volumen, más volumen, hazlo más fuerte, ponlo más alto, ponlo más fuerte, no se oye, no se oye nada, está muy bajo, demasiado bajo",
     "mais alto, mais volume, aumenta o volume, aumentar o volume, aumenta o som, deixa mais alto, põe mais alto, não ouço nada, não tô ouvindo, muito baixo, está muito baixo, tá muito baixo",
   ],
   quieter: [
     "quieter, make it quieter, turn it down, turn down, turn down the volume, turn the volume down, volume down, less volume, not so loud, too loud, this is too loud",
-    "leiser, mach das leiser, mach leiser, leiser machen, das leiser machen, dreh runter, dreh leiser, dreh das leiser, lautstärke runter, nicht so laut, zu laut, das ist zu laut",
+    "leiser, stell leiser, stell das leiser, das leiser stellen, das leiser drehen, leiser stellen, leiser drehen, mach das leiser, mach leiser, leiser machen, das leiser machen, dreh runter, dreh leiser, dreh das leiser, lautstärke runter, nicht so laut, zu laut, das ist zu laut",
     "moins fort, baisse, baisse le son, baisse le volume, mets moins fort, rends-le moins fort, pas si fort, trop fort, c'est trop fort",
     "más bajo, menos fuerte, baja el volumen, bájalo, bájale, bajar el volumen, menos volumen, ponlo más bajo, no tan alto, no tan fuerte, demasiado alto, demasiado fuerte, está demasiado alto, está demasiado fuerte, muy alto, está muy alto, está muy fuerte",
     "mais baixo, menos volume, abaixa o volume, abaixar o volume, abaixa o som, baixa o volume, baixa o som, deixa mais baixo, não tão alto, muito alto, está muito alto, tá muito alto, alto demais, está alto demais, tá alto demais",
@@ -190,7 +190,7 @@ const IT = words(
     `(?:d(?:as|ie|er|en|em)|dies(?:e[nmrs]?)?) (?:${THING}|musik)|das|den|dem|die|der|es|dies(?:e[nmrs]?)?|` +
     `(?:cette|cet|ce|la|le) (?:${THING}|musique)|cette|ca|cela|` +
     `(?:est[ae]|es[ae]|la|el) (?:${THING})|est[aeo]|es[aeo]|` +
-    `d?ess[ae] (?:${THING})|d?est[ae] (?:${THING})|[ao] (?:musica|cancao|faixa)|d?ess[ae]|d?isso|d?isto`,
+    `d?ess[ae] (?:${THING})|d?est[ae] (?:${THING})|[ao] (?:musica|cancao|faixa)|d?ess[ae]|d?isso|isto|(?<!^|de |la |sans |avec |plus |moins )disto`,
 );
 const THINGS = words(THING);
 /** These say how much, not what. */

@@ -104,7 +104,7 @@ const PICTURES: readonly (readonly [Touch, string, string, string, string, strin
     { effects: { drive: 0.6 } },
     "dirtier, gritty, grittier, rough, rougher, raw, saturated, overdriven, scratchy",
     "verzerren, verzerr, verzerrt, verzerrter, verzerrung, dreckig, dreckiger, schmutzig, schmutziger, rau, rauer, kratzig",
-    "saturer, sature, saturé, saturée, saturation, distorsion, distordu, distordue, sale, plus sale, rugueux, rugueuse, râpeux",
+    "saturer, sature, saturé, saturée, saturation, distorsion, disto, de la disto, distordu, distordue, sale, plus sale, rugueux, rugueuse, râpeux",
     "distorsionar, distorsiona, distorsionado, distorsionada, distorsión, sucio, sucia, más sucio, más sucia, áspero, áspera, rasposo",
     "distorcer, distorce, distorça, distorcido, distorcida, distorção, sujo, suja, mais sujo, mais suja, áspero, áspera",
   ],
@@ -132,9 +132,18 @@ const PICTURES: readonly (readonly [Touch, string, string, string, string, strin
     "montaña, montañas, en la montaña, cañón, valle",
     "montanha, montanhas, na montanha, cânion, vale",
   ],
+  // drums and bass that are felt: louder drums, or some where there are none
+  [
+    { drums: 0.3, low: 0.4, effects: { drive: 0.2 } },
+    "punchy, punchier, more punch, more oomph, make it bang, make it slap, make it hit, hit harder, hits harder, make it knock",
+    "mehr druck, druckvoll, druckvoller, wuchtig, wuchtiger, mehr wumms, mehr bums, mehr punch, soll knallen, muss knallen, lass es knallen",
+    "plus de punch, percutant, plus percutant, plus de patate, ça doit taper, que ça tape, que ça cogne",
+    "más pegada, más punch, contundente, más contundente, que pegue, que pegue fuerte, que retumbe",
+    "mais pegada, mais punch, mais impacto, impactante, mais pancada, bate mais forte, batendo forte",
+  ],
   [
     { effects: { space: 0.6 } },
-    "bigger room, big room, large room, roomier",
+    "bigger room, big room, large room, roomier, wet, more wet, make it wetter, soaking wet, washy, washed out",
     "raum, hall, nachhall, grosser raum, grossen raum, hallig, halliger, räumlich, räumlicher",
     "espace, réverbération, réverb, réverbe, reverb, grande salle, grande pièce",
     "espacio, reverberación, reverb, sala grande, habitación grande",

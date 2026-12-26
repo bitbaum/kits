@@ -299,3 +299,19 @@ test("another beat: round and round, and never the same twice", () => {
   }
   assert.ok(seen.size > 3);
 });
+
+test("plainly: French says more and no more with the same words", () => {
+  const cases: [string, string][] = [
+    ["plus d'écho", "plus d'écho"],
+    ["je veux plus d’écho", "je veux plus d’écho"],
+    ["plus de résonance", "with reverb"],
+    ["plus de mids", "more mids"],
+    ["je ne veux plus d'écho", "no echo"],
+    ["j'en peux plus de cet écho", "no echo"],
+  ];
+  const ear = earFrom(EAR);
+  assert.deepEqual(
+    cases.map(([s]) => [s, words(s, "fr", ear)]),
+    cases,
+  );
+});
