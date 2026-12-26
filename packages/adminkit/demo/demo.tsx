@@ -30,6 +30,8 @@ import {
 import { spendSafety } from '../src/spend/index.js';
 import { dayOf, numbersScreen, usageReport } from '../src/numbers/index.js';
 import { Numbers } from '../src/numbers/react/index.js';
+import { productsScreen, type ProductRow } from '../src/products/index.js';
+import { Products } from '../src/products/react/index.js';
 
 const lang: Lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'de';
 const de = lang === 'de';
@@ -37,9 +39,41 @@ const product = 'Beispiel';
 const base = '/demo/index.html';
 const office = defineBackOffice({
   product,
-  screens: [numbersScreen(product), { id: 'quality', title: { de: 'Qualität', en: 'Quality' } }],
+  screens: [
+    numbersScreen(product),
+    productsScreen(),
+    { id: 'quality', title: { de: 'Qualität', en: 'Quality' } },
+  ],
 });
 const noop = async () => undefined;
+
+const nothing = { accounts: null, joined: null, active: null, paying: null, mrrChf: null };
+const products: ProductRow[] = [
+  {
+    id: 'one',
+    name: 'Beispiel',
+    href: 'https://beispiel.example/manage',
+    up: true,
+    state: 'read',
+    figures: { accounts: 1284, joined: 212, active: 431, paying: 37, mrrChf: 1072.5 },
+  },
+  {
+    id: 'two',
+    name: 'Werkstattgenossenschaftsverzeichnis',
+    href: 'https://werkstatt.example/manage',
+    up: false,
+    state: 'unreadable',
+    figures: nothing,
+  },
+  {
+    id: 'three',
+    name: 'Neuland',
+    href: 'https://neuland.example/',
+    up: true,
+    state: 'off',
+    figures: nothing,
+  },
+];
 
 const actions: PreparedAction[] = [
   {
@@ -407,6 +441,12 @@ createRoot(document.getElementById('root')!).render(
     </Case>
     <Case name="numbers" current="numbers">
       <Numbers report={usage} base={base} lang={lang} />
+    </Case>
+    <Case name="products" current="products">
+      <Products rows={products} lang={lang} />
+    </Case>
+    <Case name="products-empty" current="products">
+      <Products rows={[]} lang={lang} />
     </Case>
     <Case name="numbers-empty" current="numbers">
       <Numbers report={usageReport({ people: [], use: [] }, now)} base={base} lang={lang} />
