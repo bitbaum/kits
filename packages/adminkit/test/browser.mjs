@@ -67,7 +67,7 @@ try {
       );
 
       const cases = await page.locator('[data-demo]').count();
-      check(cases === 17, `every screen is on the page, filled and empty (${cases}): ${where}`);
+      check(cases === 19, `every screen is on the page, filled and empty (${cases}): ${where}`);
       const langs = await page.evaluate(() => [
         ...new Set([...document.querySelectorAll('.adk, .adk-screen')].map((el) => el.lang)),
       ]);
@@ -164,10 +164,10 @@ try {
           };
         }),
       );
-      check(navs.length === 14, `fourteen frames, fourteen navigations (${navs.length}): ${where}`);
+      check(navs.length === 16, `sixteen frames, sixteen navigations (${navs.length}): ${where}`);
       check(
-        navs.every((n) => n.links === 7),
-        `seven screens in each navigation: ${where}`,
+        navs.every((n) => n.links === 8),
+        `eight screens in each navigation: ${where}`,
       );
       check(
         navs.every((n) => n.rows === 1),
@@ -179,7 +179,7 @@ try {
       );
       check(
         navs.every((n) => n.scrolls && n.overflowX === 'auto'),
-        `seven screens do not fit a phone, so the row scrolls: ${where}`,
+        `eight screens do not fit a phone, so the row scrolls: ${where}`,
       );
       check(
         navs.every((n) => n.currentVisible),

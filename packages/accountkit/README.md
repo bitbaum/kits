@@ -435,12 +435,13 @@ screens.
 ### Everything there, connected or not
 
 ```tsx
-<SignInForm … moreWays />
-<AccountPanel … moreWays picture signInPath="/sign-in" />
+<SignInForm … />
+<SignUpForm … />
+<AccountPanel … picture signInPath="/sign-in" />
 ```
 
-`moreWays` shows Google, Apple, GitHub, Meta and X behind an arrow while they
-are not connected: greyed out, saying "Not connected yet". Connecting one is
+All three show Google, Apple, GitHub, Meta and X behind an arrow while they
+are not connected (since 0.42; `moreWays={false}` leaves them out): greyed out, saying "Not connected yet". Connecting one is
 done once, in the shared sign-in (`SIGNIN_*`): it publishes the provider and
 the button becomes real in every product, with no change here. `picture` lets a
 person choose one; it is kept small in `user.image`, which `AccountMenu` shows.

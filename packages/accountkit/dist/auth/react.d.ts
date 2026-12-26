@@ -214,9 +214,9 @@ export declare function SignInForm({ client, methods, labels, classes, locale, n
     /** A product's own code as a way in, beside everything else (see CodeDoor). */
     codeDoor?: CodeDoor;
     /**
-     * Show Google, Apple, GitHub, Meta and X behind an arrow while they are not
+     * Google, Apple, GitHub, Meta and X behind an arrow while they are not
      * connected here: greyed out, and saying so. One that gets connected moves
-     * up to the buttons by itself.
+     * up to the buttons by itself. On unless a product says `false`.
      */
     moreWays?: boolean;
 }): import("react").JSX.Element;
@@ -229,13 +229,15 @@ export { uiLocalesFor } from "./ui-locales.js";
  * optional and may be anything. A passkey is added from the account page once
  * the account exists.
  */
-export declare function SignUpForm({ client, methods, labels, classes, locale, next, signUpPath, signInPath, signInLink, }: Common & {
+export declare function SignUpForm({ client, methods, labels, classes, locale, next, signUpPath, signInPath, signInLink, moreWays, }: Common & {
     next: string;
     signUpPath: string;
     /** Where an existing account completes a second factor after passwordless signup. */
     signInPath?: string;
     /** The link to the sign-in page, rendered by the product's router. */
     signInLink: ReactNode;
+    /** The ways in that are not connected yet, as on SignInForm. Default true. */
+    moreWays?: boolean;
 }): import("react").JSX.Element;
 /** Everything about one's own account, and the way out of it. */
 export declare function AccountPanel({ locale, client, methods, labels, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile, picture, moreWays, signInPath, }: Common & {
@@ -277,7 +279,7 @@ export declare function AccountPanel({ locale, client, methods, labels, classes,
      * row, ./picture). For a product that shows `user.image` anywhere.
      */
     picture?: boolean;
-    /** Show the ways in that are not connected yet, as on SignInForm. */
+    /** The ways in that are not connected yet, as on SignInForm. Default true. */
     moreWays?: boolean;
     /** The sign-in page, for a second factor and for a way in that leaves this page. */
     signInPath?: string;

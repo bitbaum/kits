@@ -3,7 +3,7 @@ import { type AuthLabels } from "./labels.js";
 import type { SignInMethods } from "./methods.js";
 /**
  * The accounts people already have, whether or not this deployment can take
- * them yet. A product that passes `moreWays` shows the ones that are not
+ * them yet. Every sign-in and sign-up screen shows the ones that are not
  * connected behind an arrow, greyed out and saying so, so the screen is
  * complete before every provider's own registration is.
  *

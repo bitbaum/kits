@@ -18,6 +18,7 @@ import {
 import type { ConversationStore, ConversationSummary } from "../conversations.js";
 import { localConversationStore } from "../stores.js";
 import { unansweredTurn } from "../send-queue.js";
+import { spokenAnswer } from "../voice-turn.js";
 import type { Speaker } from "../speech.js";
 import type { AnswerFeedback } from "../review.js";
 import { ChatScreen } from "./Screen.js";
@@ -43,8 +44,10 @@ import {
   IconMenu,
   IconMore,
   IconNewChat,
+  IconWaveform,
   IconX,
 } from "./icons.js";
+import { VoiceMode, type VoiceModeLabels } from "./VoiceMode.js";
 import {
   useChatApp,
   type ChatAppProblem,
@@ -57,6 +60,8 @@ export type ChatAppLabels = {
   openChats: string;
   closeChats: string;
   newChat: string;
+  /** The header button that opens a spoken conversation (`talk`). */
+  talk: string;
   /** The title of a chat nobody has named and that has no words yet. */
   untitled: string;
   more: string;
@@ -99,6 +104,7 @@ export const DEFAULT_CHAT_APP_LABELS: ChatAppLabels = {
   openChats: "Open your chats",
   closeChats: "Close chats",
   newChat: "New chat",
+  talk: "Talk",
   untitled: "New chat",
   more: "More for this chat",
   temporary: "Temporary chat",
@@ -244,6 +250,15 @@ export type ChatAppProps = {
   rememberKey?: string | null;
   /** Your own list search (e.g. `@bitbaum/searchkit`); default: every word in the title. */
   search?: (list: ConversationSummary[], query: string) => ConversationSummary[];
+  /**
+   * A spoken conversation over this chat: a header button opens `VoiceMode`,
+   * and every turn spoken there is an ordinary turn of the open chat (sent,
+   * shown, stored and answered like a typed one). The microphone takes the
+   * composer's `voice` options, so a product sets `transcribeUrl` once.
+   * `true` reads answers in the browser's voice; give `speaker` for a studio
+   * voice and `labels` for a translated screen.
+   */
+  talk?: boolean | { speaker?: Speaker | null; labels?: Partial<VoiceModeLabels> };
   /** Product controls in the header: before the title, and before New chat. */
   headerStart?: ReactNode;
   headerEnd?: ReactNode;
@@ -365,6 +380,7 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
     onConversationChange,
     rememberKey = "ck-chat:open",
     search,
+    talk,
     headerStart,
     headerEnd,
     locale,
@@ -469,6 +485,52 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
     openConversation: app.open,
   };
   useImperativeHandle(ref, () => handle);
+
+  // Voice mode's turn: sent like a typed one, answered from the thread.
+  const [talking, setTalking] = useState(false);
+  const spoken = useRef<{
+    known: Set<string>;
+    wasBusy: boolean;
+    resolve: (answer: string) => void;
+    reject: (why: Error) => void;
+  } | null>(null);
+  const appNow = useRef(app);
+  appNow.current = app;
+  const speakTurn = useRef((text: string) => {
+    spoken.current?.reject(new Error("superseded"));
+    return new Promise<string>((resolve, reject) => {
+      const now = appNow.current;
+      spoken.current = {
+        known: new Set(now.messages.map((m) => m.id)),
+        wasBusy: false,
+        resolve,
+        reject,
+      };
+      void now.send(text).then((sent) => {
+        if (sent || !spoken.current) return;
+        spoken.current = null;
+        reject(new Error("not sent"));
+      });
+    });
+  }).current;
+  const queuedCount = app.queued.length;
+  useEffect(() => {
+    const turn = spoken.current;
+    if (!turn) return;
+    const busy = app.busy || queuedCount > 0;
+    if (busy) turn.wasBusy = true;
+    const answer = spokenAnswer(app.messages, turn.known, busy, turn.wasBusy);
+    if (answer === undefined) return;
+    spoken.current = null;
+    if (answer === null) turn.reject(new Error("no answer"));
+    else turn.resolve(answer);
+  }, [app.messages, app.busy, queuedCount]);
+  const endTalk = useRef(() => {
+    spoken.current?.reject(new Error("ended"));
+    spoken.current = null;
+    setTalking(false);
+  }).current;
+  const talkOptions = typeof talk === "object" ? talk : {};
 
   // The arrival, once — StrictMode's rehearsal mount included (`taken` is
   // kept across it), and only after the list is in so nothing moves it.
@@ -670,6 +732,17 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
         )}
       </div>
       {headerEnd}
+      {talk && (
+        <button
+          type="button"
+          className="ck-glass ck-app-icon ck-app-talk"
+          aria-label={labels.talk}
+          title={labels.talk}
+          onClick={() => setTalking(true)}
+        >
+          <IconWaveform />
+        </button>
+      )}
       {expandable && (
         <button
           type="button"
@@ -859,6 +932,17 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
           {typeof thread?.after === "function" ? thread.after(app.messages) : thread?.after}
         </ChatThread>
       </ChatScreen>
+      {talk && (
+        <VoiceMode
+          open={talking}
+          onClose={endTalk}
+          name={name || undefined}
+          onTurn={speakTurn}
+          dictation={typeof composer?.voice === "object" ? composer.voice : undefined}
+          speaker={talkOptions.speaker}
+          labels={talkOptions.labels}
+        />
+      )}
     </div>
   );
 });

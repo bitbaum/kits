@@ -16,7 +16,7 @@ import { needsFreshSession } from "../dist/auth/confirm.js";
 import { deviceName } from "../dist/auth/device.js";
 import { acceptablePicture, PICTURE_MAX_CHARS } from "../dist/auth/picture.js";
 import { unconnectedProviders } from "../dist/auth/providers.js";
-import { AccountPanel, SignInForm } from "../dist/auth/react.js";
+import { AccountPanel, SignInForm, SignUpForm } from "../dist/auth/react.js";
 
 const env = { NODE_ENV: "production" };
 const methods = signInMethods(env, true, { passwords: false });
@@ -45,26 +45,30 @@ test("a provider waits behind the arrow until the shared sign-in publishes it", 
   ]);
 });
 
-test("the waiting providers are shown only when asked for, and none can be pressed", () => {
-  const form = (extra) =>
+test("the waiting providers are shown on both screens, and none can be pressed", () => {
+  const form = (extra, Form = SignInForm) =>
     renderToStaticMarkup(
-      createElement(SignInForm, {
+      createElement(Form, {
         client,
         methods,
         next: "/me",
         signInPath: "/sign-in",
         signUpLink: null,
+        signUpPath: "/sign-up",
+        signInLink: null,
         ...extra,
       }),
     );
-  assert.doesNotMatch(form({}), /Apple/);
-  const html = form({ moreWays: true });
-  const rows = [...html.matchAll(/<button[^>]*acct-auth-provider"[^>]*>/g)].map(
-    (m) => m[0],
-  );
-  assert.equal(rows.length, 5);
-  for (const row of rows) assert.match(row, /disabled/);
-  assert.match(html, /<details class="acct-auth-more"><summary>/);
+  for (const Form of [SignInForm, SignUpForm]) {
+    assert.doesNotMatch(form({ moreWays: false }, Form), /Apple/);
+    const html = form({}, Form);
+    const rows = [
+      ...html.matchAll(/<button[^>]*acct-auth-provider"[^>]*>/g),
+    ].map((m) => m[0]);
+    assert.equal(rows.length, 5);
+    for (const row of rows) assert.match(row, /disabled/);
+    assert.match(html, /<details class="acct-auth-more"><summary>/);
+  }
 });
 
 test("somebody who signs in by a link sees that way in, not an empty list", () => {

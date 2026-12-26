@@ -238,6 +238,8 @@ box and takes it off the address. A link never sends for someone: only with
 // /chat?q=How%20do%20invoices%20expire → the box says it; the person sends.
 ```
 
+**Translated? Check that nothing arrives in English.** Every label is optional, so a new one in a release shows in English until you give it. One test catches it: `const { missing, stale } = untranslatedLabels({ thread, app, composer }, { thread: ["thoughtFor"] })` and assert both are `{}`. The second argument lists what your product never shows.
+
 **A slow answer says it is still coming.** While no word has arrived the thread shows three dots and "Working on it"; after eight seconds the line changes once to "Still working. This answer is taking longer than usual." (`labels.stillWorking` to translate it). Pass `live={{ status }}` when you know what the turn is doing, and `live={{ since }}` when you know when it began. A thread you draw yourself uses the same rule: `waitingLabel(waitedMs, labels, status)`. Every waiting and failure state is on one page, `demo/states.html`.
 
 **Why nobody answered, in the same words everywhere.** When the server runs its turn with `@bitbaum/ai-kit` `runTurn`, the route passes what it throws to `turnFailureResponse(error)` and returns that; the transport reads it with `readTurnFailure(res)` and throws `turnFailureError(why, labels)` (`/react`). The failed bubble then says whether everything is full (and for how long), broke, or the picked model is gone. `TurnFailureLabels` holds the five sentences to translate.
@@ -459,6 +461,25 @@ serverWritesTurns: true })` signed in. Gains: a temporary chat.
   the transport, the starters, `renderLink`. Gains: chats that survive a
   reload (the footnote promises "stays in this tab" and today nothing does).
   Signed out keeps its own "Sign in to ask Solon" screen instead of ChatApp.
+
+### The assistant's corner — `ChatCorner` (0.67)
+
+Where people look for an assistant is the bottom right corner, so that is where
+every product has it:
+
+```tsx
+const [open, setOpen] = useState(false);
+
+<ChatCorner open={open} onOpenChange={setOpen} label="Ask Loki">
+  <ChatApp fill="parent" transport={transport} store={store} />
+</ChatCorner>;
+```
+
+A round button on a phone, with its name from 48rem. Behind it is the whole
+chat, with its microphone, files and history: the full screen on a phone, a
+panel beside the page on a wide one. Mount it once in the layout and the
+conversation goes on from page to page. `hideButton` for a page that shows the
+chat itself; `--ck-corner-lift` for a product with a bar along the bottom.
 
 ### The microphone
 
@@ -955,6 +976,10 @@ where the browser's own recogniser runs) and cuts in while the answer is read.
 Open it from a tap. The microphone and the voice are never both open, and
 neither is open once the call is over; nothing heard twice, a failed
 transcription or an answer that never comes each end the call in words.
+A chat on `ChatApp` needs none of this: `<ChatApp talk />` puts a Talk button
+in the header and every spoken turn is a turn of the open chat (give
+`talk={{ speaker, labels }}` for a studio voice or a translated screen).
+
 `useVoiceMode` is the loop without the screen; `voiceModeReducer` is its rules.
 
 ### Under every answer — Copy, Listen, Share

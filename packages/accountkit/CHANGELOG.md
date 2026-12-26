@@ -4,6 +4,31 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.42.2 — 2026-12-26
+
+- Fixed: with `emailConfirmation: "before-sign-in"`, signing up with an address
+  that already has an account said "We sent a link" and sent nothing. The
+  mailbox now gets a sign-in link to that account; the page still tells nobody
+  whether an address is registered.
+
+## 0.42.1 — 2026-12-26
+
+- Fixed: after signing out, "Google or GitHub" (the shared sign-in) signed a
+  person straight back in with the way they used last, without showing the
+  choice. The shared sign-in keeps its own session; the request now carries
+  `prompt=login`, so its page of ways is shown every time. Sign in with
+  OrangeCat is unchanged.
+
+## 0.42.0 — 2026-12-26
+
+- Changed: `moreWays` is on by default, on `SignInForm` and `AccountPanel`. It
+  shipped switched off, so a new product had no sign of Google, Apple, GitHub,
+  Meta or X unless somebody knew to ask. `moreWays={false}` leaves them out.
+- New: `moreWays` on `SignUpForm`, on by default too.
+- Fixed: at 320px "not connected yet" broke over two lines beside the name, and
+  a screen reader ran the two together.
+- Lightning login sits behind the same arrow wherever the arrow is shown.
+
 ## 0.41.1 — 2026-12-25
 
 - Fixed: a long email address on `AccountPanel` pushed the whole page sideways

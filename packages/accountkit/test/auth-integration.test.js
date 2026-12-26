@@ -185,6 +185,8 @@ test("an OIDC button starts a PKCE sign-in at the configured issuer", async () =
     );
     assert.ok(url.searchParams.get("code_challenge"), "PKCE is on");
     assert.equal(url.searchParams.get("client_id"), "app");
+    // signed out here, the person chooses their way again there
+    assert.equal(url.searchParams.get("prompt"), "login");
   } finally {
     globalThis.fetch = real;
   }

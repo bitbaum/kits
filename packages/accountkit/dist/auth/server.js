@@ -7,7 +7,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { decryptOAuthToken } from "better-auth/oauth2";
 import { genericOAuth, magicLink } from "better-auth/plugins";
-import { oidcClients, productGithubApp, placeholderEmail, signInMethods, } from "./methods.js";
+import { SIGNIN_PROVIDER_ID, oidcClients, productGithubApp, placeholderEmail, signInMethods, } from "./methods.js";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "./password.js";
 import { acceptablePicture } from "./picture.js";
 import { DEFAULT_ROLE } from "./roles.js";
@@ -75,6 +75,14 @@ export function oidcProvider(client) {
         // speaks the same. PKCE is required even for confidential clients.
         tokenEndpointAuth: { method: "client_secret_post" },
         pkce: true,
+        // The shared sign-in keeps a session of its own, so without this a person
+        // who signed out here and pressed "Google or GitHub" again was sent
+        // straight back in by the way they used last and never saw the choice
+        // (tlonix.com, 2026-12-26). `login` shows its page of ways every time;
+        // the way they pick still remembers them, so it costs one click.
+        ...(client.providerId === SIGNIN_PROVIDER_ID
+            ? { prompt: "login" }
+            : {}),
         scopes: ["openid", "profile", "email"],
         // Who signed in, never their provider address: see placeholderEmail.
         mapProfileToUser: (profile) => {
@@ -114,6 +122,14 @@ async function providerTokens(data, context) {
                 : null,
         scope: text(data.scope),
     };
+}
+/** The page of this site a sign-up asked to land on; its front page otherwise. */
+async function callbackOf(request) {
+    const body = await request?.json().catch(() => null);
+    const url = body && typeof body === "object" && "callbackURL" in body
+        ? body.callbackURL
+        : null;
+    return typeof url === "string" && /^\/(?![/\\])/.test(url) ? url : "/";
 }
 export function createAuthInstance(options) {
     const env = options.env ?? process.env;
@@ -372,6 +388,20 @@ export function createAuthInstance(options) {
             // Only a product that opted into "before-sign-in", and only with mail:
             // without mail a link could never arrive and would strand every account.
             requireEmailVerification: methods.verifyEmail,
+            // The sign-up page answers "we sent you a link" for an address that has
+            // an account too, so it never tells a stranger who is registered. The
+            // owner of the mailbox really gets one: it signs them in to that account.
+            onExistingUserSignUp: methods.magicLink
+                ? async ({ user }, request) => {
+                    await auth.api.signInMagicLink({
+                        body: {
+                            email: user.email,
+                            callbackURL: await callbackOf(request),
+                        },
+                        headers: request?.headers ?? new Headers(),
+                    });
+                }
+                : undefined,
             revokeSessionsOnPasswordReset: true,
             sendResetPassword: mail.configured
                 ? async ({ user, url, token }) => {

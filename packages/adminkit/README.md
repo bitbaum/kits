@@ -24,6 +24,8 @@ pnpm add @bitbaum/adminkit
 | `@bitbaum/adminkit/metrics/react` | The metrics screens over that engine, server-rendered: the board with its lenses, the KPI tiles, MRR movements, cohorts, the P&L, the lender and investor pack, definitions and plan against actual. Inline styles on `--mk-*` variables, each with a fallback, so a product themes them by setting the variables |
 | `@bitbaum/adminkit/numbers` | Who signs up, who uses the product, what for, who comes back: `usageReport` over people and what they did per day. Pure functions, no React, no tracking |
 | `@bitbaum/adminkit/numbers/react` | `Numbers`, the screen over it. Needs `@bitbaum/chartkit` and its stylesheet |
+| `@bitbaum/adminkit/products` | Several products on one page: `answerMetrics` is the route a product answers with, `readProducts` asks them all. No React |
+| `@bitbaum/adminkit/products/react` | `Products`, the screen over it |
 | `@bitbaum/adminkit/growth` | Who to write to today and what came of it: prospects, a short sequence of drafts a person sends, the funnel. Pure functions, no React |
 | `@bitbaum/adminkit/styles.css` | The look: classes `adk-*`, variables `--adk-*` |
 
@@ -229,6 +231,38 @@ own: {
   how many there are and not who. Then the query leaves names out too.
 - An act without an account is `{ actor: null }`: it counts as an act, not as a
   person. Nothing is tracked for this screen; what is not kept is not shown.
+
+## All products on one page
+
+For somebody who runs several products. Each product answers one address with
+counts, never a name:
+
+```ts
+// app/api/admin/metrics/route.ts
+import { answerMetrics, productMetrics } from '@bitbaum/adminkit/products';
+
+export const dynamic = 'force-dynamic';
+export const GET = (request: Request) =>
+  answerMetrics(request, process.env.ADMIN_METRICS_TOKEN, async () =>
+    productMetrics({ app: 'heidi', report: usageReport(await usageFacts(), new Date()) }),
+  );
+```
+
+The product where the page lives reads them:
+
+```tsx
+const rows = await readProducts([
+  { id: 'heidi', name: 'Heidi', url: 'https://fragheidi.ch', office: '/manage', token },
+]);
+return <Products rows={rows} lang={lang} />;
+```
+
+- One token per product, so one that leaks opens one product's counts.
+- While a product has no token, its address is "not found" for everybody.
+- Leave out `customersByPlan` and `mrrChf` when they are not known. Missing is
+  shown as missing and is in no sum.
+- `users.total` counts accounts: somebody with an account in two products is
+  counted in both, and the screen says so.
 
 ## What each screen takes
 

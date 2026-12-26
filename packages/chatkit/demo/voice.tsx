@@ -8,9 +8,12 @@
 //   ?pause=<ms>     the take ends by itself after this long a pause
 //   ?hold=answer    the answer waits for __voice.release(), so a test reads
 //                   "thinking" while it lasts instead of racing its 150ms
+//   ?app=1          the same call opened from ChatApp's own Talk button
+//                   (`talk`), so a spoken turn is a turn of the open chat
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { VoiceMode, type Speaker } from "../src/react/index.js";
+import { ChatApp, VoiceMode, type Speaker } from "../src/react/index.js";
+import { memoryConversationStore } from "../src/stores.js";
 
 declare global {
   interface Window {
@@ -23,6 +26,8 @@ declare global {
     };
   }
 }
+
+const appStore = memoryConversationStore();
 
 function Fixture() {
   const q = new URLSearchParams(location.search);
@@ -58,6 +63,25 @@ function Fixture() {
     },
     cancel() {},
   };
+  if (q.get("app")) {
+    return (
+      <ChatApp
+        name="Day Planner"
+        store={appStore}
+        rememberKey={null}
+        talk={{ speaker }}
+        composer={{
+          voice: { prefer: "server", rememberKey: null, transcribe: async () => heard },
+        }}
+        transport={async ({ text }) => {
+          window.__voice.turns.push(text);
+          await new Promise((r) => setTimeout(r, 150));
+          if (!answer) throw new Error("down");
+          return answer;
+        }}
+      />
+    );
+  }
   return (
     <div style={{ padding: 16 }}>
       <button type="button" id="open-voice" onClick={() => setOpen(true)}>

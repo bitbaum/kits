@@ -19,6 +19,7 @@ export { useSpeech } from "./use-speech.js";
 export { useVoiceMode } from "./use-voice-mode.js";
 export { VoiceMode, DEFAULT_VOICE_MODE_LABELS } from "./VoiceMode.js";
 export { Sheet, prefersSheet } from "./Sheet.js";
+export { ChatCorner, CORNER_PANEL_QUERY } from "./ChatCorner.js";
 export { ModelSheet, ModelPicker, ModelChip, DEFAULT_MODEL_SHEET_LABELS } from "./ModelSheet.js";
 export { ProviderAppLimit } from "./ProviderAppLimit.js";
 export { ProviderConnections } from "./ProviderConnections.js";
@@ -30,6 +31,7 @@ export { useClipboard, useStickToBottom, useViewportHeight, useAutoGrow } from "
 export { RichAnswerBlock, ChartTableFigure } from "./RichBlock.js";
 export { RichRenderersContext, useRichRenderers } from "./renderers.js";
 export { ChatApp, DEFAULT_CHAT_APP_LABELS, takeDeepLink } from "./ChatApp.js";
+export { CHAT_LABEL_DEFAULTS, untranslatedLabels, } from "./label-audit.js";
 export { ChatHistory } from "./ChatHistory.js";
 export { useChatApp, isTemporaryId, ChatTurnError, chatTurnFailure, turnFailureError, } from "./use-chat-app.js";
 export { ToolTimeline, ReasoningBlock, ScreenSuggestionCard, ApprovalCard, ContextMeter, ModelEscalationBar, ContextPills, BranchNavigator, } from "./AgentPrimitives.js";
