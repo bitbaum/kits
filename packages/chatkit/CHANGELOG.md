@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.66.0 — 2026-12-26 — every chat can be talked to, with one word
+
+A bot's chat in OrangeCat had the voice button and the Cat's chat, one row above it in the same list, did not: each product mounted `VoiceMode` by hand, next to a chat it had built by hand, and a chat on `ChatApp` had nowhere to put it.
+
+- **`<ChatApp talk />`**: a Talk button in the header opens `VoiceMode` over the open chat. What is spoken is an ordinary turn: sent by the product's transport, shown, stored, queued and answered like a typed one, and still there when the call ends. The microphone takes the composer's `voice` options, so `transcribeUrl` is set once. `talk={{ speaker, labels }}` gives a studio voice and a translated screen. A product writes no voice code.
+- **`spokenAnswer(messages, known, busy, wasBusy)`**: the rule that reads the answer of a spoken turn from a thread, for a product that draws its own chat. A failed or empty answer ends the call with its reason, never a silent open microphone.
+- **One new label**, `ChatAppLabels.talk` ("Talk"). It is drawn only with `talk`; a translated product gives it when it turns `talk` on (`untranslatedLabels` names it).
+- Checked in a real browser with a microphone (`test/browser-voice.mjs`): the button is there, a spoken turn is answered by the chat's own transport and read aloud, both sides stand in the chat after the call, and a turn with no answer ends the call with words.
+
 ## 0.65.0 — 2026-12-26 — no word of the chat arrives in English unnoticed
 
 - **`untranslatedLabels(given, notShown)`** (`@bitbaum/chatkit/react`): names every label a product does not give, by part (thread, app, composer, field, comments, answer actions, code block, attach menu, voice mode, model sheet). A label left out is drawn in this package's English in every language the product speaks, and every label is optional, so the type-checker cannot see it: «Queue a message…» stood in Heidi's German chat while an answer ran, and the first run of this check there found nine more. A translated product calls it in one test and fails on the next release that adds a label, until it is translated or listed as never shown; a list entry that is given after all, or gone, is reported too. `CHAT_LABEL_DEFAULTS` is the list of parts with their words.
