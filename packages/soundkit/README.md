@@ -516,6 +516,48 @@ done, and offer to undo it. `scripts/ear/` holds the sentences. Add some that we
 then `pnpm build && node scripts/train-ear.mjs` teaches it anew in two minutes, without a
 graphics card and without anything to install.
 
+What somebody minds goes the other way: "this is far too slow" is `make it much faster`, "das
+Echo nervt" takes it off.
+
+## What somebody says next
+
+Nobody says it all in one sentence. "Darker" is followed by "darker still", "a bit less",
+"no, the other one".
+
+```ts
+const { change } = readSay("darker", catalogue, { ...saidIn("en"), loaded: true });
+const done = settled(change, { desk, deck: 0, beat }); // { filter: -0.35 }; said once more, { filter: -0.555 }
+applyTouchToDeck(done, { desk, decks, deck: 0, beat, piece }); // keep `done` for what comes next
+
+onwardIn("a bit more, please"); // 0.5: so much further, and below 0 back
+onwardIn("das ist zu viel", "de"); // -0.5
+onwardIn("the opposite"); // -2
+onwardIn("no, the other one"); // "other": the same on the other record
+onwardIn("not that one"); // "no"
+onwardIn("it was better before"); // "back"
+further({ effects: { echo: 0.6 } }, 0.5); // { touch: { effects: { echo: 0.69 } }, … }
+insteadIn("no, slower"); // "slower": take the last one back, then do this
+moveOnward({ do: "loop", long: { n: 4, of: "bars" } }, "shorter"); // { do: "shorter" }
+moveIn("stop scratching"); // { do: "enough" }
+```
+
+`settled` reads a sentence against what the deck has now. Said twice is further, and never past
+the end. "Less echo" leaves some of it, "no echo" none, and "a little echo" is a little,
+however much there was. "Less bass" after "more bass" is about as it was.
+
+Music goes on in the same way, from the piece that plays:
+
+```ts
+const way = steerIn("a bit darker", catalogue); // { feel: { Dark: 1 }, by: 0.5 }
+steered(way, playing, catalogue); // the pieces that lie that way, nearest first
+makeSet(catalogue, "even calmer", { minutes: 30, beside: playing }); // a set that goes there
+```
+
+`changeByWords` has it for a piece written in notes: `sayOnward("sadder", -2)` is "make it
+happier". `commandIn` knows three questions, "facts" ("how fast is this?"), "why" ("why don't
+they fit?") and "help", and `keyCalled("F# minor", "de")` says a key as musicians there do:
+"fis-Moll".
+
 ## What somebody likes
 
 ```ts

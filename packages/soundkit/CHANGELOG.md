@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.22.0 — 2026-12-26
+
+A sentence goes on from the one before.
+
+- New: `settled` reads a sentence against what a deck has now. "Darker", "more bass", "more
+  echo" said twice went nowhere the second time; now each goes further, and never past the end.
+  "Less echo" leaves some of it (it took it off), "a little echo" and "echo 30 %" are so much,
+  however much there was, and "less bass" after "more bass" is about as it was.
+- New: what follows. `onwardIn` hears "a bit more", "too much", "the opposite", "the same on
+  the other one", "no, not that", "it was better before", "shorter"; `further`, `moveOnward`
+  and `sayOnward` do it for a sound, a move and a piece written in notes. `insteadIn` is "no,
+  slower". "Stop scratching", "don't loop it any more" and "enough" end a move.
+- New: complaints. "This is far too slow", "ça manque de basse", "das Schlagzeug nervt" go the
+  other way, and by as much as they say. `degreeIn` reads them.
+- New: music goes on from what plays. `steerIn`, `steered`, and `makeSet` with `beside`:
+  "something calmer", "etwas dunkler", "even stranger".
+- New: pumping. "Make it pump" and "sidechain it": the music steps back at every kick of the
+  drums beside it (`beat.setPump`, `Touch.pump`).
+- New: the drums' own loudness (`Touch.drums`, "louder drums"); three questions in `commandIn`
+  ("facts", "why", "help"); short and long pieces (`wish.must.length`); "…, then stop";
+  `keyCalled` says keys as people call them in five languages.
+- Understood as well: turning a thing down or up, per cent of an effect, "the echo is too
+  loud", high and low cut, a telephone filter, more words for the speed. French "plus de" is
+  more of it, and "marre de la batterie" is none.
+- For your own `TouchWords`: "less" and "down" are grades of their own beside "no", and an
+  effect below 0 in a `Touch` is a share less of what is there.
+
 ## 0.21.0 — 2026-12-26
 
 It understands what is meant, however it is said, and still without asking anybody.
