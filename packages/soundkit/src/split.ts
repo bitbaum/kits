@@ -13,6 +13,8 @@
  * taken. Plain arrays in and out, so it runs in a page, a worker and a test.
  */
 
+import { tableOf, turn } from "./fourier.js";
+
 /** Parts of a recording that are cut at multiples of so many samples from its beginning fit together without a seam. */
 export const SPLIT_STEP = 4096;
 /** So many samples before and after a part have to be there for it to come out as it does in the whole. */
@@ -64,73 +66,12 @@ const SHORT: Window = {
 const CROSS = 2600;
 const SOFT = 0.12;
 
-type Table = { cos: Float32Array; sin: Float32Array; order: Uint32Array; window: Float32Array };
-const tables = new Map<number, Table>();
-function tableOf(n: number): Table {
-  let t = tables.get(n);
-  if (t) return t;
-  t = {
-    cos: new Float32Array(n),
-    sin: new Float32Array(n),
-    order: new Uint32Array(n),
-    window: new Float32Array(n),
-  };
-  const bits = Math.log2(n);
-  for (let i = 0; i < n; i++) {
-    const at = (2 * Math.PI * i) / n;
-    t.cos[i] = Math.cos(at);
-    t.sin[i] = -Math.sin(at);
-    let r = 0;
-    for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b);
-    t.order[i] = r;
-    // on the way in and on the way out: together they make one
-    t.window[i] = Math.sqrt(0.5 - 0.5 * Math.cos(at));
-  }
-  tables.set(n, t);
-  return t;
-}
-
-/**
- * Fourier's transform in place, for a size that is a power of four and values
- * that were put in at `order`. Two channels go at once: one as the real part,
- * the other as the imaginary one.
- */
-function turn(re: Float32Array, im: Float32Array, { cos, sin }: Table): void {
-  const n = re.length;
-  for (let q = 1; q < n; q *= 4) {
-    const by = n / (4 * q);
-    for (let k = 0, t = 0; k < q; k++, t += by) {
-      const c1 = cos[t] as number;
-      const s1 = sin[t] as number;
-      const c2 = cos[2 * t] as number;
-      const s2 = sin[2 * t] as number;
-      const c3 = cos[3 * t] as number;
-      const s3 = sin[3 * t] as number;
-      for (let a = k; a < n; a += 4 * q) {
-        const b = a + q;
-        const c = b + q;
-        const d = c + q;
-        const br = (re[b] as number) * c2 - (im[b] as number) * s2;
-        const bi = (re[b] as number) * s2 + (im[b] as number) * c2;
-        const cr = (re[c] as number) * c1 - (im[c] as number) * s1;
-        const ci = (re[c] as number) * s1 + (im[c] as number) * c1;
-        const dr = (re[d] as number) * c3 - (im[d] as number) * s3;
-        const di = (re[d] as number) * s3 + (im[d] as number) * c3;
-        const pr = (re[a] as number) + br;
-        const pi = (im[a] as number) + bi;
-        const mr = (re[a] as number) - br;
-        const mi = (im[a] as number) - bi;
-        re[a] = pr + cr + dr;
-        im[a] = pi + ci + di;
-        re[c] = pr - cr - dr;
-        im[c] = pi - ci - di;
-        re[b] = mr + ci - di;
-        im[b] = mi - cr + dr;
-        re[d] = mr - ci + di;
-        im[d] = mi + cr - dr;
-      }
-    }
-  }
+const windows = new Map<number, Float32Array>();
+/** The bell on the way in and on the way out: together they make one. */
+function windowOf(size: number): Float32Array {
+  const w = windows.get(size) ?? tableOf(size).bell.map(Math.sqrt);
+  windows.set(size, w);
+  return w;
 }
 
 const sorted = new Float32Array(1024);
@@ -183,6 +124,7 @@ function hear(
 ): void {
   const len = L.length;
   const table = tableOf(size);
+  const window = windowOf(size);
   const { order } = table;
   const hop = size / over;
   const hz = rate / size;
@@ -204,7 +146,7 @@ function hear(
     re.fill(0);
     im.fill(0);
     for (let i = first; i < last; i++) {
-      const w = table.window[i] as number;
+      const w = window[i] as number;
       const o = order[i] as number;
       re[o] = (L[at + i] as number) * w;
       im[o] = (R[at + i] as number) * w;
@@ -279,7 +221,7 @@ function hear(
     turn(re, im, table);
     const at = (t - over + 1) * hop;
     for (let i = Math.max(0, -at); i < size && at + i < len; i++) {
-      const w = (table.window[i] as number) / ((over / 2) * size);
+      const w = (window[i] as number) / ((over / 2) * size);
       outL[at + i] = (outL[at + i] as number) + (re[i] as number) * w;
       outR[at + i] = (outR[at + i] as number) - (im[i] as number) * w;
     }

@@ -483,6 +483,8 @@ export {
   type StretchLike,
   type StretchOrder,
 } from "./deck.js";
+export { createRecord, RECORD, RECORD_AHEAD, type RecordNode } from "./record-node.js";
+export type { HandNow, HandOrder } from "./record.js";
 export {
   createDesk,
   WAYS_OVER,

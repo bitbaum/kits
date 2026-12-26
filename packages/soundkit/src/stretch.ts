@@ -42,6 +42,8 @@ const BACK = 0.1;
 const NEAR = 0.012;
 /** A neighbour is asked across a dip in the sound that is at most so many times as deep as it is loud (in power). */
 const GAP = 8;
+/** So many windows lie over the first moment of a voice, besides the one that ends there. */
+const BEGIN = 3;
 /** Where in the window a sound lies is found out from so many pitches to each side. */
 const AROUND = 2;
 
@@ -113,21 +115,52 @@ function readAt(
   read(from, Math.ceil((count - 1) * step) + TAPS + 2, roomL, roomR);
   const sieve = sieveOf(step);
   const start = at - from - (TAPS / 2 - 1);
-  for (let i = 0; i < count; i++) {
-    const x = start + i * step;
-    const n = Math.floor(x);
-    const share = (x - n) * STEPS;
-    const p = Math.floor(share);
-    const f = share - p;
-    let l = 0;
-    let r = 0;
-    for (let k = 0, a = p * TAPS; k < TAPS; k++, a++) {
-      const w = (sieve[a] as number) * (1 - f) + (sieve[a + TAPS] as number) * f;
-      l += w * (roomL[n + k] as number);
-      r += w * (roomR[n + k] as number);
+  for (let i = 0; i < count; i++) between(sieve, start + i * step, L, R, offset + i);
+}
+/** What lies at `x` of what was read last, `TAPS` samples of it weighed; it goes to `o` of `L` and `R`. */
+function between(sieve: Float32Array, x: number, L: Float32Array, R: Float32Array, o: number) {
+  const n = Math.floor(x);
+  const share = (x - n) * STEPS;
+  const p = Math.floor(share);
+  const f = share - p;
+  let l = 0;
+  let r = 0;
+  for (let k = 0, a = p * TAPS; k < TAPS; k++, a++) {
+    const w = (sieve[a] as number) * (1 - f) + (sieve[a + TAPS] as number) * f;
+    l += w * (roomL[n + k] as number);
+    r += w * (roomR[n + k] as number);
+  }
+  L[o] = l;
+  R[o] = r;
+}
+
+/**
+ * What lies at `count` places of the recording, wherever they are: the sound of a
+ * record that is moved by hand. `quick`: the most that two of them lie apart.
+ */
+export function readAlong(
+  read: ReadSound,
+  places: Float64Array,
+  count: number,
+  quick: number,
+  L: Float32Array,
+  R: Float32Array,
+): void {
+  const sieve = sieveOf(Math.max(1, quick));
+  for (let k = 0; k < count;) {
+    // as many at once as there is room for
+    let low = places[k] as number;
+    let high = low;
+    let to = k + 1;
+    for (; to < count; to++) {
+      const p = places[to] as number;
+      if (Math.max(high, p) - Math.min(low, p) > SIZE) break;
+      if (p < low) low = p;
+      if (p > high) high = p;
     }
-    L[offset + i] = l;
-    R[offset + i] = r;
+    const from = Math.floor(low) - TAPS / 2 + 1;
+    read(from, Math.floor(high) - from + TAPS / 2 + 1, roomL, roomR);
+    for (; k < to; k++) between(sieve, (places[k] as number) - from - (TAPS / 2 - 1), L, R, k);
   }
 }
 
@@ -188,7 +221,9 @@ class Voice {
   left = 0;
   /** So many windows one after the other in which nothing was turned. */
   still = 0;
-  private fresh = false;
+  /** So many of the first windows are still to be looked at, and whether it has sounded. */
+  private fresh = 0;
+  private begun = false;
   private readonly sumL = new Float32Array(SIZE);
   private readonly sumR = new Float32Array(SIZE);
   /** The last window as it was put out, as the recording has it, and as the recording has it a hop before the next. */
@@ -208,7 +243,8 @@ class Voice {
     if (!apart) return;
     this.hop = s;
     this.left = 0;
-    this.fresh = true;
+    this.fresh = BEGIN;
+    this.begun = false;
     // what the window before this one would still have given
     this.sumL.fill(0);
     this.sumR.fill(0);
@@ -410,20 +446,25 @@ class Voice {
     // on a whole sample there is nothing to work out, and nobody hears where a window lies
     return this.step === 1 ? Math.round(at) : at;
   }
+  /** One of the windows it begins with; false when all of them are there. */
+  prepare(read: ReadSound, whole: Stretcher): boolean {
+    if (!this.fresh) return false;
+    const k = BEGIN - this.fresh;
+    this.window(read, this.place(this.hop + k * HOP, whole), k * HOP - HALF, k === 0);
+    this.fresh--;
+    return true;
+  }
   /** The next hop: the last window that lies over it is looked at, and what the ones before gave moves up. */
   private next(read: ReadSound, whole: Stretcher) {
     const s = this.hop;
-    if (this.fresh)
-      for (let k = 0; k < 3; k++)
-        this.window(read, this.place(s + k * HOP, whole), k * HOP - HALF, k === 0);
-    else {
+    if (this.begun) {
       this.sumL.copyWithin(0, HOP);
       this.sumR.copyWithin(0, HOP);
       this.sumL.fill(0, SIZE - HOP);
       this.sumR.fill(0, SIZE - HOP);
       this.window(read, this.place(s + HALF, whole), 0, false);
-    }
-    this.fresh = false;
+    } else while (this.prepare(read, whole));
+    this.begun = true;
     this.hop = s + HOP;
     this.left = HOP;
   }
@@ -483,8 +524,10 @@ export class Stretcher {
   private plan: Segment[] = [
     { s: 0, active: false, input: 0, rate: 1, semitones: 0, from: 0, to: 0, on: false },
   ];
-  private readonly voices = Array.from({ length: 4 }, () => new Voice());
+  private readonly voices = Array.from({ length: 5 }, () => new Voice());
   private main: Voice | null = null;
+  /** The voice that a part of the plan will begin with, looked at while there is time. */
+  private ready: { voice: Voice; part: Segment } | null = null;
   constructor(
     readonly rate: number,
     private readonly read: ReadSound,
@@ -567,9 +610,44 @@ export class Stretcher {
           this.start(g, now, main.at - HOP * main.step, 0.004, 0.004);
         else n = Math.min(n, main.left || HOP);
       } else if (main && !natural(g)) this.start(g, now, main.at, 0.02, 0.02);
-      for (const v of this.voices) if (v.on) v.play(read, this, L, R, done, n);
+      for (const v of this.voices)
+        if (v.on && v !== this.ready?.voice) v.play(read, this, L, R, done, n);
       done += n;
     }
+    this.prepare(s + count);
+  }
+  /** A start that is to come and has to be worked out is, a window at a time. */
+  private prepare(now: number) {
+    const { main } = this;
+    const next = this.plan[1];
+    if (this.ready && this.ready.part !== next) {
+      this.ready.voice.on = false;
+      this.ready = null;
+    }
+    if (!next?.active || natural(next) || (next.on && main?.apart)) return;
+    if (!this.ready) {
+      const voice = this.free();
+      this.ready = { voice, part: next };
+      const at = next.on && main ? main.at + (next.s - now) * main.step : next.input;
+      this.lay(voice, next, next.s, at);
+    }
+    this.ready.voice.prepare(this.read, this);
+  }
+  /** A voice nobody hears, or the one that is heard least. */
+  private free(): Voice {
+    let v = this.voices[0] as Voice;
+    for (const x of this.voices) if (!x.on || (v.on && x.gain < v.gain)) v = x;
+    return v;
+  }
+  /** A voice is laid onto `at` of the recording. */
+  private lay(v: Voice, g: Segment, now: number, at: number) {
+    const near = Math.abs(at - lineOf(g, now)) < 0.0015 * this.rate;
+    const plain = natural(g) && near;
+    v.gain = 0;
+    v.begin(this.read, now, at, plain ? g.rate : pitchOf(g), !plain);
+    v.s0 = now;
+    v.p0 = lineOf(g, now);
+    v.rate = g.rate;
   }
 
   /** From here on another part of the plan counts. */
@@ -592,17 +670,12 @@ export class Stretcher {
   }
   /** Another voice, from `at` of the recording on; the ones that sound go. */
   private start(g: Segment, now: number, at: number, comes: number, goes: number) {
-    let v = this.voices[0] as Voice;
-    for (const x of this.voices) if (!x.on || (v.on && x.gain < v.gain)) v = x;
+    let v: Voice;
+    if (this.ready?.part === g && g.s === now) v = this.ready.voice;
+    else this.lay((v = this.free()), g, now, at);
+    this.ready = null;
     for (const x of this.voices) if (x !== v && x.on) x.fade(0, goes * this.rate);
-    const near = Math.abs(at - lineOf(g, now)) < 0.0015 * this.rate;
-    v.gain = 0;
     v.fade(1, comes * this.rate);
-    const plain = natural(g) && near;
-    v.begin(this.read, now, at, plain ? g.rate : pitchOf(g), !plain);
-    v.s0 = now;
-    v.p0 = lineOf(g, now);
-    v.rate = g.rate;
     this.main = v;
   }
 }

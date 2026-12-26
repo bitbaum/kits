@@ -23,7 +23,9 @@
     "headless"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/record-worklet.js"
+  ],
   "packageManager": "pnpm@11.25.0",
   "engines": {
     "node": ">=20"
@@ -47,6 +49,14 @@
     "./split": {
       "types": "./dist/split.d.ts",
       "default": "./dist/split.js"
+    },
+    "./record": {
+      "types": "./dist/record.d.ts",
+      "default": "./dist/record.js"
+    },
+    "./record-worklet": {
+      "types": "./dist/record-worklet.d.ts",
+      "default": "./dist/record-worklet.js"
     }
   },
   "scripts": {
