@@ -509,3 +509,103 @@ export function signinButtons(
     hint: name.trim(),
   }));
 }
+
+/** One way in the account page offers to connect. */
+export interface LinkButton {
+  key: string;
+  /** The provider id the link request names ("bitbaum-signin", "github"). */
+  id: string;
+  /** The one provider this button is for, by its name ("Google"). */
+  name: string;
+  /** What the button reads: "Add Google", in the product's language. */
+  label: string;
+  /** What the shared sign-in is told, so it goes straight to that provider. */
+  hint?: string;
+}
+
+/** What `linkButtons` reads of a deployment's sign-in methods. */
+export interface LinkableMethods {
+  signin: boolean;
+  signinProviders?: readonly string[];
+  orangecat: boolean;
+  github?: boolean;
+}
+
+const SIGNIN_ID = "bitbaum-signin";
+const same = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * The name a connected way is listed under when it is a single provider:
+ * "OrangeCat", "GitHub". The shared sign-in is several, so it has none here;
+ * its row is named by the provider the person used (`idp`, ./ways).
+ */
+export function providerName(id: string): string | undefined {
+  return id === "orangecat"
+    ? "OrangeCat"
+    : id === "github"
+      ? "GitHub"
+      : undefined;
+}
+
+/**
+ * The account page's buttons for connecting a further way in: one for each
+ * provider, as on the sign-in screen, never one naming two. The page read
+ * "Add Continue with Google or GitHub", and a person with Google connected
+ * had no way to add GitHub (tlonix.com, 2026-12-26).
+ *
+ * A provider the person already has is left out; it is a row of the list
+ * above the buttons. For the shared sign-in that is known per provider:
+ * `ways` says which one is behind each of its rows (`idp`). While that is not
+ * known for a row (an account from before 0.44 that has not signed in since,
+ * or a client without `waysClient()`), no shared provider is offered, since
+ * the page cannot tell which of them is the connected one.
+ */
+export function linkButtons(
+  labels: AuthLabels,
+  methods: LinkableMethods,
+  linked: readonly string[],
+  ways: readonly { providerId: string; idp?: string }[] = [],
+): LinkButton[] {
+  const add = (name: string) => fill(labels.account.link, { method: name });
+  const single = (id: string): LinkButton[] => {
+    const name = providerName(id)!;
+    return linked.includes(id) ? [] : [{ key: id, id, name, label: add(name) }];
+  };
+  const shared: LinkButton[] = [];
+  if (methods.signin) {
+    const names = signinProvidersBeside(methods.signinProviders, {
+      github: methods.github,
+    });
+    const rows = linked.filter((id) => id === SIGNIN_ID).length;
+    const connected = ways
+      .filter((w) => w.providerId === SIGNIN_ID && w.idp)
+      .map((w) => w.idp!);
+    if (!names || names.length === 0) {
+      // An older deployment does not say which providers: the general words.
+      if (rows === 0)
+        shared.push({
+          key: SIGNIN_ID,
+          id: SIGNIN_ID,
+          name: labels.withSignin,
+          label: add(labels.withSignin),
+        });
+    } else if (connected.length >= rows) {
+      for (const name of names) {
+        if (connected.some((idp) => same(idp, name))) continue;
+        shared.push({
+          key: `${SIGNIN_ID}:${name.trim().toLowerCase()}`,
+          id: SIGNIN_ID,
+          name: name.trim(),
+          label: add(name.trim()),
+          hint: name.trim(),
+        });
+      }
+    }
+  }
+  return [
+    ...(methods.orangecat ? single("orangecat") : []),
+    ...shared,
+    ...(methods.github ? single("github") : []),
+  ];
+}
