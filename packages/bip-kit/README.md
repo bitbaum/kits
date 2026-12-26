@@ -711,6 +711,59 @@ import { FeedbackProvider, StanceButtons, CommentThread, SuggestBox } from "@bit
   tests in `test/feedback.test.js` run against `memoryStore()` and describe
   the behaviour your store must match.
 
+## Claims: what the pages say is true, or planned and linked
+
+A sentence about a product either works (something checks it) or is planned
+(it links to its roadmap item). A product keeps one `claims.json`, and
+`bip-claims check` in its `verify` fails when a page, the roadmap or the
+repository says otherwise.
+
+```json
+{
+  "pages": ["site/*.html", "content/**/*.md"],
+  "facts": {
+    "licence": { "value": "MIT", "counted": { "json": { "file": "package.json", "key": "license" } } },
+    "worlds": { "value": 12, "counted": { "entries": { "dir": "distro/worlds" } }, "stated": ["(\\w+) painted Worlds"] }
+  },
+  "claims": [
+    { "id": "backup", "state": "works", "say": "Back up to a drive", "proof": { "test": "test/backup.test.ts" } },
+    { "id": "phone", "state": "planned", "say": "An app for the phone", "roadmap": "phone-app" }
+  ],
+  "numbers": [{ "say": "under 1% of one core", "where": "README, the desktop test, 60 s, two runs", "date": "2026-12-19" }]
+}
+```
+
+```sh
+bip-claims check            # exit 0 clean, 1 findings, 2 could not look
+bip-claims check --live     # also asks every proof.url whether it answers
+```
+
+| Field | What it is |
+| --- | --- |
+| `pages` | the files to read, as globs from the repository's root |
+| `facts` | `value`; `counted` (a JSON key, the entries of a folder, the matches or the first capture of a pattern in a file); `stated` (patterns whose first group is what a page says the value is; "twelve" and "12" are the same); `wrong` (patterns that mean a page says otherwise) |
+| `claims` | `state` is `works`, `preview`, `planned` or `idea`. `works` needs a `proof` (`test`, `path`, or `url`) that exists; `planned` and `idea` need the `roadmap` id. `say`, when given, must still be on a page |
+| `numbers` | a measured figure may stand on a page only when it is here, with `where` and `date` |
+| `measured`, `notMeasured` | the patterns for a measured figure (default: percentages, seconds, "3x faster"), and the phrases they catch that are no measurement, each with its reason |
+| `roadmap` | only for a product whose roadmap is not a `ROADMAP.md`: id → `{ state, text }`. Otherwise the `{#id}` items of `ROADMAP.md` are read (`roadmapFile` to name another file) |
+| `labels` | where the status labels are in the pages. Default: what `<StatusLabel>` draws. A site with its own markup gives `tag` (group 1: the kind), `kinds` (kind → state), `link` (group 1: the roadmap id) and `exception` |
+| `exceptions` | a planned label that links nowhere on purpose, by key, with its reason. One that no page uses is a finding |
+
+```tsx
+<StatusLabel state="planned" roadmap="phone-app" />   // a link to /roadmap#step-phone-app
+<StatusLabel state="works" />
+```
+
+It finds: a planned claim or label with no roadmap item; the list and the
+roadmap disagreeing on whether something shipped; a working claim whose proof
+is gone; a sentence the list has and no page says; a fact a page states
+differently or a program counts differently; a measured figure not in the
+list. It cannot find a new false sentence that nobody put in the list: that
+takes a person reading the pages.
+
+From code: `checkClaims({ register, roadmap, pages, exists, counted })` and
+`runClaimsCheck({ root, claims, live })` (`@bitbaum/bip-kit/node`).
+
 ## Security model
 
 Typed blocks are the security model:
