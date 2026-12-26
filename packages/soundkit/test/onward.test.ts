@@ -23,6 +23,7 @@ import {
   plainly,
   readSay,
   saidIn,
+  sayOnward,
   type Beat,
   type Plain,
   type Strip,
@@ -166,6 +167,22 @@ test("onward: a move of the hand once more, further, or the other way", () => {
   assert.equal(moveOnward({ do: "backwards" }, 1), null);
   assert.equal(moveOnward({ do: "scratch" }, 0), null);
   assert.equal(moveOnward({ do: "fit" }, -2), null);
+});
+
+test("onward: a sentence said to music that is written in notes, said once more", () => {
+  const say = (words: string, by: number, lang = "en") => {
+    const r = sayOnward(words, by, { ear, lang });
+    return r && `${r.back ? "back, then " : ""}${r.words}`;
+  };
+  assert.equal(say("sadder", 1), "sadder");
+  assert.equal(say("langsamer", 0.5, "de"), "ein bisschen langsamer");
+  assert.equal(say("plus triste", 1.8, "fr"), "beaucoup plus triste");
+  assert.equal(say("sadder", -0.5), "back, then a little sadder");
+  assert.equal(say("sadder", -2), "back, then make it happier");
+  assert.equal(say("mach es dunkler", -2, "de"), "back, then make it brighter");
+  assert.equal(say("plus d'écho", -2, "fr"), "back, then no echo");
+  assert.equal(say("add strings", -2), "back, then ");
+  assert.equal(say("sadder", 0), null);
 });
 
 test("onward: what is not wanted ends, and does not begin", () => {

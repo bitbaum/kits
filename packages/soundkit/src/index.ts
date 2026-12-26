@@ -277,7 +277,7 @@ export { moveIn, stepsIn, type DeckMove, type Length, type Step } from "./moves.
 export { earFrom, type Ear, type EarNumbers } from "./ear.js";
 export { plainly, insteadIn, type Plain, type PlainOptions } from "./plainly.js";
 export { degreeIn, type Degree, type DegreeOptions } from "./degree.js";
-export { onwardIn, onwardWords, further, moveOnward, type Onward } from "./onward.js";
+export { onwardIn, onwardWords, further, moveOnward, sayOnward, type Onward } from "./onward.js";
 export { PADS, TAP, createPads, type Held, type Pad, type Pads, type PadsOptions } from "./pads.js";
 export {
   checkProject,

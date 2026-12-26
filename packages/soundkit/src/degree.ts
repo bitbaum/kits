@@ -33,6 +33,8 @@ const LESS_OF: Record<string, string> = {
   "make it longer": "make it shorter",
   "make it shorter": "make it longer",
 };
+/** What goes the other way: "happier" for "sadder"; null where nothing does. */
+export const lessOf = (means: string): string | null => LESS_OF[means] ?? null;
 /** Only music that is written in notes can have more or fewer of them; a record is made calmer, or gets a beat. */
 const ON_A_RECORD: Record<string, string | null> = {
   emptier: "calmer",
@@ -432,6 +434,21 @@ function nameOf(t: Touch): string | null {
   if (space && !t.tone && !t.rate) return "with reverb";
   if (drive && !t.tone) return "distorted";
   return null;
+}
+
+/** "Sadder", "make it darker", "with more echo": what such a change is called; null where it is none of them. */
+export function calledIn(text: string, lang: Lang): string | null {
+  for (const w of folded(text).match(/\p{L}+/gu) ?? []) {
+    // "sunnier" is "sunny", "sadder" is "sad", "looser" is "loose"
+    const base = [/ier$/, /(?<=([bdgmnpt]))\1er$/, /er$/, /r$/].map((x, i) =>
+      w.replace(x, i ? "" : "y"),
+    );
+    for (const x of [w, ...base]) {
+      const is = wordsOf(lang).find(([word]) => word.test(x));
+      if (is) return is[1].means;
+    }
+  }
+  return nameOf(hearTouch(text, saidIn(lang).touches).touch);
 }
 
 export type Degree = {

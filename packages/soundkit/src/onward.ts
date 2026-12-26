@@ -5,6 +5,8 @@
  * `moveOnward` a move of the hand.
  */
 import { kernel } from "./command.js";
+import { calledIn, howMuch, lessOf } from "./degree.js";
+import type { Ear } from "./ear.js";
 import type { DeckMove, Length } from "./moves.js";
 import { LANGS, langFrom, type Lang } from "./said.js";
 import type { Touch } from "./touch.js";
@@ -255,6 +257,32 @@ export function further(
       : a === b;
   const moves = level || semitones || drums || beat || (rate && rate !== 1);
   return !by || (!moves && same(touch, last)) ? null : { touch, last: next };
+}
+
+const LITTLE: Row = ["a little", "ein bisschen", "un peu", "un poco", "um pouco"];
+const MUCH: Row = ["much", "viel", "beaucoup", "mucho", "muito"];
+/**
+ * For music that is written in notes, where a sentence is read once more from
+ * how it is now: what to say to it for "more", "too much" or "the opposite" of
+ * `words`. `back`: what they did has to be taken back first. Null where it stays
+ * as it is; no words where taking it back is all there is to do.
+ */
+export function sayOnward(
+  words: string,
+  by: number,
+  o: { lang?: string; ear?: Ear | null } = {},
+): { words: string; lang: Lang; back: boolean } | null {
+  const lang = langFrom(o.lang ?? "en");
+  const at = LANGS.indexOf(lang);
+  if (!by) return null;
+  if (by <= -1) {
+    const [best] = o.ear?.(words) ?? [];
+    const means = calledIn(words, lang) ?? (best && best.sure > 0.5 ? best.means : "");
+    const other = lessOf(means);
+    return { words: other ? howMuch(other, "", "en") : "", lang: "en", back: true };
+  }
+  const much = by < 1 ? `${LITTLE[at]} ` : by > 1.5 ? `${MUCH[at]} ` : "";
+  return { words: much + words, lang, back: by < 0 };
 }
 
 /** What can be done once more, just as it was. */
