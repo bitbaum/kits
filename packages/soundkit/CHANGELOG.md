@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.23.0 — 2026-12-26
+
+The drums of a recording, and everything else in it, apart.
+
+- New: `drumsOf` takes the drums out of a finished recording, part by part and without a
+  model; the rest is the recording less these. `drumShare` measures how much of it is drums
+  (`Sound.drums`), `hasDrums` says whether that is enough. `@bitbaum/soundkit/split` holds just
+  this, for a worker.
+- New on the desk: `a.drums`, `a.music` and the switches `a.cutDrums`, `a.cutMusic` (keys 5
+  and T, 6 and Y; the same for `b`). A tap stays, a hold lasts as long as the hand. The page
+  is told in `onApart`; `desk.apart(deck)` is what is heard now.
+- New: `desk.swapDrums()`, and "swap the drums" in five languages. In a slow going-over the
+  drums change hands in one stroke, half way.
+- New: two that walk in different steps can be heard together. `fitOver` with `apart` lets the
+  new one leave its drums behind until the other has gone (`Made.drums`).
+- "No drums", "only the drums", "louder drums" and "techno drums" go for the drums in the
+  recording where it has some: `applyTouchToDeck` with `drums: true`. "Everything but the
+  drums" and "only the melody" are understood as well.
+- `press` and `release` of a pad, and every `ControlMove`, take `ago`: the seconds since the
+  hand really moved. On a busy page a tap could turn into a hold.
+- For your own `Made`: it has a fifth number, `drums`.
+
 ## 0.22.0 — 2026-12-26
 
 A sentence goes on from the one before.

@@ -4,6 +4,7 @@
  * and a person makes the catalogue; `withSound` joins the two.
  */
 import type { Catalogue, Track } from "./catalogue.js";
+import { LOCKS } from "./fit.js";
 
 export type Sound = {
   /** 0–1 within the catalogue: how much happens (attacks). */
@@ -41,6 +42,8 @@ export type Sound = {
   punch?: number;
   /** 0–1: how much bass it has. */
   low?: number;
+  /** 0–1: how much of it is drums (`drumShare`); `hasDrums` says whether that is enough to take them out. */
+  drums?: number;
   /** Seconds at which the music has properly begun, and at which it starts to leave. */
   from: number;
   to: number;
@@ -49,6 +52,14 @@ export type Sound = {
 };
 
 export type Sounds = Record<string, Sound>;
+
+/**
+ * Has it drums that can be taken out, or left alone (split.ts)? What runs on a
+ * machine's grid needs less of them to be sure; where nothing keeps time, hard
+ * strokes are more likely a zither's.
+ */
+export const hasDrums = (s: Pick<Sound, "drums" | "steady"> | null | undefined): boolean =>
+  (s?.drums ?? 0) >= ((s?.steady ?? 0) >= LOCKS ? 0.12 : 0.35);
 
 /** The catalogue with each track's measurements on it. A track without any stays as it is. */
 export function withSound(cat: Catalogue, sounds: Sounds): Catalogue {

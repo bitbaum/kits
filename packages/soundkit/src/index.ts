@@ -188,7 +188,16 @@ export {
   type Recommender,
 } from "./taste.js";
 export { steerIn, steered, steerOnward, furtherThan, type Steer } from "./steer.js";
-export { withSound, soundDistance, energyOf, waveOf, type Sound, type Sounds } from "./sound.js";
+export {
+  withSound,
+  soundDistance,
+  energyOf,
+  hasDrums,
+  waveOf,
+  type Sound,
+  type Sounds,
+} from "./sound.js";
+export { drumsOf, drumShare, SPLIT_PART, SPLIT_REACH, SPLIT_STEP } from "./split.js";
 export {
   readWish,
   answerWish,

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  AS_IT_IS,
   createDeck,
   createDesk,
   evenGrid,
@@ -50,6 +51,10 @@ function rig(floats = false) {
   const over: number[] = [];
   const spun: [number, number][] = [];
   const rose: (Climb | null)[] = [];
+  const parts = [
+    { drums: 1, music: 1 },
+    { drums: 1, music: 1 },
+  ];
   const desk = createDesk({
     decks,
     strips: [strip(0), strip(1)],
@@ -58,6 +63,7 @@ function rig(floats = false) {
     onOver: (to) => over.push(to),
     onSpin: (deck, seconds) => spun.push([deck, seconds]),
     onRise: (c) => rose.push(c),
+    onApart: (deck, loud) => (parts[deck] = loud),
   });
   const key = (code: string, shift = false) => {
     const down = keyMove(code, true, shift);
@@ -73,7 +79,7 @@ function rig(floats = false) {
       desk.tick();
     }
   };
-  return { desk, decks, heard, asked, over, spun, rose, key, wait, now };
+  return { desk, decks, heard, asked, over, spun, rose, parts, key, wait, now };
 }
 
 test("desk: deck A is heard at the start, and the fader shares the two at even loudness", () => {
@@ -159,7 +165,7 @@ test("desk: a waiting deck joins the one that plays, and both stay heard", () =>
 test("desk: what makes room lasts while both are heard, and the knobs stay as the hand left them", () => {
   const { desk, heard, key, wait } = rig();
   desk.set("a.low", 0.5);
-  const as = { low: 0, mid: 0, high: 0, level: 1 };
+  const as = AS_IT_IS;
   key("KeyA");
   wait(1);
   desk.fit([as, { ...as, low: -1, mid: -0.25, level: 0.8 }]);
@@ -184,7 +190,7 @@ test("desk: what makes room lasts while both are heard, and the knobs stay as th
 
 test("desk: the bass changes places, and how long going over takes can be said in seconds", () => {
   const { desk, decks, heard, key, wait } = rig();
-  const as = { low: 0, mid: 0, high: 0, level: 1 };
+  const as = AS_IT_IS;
   key("KeyA");
   wait(1);
   assert.equal(desk.swapBass(), null, "nobody to give it to");
@@ -208,6 +214,101 @@ test("desk: the bass changes places, and how long going over takes can be said i
   assert.equal(heard[1]!.swirl, 0.6);
   desk.loaded(1, "another");
   assert.equal(heard[1]!.swirl, 0);
+});
+
+test("desk: the drums in a recording and the rest of it go with a tap, or for as long as they are held", () => {
+  const { desk, parts, key, wait } = rig();
+  const [down, up] = [true, false].map((d) => keyMove("Digit5", d, false)!);
+  key("Digit5"); // a tap
+  assert.deepEqual(parts, [
+    { drums: 0, music: 1 },
+    { drums: 1, music: 1 },
+  ]);
+  key("Digit5");
+  assert.equal(parts[0]!.drums, 1);
+  // a page that hears late of a tap does not take it for a hold
+  for (const [control, is] of [
+    ["a.cutMusic", () => parts[0]!.music],
+    ["b.pad5", () => desk.pads.on(1).radio],
+  ] as const) {
+    const was = is();
+    desk.move({ control, shift: false, down: true, ago: 0.02 });
+    wait(0.8);
+    desk.move({ control, shift: false, down: false, ago: 0.7 });
+    assert.notEqual(is(), was, control);
+    desk.move({ control, shift: false, down: true });
+    desk.move({ control, shift: false, down: false });
+    assert.equal(is(), was, control);
+  }
+  desk.set("a.drums", 0.4);
+  desk.move(down!);
+  wait(1);
+  assert.equal(parts[0]!.drums, 0);
+  desk.move(up!);
+  assert.equal(parts[0]!.drums, 0.4, "as loud as before");
+  // held where it is out, it is heard for as long
+  key("KeyT");
+  assert.equal(parts[0]!.music, 0);
+  const [on, off] = [true, false].map((d) => keyMove("KeyT", d, false)!);
+  desk.move(on!);
+  wait(1);
+  assert.equal(parts[0]!.music, 1);
+  desk.move(off!);
+  assert.equal(parts[0]!.music, 0);
+  key("Digit6");
+  assert.equal(parts[1]!.drums, 0);
+  desk.loaded(0, "another");
+  assert.deepEqual(parts[0], { drums: 1, music: 1 }, "a new record is all there");
+});
+
+test("desk: one leaves its drums behind while two are heard, and they can change places", () => {
+  const { desk, parts, key, wait } = rig();
+  key("KeyA");
+  wait(1);
+  assert.equal(desk.swapDrums(), null, "nobody to give them to");
+  desk.fit([AS_IT_IS, { ...AS_IT_IS, drums: -1 }]);
+  desk.join(1, { seconds: 1 });
+  wait(5);
+  assert.deepEqual([parts[0]!.drums, parts[1]!.drums], [1, 0]);
+  assert.equal(desk.swapDrums(), 1);
+  assert.deepEqual([parts[0]!.drums, parts[1]!.drums], [0, 1]);
+  assert.equal(desk.swapDrums(), 0);
+  // they are there again at a press, and gone at the next
+  assert.equal(parts[1]!.drums, 0);
+  key("Digit6");
+  assert.equal(parts[1]!.drums, 1);
+  key("Digit6");
+  assert.equal(parts[1]!.drums, 0);
+  desk.set("b.drums", 1);
+  desk.fit([AS_IT_IS, { ...AS_IT_IS, drums: -1 }]);
+  // slid over by hand it has them again once it is all but alone
+  desk.set("fader", 0.75);
+  assert.equal(parts[1]!.drums, 0);
+  desk.set("fader", 1);
+  assert.deepEqual(parts, [
+    { drums: 1, music: 1 },
+    { drums: 1, music: 1 },
+  ]);
+  desk.set("fader", 0.5);
+  // on the way over the drums change hands half way, in one stroke
+  for (const style of ["fade", "bass"] as const) {
+    desk.fit([AS_IT_IS, { ...AS_IT_IS, drums: -1 }]);
+    desk.set("fader", 0.2);
+    desk.go(1, { style, seconds: 4 });
+    wait(1.9);
+    assert.deepEqual([desk.apart(0).drums, desk.apart(1).drums], [1, 0], style);
+    wait(0.3);
+    assert.deepEqual([desk.apart(0).drums, desk.apart(1).drums], [0, 1], style);
+    desk.set("fader", 0.6);
+    assert.deepEqual(
+      [desk.apart(0).drums, desk.apart(1).drums],
+      [0, 1],
+      "also when a hand goes on",
+    );
+  }
+  desk.go(1, { style: "fade", seconds: 2 });
+  wait(4);
+  assert.deepEqual([desk.value("fader"), parts[1]!.drums], [1, 1]);
 });
 
 test("desk: a drop comes on the bar; a hand on the fader takes a going-over back", () => {
