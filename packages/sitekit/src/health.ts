@@ -27,8 +27,10 @@ export interface Health {
 /**
  * Healthy means the database answers AND people can sign in. Mail and AI are
  * reported and do not decide it: a product without them still serves.
+ * A product may report more parts of its own (which sign-in methods are set
+ * up, say): they are carried through and decide nothing.
  */
-export function summariseHealth(input: Omit<Health, 'ok'>): Health {
+export function summariseHealth<T extends Omit<Health, 'ok'>>(input: T): T & { ok: boolean } {
   return { ok: input.db === 'up' && input.accounts, ...input };
 }
 

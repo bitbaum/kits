@@ -11,6 +11,12 @@ test('healthy means the database answers and people can sign in; mail and AI onl
   assert.equal(summariseHealth({ ...parts, accounts: false }).ok, false);
 });
 
+test("a product's own parts are carried through and decide nothing", () => {
+  const health = summariseHealth({ ...parts, sharedSignIn: false });
+  assert.equal(health.sharedSignIn, false);
+  assert.equal(health.ok, true);
+});
+
 test('only a full commit id is a commit', () => {
   const full = 'a'.repeat(40);
   assert.equal(buildCommit(full), full);
