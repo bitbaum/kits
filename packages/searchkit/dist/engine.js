@@ -127,7 +127,25 @@ export function createSearch(items, spec) {
     // Letters each typed word had before `normalize`, for the typo budget; set
     // per search (searching is synchronous).
     let written = new Map();
+    // Where each word landed, for as long as somebody types: with every letter
+    // the words before the last one are looked for again.
+    const landed = new Map();
+    let landings = 0;
     function landingsFor(typed, allowPrefix) {
+        const key = `${allowPrefix} ${written.get(typed) ?? ''} ${typed}`;
+        let best = landed.get(key);
+        if (!best) {
+            best = landingsOf(typed, allowPrefix);
+            if (landings > 20_000 || landed.size > 500) {
+                landed.clear();
+                landings = 0;
+            }
+            landed.set(key, best);
+            landings += best.size;
+        }
+        return best;
+    }
+    function landingsOf(typed, allowPrefix) {
         const best = new Map();
         const options = { prefix: allowPrefix, policy, limit: 200, writtenLength: written.get(typed) };
         for (const c of candidates(index.vocab, typed, options)) {

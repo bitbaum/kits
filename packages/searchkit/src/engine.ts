@@ -240,7 +240,26 @@ export function createSearch<T>(items: readonly T[], spec: SearchSpec<T>): Searc
   // per search (searching is synchronous).
   let written = new Map<string, number>();
 
+  // Where each word landed, for as long as somebody types: with every letter
+  // the words before the last one are looked for again.
+  const landed = new Map<string, Map<number, Landing>>();
+  let landings = 0;
   function landingsFor(typed: string, allowPrefix: boolean): Map<number, Landing> {
+    const key = `${allowPrefix} ${written.get(typed) ?? ''} ${typed}`;
+    let best = landed.get(key);
+    if (!best) {
+      best = landingsOf(typed, allowPrefix);
+      if (landings > 20_000 || landed.size > 500) {
+        landed.clear();
+        landings = 0;
+      }
+      landed.set(key, best);
+      landings += best.size;
+    }
+    return best;
+  }
+
+  function landingsOf(typed: string, allowPrefix: boolean): Map<number, Landing> {
     const best = new Map<number, Landing>();
     const options = { prefix: allowPrefix, policy, limit: 200, writtenLength: written.get(typed) };
     for (const c of candidates(index.vocab, typed, options)) {

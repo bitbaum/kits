@@ -5,6 +5,12 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.2.5 — 2026-12-26
+
+- **Searching is about ten times faster**, with the same results. A word that lacks more of the typed
+  letters than there may be typos is out before anything is measured, which is most of them.
+- While somebody types, the words before the last one are not looked for again with every letter.
+
 ## 0.2.4 — 2026-11-21
 
 - Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.

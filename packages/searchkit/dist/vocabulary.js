@@ -21,6 +21,31 @@ export function createVocabulary(entries) {
     }
     return { terms: [...counts.keys()].sort(), counts };
 }
+/** Which letters a word has, one bit for each; two letters may share a bit. */
+function lettersOf(word) {
+    let bits = 0;
+    for (const letter of word) {
+        bits |= 1 << (letter.codePointAt(0) & 31);
+    }
+    return bits;
+}
+/** Are more than `max` of these letters missing from those? */
+function lacksMoreThan(max, these, those) {
+    let missing = these & ~those;
+    for (let n = 0; n < max && missing; n++) {
+        missing &= missing - 1;
+    }
+    return missing !== 0;
+}
+const letters = new WeakMap();
+/** The letters of every word of a vocabulary, counted once. */
+function lettersIn(vocab) {
+    let all = letters.get(vocab);
+    if (!all) {
+        letters.set(vocab, (all = Int32Array.from(vocab.terms, lettersOf)));
+    }
+    return all;
+}
 /** First index in sorted `terms` not less than `key`. */
 function lowerBound(terms, key) {
     let lo = 0;
@@ -80,7 +105,15 @@ export function candidates(vocab, typed, options = {}) {
         minTermLength = policy.oneTypoFrom;
     }
     if (budget > 0) {
-        for (const term of vocab.terms) {
+        const typedLetters = lettersOf(typed);
+        const termLetters = lettersIn(vocab);
+        for (let i = 0; i < vocab.terms.length; i++) {
+            // Every letter that is not in the other word costs a typo of its own, so
+            // most words are out before anything is measured.
+            if (lacksMoreThan(budget, typedLetters, termLetters[i])) {
+                continue;
+            }
+            const term = vocab.terms[i];
             if (found.get(term)?.typos === 0) {
                 continue;
             }
