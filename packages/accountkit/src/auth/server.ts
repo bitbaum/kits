@@ -13,6 +13,7 @@ import { decryptOAuthToken } from "better-auth/oauth2";
 import { genericOAuth, magicLink } from "better-auth/plugins";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 import {
+  SIGNIN_PROVIDER_ID,
   oidcClients,
   productGithubApp,
   placeholderEmail,
@@ -306,6 +307,12 @@ export function oidcProvider(client: OidcClient): GenericOAuthConfig {
     // speaks the same. PKCE is required even for confidential clients.
     tokenEndpointAuth: { method: "client_secret_post" },
     pkce: true,
+    // The shared sign-in keeps a session of its own, so without this a person
+    // who signed out here and pressed "Google or GitHub" again was sent
+    // straight back in by the way they used last and never saw the choice
+    // (tlonix.com, 2026-12-26). `login` shows its page of ways every time;
+    // the way they pick still remembers them, so it costs one click.
+    ...(client.providerId === SIGNIN_PROVIDER_ID ? { prompt: "login" as const } : {}),
     scopes: ["openid", "profile", "email"],
     // Who signed in, never their provider address: see placeholderEmail.
     mapProfileToUser: (profile) => {
