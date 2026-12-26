@@ -111,6 +111,10 @@ export type Player = {
   surprise(): void;
   setSelection(sel: Selection): void;
   seek(seconds: number): void;
+  /** How loud it is while it plays, 0 to 1. */
+  volume(): number;
+  /** For this visit. An iPhone leaves it as it is: there only its own buttons change it. */
+  setVolume(v: number): void;
   hide(id?: string): void;
   unhide(id: string): void;
   like(id?: string): void;
@@ -147,7 +151,7 @@ export function createPlayer(o: PlayerOptions): Player {
   const { audio } = o;
   const key = o.key ?? "soundkit";
   const fadeMs = o.fadeMs ?? 1200;
-  const level = o.volume ?? 0.7;
+  let level = o.volume ?? 0.7;
   const now = o.now ?? (() => new Date());
   const clock = o.clock ?? (() => performance.now());
   const frame = o.frame ?? steadyFrame(clock);
@@ -214,13 +218,13 @@ export function createPlayer(o: PlayerOptions): Player {
     write(o.local, `${key}:prefs`, { selection: sel, hidden: q.hidden, liked: q.liked });
   }
 
-  function fade(to: number, done?: () => void) {
+  function fade(to: number, done?: () => void, ms = fadeMs) {
     const id = ++fadeId;
     const from = audio.volume;
     const t0 = clock();
     const tick = (n: number) => {
       if (id !== fadeId) return; // a newer fade took over
-      const k = fadeMs > 0 ? Math.min(1, (n - t0) / fadeMs) : 1;
+      const k = ms > 0 ? Math.min(1, (n - t0) / ms) : 1;
       audio.volume = Math.min(1, Math.max(0, from + (to - from) * k));
       if (k < 1) frame(tick);
       else done?.();
@@ -429,6 +433,12 @@ export function createPlayer(o: PlayerOptions): Player {
       else resumeAt = to;
       emit("time");
       save();
+    },
+    volume: () => level,
+    setVolume(v) {
+      level = Math.min(1, Math.max(0, v));
+      if (playing() && !audio.paused) fade(level, undefined, Math.min(fadeMs, 250));
+      emit("change");
     },
     hide(id = q.current) {
       q = Q.hide(q, id);

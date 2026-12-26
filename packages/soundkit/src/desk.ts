@@ -490,7 +490,7 @@ export function createDesk(o: DeskOptions): Desk {
       if (values.record) events.push({ t: o.now() - recordedFrom, deck, load: id });
       // a new record begins as it was made: its speed is its own, and no pad is on it
       values[`${DECKS[deck]}.sync`] = values[`${DECKS[deck]}.speed`] = 0;
-      pads.clear(deck);
+      pads.clear(deck, true);
       o.onChange?.();
     },
     record: (on) => set("record", on ? 1 : 0),

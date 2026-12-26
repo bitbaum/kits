@@ -372,6 +372,45 @@ test("a sentence that is only a button is that button", () => {
     "stop=stop, undo that=undo, Rückgängig=undo, mach das rückgängig bitte=undo, arrête !=stop, deshacer=undo, volta=undo, play it now=play, save=save, no drums=, play the swan=, stop the drums=";
   for (const [text, does] of all.split(", ").map((x) => x.split("=")))
     assert.equal(commandIn(text!) ?? "", does, text);
+  // what is said while one listens, in five languages a row, whatever the piece is called: a song, "ein Stück", "ce morceau"
+  const heard = `
+    next | Next song, please. | nächstes Lied bitte | chanson suivante | la siguiente canción | próxima música
+    next | can you skip this one | überspring dieses Lied | tu peux passer à la suivante | sáltala | pode pular essa música
+    next | boring | langweilig | ennuyeux | qué aburrido | que chato
+    back | previous track | das Lied davor | remets le morceau précédent | pon la canción anterior | a música anterior
+    again | can you play that again | spiel das Lied bitte noch mal | rejoue ce morceau | pon esta canción otra vez | toca essa música de novo
+    again | from the beginning | noch mal von vorne | depuis le début | desde el principio | do começo
+    love | I really love this song! | Das Stück gefällt mir sehr | j'adore ce morceau | me encanta esta canción | gosto muito dessa música
+    love | that's beautiful | wie schön | cette chanson est belle | esta canción es preciosa | essa música é linda
+    never | dont like this one | ich mag dieses Lied nicht | j'aime pas cette chanson | no me gusta | não gosto dessa música
+    never | not my taste | das ist nichts für mich | c'est pas mon goût | no es mi estilo | não é meu estilo
+    keep | add this song to a playlist | pack das auf eine Playlist | mets ça dans une playlist | ponla en una lista | coloca essa música numa playlist
+    louder | a bit louder please | mach mal lauter | plus fort s'il te plaît | sube el volumen | aumenta o volume
+    quieter | it's too loud | das ist mir zu laut | baisse un peu le son | está demasiado fuerte | tá alto demais
+    stop | stop the music now | mach bitte die Musik aus | arrête la musique | apaga la música por favor | desliga a música
+    what | What song is this? | Was läuft da gerade? | C'est quoi, ce morceau ? | ¿Qué canción es esta? | que música é essa?
+    what | whats this called | wie heißt das Lied | comment s'appelle ce morceau | cómo se llama esta canción | qual o nome dessa música
+    what | who wrote this | von wem ist das | qui a composé ça | quién compuso esto | quem compôs isso`;
+  for (const row of heard.trim().split("\n")) {
+    const [does, ...said] = row.split("|").map((x) => x.trim());
+    for (const [i, text] of said.entries()) assert.equal(commandIn(text, LANGS[i]), does, text);
+  }
+  // more than the button is said, or something else altogether
+  for (const text of [
+    "a song",
+    "something like this song",
+    "play a song I love",
+    "don't stop",
+    "louder drums",
+    "the last waltz",
+    "one",
+    "please",
+    "what goes with this",
+    "toca algo",
+    "quelque chose de beau",
+    "die Nacht",
+  ])
+    assert.equal(commandIn(text), null, text);
 });
 
 test("a sentence is read in its own language, and a sound has a word in each", () => {

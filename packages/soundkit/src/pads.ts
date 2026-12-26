@@ -62,7 +62,8 @@ export type Pads = {
   release(deck: 0 | 1, pad: Pad): void;
   /** Put one on for good, by so much; 0 takes it off. */
   set(deck: 0 | 1, pad: Pad, much: number): void;
-  clear(deck: 0 | 1): void;
+  /** All off. With `fresh` a new record lies there, which nothing has pulled down yet. */
+  clear(deck: 0 | 1, fresh?: boolean): void;
   /** Call on every frame: it moves what takes time. */
   tick(): void;
 };
@@ -147,8 +148,9 @@ export function createPads(o: PadsOptions): Pads {
       if (v) usual[i][pad] = v;
       put(i, pad, v, true);
     },
-    clear(i) {
+    clear(i, fresh = false) {
       for (const p of PADS) if (all[i][p].much) put(i, p, 0, false);
+      if (fresh) pull[i].now = 1;
     },
     tick() {
       const t = o.now();
