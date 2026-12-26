@@ -2,6 +2,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import {
   checkClaims,
+  DEFAULT_LABELS,
+  globToRegExp,
   roadmapFromRegister,
   roadmapIndex,
   type ClaimsRegister,
@@ -30,6 +32,8 @@ export interface ClaimsRun {
   /** How many files were read, and URL proofs skipped for want of `--live`. */
   pages: number;
   skippedUrls: number;
+  /** How many files `pages` matched and `notPages` left out. */
+  excluded: number;
 }
 
 export interface ClaimsRunOptions {
@@ -53,26 +57,45 @@ function walk(dir: string, out: string[]): void {
   }
 }
 
-/** `site/*.html`, `content/**\/*.md`: `*` stays inside a folder, `**` crosses them. */
-export function globToRegExp(glob: string): RegExp {
-  const body = glob
-    .split("/")
-    .map((part) =>
-      part === "**"
-        ? "(?:.*/)?"
-        : part.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*") + "/",
-    )
-    .join("")
-    .replace(/\/$/, "");
-  return new RegExp(`^${body}$`);
-}
-
 function filesFor(root: string, globs: string[]): string[] {
   const all: string[] = [];
   walk(root, all);
   const names = all.map((path) => relative(root, path).split(sep).join("/"));
   const patterns = globs.map(globToRegExp);
   return names.filter((name) => patterns.some((re) => re.test(name))).sort();
+}
+
+/**
+ * The files to read once `notPages` is taken off, and what is wrong with
+ * that list itself: an entry without its reason, or one that leaves out
+ * nothing (the file is gone, or `pages` never matched it).
+ */
+export function withoutExcluded(
+  names: string[],
+  notPages: Record<string, string> = {},
+): { names: string[]; excluded: string[]; findings: Finding[] } {
+  const findings: Finding[] = [];
+  const out = new Set<string>();
+  for (const [glob, reason] of Object.entries(notPages)) {
+    const re = globToRegExp(glob);
+    const hit = names.filter((name) => re.test(name));
+    for (const name of hit) out.add(name);
+    if (typeof reason !== "string" || !reason.trim())
+      findings.push({
+        kind: "register",
+        say: `the list leaves out ${glob} and gives no reason`,
+      });
+    if (hit.length === 0)
+      findings.push({
+        kind: "exception-unused",
+        say: `the list leaves out ${glob}, which is no file that "pages" names`,
+      });
+  }
+  return {
+    names: names.filter((name) => !out.has(name)),
+    excluded: names.filter((name) => out.has(name)),
+    findings,
+  };
 }
 
 function count(root: string, counted: Counted): string | number | null {
@@ -113,6 +136,7 @@ export async function runClaimsCheck(options: ClaimsRunOptions = {}): Promise<Cl
     problem,
     pages: 0,
     skippedUrls: 0,
+    excluded: 0,
   });
 
   let register: ClaimsRegister;
@@ -122,14 +146,19 @@ export async function runClaimsCheck(options: ClaimsRunOptions = {}): Promise<Cl
     return blind(`${file} could not be read: ${(error as Error).message}`);
   }
   if (!register.pages?.length) return blind(`${file} names no pages to read ("pages")`);
-  const names = filesFor(root, register.pages);
-  if (names.length === 0) return blind(`no file matches ${register.pages.join(", ")}`);
+  const matched = filesFor(root, register.pages);
+  if (matched.length === 0) return blind(`no file matches ${register.pages.join(", ")}`);
+  const kept = withoutExcluded(matched, register.notPages);
+  const names = kept.names;
+  if (names.length === 0)
+    return blind(`"notPages" leaves out every file that ${register.pages.join(", ")} matches`);
   const pages = Object.fromEntries(
     names.map((name) => [name, readFileSync(join(root, name), "utf8")]),
   );
 
   let roadmap: RoadmapIndex | null = null;
-  if (register.roadmap) roadmap = roadmapFromRegister(register.roadmap);
+  if (register.roadmap)
+    roadmap = roadmapFromRegister(register.roadmap, (register.labels ?? DEFAULT_LABELS).kinds);
   else {
     const roadmapFile = register.roadmapFile ?? "ROADMAP.md";
     if (existsSync(join(root, roadmapFile)))
@@ -148,13 +177,25 @@ export async function runClaimsCheck(options: ClaimsRunOptions = {}): Promise<Cl
   for (const [key, fact] of Object.entries(register.facts ?? {}))
     if (fact.counted) counted[key] = count(root, fact.counted);
 
-  const findings = checkClaims({
-    register,
-    roadmap,
-    pages,
-    exists: (path) => existsSync(join(root, path)),
-    counted,
-  });
+  // The roadmap page is read even when it is not among the pages (or is left out of them).
+  let roadmapPage: string | undefined;
+  const drawn = register.roadmapPage?.file;
+  if (drawn && !(drawn in pages)) {
+    if (!existsSync(join(root, drawn))) return blind(`${drawn}, the roadmap page, is not there`);
+    roadmapPage = readFileSync(join(root, drawn), "utf8");
+  }
+
+  const findings = [
+    ...kept.findings,
+    ...checkClaims({
+      register,
+      roadmap,
+      pages,
+      exists: (path) => existsSync(join(root, path)),
+      counted,
+      ...(roadmapPage === undefined ? {} : { roadmapPage }),
+    }),
+  ];
 
   let skippedUrls = 0;
   for (const claim of register.claims ?? []) {
@@ -182,5 +223,11 @@ export async function runClaimsCheck(options: ClaimsRunOptions = {}): Promise<Cl
     }
   }
 
-  return { exit: findings.length ? 1 : 0, findings, pages: names.length, skippedUrls };
+  return {
+    exit: findings.length ? 1 : 0,
+    findings,
+    pages: names.length,
+    skippedUrls,
+    excluded: kept.excluded.length,
+  };
 }

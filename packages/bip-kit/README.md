@@ -741,25 +741,60 @@ bip-claims check --live     # also asks every proof.url whether it answers
 | Field | What it is |
 | --- | --- |
 | `pages` | the files to read, as globs from the repository's root |
-| `facts` | `value`; `counted` (a JSON key, the entries of a folder, the matches or the first capture of a pattern in a file); `stated` (patterns whose first group is what a page says the value is; "twelve" and "12" are the same); `wrong` (patterns that mean a page says otherwise) |
+| `notPages` | files `pages` matches that are not read: a glob or a file name → its reason. One without a reason, or that leaves out no file, is a finding; the summary says how many were left out |
+| `facts` | `value`, or `values` when several are right (two version numbers), then with a `reason`; `counted` (a JSON key, the entries of a folder, the matches or the first capture of a pattern in a file); `stated` (patterns whose first group is what a page says the value is; "twelve" and "12" are the same); `wrong` (patterns that mean a page says otherwise); `notIn` (pages on which this one fact is not looked for: glob → reason) |
 | `claims` | `state` is `works`, `preview`, `planned` or `idea`. `works` needs a `proof` (`test`, `path`, or `url`) that exists; `planned` and `idea` need the `roadmap` id. `say`, when given, must still be on a page |
 | `numbers` | a measured figure may stand on a page only when it is here, with `where` and `date` |
 | `measured`, `notMeasured` | the patterns for a measured figure (default: percentages, seconds, "3x faster"), and the phrases they catch that are no measurement, each with its reason |
-| `roadmap` | only for a product whose roadmap is not a `ROADMAP.md`: id → `{ state, text }`. Otherwise the `{#id}` items of `ROADMAP.md` are read (`roadmapFile` to name another file) |
-| `labels` | where the status labels are in the pages. Default: what `<StatusLabel>` draws. A site with its own markup gives `tag` (group 1: the kind), `kinds` (kind → state), `link` (group 1: the roadmap id) and `exception` |
+| `roadmap` | only for a product whose roadmap is not a `ROADMAP.md`: id → `{ state, text }`. Otherwise the `{#id}` items of `ROADMAP.md` are read (`roadmapFile` to name another file). A `state` that is one of the four words, or a label kind (`today`), is exact: a label that points at the item must wear it |
+| `roadmapPage` | the HTML page the roadmap is drawn on: `file`, and `ids` (a pattern for the whole id of an item, `rm-[a-z0-9-]+`). Every roadmap item must have an element with its id there, and every such id must be in the roadmap. With `title` (tried on what follows the item's opening tag; group 1 is the title) an item that has `text` must read it word for word; with `line` (matches every line of the roadmap from its opening tag) a line without an id is a finding |
+| `labels` | where the status labels are in the pages. Default: what `<StatusLabel>` draws. A site with its own markup gives `tag` (group 1: the kind), `kinds` (kind → state), `link` (group 1: the roadmap id), `exception`, and `claim` (group 1: the id of the claim the label is for) |
 | `exceptions` | a planned label that links nowhere on purpose, by key, with its reason. One that no page uses is a finding |
 
 ```tsx
 <StatusLabel state="planned" roadmap="phone-app" />   // a link to /roadmap#step-phone-app
 <StatusLabel state="works" />
+<StatusLabel state="preview" claim="sync" />          // held to the state of the claim "sync"
+```
+
+A label wears the exact state of what it points at, not only "shipped" or
+"not shipped": the state of the claims that name its roadmap item, or else
+the item's own `state`, or the state of the claim it names (`claim`). A
+"preview" label on a planned item is a finding. A `ROADMAP.md` only says
+shipped or not, so there the exact state comes from the claims.
+
+What 0.17.0 added, in one list (a 0.16.0 list is read as before):
+
+```json
+{
+  "pages": ["site/*.html"],
+  "notPages": { "site/log.html": "Dated history: what was true on the day of each entry." },
+  "facts": {
+    "version": {
+      "values": ["0.1", "0.3.0-preview"],
+      "reason": "The module and the image are versioned apart; a page may name either.",
+      "stated": ["\\b[Vv]ersion (\\d[\\w.-]*\\w)"],
+      "notIn": { "site/library.html": "It names other people's works and their versions." }
+    }
+  },
+  "roadmap": { "rm-sync": { "state": "preview", "text": "Sync between two devices" } },
+  "roadmapPage": {
+    "file": "site/mission.html",
+    "ids": "rm-[a-z0-9-]+",
+    "title": "^<span>([\\s\\S]*?)</span>",
+    "line": "<li\\b[^>]*><span>"
+  }
+}
 ```
 
 It finds: a planned claim or label with no roadmap item; the list and the
-roadmap disagreeing on whether something shipped; a working claim whose proof
-is gone; a sentence the list has and no page says; a fact a page states
+roadmap disagreeing on whether something shipped; a label that wears another
+state than its claim or roadmap item has; a working claim whose proof is
+gone; a sentence the list has and no page says; a fact a page states
 differently or a program counts differently; a measured figure not in the
-list. It cannot find a new false sentence that nobody put in the list: that
-takes a person reading the pages.
+list; a roadmap page with an item more or less than the roadmap, or one that
+reads differently. It cannot find a new false sentence that nobody put in the
+list: that takes a person reading the pages.
 
 From code: `checkClaims({ register, roadmap, pages, exists, counted })` and
 `runClaimsCheck({ root, claims, live })` (`@bitbaum/bip-kit/node`).
