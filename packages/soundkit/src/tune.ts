@@ -11,7 +11,7 @@
  * note that does sound there, from the accompaniment: it never clashes with the
  * harmony it came from.
  */
-import { fft, hann, monoAt } from "./dsp.js";
+import { fft, framesOf, hann, monoAt } from "./dsp.js";
 import type { Heard, TuneNote } from "./hear.js";
 
 /** A note that sounds in a part of a beat: how strongly, and how much of it is new there (0–1). */
@@ -145,7 +145,8 @@ function spectraOf(data: Float32Array, rate: number) {
     }
     fft(re, im);
     m = new Float32Array(bins);
-    for (let k = 1; k < bins; k++) m[k] = Math.hypot(re[k] as number, im[k] as number);
+    for (let k = 1; k < bins; k++)
+      m[k] = Math.sqrt((re[k] as number) ** 2 + (im[k] as number) ** 2);
     if (kept.size > 48) kept.delete(kept.keys().next().value as number);
     kept.set(f, m);
     return m;
@@ -183,29 +184,21 @@ function onsetsOf(
 ): { t: number; much: number }[] {
   const size = 1024;
   const hop = 256;
-  const w = hann(size);
-  const re = new Float32Array(size);
-  const im = new Float32Array(size);
   let last = new Float32Array(size / 2);
   let now = new Float32Array(size / 2);
   const start = Math.max(0, Math.floor((begin - 0.5) * rate));
   const stop = Math.min(data.length, Math.ceil((end + 0.5) * rate));
   const count = Math.max(0, Math.floor((stop - start - size) / hop));
   const rise = new Float32Array(count);
-  for (let f = 0; f < count; f++) {
-    for (let i = 0; i < size; i++) {
-      re[i] = (data[start + f * hop + i] as number) * (w[i] as number);
-      im[i] = 0;
-    }
-    fft(re, im);
+  framesOf(data, { size, hop, count, from: start }, (power, f) => {
     let up = 0;
     for (let k = 2; k < size / 2; k++) {
-      now[k] = Math.log1p(10 * Math.hypot(re[k] as number, im[k] as number));
+      now[k] = Math.log(1 + 10 * Math.sqrt(power[k] as number));
       up += Math.max(0, (now[k] as number) - (last[k] as number));
     }
     rise[f] = f ? up : 0;
     [last, now] = [now, last];
-  }
+  });
   const out: { t: number; much: number; rise: number }[] = [];
   const reach = Math.round((0.35 * rate) / hop);
   for (let f = 1; f < count - 1; f++) {

@@ -385,6 +385,82 @@ test("player: the first piece can be named before the press, and is the one that
   assert.equal(later.track().id, named);
 });
 
+test("player: somebody's own files are picked, liked and set in a row, and never drawn", async () => {
+  const [session, local] = [memory(), memory()];
+  const own = ["a", "b"].map((n) => ({ ...(cat.tracks[0] as Track), id: `own:${n}`, seconds: 99 }));
+  const fresh = (audio = fakeAudio()) => ({
+    audio,
+    p: createPlayer({
+      catalogue: cat,
+      audio: audio as AudioLike,
+      src: (x) => x.id,
+      session,
+      local,
+      frame: instant,
+      clock: () => 0,
+    }),
+  });
+  const { p, audio } = fresh();
+  p.pick("own:a");
+  assert.equal(p.queue().fresh, true, "nobody knows it yet");
+  p.also(own);
+  p.pick("own:a");
+  await soon();
+  assert.equal(audio.src, "own:a");
+  assert.equal(p.duration(), 99);
+  p.like();
+  assert.ok(!p.pool().some((x) => x.id.startsWith("own:")));
+  // it stands in no order, so what follows is drawn; and that is never one of these
+  for (let i = 0; i < 3 * cat.tracks.length; i++) {
+    p.next();
+    assert.ok(!p.track().id.startsWith("own:"));
+  }
+  p.setList(["own:b", "t1", "own:a"]);
+  assert.deepEqual([p.track().id, p.list().length], ["own:b", 3]);
+  p.next();
+  p.next();
+  assert.equal(p.track().id, "own:a");
+  audio.readyState = 4;
+  audio.currentTime = 42;
+  p.save();
+
+  // the next visit: they come a moment later, and it goes on where it was
+  const later = fresh();
+  later.p.cue();
+  assert.notEqual(later.p.track().id, "own:a");
+  later.p.save();
+  assert.deepEqual(later.p.queue().liked, []);
+  const again = fresh();
+  assert.equal(again.p.track().id, later.p.track().id, "what was saved meanwhile counts");
+  again.p.also(own);
+  assert.deepEqual(again.p.queue().liked, ["own:a"], "what was said of them is not lost");
+
+  const back = fresh();
+  back.p.also(own);
+  back.p.setList(["own:b", "own:a"]);
+  back.audio.readyState = 4;
+  back.audio.currentTime = 17;
+  back.p.save();
+  const third = fresh();
+  assert.equal(third.p.wasPlaying(), false);
+  third.p.cue();
+  third.p.also(own);
+  assert.deepEqual(
+    [third.p.track().id, third.p.position(), third.p.wasPlaying(), third.p.list()],
+    ["own:b", 17, true, ["own:b", "own:a"]],
+  );
+  // somebody was quicker: what they pressed stays
+  const quick = fresh();
+  quick.p.pick("t2");
+  quick.p.also(own);
+  assert.equal(quick.p.track().id, "t2");
+  // and one that is taken away while it plays makes room
+  quick.p.pick("own:b");
+  quick.p.also([own[0] as Track]);
+  assert.ok(!quick.p.track().id.startsWith("own:"));
+  assert.deepEqual(quick.p.list(), []);
+});
+
 test("player: a pause counts from the press, and play takes it back while it fades", async () => {
   const audio = fakeAudio();
   const time = hands();

@@ -12,6 +12,7 @@ import { changeByWords, keyWords, modeSaid, type Changed } from "./change.js";
 import { FEELINGS } from "./compose.js";
 import { degreeIn, howMuch } from "./degree.js";
 import { readIdea, styleFor } from "./idea.js";
+import { makesOwn } from "./mine.js";
 import { folded } from "./letters.js";
 import { isForm, kindIn, likeWhom, mannerBy, OUT_OF } from "./like.js";
 import { escaped, nameWord, plain, wordsOfName } from "./names.js";
@@ -729,10 +730,11 @@ export function aimOf(
   o: Pick<BriefOptions, "lang" | "styles" | "lexicon"> & { loaded?: boolean } = {},
 ): Aim {
   const s = ` ${plain(text)} `;
-  if (asksToWrite(s)) return "make";
+  const lang = langOf(text, o.lang ?? "en");
+  if (asksToWrite(s) || makesOwn(text, lang)) return "make";
   if (o.loaded && adds(text, cat, o)) return "add";
   const v = readVersion(text, cat, o);
-  const said = saidIn(langOf(text, o.lang ?? "en"));
+  const said = saidIn(lang);
   const wish = readWish(bare(text, said.lang), cat, o.lexicon ?? said.lexicon);
   if (v?.piece) {
     // "Chopin for strings" may be either, so there it is the title that counts

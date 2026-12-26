@@ -483,6 +483,33 @@ that has to be decoded as a whole. So has everything in a browser that takes ano
 off the beginning of a file: compare a few samples where two parts meet. `map.size` tells
 whether the server still has the file that was mapped.
 
+## Somebody's own music
+
+A file from somebody's computer knows its name, and nothing else is said of it. It is
+listened to once, and then it stands among the pieces of a catalogue: they are measured
+on one scale.
+
+```ts
+const said = await readTags(file.size, async (from, to) =>
+  new Uint8Array(await file.slice(from, to).arrayBuffer()),
+); // { title, artist, album, genre, bpm, key, picture }: a few kilobytes are read
+const { title, artist } = { ...nameOfFile(file.name), ...said }; // "Fanu - Lake.mp3" says it too
+
+const heard = hear([mono], 22050);
+const parts = drumsAt(seconds).map(([a, z]) => drumShare(stretch(a, z), 44100));
+const sound = soundOf(heard, measure([mono], 22050, heard, Math.max(...parts)), scale);
+const own = { id, title, composer: artist ?? "", genres: [], seconds, sound };
+
+partnersFor(playing, [...catalogue.tracks, own]); // what goes with what plays
+const { find } = readSay("something calm from my music", catalogue, { loaded: true });
+if (find?.mine) answerFind(find, catalogue, { own: [own] }); // what sounds like the calm pieces of the catalogue
+player.also([own]); // it can be picked and stand in a set, and never comes by chance
+```
+
+`scale` is `scaleOf` all the pieces of the catalogue, measured once and kept with it. What a
+file feels like is not guessed: for that somebody has to say it (`vibes`). `readTags` reads
+MP3, M4A, FLAC, Ogg, Opus, WAV and AIFF, and throws at nothing.
+
 ## Two at once: do they fit, and why
 
 ```ts
@@ -495,7 +522,7 @@ decks[1].setTranspose(fit.notes.semitones);
 desk.fit(fit.make);
 desk.join(1, { from: fit.from }); // in on the next bar
 
-partnersFor(catalogue.tracks, playing); // [{ track, kind: "beat", semitones: 1, beat: "brings", suits }]
+partnersFor(playing, catalogue.tracks); // [{ kind: "beat", list: [{ track, semitones: 1, beat: "brings", suits }] }, …]
 ```
 
 Being alike is not the question here: a nocturne and a slow electronic beat have

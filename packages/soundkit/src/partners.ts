@@ -126,8 +126,9 @@ export function partnersFor(
     const by = new Set<string>(); // not twice the same name in one breath
     for (const p of (found.get(kind) ?? []).sort((x, y) => y.suits - x.suits)) {
       if (list.length === each) break;
-      if (taken.has(p.track.id) || by.has(p.track.composer)) continue;
-      if (kind === "turn" && p.track.composer === a.composer) continue;
+      // of somebody's own files it is often not known who made them: that is no name they share
+      if (taken.has(p.track.id) || (p.track.composer && by.has(p.track.composer))) continue;
+      if (kind === "turn" && a.composer && p.track.composer === a.composer) continue;
       by.add(p.track.composer);
       if (by.size > 12) by.clear();
       if (skip-- > 0) continue;

@@ -51,6 +51,15 @@ test("keys: spellings, Camelot names and distances", () => {
   assert.deepEqual(key("E-flat major"), { tonic: 3, minor: false });
   assert.deepEqual(key("Bb"), { tonic: 10, minor: false });
   assert.deepEqual(key("Am"), { tonic: 9, minor: true });
+  for (const no of ["0A", "13B", "8C", "8"]) assert.equal(parseKey(no), null, no);
+  for (let tonic = 0; tonic < 12; tonic++)
+    for (const minor of [false, true]) {
+      const on = camelot({ tonic, minor });
+      assert.deepEqual(parseKey(on), { tonic, minor }, on);
+      // the other way of counting the same wheel begins at C, five steps on
+      const open = `${((parseInt(on) + 4) % 12) + 1}${minor ? "m" : "d"}`;
+      assert.deepEqual(parseKey(open), { tonic, minor }, open);
+    }
   for (const no of ["", "H minor", "C lydian", "loud"]) assert.equal(parseKey(no), null, no);
   const names = {
     "C major": "8B",

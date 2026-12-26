@@ -102,7 +102,9 @@ export function matcher(tracks: readonly Track[]): Matcher {
   };
 
   function terms(a: Track, b: Track, gap = 0): Partial<Record<Reason, number>> {
-    const out: Partial<Record<Reason, number>> = { tags: 1 - tagged(a, b) };
+    const out: Partial<Record<Reason, number>> = {};
+    // what nobody has described (somebody's own file) is not unlike it: nothing is known
+    if (a.vibes?.length && b.vibes?.length) out.tags = 1 - tagged(a, b);
     const d = soundDistance(a, b);
     if (d !== null) {
       const r = 0.5 * rankSound(d) + 0.25 * seenFrom(a, d) + 0.25 * seenFrom(b, d);

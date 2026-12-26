@@ -23,6 +23,7 @@ import { findTracks, selectTracks } from "./filters.js";
 import { LOCKS } from "./fit.js";
 import { folded } from "./letters.js";
 import { readIdea } from "./idea.js";
+import { ofMine, WANTS } from "./mine.js";
 import { bare, feltAs, onlyMusic, type Lang } from "./said.js";
 import { steered, steerIn, type Steer } from "./steer.js";
 import {
@@ -63,6 +64,8 @@ export type Find = {
    * was said.
    */
   where?: "beside" | "instead";
+  /** "From my music": one of somebody's own pieces (`answerFind` with `own`). */
+  mine?: true;
 };
 
 export type Than = "pace" | "bright" | "bass";
@@ -187,6 +190,32 @@ function isCalled(line: string, one: readonly string[], cat: Catalogue): boolean
 }
 
 export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
+  return readMine(text, cat, o) ?? readAny(text, cat, o);
+}
+
+/** "Something calm from my music" is "something calm", of what is somebody's own. */
+function readMine(text: string, cat: Catalogue, o: SayOptions): Say | null {
+  const own = ofMine(text, o.lang);
+  if (!own) return null;
+  const none = { wish: readWish("", cat), words: own.rest };
+  const any: Find = { ...none, words: text.trim(), any: true };
+  const found = (f: Find): Say => ({ find: { ...f, mine: true }, change: null, unknown: [] });
+  if (!own.rest) return found(any);
+  let r = readAny(own.rest, cat, o);
+  if (own.sure && r.change) r = readAny(own.rest, cat, { ...o, loaded: false });
+  if (r.find) return { ...found(r.find), unknown: r.unknown };
+  // "turn up my music" is about what plays; "I want my music" asks for some of it
+  if (r.change) return null;
+  const list = listOf(o.touches ?? TOUCHES);
+  const turns = small(o.turns ?? TURNS);
+  const idle = (w: string) =>
+    WANTS.has(w) || turns.has(w) || /^(?:skip|little)$/.test(String(list.get(w)));
+  if (wordsOf(own.rest).every(idle)) return found(any);
+  // a name that nobody here has heard of
+  return own.sure ? found(none) : null;
+}
+
+function readAny(text: string, cat: Catalogue, o: SayOptions): Say {
   const words = text.trim();
   const all = wordsOf(words);
   if (!all.length) return { find: null, change: null, unknown: [] };
@@ -305,10 +334,12 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
   // nothing it knows: perhaps a title. A slip of the finger is forgiven while somebody types and sees the
   // list; a whole sentence has to name at least one word that is really there.
   const real = small(heard.unknown);
+  // "mix it" says where, though a title may have a "mix" in it
+  const places = new Set([...besides].flatMap((w) => w.split(" ")));
   if (
     isCalled(
       words,
-      all.filter((w) => w.length > 2 && real.has(w)),
+      all.filter((w) => w.length > 2 && real.has(w) && !places.has(w)),
       cat,
     )
   )
@@ -328,6 +359,42 @@ const HAS: Record<Than, (t: Track) => number> = {
 };
 
 /**
+ * "Something calm from my music". Nobody has described somebody's own pieces: a
+ * name is looked for in their names, and what answers a feeling is what sounds
+ * like the pieces that do.
+ */
+function answerMine(
+  f: Find,
+  cat: Catalogue,
+  o: NonNullable<Parameters<typeof answerFind>[2]>,
+  suits: (t: Track) => number,
+): Track[] {
+  const without = new Set(o.without ?? []);
+  const own = (o.own ?? []).filter((t) => !without.has(t.id));
+  const asks: Find = { ...f };
+  delete asks.mine;
+  const titled = f.title || (!f.any && isEmptyWish(f.wish) && f.beat === undefined && !f.than);
+  const names = titled ? f.words : f.wish.like.join(" ");
+  const called = new Set(names ? findTracks({ ...cat, tracks: own }, names) : []);
+  if (titled && !called.size) return [];
+  const said = new Set(wordsOf(f.words));
+  const few = Math.min(8, Math.ceil(cat.tracks.length / 12));
+  const like = f.any || titled ? [] : answerFind(asks, cat, { beside: o.beside, limit: few });
+  const value = (t: Track) => {
+    const title = wordsOf(t.title).filter((w) => w.length > 2);
+    const named = called.has(t) || (!f.any && title.length > 0 && title.every((w) => said.has(w)));
+    const sounds = like.length ? closeness(t, like) : 0.5;
+    return (named ? 1 : 0) + (t.sound ? 0.6 * sounds + 0.4 * suits(t) : 0);
+  };
+  return own
+    .filter((t) => called.has(t) || f.beat === undefined || f.beat === hasBeat(t))
+    .map((t) => ({ t, v: value(t) }))
+    .sort((a, b) => b.v - a.v)
+    .slice(0, o.limit ?? 12)
+    .map((x) => x.t);
+}
+
+/**
  * The pieces that answer it, best first. `suits` says how well each would go
  * beside what plays (0–1), `beside` is what "slower" compares with.
  */
@@ -339,10 +406,13 @@ export function answerFind(
     beside?: Track | null;
     without?: Iterable<string>;
     limit?: number;
+    /** Somebody's own pieces, which `f.mine` asks for. */
+    own?: readonly Track[];
   } = {},
 ): Track[] {
   const without = new Set(o.without ?? []);
   const suits = o.suits ?? (() => 0.5);
+  if (f.mine) return answerMine(f, cat, o, suits);
   const by =
     f.wish.like.length && !f.title ? new Set(findTracks(cat, f.wish.like.join(" "))) : null;
   // "like Satie", "clair de lune": what sounds like it follows; "nocturne by Chopin" is only by Chopin

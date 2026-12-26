@@ -13,7 +13,7 @@
  * calls 128). Asking instead how evenly the beats one has already found follow
  * each other, as was done before, gave a nocturne 0.8 and called it steady.
  */
-import { fft, hann } from "./dsp.js";
+import { fft, framesOf } from "./dsp.js";
 
 /** From here on a recording is taken to run on a machine's grid. */
 export const EVEN = 0.4;
@@ -38,9 +38,6 @@ function attacksOf(x: Float32Array, rate: number): Attacks {
   const size = 2 ** Math.round(Math.log2(rate * 0.046));
   const hop = size / 4;
   const frames = Math.max(0, Math.floor((x.length - size) / hop));
-  const w = hann(size);
-  const re = new Float32Array(size);
-  const im = new Float32Array(size);
   const bands = 24;
   const top = mel(Math.min(9000, rate * 0.49));
   const band = Int32Array.from({ length: size / 2 }, (_, k) =>
@@ -49,16 +46,12 @@ function attacksOf(x: Float32Array, rate: number): Attacks {
   const all = new Float32Array(frames);
   const low = new Float32Array(frames);
   let last = new Float32Array(bands);
-  for (let f = 0; f < frames; f++) {
-    for (let i = 0; i < size; i++) {
-      re[i] = (x[f * hop + i] as number) * (w[i] as number);
-      im[i] = 0;
-    }
-    fft(re, im);
-    const now = new Float32Array(bands);
+  let now = new Float32Array(bands);
+  framesOf(x, { size, hop, count: frames }, (power, f) => {
+    now.fill(0);
     for (let k = 1; k < size / 2; k++) {
       const b = band[k] as number;
-      now[b] = (now[b] as number) + (re[k] as number) ** 2 + (im[k] as number) ** 2;
+      now[b] = (now[b] as number) + (power[k] as number);
     }
     for (let b = 0; b < bands; b++) {
       now[b] = Math.log10(1 + 100 * (now[b] as number));
@@ -67,8 +60,8 @@ function attacksOf(x: Float32Array, rate: number): Attacks {
       all[f] = (all[f] as number) + up;
       if (b < 3) low[f] = (low[f] as number) + up;
     }
-    last = now;
-  }
+    [last, now] = [now, last];
+  });
   const fps = rate / hop;
   return { all: standing(all, fps), low: standing(low, fps), fps, reach: (0.7 * size) / rate };
 }

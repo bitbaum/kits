@@ -17,15 +17,20 @@ import {
  * put before the music, by 529 samples more, and needs the frames before one to
  * hear it rightly. So it can be checked to the sample what a stretch gives.
  */
-const RATE = 44100;
 const EACH = 1152;
 const KBPS = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
 /** A frame leans on so many before it. */
 const LEANS = 9;
-const long = (kbps: number, pad: number) => Math.floor((144000 * kbps) / RATE) + pad;
+const long = (kbps: number, pad: number, rate = RATE) => Math.floor((144000 * kbps) / rate) + pad;
+const RATE = 44100;
 
 /** `gap`: the silence before and after the music, as an encoder says it; without it the file says nothing of itself. */
-function made(frames: number, o: { gap?: [number, number]; name?: boolean } = {}): Uint8Array {
+function made(
+  frames: number,
+  o: { gap?: [number, number]; name?: boolean; rate?: 44100 | 48000 | 32000; old?: boolean } = {},
+): Uint8Array {
+  const rate = o.rate ?? RATE;
+  const fast = [44100, 48000, 32000].indexOf(rate) << 10;
   const out: number[] = [];
   const say = (text: string) => out.push(...[...text].map((x) => x.charCodeAt(0)));
   const word = (n: number) =>
@@ -36,7 +41,15 @@ function made(frames: number, o: { gap?: [number, number]; name?: boolean } = {}
     out.push(3, 0, 0, 0, 0, 2, 44);
     for (let k = 0; k < 300; k++) out.push(k % 251);
   }
-  const head = (at: number, pad: number) => (0xfffb0000 | (at << 12) | (pad << 9)) >>> 0;
+  const head = (at: number, pad: number) => (0xfffb0000 | (at << 12) | fast | (pad << 9)) >>> 0;
+  if (o.old) {
+    // another old encoder says in its first frame how long it is, at another place
+    const from = out.length;
+    word(head(5, 0));
+    for (let k = 0; k < 32; k++) out.push(0);
+    say("VBRI");
+    while (out.length < from + long(64, 0, rate)) out.push(0);
+  }
   if (o.gap) {
     const from = out.length;
     word(head(5, 0));
@@ -50,7 +63,7 @@ function made(frames: number, o: { gap?: [number, number]; name?: boolean } = {}
     while (out.length < from + 36 + 141) out.push(0);
     const n = (o.gap[0] << 12) | o.gap[1];
     out.push((n >>> 16) & 255, (n >>> 8) & 255, n & 255);
-    while (out.length < from + long(64, 0)) out.push(0);
+    while (out.length < from + long(64, 0, rate)) out.push(0);
   }
   for (let k = 0; k < frames; k++) {
     const at = 3 + Math.floor(seeded(k + 1) * 9);
@@ -58,7 +71,7 @@ function made(frames: number, o: { gap?: [number, number]; name?: boolean } = {}
     const from = out.length;
     word(head(at, pad));
     word(k);
-    while (out.length < from + long(KBPS[at] as number, pad)) out.push(0);
+    while (out.length < from + long(KBPS[at] as number, pad, rate)) out.push(0);
   }
   if (o.name) say("TAG and the name once more");
   return Uint8Array.from(out);
@@ -74,20 +87,20 @@ function decoded(file: Uint8Array, rate: number): Float32Array {
   for (let p = map.at[0] as number; numbers.length < map.frames;) {
     numbers.push(view.getUint32(p + 4));
     const head = view.getUint32(p);
-    p += long(KBPS[(head >>> 12) & 15] as number, (head >>> 9) & 1);
+    p += long(KBPS[(head >>> 12) & 15] as number, (head >>> 9) & 1, map.rate);
   }
   const first = numbers[0] as number;
   numbers.forEach((n, k) => assert.equal(n, first + k, "frame after frame"));
   // what the file says of itself is taken off its beginning
   const late = map.gap ? map.gap[0] + 529 : 0;
   const n = Math.floor(
-    ((map.frames * EACH - (map.gap ? map.gap[0] + map.gap[1] : 0)) * rate) / RATE,
+    ((map.frames * EACH - (map.gap ? map.gap[0] + map.gap[1] : 0)) * rate) / map.rate,
   );
-  const whole = GAP[0] + 529; // so late the whole file is, whatever this stretch says
+  const whole = map.gap ? GAP[0] + 529 : 0; // so late the whole file is, whatever this stretch says
   return Float32Array.from({ length: n }, (_, k) => {
-    const coded = (k * RATE) / rate + late; // sample of what the frames hold
+    const coded = (k * map.rate) / rate + late; // sample of what the frames hold
     if (first && coded < (LEANS + 1) * EACH) return NaN;
-    return music((first * EACH + coded - whole) / RATE);
+    return music((first * EACH + coded - whole) / map.rate);
   });
 }
 const GAP: [number, number] = [576, 1234];
@@ -134,14 +147,48 @@ test("what is no MP3, or changes on the way, has no map, and one that was cut of
   assert.equal(mapMp3(other), null, "another sample rate from there on");
 });
 
+test("what stands before its music and after it is no music", () => {
+  const plain = mapMp3(made(200, { gap: GAP })) as Mp3Map;
+  const names = made(0, { name: true }).subarray(0, 310);
+  // two names, then nothing for a while; and after it bytes that look like the beginning of a frame, and are none
+  const pads = [
+    names,
+    names,
+    new Uint8Array(1000),
+    made(200, { gap: GAP }),
+    Uint8Array.of(255, 251, 144, 0, 9, 9),
+  ];
+  const file = Uint8Array.from(pads.flatMap((x) => [...x]));
+  const map = mapMp3(file) as Mp3Map;
+  assert.equal(map.frames, 200);
+  assert.equal(map.size, file.length);
+  assert.deepEqual(
+    map.at,
+    plain.at.map((x) => x + 1620),
+  );
+  const old = mapMp3(made(200, { old: true })) as Mp3Map;
+  assert.equal(old.frames, 200, "the frame that says how long it is sounds of nothing");
+  assert.equal(old.at[0], 208);
+});
+
 test("a stretch of it gives what the whole has there, to the sample, at 44.1 and at 48 kHz", () => {
-  const file = made(900, { gap: GAP, name: true });
-  const map = unpackMp3(packMp3(mapMp3(file) as Mp3Map)) as Mp3Map;
-  const seconds = mp3Seconds(map);
-  for (const rate of [44100, 48000]) {
+  for (const [mine, rate] of [
+    [44100, 44100],
+    [44100, 48000],
+    [44100, 22050],
+    [48000, 44100],
+    [48000, 48000],
+    [48000, 22050],
+    [32000, 44100],
+    [32000, 48000],
+  ] as const) {
+    const file = made(mine === 44100 ? 600 : 400, { gap: GAP, name: true, rate: mine });
+    const map = unpackMp3(packMp3(mapMp3(file) as Mp3Map)) as Mp3Map;
+    assert.equal(map.rate, mine);
+    const seconds = mp3Seconds(map);
     const whole = decoded(file, rate);
     assert.ok(Math.abs((whole[rate] as number) - music(1)) < 1e-6);
-    for (let k = 0; k < 40; k++) {
+    for (let k = 0; k < 9; k++) {
       const from = k === 0 ? 0 : Math.floor(seeded(k + 40) * (seconds - 4) * rate);
       const to =
         k === 1

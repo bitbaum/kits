@@ -8,7 +8,7 @@
  * assumed even. The phrase that comes back most often is taken for the tune:
  * that is the one people know.
  */
-import { fft, hann, monoAt } from "./dsp.js";
+import { framesOf, monoAt } from "./dsp.js";
 import { noteName } from "./keys.js";
 import { EVEN, pulseOf } from "./pulse.js";
 import { packTune, unpackTune } from "./tune.js";
@@ -163,9 +163,6 @@ export function hear(
   const hop = 256;
   const frames = Math.max(1, Math.floor((data.length - size) / hop));
   const fps = rate / hop;
-  const w = hann(size);
-  const re = new Float32Array(size);
-  const im = new Float32Array(size);
   let last = new Float32Array(size / 2);
   let now = new Float32Array(size / 2);
   const onset = new Float32Array(frames);
@@ -181,36 +178,32 @@ export function hear(
   const deep = Array.from({ length: frames }, () => new Float32Array(36));
   const first = Math.max(2, Math.floor((55 * size) / rate));
   const top3 = Math.floor((2000 * size) / rate);
-  for (let f = 0; f < frames; f++) {
-    for (let i = 0; i < size; i++) {
-      re[i] = (data[f * hop + i] as number) * (w[i] as number);
-      im[i] = 0;
-    }
-    fft(re, im);
+  framesOf(data, { size, hop, count: frames }, (power, f) => {
     let flux = 0;
     let e = 0;
     const tone = fine[f] as Float32Array;
     const low = deep[f] as Float32Array;
     for (let k = 1; k < size / 2; k++) {
-      const power = (re[k] as number) ** 2 + (im[k] as number) ** 2;
-      const m = Math.log1p(20 * Math.sqrt(power));
+      const p = power[k] as number;
+      const m = Math.log(1 + 20 * Math.sqrt(p));
       now[k] = m;
       flux += Math.max(0, m - (last[k] as number));
-      e += power;
+      e += p;
       if (k === under150) under[f] = Math.sqrt(e);
     }
     for (let k = first; k < top3; k++) {
       const a = now[k - 1] as number;
       const b = now[k] as number;
       const c = now[k + 1] as number;
-      if (k > first) inAll += Math.expm1(b) ** 2;
+      if (k > first) inAll += power[k] as number;
       if (b <= a || b < c || b < 0.15) continue;
       // a note stands far above what is a few steps beside it; a drum fills the whole neighbourhood
       const beside = Math.max(now[k - 4] as number, now[k + 4] as number);
-      if (b > beside + 0.7) inNotes += Math.expm1(a) ** 2 + Math.expm1(b) ** 2 + Math.expm1(c) ** 2;
+      if (b > beside + 0.7)
+        inNotes += (power[k - 1] as number) + (power[k] as number) + (power[k + 1] as number);
       const hz = ((k + (0.5 * (a - c)) / (a - 2 * b + c || -1)) * rate) / size;
       const third = 3 * (69 + 12 * Math.log2(hz / 440)) + 1;
-      const v = Math.sqrt(Math.expm1(b) / 20) * (hz > 900 ? 900 / hz : 1);
+      const v = Math.sqrt(Math.sqrt(power[k] as number)) * (hz > 900 ? 900 / hz : 1);
       const slot = ((Math.round(third) % 36) + 36) % 36;
       tone[slot] = (tone[slot] as number) + v;
       // a peak may be the third partial of a note a twelfth below
@@ -221,7 +214,7 @@ export function hear(
     onset[f] = f ? flux : 0;
     energy[f] = Math.sqrt(e);
     [last, now] = [now, last];
-  }
+  });
   // the tuning is the third that holds most
   const held = [0, 0, 0];
   for (const f of fine) f.forEach((v, k) => (held[k % 3] = (held[k % 3] as number) + v * v));
