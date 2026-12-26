@@ -23,7 +23,7 @@ import { findTracks, selectTracks } from "./filters.js";
 import { LOCKS } from "./fit.js";
 import { folded } from "./letters.js";
 import { readIdea } from "./idea.js";
-import { bare, feltAs, type Lang } from "./said.js";
+import { bare, feltAs, onlyMusic, type Lang } from "./said.js";
 import {
   hearTouch,
   isEmptyTouch,
@@ -228,7 +228,7 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
     // "like Boards of Canada", "make it cinematic": a manner, laid on what plays
     const manner =
       !sounds && isEmptyWish(readWish(line, cat, { ...lexicon, means: {} }))
-        ? touchOf(readIdea(words, []).style ?? "")
+        ? touchOf(readIdea(o.lang ? onlyMusic(words, o.lang) : words, []).style ?? "")
         : null;
     if (manner) return change(manner);
     const rest = heard.left.map((w) => w ?? "but").join(" ");

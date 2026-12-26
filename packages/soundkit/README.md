@@ -485,6 +485,37 @@ player.pause(20_000); // out over twenty seconds, for somebody who is nearly asl
 
 All of it in English, German, French, Spanish and Portuguese, without a model.
 
+## However it is said
+
+A list knows the sentences somebody thought of. People say "crank up the tension", "hol
+mich zum Refrain", "fais tourner ce passage". For those there is an ear: a small model
+(100 KB, a fifth of a millisecond, no network) that has learned from 28,000 sentences in
+the five languages which of a hundred things is meant.
+
+```ts
+import { earFrom, plainly } from "@bitbaum/soundkit";
+const { EAR } = await import("@bitbaum/soundkit/ear"); // when somebody begins to write
+const ear = earFrom(EAR);
+
+plainly("crank up the tension", catalogue, { ear });
+// [{ words: "build it up", lang: "en", means: "build it up", sure: 0.97 }]
+plainly("hol mich zum Refrain und mach es lautr", catalogue, { ear, lang: "de" });
+// [{ words: "the best part", … }, { words: "mach es lauter", lang: "de" }]
+plainly("loop four bars", catalogue, { ear }); // [{ words: "loop four bars", lang: "en" }]: as it was
+```
+
+It gives back words that `commandIn`, `endingIn`, `stepsIn` and `readSay` are sure of, one
+entry for each thing that was said, and those are read as before. What the lists understand
+stays as it was said, and so does a wish for music. How long, how much, when and which
+record are taken from the sentence; a slip of the finger ("lautr") and figures ("+15 s",
+"2x", "-6 dB") are understood too. `sure` tells you when to ask first.
+
+Of 1,900 sentences it never saw, 85 in 100 are done as they were meant, 8 are not
+understood (ask a model, or the person), and 6 are taken for something else: say what was
+done, and offer to undo it. `scripts/ear/` holds the sentences. Add some that went wrong,
+then `pnpm build && node scripts/train-ear.mjs` teaches it anew in two minutes, without a
+graphics card and without anything to install.
+
 ## What somebody likes
 
 ```ts

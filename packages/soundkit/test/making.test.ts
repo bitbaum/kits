@@ -394,6 +394,8 @@ test("a sentence that is only a button is that button", () => {
     louder | a bit louder please | mach mal lauter | plus fort s'il te plaît | sube el volumen | aumenta o volume
     quieter | it's too loud | das ist mir zu laut | baisse un peu le son | está demasiado fuerte | tá alto demais
     stop | stop the music now | mach bitte die Musik aus | arrête la musique | apaga la música por favor | desliga a música
+    like | more like this, please | mehr davon | encore comme ça | algo así | mais assim
+    like | something like this song | etwas Ähnliches | dans le même genre | del mismo estilo | algo parecido
     what | What song is this? | Was läuft da gerade? | C'est quoi, ce morceau ? | ¿Qué canción es esta? | que música é essa?
     what | whats this called | wie heißt das Lied | comment s'appelle ce morceau | cómo se llama esta canción | qual o nome dessa música
     what | who wrote this | von wem ist das | qui a composé ça | quién compuso esto | quem compôs isso`;
@@ -404,7 +406,7 @@ test("a sentence that is only a button is that button", () => {
   // more than the button is said, or something else altogether
   for (const text of [
     "a song",
-    "something like this song",
+    "something like Satie",
     "play a song I love",
     "don't stop",
     "louder drums",

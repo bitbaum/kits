@@ -1,0 +1,522 @@
+## loop this
+loop
+repete aí
+trava nesse pedaço e vai repetindo
+segura esse momento rodando em círculo
+loop de 8 batidas
+deixa 16 compassos rodando em repetição
+taca um loop de meio tempo
+
+## stop the loop
+para de repetir
+Pode sair do loop, por favor?
+solta o loop
+chega de ficar rodando nesse pedaço
+sai do lopp
+libera pra continuar
+
+## shorter loop
+mais curto
+corta o loop no meio
+encurta o loop
+Dá pra deixar o loop menorzinho, por favor?
+esse loop tá muito comprido, diminui
+loop menor aí
+aperta essa repetição
+
+## longer loop
+Pode alongar um pouco o loop, por favor?
+tá muito curtinho, pega mais coisa na repetição
+o dobro do tamanho no loop
+almenta o loop
+
+## backwards
+ao contrário
+vira aí, quero ouvir invertido
+
+## forwards
+pra frente de novo
+tira o reverso
+toca no sentido normal
+Pode voltar a tocar do jeito certo, por favor?
+chega de ao contrário, desvira
+desliga o reverse
+agora roda direito
+sentido normal ai
+para de tocar invertido
+
+## scratch
+arranha o disco
+faz um wiki-wiki
+risca o vinil que nem DJ
+faz aquele chiado de vai e volta com o disco
+faz um scrat
+
+## build it up
+cria tensão
+sobe
+vai crescendo aos poucos
+Pode ir aumentando o suspense, por favor?
+faz a subida
+vai esquentando o negócio, sem soltar ainda
+
+## drop it
+drop
+manda ver agora
+quebra tudo, vai
+solta a porrada
+solat o grave e o resto, é agora
+libera a pancada já
+
+## bring in the next one
+Pode passar para o outro lado, por favor?
+agora quero ouvir o outro
+troca pra outra pickup
+manda o som pro vinil do lado
+manda a próxima
+mixa a próxima música
+bota o próximo som na mixagem
+chama a próxima aí
+proxima faixa
+prómixa musica
+
+## play both
+os dois
+Pode tocar os dois ao mesmo tempo, por favor?
+quero ouvir as duas de uma vez
+mete os dois juntos aí
+
+## make them fit
+sincroniza
+casa os dois
+Pode igualar o andamento e o tom, por favor?
+tá atravessado, coloca no mesmo tempo
+
+## swap the bass
+troca os baixos
+passa o grave pro outro disco
+Pode entregar o baixo para o outro, por favor?
+agora quem faz o grave é o outro
+inverte o baixo entre as duas pickups
+joga a linha de baixo pra lá
+
+## only this one
+solo
+tira o outro, quero só esse
+apenas essa faixa
+cala o outro e fica com esse
+isola essa aqui
+so essa
+
+## mute it
+mudo
+muta esse
+cala a boca desse
+não quero ouvir essa por enquanto, mas não para não
+
+## unmute it
+desmuta
+quero ouvir esse de novo
+tira do mudo
+abre o som dele outra vez
+
+## fade out
+fade out
+deixa morrer aos pouquinhos
+dá um fade nela
+vai sumindo com o disco até o silêncio
+esmaece o som e encerra
+baixa de vagar ate apagar
+apaga essa de mansinho
+
+## the best part
+refrão
+bora pro ápice da música
+vai pro refrao
+
+## skip the intro
+sem intro
+pular introdução
+Pode passar da introdução, por favor?
+pula a intor
+skipa a intro
+
+## the middle
+pula pra metade da música
+na metade
+vai pra metdae
+
+## the end
+final
+vai pro fim
+Pode ir para o encerramento da faixa, por favor?
+avança até o fim
+pro finl
+lá no rabinho da música
+direto pra saideira dessa faixa, o trecho final
+
+## from the beginning
+do começo
+toca essa mais uma vez
+pode repetir essa desde o começo?
+reinicia a faixa
+reinicia
+começa de novo
+do comeco
+agulha de volta no início
+
+## jump ahead
+Pode adiantar um minuto, por favor?
++15 segundos
+
+## jump back
+volta 30 segundos
+retorna 8 compassos
+rebobina uns vinte segundos
+-15 segundos
+recua quatro compassos
+perdi essa, volta 5 segundinhos
+
+## undo
+desfazer
+foi mal, volta atrás nesse comando
+
+## slower
+mais devagar
+dá pra diminuir um pouco a velocidade?
+tá muito corrido, segura um pouco
+reduz levemente o BPM, por favor
+
+## faster
+acelera um pouco
+pode apressar um pouquinho?
+tá arrastado, dá um gás
+aumenta um pouco o andamento
+um tiquinho mais rapido
+bora agilizar isso um pouco
+
+## half speed
+toca na metade do andamento
+põe em 0.5x
+bota na metade da velocidde
+
+## double speed
+velocidade dobrada
+multiplica o BPM por dois
+
+## normal speed
+deixa a velocidade como era antes
+1x de novo
+pode voltar a velocidade ao normal, por favor?
+tira essa mudança de velocidade
+
+## higher
+tom mais alto
+mais fininho o tom
+sobe a afinacao
+
+## lower
+tom mais baixo
+diminui o pitch
+transpõe pra baixo
+deixa as notas mais graves
+
+## louder
+aumenta o som
+aumenta aí
+sobe o volume
+pode aumentar um pouquinho?
+mete o volume no talo
+tá muito baixo
+mais alto o volume
+mete o volume no talo
+
+## quieter
+mais baixo
+tá muito alto
+abaixa isso aí
+deixa baixinho
+mais baixo o volume
+tá muito alto isso
+fala baixo aí, deixa só de fundo
+abaixa uns dB
+abaxa o volume
+
+## more bass
+dá pra reforçar o baixo?
+quero sentir o grave batendo no peito
+sobe as frequências baixas, por favor
+
+## less bass
+menos grave
+pode reduzir as frequências baixas?
+menos gravee
+
+## no bass
+pode remover completamente as frequências baixas?
+passa um passa-alta e some com o grave
+nada de grve
+
+## no treble
+sem agudo
+tira os agudos
+pode remover as notas agudas?
+
+## no mids
+sem médios
+faz um scoop total nos médios
+
+## darker
+pode deixar o timbre mais fechado, por favor?
+escurece o timbre
+parecendo que tá tapado
+
+## brighter
+mais claro o som
+dá pra deixar mais nítido?
+dá um brilho nisso
+quero um som mais cristalino
+mais limpido
+
+## under water
+debaixo d'água
+deixa parecendo que tá dentro da piscina
+como se eu estivesse mergulhando
+som de fundo do mar na música, tudo submerso
+embaixo dagua
+
+## with an echo
+com eco
+mete um ecoo
+faz o som rebater e voltar
+
+## with reverb
+com reverb
+como se fosse numa igreja
+som de catedral
+bota uma reverberação
+dá uma ambiência de teatro grande
+que ressoe como num galpão gigante
+
+## distorted
+deixa o som sujo
+pode colocar uma distorção?
+bem rasgado e áspero
+distorçao
+
+## like an old radio
+como um rádio antigo
+som de telefone
+pode deixar parecendo um radinho de pilha?
+igual música de espera de ligação
+aquele som de rádio AM da época da vó
+radio velho
+
+## chopped up
+picota a música
+faz ficar entrecortado, liga e desliga
+mete um gate ritmado
+quero ela picada, com buraquinhos no meio
+corta em pedaso
+
+## stutter
+gagueja a música
+igual CD arranhado
+faz ficar ta-ta-ta-travando
+
+## wobbly
+efeito de fita mastigada
+põe wow e flutter
+deixa meio torto e tremido na afinação
+tipo toca-fitas com a correia frouxa
+
+## from side to side
+passeia de um ouvido pro outro
+efeito 8D
+quero a música andando entre os fones
+faz o som ir e vir nos dois lados
+de um lado pro outro no fone, devagarinho, da esqerda pra direita
+
+## swirling
+faz o som rodopiar
+pode pôr aquele efeito de jato passando no timbre?
+um som viajandão, fazendo uóóón
+efeito redemoinho psicodélico
+bota um flange anos 70
+phaser ai
+
+## no echo
+pode remover o eco de novo, por favor?
+desliga o delay
+eco fora
+
+## no reverb
+sem reverberação
+desliga a reverb
+nada de ambiência de sala grande
+
+## add a beat
+bota bateria
+pode adicionar uma percussão?
+poe uma batda
+coloca uma batida de funk carioca
+bateria de samba nisso
+
+## no beat
+corta os tambores
+deixa sem o tum-ts-tum
+tira a bateira
+
+## another beat
+pode mudar o ritmo da bateria?
+não curti essa batida, manda outra
+
+## as it was
+desfaz todas as alterações
+restaurar
+tudo ao normal de novo, sem nenhuma mudanca
+
+## stop
+para
+chega de música
+corta o som
+para tudo
+tira essa música agora
+pra ja
+já deu, desliga aí
+
+## play
+continua
+pode voltar a tocar
+dá o play
+segue o baile
+volta a música de onde parou
+continue, por favor
+
+## next
+próxima
+pula essa
+proxima faixa
+skipa essa aí
+
+## the one before
+anterior
+volta pra de antes
+bota a anterior
+faixa anterior, por favor
+antreior
+
+## I love this
+amei
+curti essa, salva
+que música linda, guarda pra mim
+essa é braba
+dá um coraçãozinho nessa
+que som massa, não deixa eu perder
+
+## never play this again
+não toca mais essa
+odiei, bloqueia
+que horror, nunca mais na vida
+por favor, não quero ouvir isso de novo nunca
+bane essa música
+essa é chata demais, some com ela pra sempre
+deslike, e não repete jamais
+
+## what is this?
+nome dessa peça
+o que tá rolando agora?
+qual o nome desse som
+q musica e essa
+quem fez isso aí?
+
+## stop in a while
+desliga em 20 minutos
+depois de uma hora pode parar
+só mais dez minutinhos
+pode encerrar daqui a 15 minutos?
+daqui uma hora e meia você corta
+programa pra parar em 5 minutos
+às 22:15 pode parar
+desliga as 9 em ponto
+
+## stop after this one
+para depois dessa
+essa é a última
+depois dessa chega
+saideira, depois silêncio
+
+## until I fall asleep
+toca até eu pegar no sono
+vou capotar, quando eu dormir desliga
+até o sono me levar
+quando eu tiver roncando pode cortar
+ate eu durmir
+me embala até eu dormir e aí para
+fica ligado só até eu cochilar de vez
+
+## don't stop
+cancela o timer
+não precisa mais desligar sozinho
+esquece o temporizador
+tira o desligamento automático
+canela o timer
+tô acordado ainda, não para sozinho
+deixa sem hora pra acabar
+
+## more like this
+nessa mesma pegada
+gostaria de ouvir outras semelhantes a esta
+algo tipo isso ai
+segue nessa linha
+
+## write a new song
+escreve uma peça nova pra piano
+você consegue criar uma valsa alegre inédita?
+um beat lo-fi novo
+manda ver num drum and bass sombrio feito agora
+
+## in another style
+Cavalgada das Valquírias em drum and bass
+a Primavera do Vivaldi numa versão house
+Clair de Lune em ambient, por favor
+toccata e fuga do Bach em tecno
+
+## a wish
+algo alegre
+tô na bad
+clima romântico, por favor
+musica pra ficar em paz
+quero algo que dê esperança
+som pra estudar
+tô trabalhando e preciso focar
+pra meditar
+to lendo um livro
+música pra dia de chuva
+som de madrugada
+clima de outono
+noite de verão na varanda
+musica de primavera
+bota uma ópera
+um pouco de música barroca, por favor
+ambient
+musica classica
+solta um house
+queria ouvir violoncelo
+tem alguma coisa com gaita de foles?
+só violão
+sem vocal
+coloca um som com fluata
+música de órgão de tubos
+algo do Bach, por favor
+tô a fim de Mozart
+tem Debussy aí?
+bota um Beethoven
+quero ouvir Guiomar Novaes
+piano calmo sem canto
+techno pesado pra malhar
+tô estudando, um lo-fi suave sem voz
+barroco animado enquanto cozinho
+pode ser um Chopin romântico pro jantar?
+drum and bass acelerado pra pegar estrada
+um coral grandioso que me de coragem

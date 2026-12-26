@@ -30,6 +30,12 @@ export type DeckMove =
   | { do: "fit" }
   /** The bass changes places: one gives it up, the other gets it. */
   | { do: "swap" }
+  /** Another beat under it than the one there is (`anotherGroove`). */
+  | { do: "groove" }
+  /** The desk goes on mixing by itself, or leaves it to the hands again. */
+  | { do: "pilot" | "hands" }
+  /** What is mixed is kept as a recording, from here on or until here. */
+  | { do: "record" | "unrecord" }
   | { do: "fade"; long?: Length }
   /** Silent while it runs on, and back; this one alone, the other silent; the drums alone. */
   | { do: "mute" | "unmute" | "only" | "drums" }
@@ -320,6 +326,41 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
     "desvanece, desvanécelo, desvanécela, que se desvanezca, fundido, haz un fundido, fundido de salida, fade out, haz un fade out, termina suavemente, acaba suavemente, apaga poco a poco",
     "fade out, faz um fade out, termina suavemente, acaba suavemente, vai sumindo, vai diminuindo até sumir, desliga aos poucos, some aos poucos",
   ],
+  groove: [
+    "another beat, a different beat, different beat, a new beat, new beat, other beat, next beat, another groove, a different groove, next groove, new groove, another rhythm, a different rhythm, another drum beat, other drums, different drums, new drums, another drum pattern, another drum loop, change the beat, change the drums, change the groove, change the rhythm, change beat, change drums, switch the beat, switch the drums, switch the groove, switch up the beat, swap the beat, swap the drums, try another beat, give me another beat, put another beat under it, put another beat on it",
+    "anderer beat, ein anderer beat, einen anderen beat, neuer beat, ein neuer beat, einen neuen beat, nächster beat, anderer groove, einen anderen groove, neuer groove, anderer rhythmus, einen anderen rhythmus, ein anderer rhythmus, anderes schlagzeug, ein anderes schlagzeug, neues schlagzeug, andere drums, neue drums, andere trommeln, wechsle den beat, wechsel den beat, tausch den beat, tausch den beat aus, tausch das schlagzeug aus, ändere den beat, mach einen anderen beat, leg einen anderen beat drunter, probier einen anderen beat",
+    "un autre beat, autre beat, un nouveau beat, nouveau beat, un beat différent, beat suivant, un autre rythme, autre rythme, un nouveau rythme, un rythme différent, un autre groove, une autre batterie, autre batterie, une nouvelle batterie, d'autres percussions, change le beat, change de beat, change le rythme, change de rythme, change la batterie, change de batterie, change les percussions, mets un autre beat, mets un autre rythme, mets une autre batterie, essaie un autre beat",
+    "otro beat, un beat distinto, un beat diferente, un beat nuevo, siguiente beat, otro ritmo, un ritmo distinto, un ritmo diferente, un ritmo nuevo, otra batería, una batería distinta, una batería diferente, otra percusión, otro groove, cambia el beat, cambia de beat, cambia el ritmo, cambia de ritmo, cambia la batería, cambia de batería, cambia la percusión, pon otro beat, pon otro ritmo, pon otra batería, prueba otro beat, ponle otro ritmo",
+    "outro beat, um beat diferente, um beat novo, próximo beat, outro ritmo, um ritmo diferente, um ritmo novo, outra batida, uma batida diferente, uma batida nova, próxima batida, outra bateria, uma bateria diferente, outra percussão, outro groove, muda o beat, muda a batida, muda o ritmo, muda a bateria, troca o beat, troca a batida, troca o ritmo, troca a bateria, bota outro beat, bota outra batida, coloca outro beat, coloca outra batida, tenta outro beat",
+  ],
+  pilot: [
+    "mix by itself, mix by yourself, mix on your own, mix it for me, mix for me, you mix, you be the dj, be the dj, be my dj, dj for me, you dj, play dj, autopilot, autopilot on, automatic mix, automix, auto mix, take over, you take over, keep mixing, go on mixing",
+    "misch von allein, misch allein, misch selbst, misch du, misch für mich, misch von selbst, mix von allein, mix selbst, mix du, mix für mich, sei der dj, sei du der dj, sei mein dj, spiel dj, mach du den dj, du bist der dj, autopilot, autopilot an, automatisch mischen, automix, übernimm, übernimm du, misch weiter",
+    "mixe tout seul, mixe toi-même, mixe pour moi, mixe à ma place, fais le dj, sois le dj, sois mon dj, joue au dj, pilote automatique, mode automatique, mix automatique, automix, prends la main, prends le relais, à toi de mixer, continue à mixer",
+    "mezcla solo, mezcla sola, mezcla tú, mezcla por mí, sé el dj, sé mi dj, haz de dj, haz tú de dj, piloto automático, modo automático, mezcla automática, automix, toma el control, encárgate tú, sigue mezclando",
+    "mixa sozinho, mixa sozinha, mixa você, mixa por mim, mixa pra mim, seja o dj, seja meu dj, faz o dj, faz você o dj, vira o dj, piloto automático, modo automático, mix automático, mixagem automática, automix, assume, assume você, continua mixando",
+  ],
+  hands: [
+    "i mix myself, let me mix, i'll mix, i will mix, i want to mix, i want to mix myself, my turn, i take over, i'll take over, let me take over, let me do it, hands off, autopilot off, stop the autopilot, stop mixing, stop mixing by itself, manual, manual mode",
+    "ich mische selbst, lass mich mischen, ich mische, ich mixe selbst, lass mich mixen, ich will selbst mischen, ich bin dran, ich übernehme, ich übernehme wieder, lass mich ran, lass mich machen, hände weg, autopilot aus, autopilot stopp, hör auf zu mischen, manuell",
+    "je mixe moi-même, laisse-moi mixer, je mixe, je veux mixer, je veux mixer moi-même, à moi, à mon tour, je reprends la main, je prends la main, je reprends, laisse-moi faire, arrête le pilote automatique, arrête de mixer, mode manuel, manuel",
+    "mezclo yo, déjame mezclar, quiero mezclar yo, me toca, me toca a mí, ahora yo, yo me encargo, tomo el control, déjame a mí, quita el piloto automático, para el piloto automático, deja de mezclar, modo manual, manual",
+    "eu mixo, deixa eu mixar, quero mixar, quero mixar eu, minha vez, agora eu, eu assumo, deixa comigo, tira o piloto automático, desliga o piloto automático, para de mixar, modo manual, manual",
+  ],
+  record: [
+    "record, record it, record the mix, record my mix, record my set, record what i do, record what i play, start recording, start the recording, recording on, rec, tape it, tape the mix",
+    "nimm auf, nimm das auf, nimm den mix auf, nimm mein set auf, nimm meinen mix auf, aufnehmen, das aufnehmen, aufnahme, aufnahme an, aufnahme starten, starte die aufnahme, starte aufnahme, rec, schneide mit, schneid mit, mitschneiden",
+    "enregistre, enregistre le mix, enregistre mon mix, enregistre mon set, enregistre ce que je fais, enregistrer, lance l'enregistrement, démarre l'enregistrement, commence à enregistrer, rec",
+    "graba, graba la mezcla, graba mi mezcla, graba mi set, graba lo que hago, grábalo, grabar, empieza a grabar, inicia la grabación, rec",
+    "grava, grava o mix, grava meu mix, grava meu set, grava a mixagem, grava o que eu faço, gravar, começa a gravar, inicia a gravação, rec",
+  ],
+  unrecord: [
+    "stop recording, stop the recording, end the recording, end recording, recording off, no more recording, finish recording, finish the recording",
+    "aufnahme stoppen, stopp die aufnahme, stopp aufnahme, aufnahme stopp, aufnahme aus, beende die aufnahme, aufnahme beenden, nicht mehr aufnehmen, hör auf aufzunehmen",
+    "arrête l'enregistrement, arrête d'enregistrer, stoppe l'enregistrement, coupe l'enregistrement, fin de l'enregistrement, termine l'enregistrement",
+    "para la grabación, detén la grabación, deja de grabar, para de grabar, termina la grabación, fin de la grabación",
+    "para a gravação, para de gravar, encerra a gravação, termina a gravação, desliga a gravação, fim da gravação",
+  ],
   apart: [
     "only the vocals, only the voice, just the vocals, just the voice, isolate the vocals, isolate the voice, solo the vocals, solo the voice, without the vocals, without the voice, without the singing, remove the vocals, remove vocals, remove the voice, remove the singing, take out the vocals, take out the voice, take out the singing, take the vocals out, take the voice out, take away the vocals, take away the voice, mute the vocals, mute the voice, kill the vocals, drop the vocals, only the instrumental, just the instrumental, " +
       "only the piano, just the piano, solo the piano, isolate the piano, remove the piano, take out the piano, mute the piano, without the piano, only the strings, just the strings, remove the strings, take out the strings, only the guitar, remove the guitar, take out the guitar, only the violin, remove the violin, only the melody, just the melody, isolate the melody, split it, split the stems, stems, separate the stems, separate the instruments",
@@ -348,20 +389,58 @@ const AS: Partial<Record<Name, DeckMove>> = {
 };
 
 const UNITS: readonly (readonly [Length["of"], number, string])[] = [
-  ["bars", 1, "bars?|measures?|takt(?:e|en|s)?|mesures?|compas(?:es)?|compassos?"],
+  ["bars", 1, "bars?|measures?|takt(?:e|en|s)?|mesures?|compas(?:es|os)?|compassos?"],
   [
     "beats",
     1,
-    "beats?|schlag(?:e|en)?|zahlzeit(?:en)?|temps|battements?|tiempos?|pulsos?|batidas?",
+    "beats?|counts?|schlag(?:e|en)?|zahlzeit(?:en)?|temps|battements?|tiempos?|pulsos?|tempos|batidas?",
   ],
-  ["seconds", 60, "minut[eo]s?|minuten|mins?"],
-  ["seconds", 1, "seconde?s?|secs?|sekunden?|sek|segundos?|seg|s"],
+  ["seconds", 60, "minut[eo]s?|minuten|minut(?:inh|it)os?|mins?"],
+  ["seconds", 1, "seconde?s?|secs?|sekunden?|sek|segundos?|segund(?:inh|it)os?|seg|s"],
 ];
+/** Without the beats: "a few beats" may be drums. */
+const FEW = UNITS.filter(([of]) => of !== "beats")
+  .map(([, , unit]) => unit)
+  .join("|");
 const LAST = "last|letzten?|dernieres?|derniers|ultim[oa]s";
 const HALF = "half an?|half|(?:eine[rn]? )?halbe[nr]?|(?:une )?demi|media|meia|meio|medio";
 /** Not a letter or a number before it, and none after. */
 const alone = (x: string, flags = "u") =>
   new RegExp(`(?<![\\p{L}\\p{N}])(?:${x})(?![\\p{L}\\p{N}])`, flags);
+/** Numbers people say without counting, as figures: "a few", "une dizaine de", "anderthalb", "a bar and a half", "4er". */
+const ABOUT: readonly (readonly [RegExp, string])[] = [
+  [alone("(\\d+) 1[/⁄]2", "gu"), "$1.5"],
+  [alone("1[/⁄]2", "gu"), "0.5"],
+  [alone("1[/⁄]4|an? quarter(?: of an?)?|(?:eine[nrm]? )?viertel|un quart de", "gu"), "0.25"],
+  [alone("(\\d+)er(?= (?:loop|schleife|takt))", "gu"), "$1 beats"],
+  [alone("eineinhalb|anderthalb|one and a half", "gu"), "1.5"],
+  [alone("zweieinhalb|two and a half", "gu"), "2.5"],
+  [
+    alone(
+      "(?:an?|une?|una|uma?) (bar|beat|second|minute|mesure|temps|seconde|compas|segundo|minuto|compasso)" +
+        " (?:and a half|et demie?|y medi[oa]|e mei[oa])",
+      "gu",
+    ),
+    "1.5 $1",
+  ],
+  [alone("(?:an? )?couple(?: of)?", "gu"), "2"],
+  [alone("(?:d ?'?)?(?:une )?dizaine de|(?:una )?decena de", "gu"), "10"],
+  [
+    alone("(?:an? |ein |une? |una |uma )?(?:dozen|dutzend|douzaine de|docena de|duzia de)", "gu"),
+    "12",
+  ],
+  [alone("(?:d ?'?)?(?:une )?quinzaine de", "gu"), "15"],
+  [alone("(?:d ?'?)?(?:une )?vingtaine de|(?:una )?veintena de", "gu"), "20"],
+  [alone("(?:d ?'?)?(?:une )?trentaine de", "gu"), "30"],
+  [
+    alone(
+      "(?:(?:a )?few|ein paar|einige|quelques|un[oa]s(?: cuant[oa]s| poc[oa]s)?|algun[oa]s|uns|umas|alguns|algumas)" +
+        `(?= (?:${FEW})(?![\\p{L}]))`,
+      "gu",
+    ),
+    "4",
+  ],
+];
 const TIME = alone(
   "(?:(?:minute|minuto) )?(\\d{1,2}):(\\d\\d)(?: (?:min|minutes?|minuten|minutos))?",
 );
@@ -390,7 +469,7 @@ const IN_LENGTH = new RegExp(
 );
 
 /** Lengths and times out of a sentence, with a mark where they stood. */
-function measured(text: string, lang: Lang): { line: string; long?: Length; at?: number } {
+export function measured(text: string, lang: Lang): { line: string; long?: Length; at?: number } {
   const { numbers = {} } = saidIn(lang).lexicon.grammar ?? {};
   // "a beat" is one of them; "a batida" is the beat
   const counts = Object.keys(numbers).filter((w) => lang === "en" || !/^an?$/.test(w));
@@ -406,16 +485,18 @@ function measured(text: string, lang: Lang): { line: string; long?: Length; at?:
       at ??= Number(n) * (of.startsWith("min") ? 60 : 1);
       return AT;
     });
+  for (const [said, figure] of ABOUT) line = line.replace(said, figure);
   for (const [of, times, unit] of UNITS)
     line = line.replace(
-      alone(`(?:(\\d+) ?|(${HALF}) |(${counts.join("|")}) )(?:(${LAST}) )?(?:${unit})`),
-      (all, digits?: string, half?: string, word?: string, last?: string) => {
+      // "the last bar" is one of them as well
+      alone(
+        `(?:(?:(\\d+(?:[.,]\\d+)?) ?|(${HALF}) |(${counts.join("|")}) )(?:(${LAST}) )?|(${LAST}) )(?:${unit})`,
+      ),
+      (all, digits?: string, half?: string, word?: string, last?: string, one?: string) => {
         if (long) return all;
-        long = {
-          n: (half ? 0.5 : digits ? Number(digits) : (numbers[word as string] ?? 1)) * times,
-          of,
-        };
-        return `${last ? `${last} ` : ""}${LONG}`;
+        const n = digits ? Number(digits.replace(",", ".")) : (numbers[word as string] ?? 1);
+        long = { n: (half ? 0.5 : n) * times, of };
+        return `${(last ?? one) ? `${last ?? one} ` : ""}${LONG}`;
       },
     );
   return { line: kernel(line), ...(long ? { long } : {}), ...(at === undefined ? {} : { at }) };
@@ -434,6 +515,10 @@ function rowsIn(lang: Lang): Map<string, Name> {
   known.set(lang, all);
   return all;
 }
+
+/** Everything a move of the hand is called in one language. */
+export const moveWords = (lang: Lang): string[] =>
+  Object.values(SAID).map((row) => row[LANGS.indexOf(lang)] as string);
 
 /** "Go over slowly", "fade out in ten seconds": the same without how long, where that is of what takes time. */
 function inTime(line: string, long: Length | undefined, rows: Map<string, Name>): DeckMove | null {
@@ -530,7 +615,7 @@ const QUIETER = /^(?:less|weniger|moins|menos)(?: (?:of|von|de))?$/i;
 
 const tidied = (s: string) => s.replace(/\s+/g, " ").replace(/^[\s:,]+|[\s:,]+$/g, "");
 /** A sentence without the words that say which record is meant, and which. */
-function sideIn(said_: string, lang: Lang): { on?: 0 | 1 | "other"; rest: string } {
+export function sideIn(said_: string, lang: Lang): { on?: 0 | 1 | "other"; rest: string } {
   const [side, other] = SIDES[lang];
   const tidy = tidied;
   if (ACROSS.test(said_)) return { rest: tidy(said_) };
@@ -543,7 +628,8 @@ function sideIn(said_: string, lang: Lang): { on?: 0 | 1 | "other"; rest: string
   return else_ ? { on: "other", rest: tidy(text.replace(else_[0], " ")) } : { rest: tidy(text) };
 }
 
-const THEN =
+/** Where one thing ends and the next begins. */
+export const THEN =
   /(\s*[,;.!]+\s*(?:(?:and then|and|then|und dann|und|dann|et puis|et|puis|y luego|y|luego|e depois|e|depois)\s+)?|\s+(?:and then|and|then|und dann|und|dann|et puis|et|puis|y luego|y|luego|e depois|e|depois)\s+)/i;
 
 function stepOf(text: string, lang: Lang): Step {

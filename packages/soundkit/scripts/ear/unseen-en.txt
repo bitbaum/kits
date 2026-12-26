@@ -1,0 +1,508 @@
+## loop this
+loop it
+can you keep repeating this bit please?
+yo run that back over and over
+put a loop on this
+catch that phrase and cycle it
+8 beat loop
+can you make a one bar loop here please
+gimme a sixteen bar loop
+repeat 2 bars of this
+loop of eigth beats
+
+## stop the loop
+unloop
+break out of the loop
+that's enough repeating, carry on with the song
+release the loop
+let it play on now, no more round and round
+
+## shorter loop
+shorter
+make the loop shorter
+cut the loop in half
+chop that repeating bit down
+make the repeated part quicker to come round, less of it
+
+## longer loop
+longer
+loop's too short, give it more room
+let more of it repeat
+extend teh loop
+open that loop up
+
+## backwards
+can you run this record in reverse please?
+make the song run from right to left, like reversed
+
+## forwards
+forwards again
+stop reversing
+ok back to normal direction please
+can you make it go forward again?
+forwrd
+turn it around so it runs the usual way
+
+## scratch
+scratch
+scratch it!
+give it a wicka wicka
+scrtach that record
+lemme hear some scratches
+rub that vinyl back and forth
+baby scratch, go
+
+## build it up
+build it up
+build
+can you start a buildup please, make us wait for it
+make it feel like something huge is coming
+wind it up tighter and tighter
+
+## drop it
+now! let it rip
+hit the drop please
+okay go off, right now
+could you let it explode now?
+
+## bring in the next one
+go to the other one
+crossfade to the other record
+your turn's over, hand it to the other deck
+move the sound to the other disc
+I wanna hear the other one now
+swithc to the other record
+slide from this one into the one next to it
+mix in the next one
+bring on the next tune
+queue's waiting, get the next banger in
+
+## play both
+can we have the two of them playing please?
+crossfader in the middle
+I want both of em audible
+don't pick one, give me the pair
+
+## make them fit
+sync
+beatmatch them
+they're clashing, sort it out so they're in time
+line this one up with the other so it sounds right together
+
+## swap the bass
+give the bass to the other one
+switch whose bassline we're hearing
+trade basses between the decks
+
+## only this one
+can you leave just this deck playing out loud?
+this one alone
+olny this one
+
+## mute it
+silence it but keep it spinning
+mtue it
+
+## unmute it
+unmute
+let me hear it again
+bring this record back into the mix
+open it up again, I wanna hear this deck
+
+## fade out
+fade out
+can you gently fade this record to silence please?
+let it die out
+ease it out and stop it
+fdae out
+wind this song down till it's gone
+
+## the best part
+the good part
+chorus!
+skip to the chorus
+I only care about the juicy part, go there
+
+## skip the intro
+skip intro
+skip the intro
+no intro please
+get straight past that slow start
+bypass the lead-in
+
+## the middle
+jump to halfway
+can you skip to the middle of the song please?
+take it to the halfway point
+middle of the tune
+jump to teh middle
+50% through
+put us smack in the middle of this one
+
+## the end
+jump to the end
+skip to the ending
+can you take us to the last part of the song please?
+outro
+get to the outro already
+straight to the tail of the track
+
+## from the beginning
+again
+replay this piece once
+I missed the start, go back to the beginning of this
+restrat this
+restart
+from the top
+start it over
+can you play this one from the beginning again please?
+run it again from zero
+strat again
+take it from the very first second
+one more time from the beginning of the song
+
+## jump ahead
+forward 30 seconds
+fast forward like twenty seconds
+hop four bars ahead
+go 16 bars further in
+
+## jump back
+rewind 10 secs
+rewnd two minutes
+pull it 16 bars backwards in the song and play on
+
+## undo
+take that back
+can you reverse the last thing you did, please?
+oops, never mind, put it how it was
+udno
+cancel my last command
+
+## slower
+chill the tempo a little
+drop the BPM slightly
+
+## faster
+faster
+speed it up a little
+can we pick up the pace a bit?
+nudge the tempo up
+hurry it up sligtly
+
+## half speed
+half speed
+cut the tempo in half
+run it at fifty percent speed
+slow it right down to halfspeed
+
+## double speed
+double speed
+can you double the tempo?
+crank it to double time, twice as quick
+
+## normal speed
+normal speed
+could you restore the usual pace, please?
+play it as fast as it was meant to be played again
+
+## higher
+higher pitch
+make the notes sound higher
+more chipmunk, a bit squeakier in pitch
+transpose it upwards please
+highr pitched
+
+## lower
+lower pitch
+down a couple of semitones
+I want it in a lower register
+
+## louder
+louder
+can you raise the volume a bit
+I can barely hear it
+more volume please
+pump it up!
+loudr
+volume up
+turn it up
+could you raise the volume a bit, please?
+crank it
+I can barely hear it
+pump up the volume
+
+## quieter
+my ears, not so loud
+quiter
+keep it in the background, lower
+quieter
+shh, the baby's sleeping
+too loud!
+keep it in the background, softer volume
+
+## more bass
+can you make the low end a bit fatter?
+I want it to thump
+raise the low frequencies please
+moar bass
+
+## less bass
+turn the bass down a bit
+the bottom end is too boomy, tame it
+could you reduce the low frequencies slightly?
+
+## no bass
+kill the bass completely
+take out all the low end
+mute the lows, every bit of them
+
+## no treble
+no treble
+
+## no mids
+scoop out the middle frequencies
+could you remove the midrange, please?
+cut the mids completely
+take out everything in the middle of the spectrum
+kill the mid band
+
+## darker
+make it sound muffled
+
+## brighter
+brighter
+can you give it more sparkle?
+it sounds muddy, clean it up and brighten it
+brigther
+
+## under water
+give me that aquatic, drowned sound please
+like my head's in the bathtub
+under watter
+
+## with an echo
+throw a delay on it
+I want to hear it bounce back at me
+some slapback would be cool
+
+## with reverb
+reverb
+could you put us in a big concert hall?
+more spacious, like a huge empty church
+
+## distorted
+distort it
+give it some grit
+
+## like an old radio
+old radio
+like hold music on a phone call
+tinny, like a tiny transistor radio
+vintage AM broadcast vibe please
+telephone filter
+
+## chopped up
+cut it into pieces
+slice the music into little chunks in time
+break it into bits with gaps between them
+
+## stutter
+stutter
+make it glitch and repeat tiny bits
+beat repeat it, very short slices
+stuck record effect on tiny pieces please
+
+## wobbly
+wobbly
+like a worn-out cassette
+make the pitch drift and warble like old tape
+like the tape deck is chewing it
+
+## from side to side
+pan it left and right
+move the sound from ear to ear
+can you make it drift from the left side to the right and back?
+make it walk around between my headphones, left right left
+
+## swirling
+phaser
+make it swirl
+like it's spinning down a whirlpool of phasing
+
+## no echo
+no echo
+kill the delay
+enough with the echo already
+get rid of the eco
+
+## no reverb
+take the reverb off again
+could you make it dry, please?
+
+## add a beat
+drop a beat on this
+give it a rhythm section with a kick and snare
+I'd love to hear drums with this piece
+add a house beat
+can you put a techno kick under it?
+give it a bossa nova groove on the drums
+reggaetone beat pls
+
+## no beat
+no drums
+take the beat off
+kill the beat
+just the music, lose the drumming
+remove the durms
+
+## another beat
+different beat
+change the drums
+this beat's not doing it for me, try something else
+swap the beat
+
+## as it was
+reset
+put everything back how it was
+undo all the changes
+can you just play the piece the way it was recorded?
+remove every effect and go back to the start settings
+
+## stop
+stop
+ok that's enough, turn it off
+could you stop the music please
+hey can you cut it for now
+turn the music off right now
+
+## play
+play
+keep going
+could you start it up again where it was
+go ahead, play on
+contineu
+
+## next
+skip this one
+not this one, move on
+can we hear the next piece?
+nah, next
+jump to the following one
+pass on this, give me another
+
+## the one before
+back
+previous
+play the last one again, the one before this
+can you return to the previous track?
+wait, what was before? put that back on
+previuos
+the piece we just had before this, please
+back one song
+
+## I love this
+oh this is gorgeous, save it
+please remember that I enjoyed this
+what a banger, don't let me lose it
+
+## never play this again
+ugh no, not ever
+please remove this from anything you play me
+
+## what is this?
+what is this?
+who's playing
+name of this piece?
+ooh what's this called
+can you tell me who the composer is
+which orchestra is that
+who made this tune
+
+## stop in a while
+stop in 20 minutes
+turn off after an hour
+can you switch it off in half an hour please
+90 minutes and then silence
+only another quarter of an hour
+stpo after 30 minutes
+stop at 11pm
+play until 7:30 then stop
+switch off at quarter to ten
+can you stop the music at 22:00, please
+quit playing at 6 oclcok
+
+## stop after this one
+stop after this one
+let it end and then silence
+after this song, off
+play this out and quit
+no more after this
+just to the end of this movement's track, then stop
+
+## until I fall asleep
+I'm going to doze off, stop once I'm out
+keep playing till I'm asleep
+until I nod off
+stay on until I've fallen asleep please
+play til im aslep
+let it run till I'm sleeping, then off
+
+## don't stop
+cancel the timer
+don't stop after all
+no timer
+I'm still up, don't switch off later
+please disable the automatic stop
+cancle timer
+remove the scheduled stop
+
+## more like this
+keep them coming like this one
+more of that
+somthing like this one
+I want others that sound like this
+
+## write a new song
+write me a new piano piece
+compose something calm to fall asleep to
+make a techno track for my workout
+new beat, lo-fi
+
+## in another style
+Für Elise as techno
+turn the Moonlight Sonata into lo-fi
+bach toccata in d minor, tehcno style
+remix Ode to Joy as drum and bass
+
+## a wish
+need a pick-me-up
+melancholy
+something romantic, please
+we're having dinner with friends, something fitting
+music for my yoga practice
+I'm readng a book
+rainy day music
+sunny morning vibes
+something for a late night
+autumn
+it's a grey foggy afternoon
+summer evening on the balcony
+sunday morning
+I want drum and bass
+some baroque would be lovely
+gimme dubstep
+Irish folk music
+gregorian chnat
+can you play some deep house
+piano
+I'd love to hear some cello
+just guitar please
+harpsicord
+play some Chopin
+something by Debussy, please
+I'm in the mood for Mozart
+put on Beethoven
+Tchaikovski
+something sad with strings for a rainy evening
+dark ambient for late at night

@@ -1,0 +1,590 @@
+## loop this
+Kannst du das bitte in Dauerschleife laufen lassen?
+das grad ist mega, lass das nochmal und nochmal laufen
+loop das mal
+bleib auf dem Teil hängen
+einmal einloopen, danke
+4 Takte loopen
+Loop über acht Beats
+wiederhol mal die zwei Sekunden hier
+nur einen Takt, immer wieder
+kannst du vier Schläge in Dauerschleife packen?
+zwei takte wiederhohlen
+
+## stop the loop
+hör auf zu wiederholen
+Schleife beenden, bitte
+okay genug im Kreis, spiel normal weiter
+Könntest du die Wiederholung wieder rausnehmen?
+raus aus der Schleife
+nich mehr loopen
+jetzt darf der Song wieder weitergehn
+
+## shorter loop
+Könntest du den Loop etwas verkürzen?
+die Wiederholung ist zu lang, schneid was weg
+kleiner machen den Loop
+halbe Länge bitte
+das Loopstück enger
+kurzer den loop
+
+## longer loop
+länger
+Loop verdoppeln
+mach die Schleife länger
+Könntest du den Loop bitte etwas verlängern?
+das ist zu kurz, nimm mehr mit in die Wiederholung
+größerer Loop
+doppelt so lang die Schleife
+lenger den loop
+
+## backwards
+spiel die Platte rückwärts ab
+dreh das Ding mal um, andersrum abspielen
+lass es rückwerts laufen
+ich will den Song von hinten nach vorne hören
+Rückwärtsgang rein
+jetzt andere Drehrichtung
+
+## forwards
+wieder vorwärts
+Reverse aus
+spiel wieder richtig rum
+Kannst du es bitte wieder normal herum laufen lassen?
+genug rückwärts, andere Richtung
+vorwerts
+dreh die Platte wieder richtig
+nicht mehr verkehrt herum
+Rückwärtsgang raus
+
+## scratch
+scratch mal
+Kannst du die Platte ein bisschen scratchen, bitte?
+ich will Scratches hören
+schrubb die Platte hin und her
+hau nen Scratch rein
+
+## build it up
+Build-up
+Könntest du bitte die Spannung hochschrauben?
+bau mal richtig Druck auf
+lass es sich hochschaukeln
+spannug aufbauen
+heiz die Stimmung Stück für Stück an, bis es fast platzt
+
+## drop it
+Drop
+Kannst du jetzt bitte den Drop bringen?
+hau den Beat rein
+jetzt darf's explodieren
+Feuer frei
+dorp it
+
+## bring in the next one
+rüber
+blend auf das andere Deck
+Könntest du bitte auf die andere Seite überblenden?
+gib an die andere Scheibe ab
+wechsle zur andren
+misch das nächste Lied rein
+hol den nächsten Song dazu
+was kommt als nächstes? rein damit
+nächtes Lied
+bring mal frisches Material rein, den nächsten Titel
+
+## play both
+beide
+beide zusammen
+Crossfader in die Mitte
+ich will alle beide gleichzeitig
+beides aufdrehn
+nicht nur eine, die andere soll auch mit zu hören sein
+
+## make them fit
+gleich die beiden an
+mach, dass die zwei zusammenpassen
+beatmatchen
+das klingt schief zusammen, stimm die aufeinander ab
+gleiche Geschwindigkeit, gleiche Tonlage, bitte
+
+## swap the bass
+Basswechsel
+gib den Bass an die andere Platte
+die Bassline soll jetzt von der anderen kommen
+Tiefen rüberschieben aufs andere Deck
+Bass-Swap
+tausch mal die Bässe
+ab jetzt liefert die andere den Bass
+
+## only this one
+Solo
+Könntest du bitte nur diese hier hörbar lassen?
+ausschließlich das hier
+mach die andere stumm, die bleibt
+nur dieses deck
+ich will das hier pur, ohne das Gedudel von nebenan
+
+## mute it
+stumm
+Mute
+Könntest du bitte den Ton von dieser Platte ausschalten, sie aber weiterlaufen lassen?
+psst, die hier
+mach die leise, ganz aus vom Sound her
+diese Scheibe lautlos
+stum schalten
+
+## unmute it
+Stummschaltung aufheben
+Könntest du bitte den Ton von dieser Platte wieder einschalten?
+Unmute
+die darf wieder
+wieder laut machen die hier
+
+## fade out
+ausfaden
+lass die ausklingen
+dreh sie nach und nach runter bis nix mehr kommt
+langsam leiser und dann Schluss
+allmählich verstummen und anhalten
+
+## the best part
+zum besten Teil
+spring zum Refrain
+dahin wo's abgeht im Lied
+Chorus bitte
+zur Hookline
+zum Refrein
+überspring alles bis zu der Stelle, wo's richtig gut wird
+
+## skip the intro
+Intro überspringen
+Könntest du bitte die Einleitung auslassen?
+spring hinter das Intro
+intro uberspringen
+direkt nach der Einleitung einsteigen
+kein Intro, ab in den eigentlichen Song
+
+## the middle
+spring zur Mitte
+zur Hälfte vom Song
+geh in die Mite
+mittendrin weitermachen, genau halbes Lied
+50 Prozent vom Track
+
+## the end
+spring ans Ende
+zum Outro
+ich will hören wie's ausgeht, ganz nach hinten
+ans Ennde
+letzter Teil vom Track
+vorspulen bis zum Finale
+
+## from the beginning
+nochmal von vorne
+von Anfang an
+das Stück neu starten
+Kannst du das nochmal von vorn spielen?
+von vorne
+nochmal von Anfang an
+Könntest du das Lied bitte neu starten?
+zurück auf Anfang
+spiel den Song noch mal ganz von vorn
+von vone
+Nadel wieder ganz an den Start
+alles auf null bei dem Track
+komplett zurückspulen
+
+## jump ahead
+8 Takte nach vorne springen
+hüpf mal so zwanzig Sekunden weiter
++15 Sekunden
+zwei Minuten vorwerts
+
+## jump back
+30 Sekunden zurück
+8 Takte zurückspringen
+Könntest du bitte eine Minute zurückgehen?
+-15 Sekunden
+zwei Minuten zuruck
+hab's verpasst, 5 Sekunden nochmal zurück
+16 Takte früher wieder einsteigen
+
+## undo
+rückgängig
+mach das rückgängig
+Könntest du bitte die letzte Aktion zurücknehmen?
+ups, wie es vorher war
+letzten Schritt zurücknehmen
+Strg Z
+ruckgängig
+
+## slower
+kannst du das Tempo ein bisschen rausnehmen?
+Tempo leicht runter
+
+## faster
+schneller
+kannst du etwas Tempo machen?
+Tempo leicht anheben
+etwas schneler
+gern eine Spur rascher
+
+## half speed
+halbes Tempo
+doppelt so langsam bitte
+auf 50 Prozent Geschwindigkeit
+kannst du es mit halber Geschwindikeit laufen lassen?
+
+## double speed
+doppelte Geschwindigkeit
+doppelt so schnell
+Tempo verdoppeln
+könntest du es in zweifacher Geschwindigkeit abspielen?
+auf 200 Prozent Tempo
+dopelt so fix bitte
+
+## normal speed
+normales Tempo
+wieder normale Geschwindigkeit bitte
+spiel es wieder so schnell wie am Anfang
+Originaltempo
+auf 1x zurück
+wieder im ursprunglichen Tempo
+
+## higher
+höher
+ein paar Halbtöne nach oben
+transponier es bitte aufwärts
+pitch mal hoch, so in Richtung Mickymaus
+
+## lower
+Tonhöhe runter
+zwei Halbtöne nach unten
+die Noten sollen tiefer klingen
+könntest du es abwärts transponieren?
+etwas teifer von der Stimmlage
+
+## louder
+Kannst du es etwas lauter stellen?
+ich hör fast nix
+voll aufdrehen bitte, mehr Wumms in der Lautstärke
+dreh mal auf
+könntest du die Lautstärke etwas erhöhen?
+ich hör fast nix
+Volume hoch
+mach mal richtig Krach, voll aufdrehen
+lautr bitte
+
+## quieter
+mach leiser
+dreh mal runter
+bisschen dezenter, der Ton
+mach mal leiser
+könntest du die Lautstärke bitte etwas senken?
+das dröhnt mir in den Ohren, viel zu laut
+
+## more bass
+kannst du die tiefen Frequenzen etwas anheben?
+mehr Wumms untenrum
+Bass boosten
+ein bisschen mehr Tiefton, bitte
+
+## less bass
+weniger Bass
+das wummert zu sehr, nimm unten was raus
+könntest du die Tiefen ein wenig zurücknehmen?
+nicht so basslastig
+wenigr Bass
+
+## no bass
+Bass weg
+gar kein Bass
+könntest du den Bass ganz entfernen?
+alle tiefen Frequenzen killen
+Hochpassfilter rein, unten soll nichts mehr sein
+ohne Bas
+
+## no treble
+Höhen weg
+ohne die hohen Töne
+kein Treble mehr
+dieses schrille Obenrum soll ganz verschwinden
+schneid die Höhen ab
+nimm die hohen Tone raus
+
+## no mids
+kannst du die Mitten komplett entfernen?
+nur Bass und Höhen, dazwischen nichts
+Mids auf null
+Mittenfrequenzen killen
+mach mal einen krassen Mid-Scoop, Mitte ganz weg
+schmeiß die Miten raus
+
+## darker
+mach den Klang dunkler
+kannst du es etwas gedämpfter klingen lassen?
+als läge eine Decke drüber
+düsterer Sound, weniger Glanz
+Tiefpass rein, soll matter klingen
+bitte dumfper
+
+## brighter
+heller
+klarer bitte
+kannst du den Klang etwas brillanter machen?
+knackiger und durchsichtiger bitte
+heler
+
+## under water
+unter Wasser
+kannst du es so machen, als käme es aus dem Schwimmbecken?
+Tauchgang-Sound
+blubber das mal unter Wasser
+unterwaser
+
+## with an echo
+mach ein Echo drauf
+kannst du die Töne nachhallen lassen wie ein Echo in den Bergen?
+Echoeffekt bitte
+alles soll nochmal zurückkommen, so als Widerhall
+wie wenn man in eine Schlucht ruft
+etwas Eco drauf
+
+## with reverb
+Hall drauf
+klingt wie in einer Kirche
+kannst du es so machen, als säße ich in einem großen Konzertsaal?
+mehr Reverb
+Kathedralen-Sound
+gib dem Ganzen Raum, so richtig weite Halle
+wie in einem riesigen Gewölbe
+
+## distorted
+verzerrt
+kannst du eine Verzerrung drauflegen?
+soll richtig kratzig und rau klingen
+Overdrive rein
+so übersteuert, dass es knarzt
+
+## like an old radio
+wie aus einem alten Radio
+Telefonklang
+kannst du es wie aus dem Volksempfänger klingen lassen?
+so blechern wie am Telefon
+Mittelwelle-Sound bitte
+als käme es aus der Warteschleife
+
+## chopped up
+mach's abgehackt
+Trance-Gate drauf
+an, aus, an, aus, so zerschnippelt
+in kleine Häppchen mit Pausen dazwischen
+zerhakt bitte
+
+## stutter
+stottern
+wie eine zerkratzte CD, die hängt
+kannst du es st-st-stottern lassen?
+Stutter-Effekt
+Glitch mit Mini-Wiederholungen
+das soll hängenbleiben und ruckeln, immer dasselbe Stückchen
+
+## wobbly
+Gleichlaufschwankungen rein
+leiren wie altes Tape
+
+## from side to side
+lass den Klang zwischen den Ohren hin und her pendeln
+kannst du Auto-Pan einschalten?
+die Musik soll im Kopfhörer spazieren gehen, von einem Ohr zum anderen
+Panorama hin und her schwenken
+mal lnks mal rechts
+
+## swirling
+kannst du das so wirbeln lassen?
+
+## no echo
+Echo aus
+ohne Echo jetzt
+das Widerhallen nervt, weg damit
+kein Echo mehr
+Ecko wieder raus
+
+## no reverb
+Reverb aus
+bitte ganz trocken
+den Saalklang entfernen
+ohne Raumeffekt
+kein Hal mehr
+
+## add a beat
+mit Beat
+hau mal nen Beat drauf
+bitte einen Rhythmus mit Kick und Snare ergänzen
+Trommeln rein
+House-Beat dazu
+hau nen Boom-Bap drauf
+Tekkno Beat bidde
+
+## no beat
+Beat aus
+Drums weg
+kannst du das Schlagzeug wieder rausnehmen?
+das Bumm-Bumm soll aufhören
+nimm den Beat wieder raus
+Schlagzeug wida weg
+
+## another beat
+der Beat gefällt mir nicht, probier nen anderen
+was anderes beim Schlagzeug bitte
+andren Beat
+
+## as it was
+Original
+mach alles wieder so wie vorher, ganz am Anfang
+alle Effekte weg und Ursprungszustand
+kannst du das Stück bitte wieder unverändert abspielen?
+vergiss alle Änderungen
+alles auf Anfangseinstelung
+
+## stop
+Aus!
+mach mal aus
+Ruhe jetzt
+hör auf zu spielen
+Musik aus, bitte
+stop mal eben
+das reicht, abschalten
+anhaltn
+
+## play
+weiter
+mach weiter
+Bitte fortsetzen
+spiel weiter wo du warst
+los gehts
+
+## next
+überspring das
+mal was anderes, nächstes Stück
+Kannst du zum nächsten springen?
+
+## the one before
+spiel nochmal das vorherige
+vorheriger Titel
+ich will das vorige nochmal
+
+## I love this
+das ist schön, merk dir das
+herz drauf
+
+## never play this again
+das Stück mag ich gar nicht, streich es für immer
+nie weider spielen
+Daumen runter, für immer
+
+## what is this?
+was ist das?
+wer spielt da
+wie heißt das Stück?
+was läuft gerade
+Kannst du mir sagen, wer der Komponist ist?
+Titel?
+welches Orchester ist das
+
+## stop in a while
+in 20 Minuten aus
+Timer auf eine halbe Stunde
+nach einer Stunde bitte aufhören
+mach in 10 min aus
+Kannst du in 45 Minuten abschalten?
+spiel noch ne Viertelstunde, dann Schluss
+Sleeptimer 30
+Bitte um 22:15 abschalten
+mach um 1 Uhr nachts aus
+bis 18 Uhr, dann stopp
+um zehn aus machn
+Könntest du mittags um 12 die Musik beenden?
+Punkt neun Ruhe
+
+## stop after this one
+nach diesem Stück aus
+lass es zu Ende laufen und dann stopp
+Danach bitte nichts mehr
+nach dem hier ist Feierabend
+nach dem stük ausschalten
+
+## until I fall asleep
+bis ich eingeschlafen bin
+spiel, bis ich schlafe
+zum Einschlafen an lassen und danach aus
+wenn ich weg bin, kannst du aufhören
+bis ich einnicke
+bis ich eingschlafen bin
+Könntest du spielen, bis ich schlummere, und dann stoppen?
+
+## don't stop
+Timer aus
+doch nicht abschalten
+Sleeptimer löschen
+ne, lass an, kein Ausschalten später
+timer abbrechn
+ich bleib wach, nicht von selbst stoppen
+
+## more like this
+in der Art weiter
+noch so eins
+Spiel mir Stücke, die so klingen wie dieses
+bleib bei dem Stil
+gib mir mehr in die Richtung
+
+## write a new song
+schreib mir ein neues Klavierstück
+Kannst du einen fröhlichen Walzer neu erfinden?
+neue Musik für mein Urlaubsvideo erstellen
+komponier was Hoffnungsvolles
+
+## in another style
+Vivaldis Frühling in House
+Clair de Lune als Ambient, bitte
+die Kleine Nachtmusik im IDM-Stil
+Bachs Toccata d-Moll als Tecno
+Remix von Freude schöner Götterfunken als Lofi
+
+## a wish
+ich bin traurig, spiel was Passendes
+bin mies drauf, muntere mich auf
+was zum Lernen
+ich geh joggen, leg was auf
+Ich arbeite gerade, hast du Konzentrationsmusik?
+wir essen grad zu Abend, was Passendes dazu
+Yoga Musik
+es schneit, spiel was dazu
+Nachtmusik für spät abends
+Sonntagmorgen
+Fruhlingsmusik
+Techno
+leg mal Oper auf
+ich will Drum and Bass
+etwas Barockmusik, bitte
+Dubstep ballern
+Ambient
+österreichische Volksmusik
+Chormusik
+bisschen Hause Musik
+Klavier
+Ich würde gern Cello hören
+bitte ohne Schlagzeug
+hast du was mit Dudelsack?
+nur Gitarre
+irgendwas mit Querflote
+spiel was von Schubert
+hast du Wagner da?
+Glenn Gould
+Mendelsohn
+was von Händel
+ruhiges Klavier ohne Gesang
+zum Lernen chilliges Lo-Fi, ohne Stimmen
+düsteres Ambient für die Nacht
+schneller Drum and Bass zum Autofahren
+ein mächtiger Chor, der mir Mut macht
