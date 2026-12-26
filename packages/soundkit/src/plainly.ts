@@ -16,6 +16,7 @@ import { degreeIn, howMuch, type Degree } from "./degree.js";
 import type { Ear } from "./ear.js";
 import { clockIn, endingIn } from "./ending.js";
 import { folded } from "./letters.js";
+import { EFFECTS } from "./mixer.js";
 import {
   endOf,
   measured,
@@ -28,6 +29,7 @@ import {
   type Length,
 } from "./moves.js";
 import { plain } from "./names.js";
+import { PADS } from "./pads.js";
 import { bare, langFrom, langOf, saidIn, type Lang } from "./said.js";
 import { readSay, type Say } from "./say.js";
 import { mended } from "./slips.js";
@@ -253,7 +255,7 @@ function groupings(parts: readonly Part[]): Part[][] {
 const deeds = (t: Touch): Map<string, unknown> =>
   new Map(
     Object.entries({ ...t, ...t.effects, ...t.pads }).filter(
-      ([k, v]) => typeof v !== "object" && k !== "vinyl",
+      ([k, v]) => typeof v !== "object" && k !== "vinyl" && k !== "exact",
     ),
   );
 /** Do both go the same way? A rate goes up or down from 1. */
@@ -261,9 +263,14 @@ const alike = (k: string, a: unknown, b: unknown) =>
   typeof a === "number" && typeof b === "number"
     ? Math.sign(a - (k === "rate" ? 1 : 0)) === Math.sign(b - (k === "rate" ? 1 : 0))
     : !!a === !!b;
+/** Of these there is some or none: less of it is below 0. */
+const SHARES = new Set<string>([...EFFECTS, ...PADS, "wow", "swirl", "sway", "pump"]);
 /** How what the lists have heard compares with what the ear has: the same (or another amount of it), more than that, or something else. */
 function compared(lists: Touch, ear: Touch): "same" | "amount" | "more" | "other" {
   const [a, b] = [deeds(lists), deeds(ear)];
+  // "less phaser", "turn the echo down": the ear has heard a phaser, or no echo at all
+  if ([...b].some(([k, v]) => SHARES.has(k) && Number(a.get(k)) < 0 && Number(v) >= 0))
+    return "same";
   if (![...b].every(([k, v]) => a.has(k) && alike(k, a.get(k), v))) return "other";
   if (a.size > b.size) return "more";
   const near = (x: unknown, y: unknown) =>
@@ -306,7 +313,7 @@ export const insteadIn = (text: string): string | null =>
   NO_BUT.test(text) ? text.replace(NO_BUT, "") : null;
 
 /** What was said, one thing after the other; as it was said, unless the ear knows better. */
-export function plainly(said: string, cat: Catalogue, o: PlainOptions): Plain[] {
+export function plainly(said: string, cat: Catalogue, o: PlainOptions = {}): Plain[] {
   const text = ((o.loaded ?? true) && insteadIn(said)) || said;
   const page = langFrom(o.lang ?? "en");
   const loaded = o.loaded ?? true;
@@ -322,12 +329,15 @@ export function plainly(said: string, cat: Catalogue, o: PlainOptions): Plain[] 
     const said = saidIn(langOf(words, lang));
     return readSay(words, cat, { ...said, lexicon: o.lexicon ?? said.lexicon, loaded });
   };
+  /** The phrases of the lists in it; "the left one louder" is "louder". */
+  const phrasesIn = (words: string): { phrases: string[]; rest: string } => {
+    const lang = langOf(words, page);
+    const { rest } = sideIn(words, lang);
+    return { phrases: hearTouch(bare(rest, lang), saidIn(lang).touches).heard, rest };
+  };
   /** Is it one of the phrases in the lists, with one word more at the most? */
   const isInTheLists = (words: string): boolean => {
-    const lang = langOf(words, page);
-    // "the left one louder" is "louder"
-    const { rest } = sideIn(words, lang);
-    const { heard: phrases } = hearTouch(bare(rest, lang), saidIn(lang).touches);
+    const { phrases, rest } = phrasesIn(words);
     const count = (s: string) => s.trim().split(/\s+/).length;
     return phrases.length === 1 && count(rest) <= count(phrases[0] as string);
   };
@@ -374,6 +384,12 @@ export function plainly(said: string, cat: Catalogue, o: PlainOptions): Plain[] 
       CAREFUL.has(best.means) ? ENOUGH.careful : 0,
     );
     if (best.sure < enough) return null;
+    // two things that were both understood are not one other thing, and "the echo is too loud" is about the echo
+    if (k.as === "change" && k.change) {
+      const about = Object.keys(k.change).filter((x) => x !== "level" && x !== "exact");
+      if (phrasesIn(words).phrases.length > 1) return null;
+      if (about.length && (best.means === "louder" || best.means === "quieter")) return null;
+    }
     if (!loaded && !FROM_NOTHING.has(best.means)) return null;
     const wish = k.as === "wish" || (k.as === "music" && best.sure < 0.85);
     if (wish && !minds && OR_A_WISH.has(best.means)) return null;

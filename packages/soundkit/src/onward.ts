@@ -263,9 +263,9 @@ export function further(last: Done, by: number): { touch: Touch; last: Done } | 
   const next: Done = { ...last };
   if (effects) next.effects = touch.effects = each(effects, by);
   if (pads) next.pads = touch.pads = each(pads, by);
-  for (const k of ["low", "mid", "high"] as const)
+  for (const k of ["filter", "low", "mid", "high"] as const)
     if (last[k]) next[k] = touch[k] = on(last[k], by);
-  for (const k of ["wow", "swirl", "sway"] as const)
+  for (const k of ["wow", "swirl", "sway", "pump"] as const)
     if (last[k]) next[k] = touch[k] = off(last[k], by);
   if (tone) {
     next.tone = touch.tone = on(tone, by);

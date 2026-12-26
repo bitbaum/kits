@@ -110,6 +110,28 @@ louder | lauter | plus fort | más fuerte | mais alto
 quieter | leiser | moins fort | menos fuerte | mais baixo
 even louder | noch lauter | encore plus fort | todavía más fuerte | ainda mais alto
 a bit quieter | etwas leiser | un peu moins fort | un poco más bajo | um pouco mais baixo
+less echo | weniger Echo | moins d'écho | menos eco | menos eco
+a bit less echo | etwas weniger Echo | un peu moins d'écho | un poco menos de eco | um pouco menos de eco
+much less echo | viel weniger Echo | beaucoup moins d'écho | mucho menos eco | muito menos eco
+turn the echo down | dreh das Echo runter | baisse l'écho | baja el eco | abaixa o eco
+turn the reverb down a bit | dreh den Hall ein bisschen runter | baisse un peu la réverbe | baja un poco la reverb | abaixa um pouco o reverb
+reduce the reverb | reduzier den Hall | réduis la réverbe | reduce la reverb | reduz o reverb
+turn the bass down | dreh den Bass runter | baisse la basse | baja el bajo | abaixa o baixo
+slow it down | mach es langsamer | ralentis | baja la velocidad | desacelera
+the echo is too loud | das Echo ist zu laut | l'écho est trop fort | el eco está muy fuerte | o eco está muito alto
+with echo and louder | mit Echo und lauter | avec écho et plus fort | con eco y más fuerte | com eco e mais alto
+a little echo | ein bisschen Echo | un peu d'écho | un poco de eco | um pouco de eco
+a little more echo | ein bisschen mehr Echo | un peu plus d'écho | un poco más de eco | um pouco mais de eco
+echo at 30% | Echo auf 30 % | écho à 30 % | eco al 30 % | eco em 30%
+no more echo | kein Echo mehr | plus du tout d'écho | ya no más eco | chega de eco
+I hate the echo | ich hasse das Echo | je déteste l'écho | odio el eco | odeio o eco
+I'm sick of the drums | das Schlagzeug nervt | marre de la batterie | estoy harto de la batería | não aguento mais a bateria
+less phaser | weniger Phaser | moins de phaser | menos phaser | menos phaser
+make it pump | lass es pumpen | fais pomper le son | haz que bombee | faz bombar
+less pumping | weniger pumpen | moins de pompage | menos bombeo | menos sidechain
+low cut | Lowcut | coupe-bas | corte de graves | corte de graves
+high pass filter | Hochpass | filtre passe-haut | filtro pasa altos | filtro passa-alta
+low pass filter | Tiefpass | filtre passe-bas | filtro pasa bajos | filtro passa-baixa
 `;
 /** What somebody types to get a set. The small words matter most: "ohne Klavier" once gave nothing but piano. */
 const SET = `

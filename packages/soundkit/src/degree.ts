@@ -182,9 +182,9 @@ const SO: Record<string, readonly [Row, Row]> = {
     [
       "dull|muffled|muddy|murky|dim|creepy|scary|spooky|sinister|ominous",
       "dumpf|matschig|muffig|gruselig|unheimlich|bedrohlich|undeutlich",
-      "sourde?s?|etouffee?s?|glauques?|lugubres?|flippante?s?|inquietante?s?|angoissante?s?",
-      "apagad[oa]s?|sord[oa]s?|tenebros[oa]s?|siniestr[oa]s?|inquietantes?",
-      "abafad[oa]s?|tenebros[oa]s?|sinistr[oa]s?|assustador(?:a)?",
+      "sourde?s?|etouffee?s?|boueu(?:x|se)s?|troubles?|glauques?|lugubres?|flippante?s?|inquietante?s?|angoissante?s?",
+      "apagad[oa]s?|sord[oa]s?|turbi[oa]s?|embarrad[oa]s?|tenebros[oa]s?|siniestr[oa]s?|inquietantes?",
+      "abafad[oa]s?|turv[oa]s?|tenebros[oa]s?|sinistr[oa]s?|assustador(?:a)?",
     ],
   ],
   brighter: [
@@ -237,10 +237,10 @@ const SO: Record<string, readonly [Row, Row]> = {
     ],
     [
       "wobbly|out of tune|off key|off-key",
-      "verstimmt|eierig",
-      "faux|fausse",
-      "desafinad[oa]",
-      "desafinad[oa]",
+      "verstimmt|eierig|leiernd|wack(?:e)?lig",
+      "faux|fausse|bancale?|tremblotante?",
+      "desafinad[oa]|temblor?os[oa]",
+      "desafinad[oa]|tremul[oa]|bamb[oa]",
     ],
   ],
   fuller: [
@@ -548,24 +548,30 @@ const SAID: Record<string, string> = {
   wilder: "give it ~more energy",
 };
 
-/** "A little" or "much", where that was said. */
-export function amount(text: string, lang: Lang): string {
+/** Less of what is there, and not none of it, where that was said. */
+const LESS_SAID: Record<string, string> = {
+  "no echo": "~less echo",
+  "no reverb": "~less reverb",
+  "no distortion": "~less distortion",
+};
+
+/** The words in `text` that say how much: "a little", "very", "less". */
+function gradesIn(text: string, lang: Lang): unknown[] {
   const list = listOf(saidIn(lang).touches);
   const words = folded(text).match(/[\p{L}\p{N}'-]+/gu) ?? [];
-  let found = "";
-  words.forEach((_, i) => {
-    for (const n of [1, 2, 3]) {
-      const grade = list.get(words.slice(i, i + n).join(" "));
-      if (grade === "little") found = "a little ";
-      else if (grade === "lots" && !found) found = "much ";
-    }
-  });
-  return found;
+  return words.flatMap((_, i) => [1, 2, 3].map((n) => list.get(words.slice(i, i + n).join(" "))));
+}
+/** "A little" or "much", where that was said. */
+export function amount(text: string, lang: Lang): string {
+  const grades = gradesIn(text, lang);
+  return grades.includes("little") ? "a little " : grades.includes("lots") ? "much " : "";
 }
 
 /** "Make it much slower": a meaning in plain words, and how much of it was said in `text`. */
 export function howMuch(means: string, text: string, lang: Lang): string {
-  const so = SAID[means];
+  const so = gradesIn(text, lang).includes("less")
+    ? (LESS_SAID[means] ?? SAID[means])
+    : SAID[means];
   if (!so) return means;
   const share = /\d{1,2} ?(?:%|percent|prozent|pour ?cent|por ?cento|por ciento)/.exec(
     folded(text),

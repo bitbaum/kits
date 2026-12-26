@@ -330,6 +330,9 @@ export type Beat = {
   /** The bass keeps to this key. `shift`: semitones the piece is moved by its speed. */
   setKey(name: string | null, shift?: number): void;
   setLevel(v: number): void;
+  /** How far the music steps back at every kick, 0 to 1: sidechain, or pumping. 0: as far as the groove has it. Needs `duck`. */
+  pump(): number;
+  setPump(v: number): void;
   /** `at`: the moment of the clock its first beat falls on. At once when left out. */
   start(at?: number): void;
   stop(): void;
@@ -354,6 +357,7 @@ export function createBeat(o: BeatOptions): Beat {
   const { ctx } = o;
   const out = ctx.createGain();
   let level = BEAT_LEVEL;
+  let pump = 0;
   out.gain.value = level;
   out.connect(o.to);
   const kit = drumKit(ctx, out);
@@ -389,7 +393,7 @@ export function createBeat(o: BeatOptions): Beat {
       const v = Math.max(g ? grooveHit(g, d, step) : 0, byHand);
       if (!v) continue;
       kit.strike(d, when, v);
-      if (d === "kick" && g) dip(when, g.duck * v);
+      if (d === "kick" && (g || pump)) dip(when, Math.max(pump, g?.duck ?? 0) * v);
     }
     const note = g && bass ? grooveBass(g, step) : null;
     if (note) kit.bass(root + note.semitones, when, (note.steps * 15) / bpm);
@@ -397,7 +401,8 @@ export function createBeat(o: BeatOptions): Beat {
   function dip(when: number, depth: number) {
     if (!o.duck || !depth) return;
     o.duck.setTargetAtTime(1 - depth, when, 0.005);
-    o.duck.setTargetAtTime(1, when + 0.04, 0.07);
+    // where it pumps, it is back just before the next one
+    o.duck.setTargetAtTime(1, when + 0.04, pump ? Math.min(0.22, 18 / bpm) : 0.07);
   }
   function plan() {
     const until = ctx.currentTime + ahead();
@@ -464,6 +469,11 @@ export function createBeat(o: BeatOptions): Beat {
     },
     setKey(k, shift = 0) {
       root = ((k ? parseKey(k)?.tonic : undefined) ?? 9) + shift;
+    },
+    pump: () => pump,
+    setPump(v) {
+      pump = Math.min(1, Math.max(0, v));
+      emit("change");
     },
     setLevel(v) {
       level = Math.min(1, Math.max(0, v));

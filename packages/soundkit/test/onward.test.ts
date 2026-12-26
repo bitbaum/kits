@@ -296,7 +296,7 @@ test("on a desk: the drums alone get louder, and whoever says 'faster' lets go o
   }) as [ReturnType<typeof createDeck>, ReturnType<typeof createDeck>];
   const silent = new Proxy({}, { get: () => () => {} }) as Strip;
   const desk = createDesk({ decks, strips: [silent, silent], now: () => clock.t });
-  const now = { on: false, level: 0.45, groove: null as string | null };
+  const now = { on: false, level: 0.45, pump: 0, groove: null as string | null };
   const beat = {
     setBass() {},
     setKey() {},
@@ -304,6 +304,8 @@ test("on a desk: the drums alone get louder, and whoever says 'faster' lets go o
     playing: () => now.on,
     level: () => now.level,
     setLevel: (v: number) => void (now.level = v),
+    pump: () => now.pump,
+    setPump: (v: number) => void (now.pump = v),
     groove: () => now.groove,
     setGroove: (n: string) => void (now.groove = n),
     start: () => void (now.on = true),
@@ -324,6 +326,14 @@ test("on a desk: the drums alone get louder, and whoever says 'faster' lets go o
   assert.equal(now.level, 1);
   change({ reset: true });
   assert.deepEqual([now.on, now.level], [false, 0.45]);
+  change({ pump: -0.5 });
+  assert.equal(now.on, false, "less of nothing brings no drums");
+  change({ pump: 0.8 });
+  assert.deepEqual([now.on, now.pump], [true, 0.8], "what pumps needs a kick to pump with");
+  change({ pump: -0.5 });
+  assert.equal(now.pump, 0.4);
+  change({ reset: true });
+  assert.deepEqual([now.on, now.pump], [false, 0]);
 
   change({ rate: 0.84, vinyl: true });
   assert.ok(desk.pads.on(0).slow > 0);

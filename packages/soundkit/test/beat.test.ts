@@ -185,7 +185,10 @@ test("words: grooves, effects, how much, and no", () => {
     beat: "house",
     effects: { echo: 0.6 },
   });
-  assert.deepEqual(read("distort it a little"), { effects: { drive: 0.3 } });
+  // so much of it, whatever there was before
+  assert.deepEqual(read("distort it a little"), { effects: { drive: 0.3 }, exact: true });
+  assert.deepEqual(read("a little more distortion"), { effects: { drive: 0.3 } });
+  assert.deepEqual(read("reverb 80%"), { effects: { space: 0.8 }, exact: true });
   assert.deepEqual(read("no beat, more space"), { beat: false, effects: { space: 0.6 } });
   assert.deepEqual(read("without bass"), { bass: false, low: -1 });
   assert.equal(read("slowed").vinyl, true);

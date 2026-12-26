@@ -434,14 +434,14 @@ function asMade<T extends { touch: Touch; unknown: string[] }>(h: T, words: stri
 function soundOf(t: Touch): string[] {
   const out: string[] = [];
   const add = (what: string, v: number | undefined) => {
-    if (v !== undefined) out.push(v ? what : `less ${what}`);
+    if (v !== undefined) out.push(v > 0 ? what : `less ${what}`);
   };
   if (t.tone) out.push(t.tone < 0 ? "darker" : "brighter");
   add("dirtier", t.effects?.drive);
   add("echo", t.effects?.echo);
   add("space", t.effects?.space);
   add("wobble", t.wow);
-  add("pumping", t.pads?.chop);
+  add("pumping", t.pump ?? t.pads?.chop);
   add("crushed", t.pads?.stutter);
   if (t.level) out.push(t.level > 0 ? "louder" : "quieter");
   return out;
@@ -559,7 +559,10 @@ export function changeByWords(
     };
     if (roles.length) {
       const to = (k: Knob, v: number | undefined) => {
-        if (v !== undefined) eachOf(roles, (x) => turned(x, k, v - x.fx[k]));
+        // below 0 is less of what is there; a tone goes both ways
+        const by = (was: number) => (k !== "tone" && (v as number) < 0 ? was : 0);
+        if (v !== undefined)
+          eachOf(roles, (x) => turned(x, k, by(x.fx[k]) ? v * x.fx[k] : v - x.fx[k]));
       };
       opened(now.tracks.find((x) => roles.includes(x.role))?.fx.tone ?? 0, { parts: roles });
       to("tone", t.tone);
@@ -567,7 +570,7 @@ export function changeByWords(
       to("echo", e.echo);
       to("space", e.space);
       to("wow", t.wow);
-      to("duck", t.pads?.chop);
+      to("duck", t.pump ?? t.pads?.chop);
       to("crush", t.pads?.stutter);
       if (t.level)
         eachOf(roles, (x) => ({ ...x, gain: Math.min(2, x.gain * (1 + (t.level as number))) }));
@@ -576,14 +579,18 @@ export function changeByWords(
       opened(was.x);
       const dream = Math.max(e.space ?? 0, e.echo ?? 0);
       const dirt = e.drive ?? 0;
-      const y = dirt > dream ? -dirt : dream || (t.effects ? 0 : was.y);
+      // "less echo": the point goes back by so much of the way
+      const less = Math.min(0, was.y > 0 ? Math.min(e.space ?? 0, e.echo ?? 0) : (e.drive ?? 0));
+      const rest = less ? was.y * (1 + less) : t.effects ? 0 : was.y;
+      const y = dirt > dream ? -dirt : dream || rest;
       now = bent(now, { x: t.tone === undefined ? was.x : t.tone * (t.tone > 0 ? 1.3 : 1), y });
       // the point is up or down, not both: the smaller of the two goes on the knobs
       if (dirt && dream >= dirt)
         now = { ...now, master: { ...now.master, drive: Math.max(now.master.drive, dirt) } };
       if (dream && dirt > dream) knob(null, "space", dream * 0.5);
       if (t.wow !== undefined) now = { ...now, master: { ...now.master, wow: t.wow } };
-      if (t.pads?.chop) knob(null, "duck", t.pads.chop);
+      const pumps = t.pump ?? t.pads?.chop;
+      if (pumps) knob(null, "duck", pumps);
       if (t.pads?.stutter) knob(null, "crush", t.pads.stutter * 0.7);
       if (t.level) {
         const gain = Math.min(1.4, Math.max(0.3, now.master.gain * (1 + t.level * 0.6)));

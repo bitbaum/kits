@@ -156,7 +156,8 @@ export const GRAMMAR: Grammar = {
   // "I would like some Satie" asks for Satie
   akin: "(?<!\\b(?:would|i|we|you|'d) )like(?! to)|similar to|(?:in the )?style of|reminds? me of|along the lines of",
   length: {
-    piece: "pieces?|songs?|tracks?|tunes?|ones?|recordings?|music",
+    piece:
+      "pieces?|songs?|tracks?|tunes?|ones?|recordings?|music|melod(?:y|ies)|waltz(?:es)?|nocturnes?|preludes?|sonatas?|dances?|lullab(?:y|ies)",
     some: "something|anything",
     short: "short(?:er|est)?|brief(?:er)?",
     long: "long(?:er|est)?|lengthy",

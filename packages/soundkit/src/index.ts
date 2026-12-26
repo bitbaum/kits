@@ -115,6 +115,7 @@ export {
   readTouch,
   applyTouch,
   applyTouchToDeck,
+  settled,
   tuneBeat,
   isEmptyTouch,
   laid,
