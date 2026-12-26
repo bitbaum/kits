@@ -16,11 +16,14 @@ import {
   DEFAULT_AUTH_LABELS,
   authErrorText,
   fill,
+  linkButtons,
+  providerName,
   signinButtonLabel,
   signinButtons,
   signinProvidersBeside,
   type AuthError,
   type AuthLabels,
+  type LinkButton,
 } from "./labels.js";
 import { ConfirmIdentity, needsFreshSession } from "./confirm.js";
 import { deviceName } from "./device.js";
@@ -93,7 +96,12 @@ export interface AuthClientLike extends PasswordRecoveryClient {
   sendVerificationEmail(input: { email: string; callbackURL?: string }): Result;
   updateUser(input: { name?: string; image?: string | null }): Result;
   deleteUser(input: { password?: string }): Result;
-  linkSocial(input: { provider: string; callbackURL?: string }): Result;
+  linkSocial(input: {
+    provider: string;
+    callbackURL?: string;
+    /** Extra authorize parameters, as on `signIn.social`: `idp_hint`, `ui_locales`. */
+    additionalParams?: Record<string, string>;
+  }): Result;
   /** Which provider is behind each linked way (authClientPlugins has it). */
   ways?: {
     list(): Result<{ ways: AccountWay[] }>;
@@ -1265,6 +1273,7 @@ export function AccountPanel({
   picture = false,
   moreWays = true,
   signInPath = "/sign-in",
+  ways: knownWays,
 }: Common & {
   user: {
     name: string;
@@ -1278,6 +1287,12 @@ export function AccountPanel({
   };
   /** Provider ids of the sign-in methods this account has ("credential", "orangecat", …). */
   linked: string[];
+  /**
+   * The provider behind each linked way, when the page has already read it on
+   * the server (`/account/ways`): the rows and buttons are then right in the
+   * first paint. Without it the panel asks by itself.
+   */
+  ways?: AccountWay[];
   accountPath: string;
   /** Where signing out leads. */
   homePath: string;
@@ -1491,13 +1506,26 @@ export function AccountPanel({
     setBusy(false);
   }
 
-  async function link(provider: string) {
+  // The same request as the sign-in button for that provider (OidcButtons):
+  // the shared sign-in is told which one, and goes straight there.
+  async function link(way: LinkButton) {
     begin();
+    const uiLocales = UI_LOCALES_PROVIDERS.includes(way.id)
+      ? uiLocalesFor(locale)
+      : undefined;
     const { error: e } = await client.linkSocial({
-      provider,
+      provider: way.id,
       callbackURL: accountPath,
+      ...(uiLocales || way.hint
+        ? {
+            additionalParams: {
+              ...(uiLocales ? { ui_locales: uiLocales } : {}),
+              ...(way.hint ? { idp_hint: way.hint } : {}),
+            },
+          }
+        : {}),
     });
-    if (e) fail("methods", e, () => void link(provider));
+    if (e) fail("methods", e, () => void link(way));
   }
 
   async function signOut() {
@@ -1514,48 +1542,43 @@ export function AccountPanel({
     window.location.assign(deletedPath ?? homePath);
   }
 
-  const oidc = [
-    {
-      id: "bitbaum-signin",
-      label: signinButtonLabel(
-        labels,
-        signinProvidersBeside(methods.signinProviders, {
-          github: methods.github,
-        }),
-      ),
-      on: methods.signin,
-    },
-    { id: "orangecat", label: labels.withOrangecat, on: methods.orangecat },
-    {
-      id: "github",
-      label: labels.withGithub ?? DEFAULT_AUTH_LABELS.withGithub!,
-      on: Boolean(methods.github),
-    },
-  ];
+  // A row of the shared sign-in whose provider is not known keeps the general
+  // name; every other way is one provider and is listed by its name.
   const methodName = (id: string) =>
     id === "credential"
       ? a.methodPassword
       : id === "lightning"
         ? lightningWords(labels).name
-        : (oidc.find((o) => o.id === id)?.label ?? id);
+        : id === "bitbaum-signin"
+          ? signinButtonLabel(
+              labels,
+              signinProvidersBeside(methods.signinProviders, {
+                github: methods.github,
+              }),
+            )
+          : (providerName(id) ?? id);
   const [linkingLightning, setLinkingLightning] = useState(false);
   // The shared sign-in is one id for every provider behind it; the server
   // knows which one this person used (./ways). Until it answers, and for an
   // account from before it could say, the row keeps the general name.
-  const [ways, setWays] = useState<AccountWay[]>([]);
+  const [asked, setAsked] = useState<AccountWay[]>([]);
+  const given = knownWays !== undefined;
   useEffect(() => {
+    if (given) return;
     let live = true;
     void client.ways
       ?.list()
       .then((r) => {
-        if (live && r.data?.ways) setWays(r.data.ways);
+        if (live && r.data?.ways) setAsked(r.data.ways);
       })
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [client]);
+  }, [client, given]);
+  const ways = knownWays ?? asked;
   const idps = idpByRow(linked, ways);
+  const toLink = linkButtons(labels, methods, linked, ways);
   // A link to their address is a way in too; without it the list was empty for
   // everybody who signs in by nothing else.
   const byLink = methods.magicLink && user.email !== null;
@@ -1636,7 +1659,7 @@ export function AccountPanel({
             )}
             {linked.map((id, i) => {
               const idp = idps[i];
-              const mark = idp ? knownProviderId(idp) : null;
+              const mark = knownProviderId(idp ?? providerName(id) ?? "");
               return (
                 <li key={`${id}:${i}`}>
                   <span className="acct-auth-row-words">
@@ -1652,19 +1675,21 @@ export function AccountPanel({
         )}
         {answer("methods")}
         <div className={c.stack}>
-          {oidc
-            .filter((o) => o.on && !linked.includes(o.id))
-            .map((o) => (
+          {toLink.map((way) => {
+            const mark = knownProviderId(way.hint ?? way.name);
+            return (
               <button
-                key={o.id}
+                key={way.key}
                 type="button"
                 className={c.buttonQuiet}
-                onClick={() => link(o.id)}
+                onClick={() => link(way)}
                 disabled={busy}
               >
-                {unbroken(fill(a.link, { method: o.label }))}
+                {mark && <ProviderMark id={mark} />}
+                {unbroken(way.label)}
               </button>
-            ))}
+            );
+          })}
           {methods.lightning &&
             client.lightning &&
             !linked.includes("lightning") &&

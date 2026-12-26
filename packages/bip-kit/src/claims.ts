@@ -32,9 +32,17 @@ export type Counted =
   | { capture: { file: string; pattern: string } };
 
 export interface Fact {
-  /** What is true: "MIT", 12, "0.3.0-preview". */
-  value: string | number;
-  /** How a program counts it. The check fails when the count differs from `value`. */
+  /** What is true: "MIT", 12, "0.3.0-preview". Or `values`, when more than one is. */
+  value?: string | number;
+  /**
+   * Several values that are all true: "0.1" for the module and
+   * "0.3.0-preview" for the image. A page may state any of them, and what a
+   * program counts must be one of them. More than one needs `reason`.
+   */
+  values?: (string | number)[];
+  /** Why more than one value is right. The check asks for it. */
+  reason?: string;
+  /** How a program counts it. The check fails when the count is not an allowed value. */
   counted?: Counted;
   /**
    * Patterns with one capture group, tried on every page: what a page says
@@ -43,6 +51,12 @@ export interface Fact {
   stated?: string[];
   /** Patterns that mean a page says otherwise ("licence is not (chosen|decided)"). */
   wrong?: string[];
+  /**
+   * Pages on which `stated` and `wrong` are not tried, as a glob or a file
+   * name, each with its reason ("site/library.html": "names other people's
+   * works and their versions"). The rest of the check still reads them.
+   */
+  notIn?: Record<string, string>;
 }
 
 export interface Claim {
@@ -81,6 +95,37 @@ export interface LabelRule {
   link: string;
   /** Tried on the tag; group 1 names an entry of `exceptions`. */
   exception?: string;
+  /**
+   * Tried on the tag; group 1 is the id of the claim the label is for. The
+   * label must then wear that claim's state. For a label that links to no
+   * roadmap item, which a "works" label rarely does.
+   */
+  claim?: string;
+}
+
+/** A roadmap that is drawn on an HTML page of the product's own. */
+export interface RoadmapPage {
+  /** The page, from the repository's root: "site/mission.html". */
+  file: string;
+  /**
+   * Which ids on that page are roadmap items, as a pattern for the whole id:
+   * "rm-[a-z0-9-]+". Each must be in the roadmap, and each roadmap item must
+   * have one.
+   */
+  ids: string;
+  /**
+   * Tried on what follows an item's opening tag, up to the next item; group
+   * 1 is its visible title ("^\\s*<span>([\\s\\S]*?)</span>"). When
+   * given, an item the roadmap has words for must read exactly those words.
+   */
+  title?: string;
+  /**
+   * Matches every line of the roadmap from its opening tag on, whether or
+   * not it has an id ("<li\\b[^>]*>\\s*<span>[^<]*</span>\\s*<span
+   * class=\"st "). A line whose tag carries no item id is a finding: it is
+   * on the page and cannot be in the list.
+   */
+  line?: string;
 }
 
 export interface ClaimsRegister {
@@ -105,8 +150,16 @@ export interface ClaimsRegister {
   exceptions?: Record<string, string>;
   /** The files to read, as globs from the repository's root. */
   pages?: string[];
+  /**
+   * Files `pages` matches that are not read, as a glob or a file name, each
+   * with its reason ("site/log.html": "dated history, generated from the
+   * changelog"). One without a reason, or that matches no file, is a finding.
+   */
+  notPages?: Record<string, string>;
   /** Default `ROADMAP.md`, when there is one. */
   roadmapFile?: string;
+  /** The HTML page the roadmap is drawn on, to hold it to the roadmap item by item. */
+  roadmapPage?: RoadmapPage;
 }
 
 export type FindingKind =
@@ -116,6 +169,8 @@ export type FindingKind =
   | "claim-not-on-page"
   | "label-without-link"
   | "label-unknown"
+  | "label-state-differs"
+  | "roadmap-page-differs"
   | "fact-differs"
   | "number-unlisted"
   | "number-incomplete"
@@ -131,8 +186,14 @@ export interface Finding {
   say: string;
 }
 
-/** The roadmap as the check needs it: is an item there, and has it shipped. */
-export type RoadmapIndex = Record<string, { shipped: boolean; title: string }>;
+/**
+ * The roadmap as the check needs it: is an item there, and has it shipped.
+ * `state` is its exact state, when the roadmap says it in one of the four
+ * words or in a label's kind; a label that points at the item must wear it.
+ */
+export type RoadmapIndex = Record<string, { shipped: boolean; title: string; state?: ClaimState }>;
+
+const STATES: readonly string[] = ["works", "preview", "planned", "idea"];
 
 /** The label markup `StatusLabel` draws; a product with its own markup sets `labels`. */
 export const DEFAULT_LABELS: LabelRule = {
@@ -140,6 +201,7 @@ export const DEFAULT_LABELS: LabelRule = {
   kinds: { works: "works", preview: "preview", planned: "planned", idea: "idea" },
   link: '\\bdata-roadmap="([a-z][a-z0-9-]*)"',
   exception: '\\bdata-why="([a-z0-9-]+)"',
+  claim: '\\bdata-claim="([a-z][a-z0-9-]*)"',
 };
 
 /**
@@ -235,15 +297,81 @@ export function roadmapIndex(linked: LinkedDevelopment): RoadmapIndex {
   return index;
 }
 
-/** The roadmap a register carries itself. */
-export function roadmapFromRegister(roadmap: NonNullable<ClaimsRegister["roadmap"]>): RoadmapIndex {
+/**
+ * The roadmap a register carries itself. An item's state is exact when it is
+ * one of the four words, or a label kind (`kinds`: "today" → works); any
+ * other word ("shipped", "later") only says whether it has shipped.
+ */
+export function roadmapFromRegister(
+  roadmap: NonNullable<ClaimsRegister["roadmap"]>,
+  kinds: Record<string, ClaimState> = {},
+): RoadmapIndex {
   const shipped = new Set(["works", "today", "shipped", "done"]);
   return Object.fromEntries(
-    Object.entries(roadmap).map(([id, item]) => [
-      id,
-      { shipped: shipped.has(item.state), title: item.text ?? id },
-    ]),
+    Object.entries(roadmap).map(([id, item]) => {
+      const state = STATES.includes(item.state)
+        ? (item.state as ClaimState)
+        : Object.hasOwn(kinds, item.state)
+          ? kinds[item.state]
+          : undefined;
+      return [
+        id,
+        {
+          shipped: state ? state === "works" : shipped.has(item.state),
+          title: item.text ?? id,
+          ...(state ? { state } : {}),
+        },
+      ];
+    }),
   );
+}
+
+/** A page's comments blanked out, line for line: what is in them is not on the page. */
+const withoutComments = (source: string) =>
+  source.replace(/<!--[\s\S]*?-->/g, (comment) => comment.replace(/[^\n]/g, " "));
+
+const ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
+/** A title as a reader sees it: no tags, entities as their characters, one space between words. */
+function visible(html: string): string {
+  return plainText(html)
+    .text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, name: string) => {
+      if (name[0] !== "#") return ENTITIES[name.toLowerCase()] ?? all;
+      const code = /^#x/i.test(name) ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
+    })
+    .replace(/[\s\u00a0]+/g, " ")
+    .trim();
+}
+
+/** Every element with an id, in the order of the page. */
+const ELEMENT_WITH_ID = /<[a-zA-Z][\w-]*\b[^>]*?\sid\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>/g;
+
+/** The values a fact allows: `value`, `values`, or both, each once. */
+function allowedValues(fact: Fact): (string | number)[] {
+  const all = [...(fact.value === undefined ? [] : [fact.value]), ...(fact.values ?? [])];
+  return all.filter((v, i) => all.findIndex((w) => String(w) === String(v)) === i);
+}
+
+/** `site/*.html`, `content/**\/*.md`: `*` stays inside a folder, `**` crosses them. */
+export function globToRegExp(glob: string): RegExp {
+  const body = glob
+    .split("/")
+    .map((part) =>
+      part === "**"
+        ? "(?:.*/)?"
+        : part.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*") + "/",
+    )
+    .join("")
+    .replace(/\/$/, "");
+  return new RegExp(`^${body}$`);
 }
 
 const regex = (pattern: string, flags: string): RegExp | null => {
@@ -264,6 +392,8 @@ export interface CheckInput {
   exists: (path: string) => boolean;
   /** Fact name → what the program counted, for facts that have `counted`. */
   counted?: Record<string, string | number | null>;
+  /** The text of `register.roadmapPage.file`, when it is not among `pages`. */
+  roadmapPage?: string;
 }
 
 /** What is wrong; nothing when the pages, the roadmap and the repository agree with the register. */
@@ -273,6 +403,7 @@ export function checkClaims({
   pages,
   exists,
   counted = {},
+  roadmapPage,
 }: CheckInput): Finding[] {
   const found: Finding[] = [];
   const add = (kind: FindingKind, say: string, file?: string, line?: number) =>
@@ -330,25 +461,51 @@ export function checkClaims({
 
   // The facts: what a program counts, and what the pages state.
   for (const [key, fact] of Object.entries(register.facts ?? {})) {
-    if (key in counted && String(counted[key]) !== String(fact.value))
+    const values = allowedValues(fact);
+    const value = values.join(" or ");
+    if (values.length === 0) {
+      add("register", `${key}: the list gives it no value`);
+      continue;
+    }
+    if (values.length > 1 && !(fact.reason ?? "").trim())
+      add(
+        "register",
+        `${key}: the list allows ${value}, and gives no reason why more than one is right`,
+      );
+    if (key in counted && !values.some((v) => String(counted[key]) === String(v)))
       add(
         "fact-differs",
         counted[key] === null
-          ? `${key}: the list says ${fact.value}, and it could not be counted`
-          : `${key}: the list says ${fact.value}, the repository has ${counted[key]}`,
+          ? `${key}: the list says ${value}, and it could not be counted`
+          : `${key}: the list says ${value}, the repository has ${counted[key]}`,
       );
+    // The pages this fact is not looked for on, each for a reason it gives.
+    const spared = new Set<string>();
+    for (const [glob, reason] of Object.entries(fact.notIn ?? {})) {
+      const re = globToRegExp(glob);
+      const hit = texts.filter((t) => re.test(t.file));
+      for (const t of hit) spared.add(t.file);
+      if (typeof reason !== "string" || !reason.trim())
+        add("register", `${key}: the list leaves out ${glob} and gives no reason`);
+      if (hit.length === 0)
+        add(
+          "exception-unused",
+          `${key}: the list leaves out ${glob}, which is no page that is read`,
+        );
+    }
+    const read = texts.filter((t) => !spared.has(t.file));
     for (const pattern of fact.stated ?? []) {
       const re = regex(pattern, "gi");
       if (!re) {
         add("register", `${key}: the pattern ${pattern} cannot be read`);
         continue;
       }
-      for (const t of texts)
+      for (const t of read)
         for (const hit of t.text.matchAll(re))
-          if (hit[1] !== undefined && !same(hit[1], fact.value))
+          if (hit[1] !== undefined && !values.some((v) => same(hit[1], v)))
             add(
               "fact-differs",
-              `says "${hit[0]}"; the list says ${key} is ${fact.value}`,
+              `says "${hit[0]}"; the list says ${key} is ${value}`,
               t.file,
               t.lineAt(hit.index),
             );
@@ -359,11 +516,11 @@ export function checkClaims({
         add("register", `${key}: the pattern ${pattern} cannot be read`);
         continue;
       }
-      for (const t of texts)
+      for (const t of read)
         for (const hit of t.text.matchAll(re))
           add(
             "fact-differs",
-            `says "${hit[0]}"; the list says ${key} is ${fact.value}`,
+            `says "${hit[0]}"; the list says ${key} is ${value}`,
             t.file,
             t.lineAt(hit.index),
           );
@@ -418,8 +575,21 @@ export function checkClaims({
   const tag = regex(rule.tag, "g");
   const link = regex(rule.link, "");
   const why = rule.exception ? regex(rule.exception, "") : null;
+  const ofClaim = rule.claim ? regex(rule.claim, "") : null;
   const usedExceptions = new Set<string>();
-  if (!tag || !link) add("register", "the label patterns cannot be read");
+  // The exact state a label must wear: that of the claims that name its
+  // roadmap item, or else the item's own, when the roadmap says it exactly.
+  const claimStates = new Map<string, ClaimState>();
+  const statesAt = new Map<string, Set<ClaimState>>();
+  for (const claim of register.claims ?? []) {
+    claimStates.set(claim.id, claim.state);
+    if (claim.roadmap)
+      statesAt.set(claim.roadmap, (statesAt.get(claim.roadmap) ?? new Set()).add(claim.state));
+  }
+  const exactAt = (id: string): Set<ClaimState> | null =>
+    statesAt.get(id) ?? (roadmap?.[id]?.state ? new Set([roadmap[id].state!]) : null);
+  if (!tag || !link || (rule.claim && !ofClaim))
+    add("register", "the label patterns cannot be read");
   else
     for (const t of texts)
       for (const hit of t.source.matchAll(tag)) {
@@ -434,6 +604,24 @@ export function checkClaims({
             at,
           );
           continue;
+        }
+        const claimId = ofClaim?.exec(hit[0])?.[1];
+        if (claimId) {
+          const said = claimStates.get(claimId);
+          if (!said)
+            add(
+              "label-unknown",
+              `a label names the claim "${claimId}", which the list does not have`,
+              t.file,
+              at,
+            );
+          else if (said !== state)
+            add(
+              "label-state-differs",
+              `a "${kind}" label says ${state} for the claim "${claimId}", which the list has as ${said}`,
+              t.file,
+              at,
+            );
         }
         const to = link.exec(hit[0])?.[1];
         if (to) {
@@ -460,6 +648,13 @@ export function checkClaims({
               t.file,
               at,
             );
+          else if (!claimId && exactAt(to) && !exactAt(to)!.has(state))
+            add(
+              "label-state-differs",
+              `a "${kind}" label says ${state} for "${item.title}", which the list has as ${[...exactAt(to)!].join(" or ")}`,
+              t.file,
+              at,
+            );
         } else if (state === "planned" || state === "idea") {
           const reason = why?.exec(hit[0])?.[1];
           if (!reason)
@@ -482,6 +677,94 @@ export function checkClaims({
   for (const key of Object.keys(register.exceptions ?? {}))
     if (!usedExceptions.has(key))
       add("exception-unused", `the list has the exception "${key}", which no page uses`);
+
+  // The roadmap on an HTML page: item for item what the roadmap has, no more and no less.
+  const drawn = register.roadmapPage;
+  if (drawn) {
+    const source = roadmapPage ?? pages[drawn.file];
+    const ids = drawn.ids ? regex(`^(?:${drawn.ids})$`, "") : null;
+    const title = drawn.title ? regex(drawn.title, "") : null;
+    const everyLine = drawn.line ? regex(drawn.line, "g") : null;
+    if (!drawn.file || !ids)
+      add("register", "roadmapPage needs the page (file) and a pattern for its item ids (ids)");
+    else if (drawn.title && !title)
+      add("register", `roadmapPage: the pattern ${drawn.title} cannot be read`);
+    else if (drawn.line && !everyLine)
+      add("register", `roadmapPage: the pattern ${drawn.line} cannot be read`);
+    else if (source === undefined)
+      add("register", `the roadmap page ${drawn.file} was not read`, drawn.file);
+    else if (!roadmap)
+      add(
+        "register",
+        `${drawn.file} is named as the roadmap page, and there is no roadmap to hold it to`,
+      );
+    else {
+      const html = withoutComments(source);
+      const items = [...html.matchAll(ELEMENT_WITH_ID)]
+        .map((hit) => ({
+          id: hit[1] ?? hit[2] ?? "",
+          at: hit.index,
+          end: hit.index + hit[0].length,
+        }))
+        .filter((item) => ids.test(item.id));
+      const seen = new Set<string>();
+      items.forEach((item, i) => {
+        const line = lineOf(html, item.at);
+        if (seen.has(item.id)) {
+          add("roadmap-page-differs", `has the roadmap item "${item.id}" twice`, drawn.file, line);
+          return;
+        }
+        seen.add(item.id);
+        if (!roadmap[item.id]) {
+          add(
+            "roadmap-page-differs",
+            `has the roadmap item "${item.id}", which the roadmap in the list does not have`,
+            drawn.file,
+            line,
+          );
+          return;
+        }
+        // The words the roadmap has for it; a register's item may carry none.
+        const words = register.roadmap ? register.roadmap[item.id]?.text : roadmap[item.id].title;
+        if (!title || words === undefined) return;
+        const said = title.exec(html.slice(item.end, items[i + 1]?.at ?? html.length))?.[1];
+        if (said === undefined)
+          add(
+            "roadmap-page-differs",
+            `the title of the roadmap item "${item.id}" was not found`,
+            drawn.file,
+            line,
+          );
+        else if (visible(said) !== words.replace(/[\s\u00a0]+/g, " ").trim())
+          add(
+            "roadmap-page-differs",
+            `"${item.id}" reads "${visible(said)}"; the list has "${words}"`,
+            drawn.file,
+            line,
+          );
+      });
+      for (const hit of everyLine ? html.matchAll(everyLine) : []) {
+        const opening = hit[0].slice(0, hit[0].indexOf(">") + 1);
+        const id = /\sid\s*=\s*(?:"([^"]*)"|'([^']*)')/.exec(opening);
+        if (!id || !ids.test(id[1] ?? id[2] ?? ""))
+          add(
+            "roadmap-page-differs",
+            "a line of the roadmap has no id, so it cannot be in the list",
+            drawn.file,
+            lineOf(html, hit.index),
+          );
+      }
+      for (const [id, item] of Object.entries(roadmap))
+        if (!seen.has(id))
+          add(
+            "roadmap-page-differs",
+            item.title === id
+              ? `the roadmap item "${id}" is not on the page: no element has that id`
+              : `the roadmap item "${id}" ("${item.title}") is not on the page: no element has that id`,
+            drawn.file,
+          );
+    }
+  }
 
   return found;
 }

@@ -158,13 +158,105 @@ test("the account page names the methods a person has", () => {
   );
   assert.ok(html.includes(DEFAULT_AUTH_LABELS.account.methodPassword));
   assert.ok(
-    html.includes(
-      fill(DEFAULT_AUTH_LABELS.account.link, {
-        method: DEFAULT_AUTH_LABELS.withOrangecat,
-      }),
+    text(html).includes(
+      fill(DEFAULT_AUTH_LABELS.account.link, { method: "OrangeCat" }),
     ),
+    "a way to add is named by its provider alone",
   );
   assert.ok(html.includes(DEFAULT_AUTH_LABELS.account.noEmail));
+});
+
+// The buttons of the "Ways to sign in" section, as a person reads them.
+const linkWords = (props) => {
+  const html = renderToString(
+    h(AccountPanel, {
+      client,
+      user: {
+        name: "Ada",
+        email: null,
+        emailVerified: false,
+        role: "customer",
+        twoFactorEnabled: false,
+      },
+      accountPath: "/account",
+      homePath: "/",
+      moreWays: false,
+      ...props,
+    }),
+  );
+  const section = html.slice(
+    html.indexOf('id="acct-methods"'),
+    html.indexOf('id="acct-passkeys"'),
+  );
+  return {
+    section,
+    buttons: [...section.matchAll(/<button[^>]*>(.*?)<\/button>/gs)].map(
+      (m) => ({ words: text(m[1]), mark: m[1].includes("<svg") }),
+    ),
+    rows: [...section.matchAll(/<li>(.*?)<\/li>/gs)].map((m) => ({
+      words: text(m[1]),
+      mark: m[1].includes("<svg"),
+    })),
+  };
+};
+const shared = {
+  ...none,
+  signin: true,
+  signinProviders: ["Google", "GitHub"],
+};
+
+test("the account page has one button for each provider to connect", () => {
+  const { buttons, section } = linkWords({
+    methods: shared,
+    linked: ["credential"],
+  });
+  assert.deepEqual(buttons, [
+    { words: "Add Google", mark: true },
+    { words: "Add GitHub", mark: true },
+  ]);
+  assert.ok(!/Google[^<]* or /.test(text(section)), "never two on a button");
+});
+
+test("a provider that is connected is a row, not a button", () => {
+  const { buttons, rows } = linkWords({
+    methods: shared,
+    linked: ["credential", "bitbaum-signin"],
+    ways: [
+      { providerId: "credential" },
+      { providerId: "bitbaum-signin", idp: "Google" },
+    ],
+  });
+  assert.deepEqual(buttons, [{ words: "Add GitHub", mark: true }]);
+  assert.deepEqual(rows[1], { words: "Google", mark: true });
+  const both = linkWords({
+    methods: shared,
+    linked: ["bitbaum-signin", "bitbaum-signin"],
+    ways: [
+      { providerId: "bitbaum-signin", idp: "GitHub" },
+      { providerId: "bitbaum-signin", idp: "Google" },
+    ],
+  });
+  assert.deepEqual(both.buttons, []);
+  assert.deepEqual(
+    both.rows.map((r) => r.words),
+    ["GitHub", "Google"],
+  );
+});
+
+test("the product's own GitHub and OrangeCat are named alone as well", () => {
+  const methods = { ...shared, orangecat: true, github: true };
+  const open = linkWords({ methods, linked: ["credential"] });
+  assert.deepEqual(open.buttons, [
+    { words: "Add OrangeCat", mark: false },
+    { words: "Add Google", mark: true },
+    { words: "Add GitHub", mark: true },
+  ]);
+  const had = linkWords({ methods, linked: ["github", "orangecat"] });
+  assert.deepEqual(had.rows, [
+    { words: "GitHub", mark: true },
+    { words: "OrangeCat", mark: false },
+  ]);
+  assert.deepEqual(had.buttons, [{ words: "Add Google", mark: true }]);
 });
 
 test("the account page leaves out a role that has no name", () => {

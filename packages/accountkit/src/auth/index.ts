@@ -11,11 +11,15 @@ export {
   DEFAULT_RECOVERY_LABELS,
   authErrorText,
   fill,
+  linkButtons,
+  providerName,
   signinButtonLabel,
   signinButtons,
   signinProvidersBeside,
   type AuthError,
   type AuthLabels,
+  type LinkButton,
+  type LinkableMethods,
   type RecoveryLabels,
 } from "./labels.js";
 export { AUTH_LABEL_LOCALES, authLabelsFor } from "./translations.js";

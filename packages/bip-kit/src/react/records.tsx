@@ -168,6 +168,11 @@ export type StatusLabelProps = {
   /** The word shown, when it is not the default one (a translation). */
   children?: ReactNode;
   className?: string;
+  /**
+   * The id of the claim in `claims.json` this label is for. `bip-claims
+   * check` then fails when the label wears another state than the claim has.
+   */
+  claim?: string;
 } & (
   | {
       state: "planned" | "idea";
@@ -191,11 +196,13 @@ export function StatusLabel({
   roadmapHref = "/roadmap",
   className,
   children,
+  claim,
 }: StatusLabelProps): JSX.Element {
   const props = {
     className: ["bp-status", className].filter(Boolean).join(" "),
     "data-status": state,
     "data-roadmap": roadmap,
+    "data-claim": claim,
   };
   const word = children ?? defaultStatusWords[state];
   const href = roadmap ? safeHref(`${roadmapHref}#${roadmapItemAnchor(roadmap)}`) : null;

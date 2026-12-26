@@ -32,9 +32,9 @@ if (flag("--json")) console.log(JSON.stringify(run, null, 2));
 else if (run.exit === 2) console.error(`claims: could not look. ${run.problem}`);
 else {
   for (const finding of run.findings) console.log(findingLine(finding));
-  const skipped = run.skippedUrls
-    ? `; ${run.skippedUrls} address(es) not probed (pass --live)`
-    : "";
+  const skipped =
+    (run.skippedUrls ? `; ${run.skippedUrls} address(es) not probed (pass --live)` : "") +
+    (run.excluded ? `; ${run.excluded} file(s) left out by the list ("notPages")` : "");
   console.log(
     run.findings.length
       ? `\nclaims: ${run.findings.length} finding(s) in ${run.pages} file(s)${skipped}`

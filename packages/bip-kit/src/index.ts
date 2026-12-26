@@ -104,6 +104,7 @@ export type {
 export {
   checkClaims,
   findingLine,
+  globToRegExp,
   plainText,
   roadmapIndex,
   roadmapFromRegister,
@@ -121,5 +122,6 @@ export type {
   LabelRule,
   MeasuredNumber,
   RoadmapIndex,
+  RoadmapPage,
   CheckInput,
 } from "./claims.js";
