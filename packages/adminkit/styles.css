@@ -375,6 +375,10 @@
 .adk-rows > li + li {
   border-top: 1px solid var(--adk-line);
 }
+/* A list under figures. */
+.adk-rows-after {
+  margin-top: 2rem;
+}
 .adk-details > .adk-rows {
   margin-top: 0.5rem;
 }
