@@ -129,6 +129,7 @@ const studio = createStudio({ make: async (recipe, bpm) => makeSound(recipe, bpm
 await studio.set(project);
 await studio.play();
 await studio.set(changeByWords(project, "no drums, more echo").project); // heard at once
+await studio.set(project, { from: 0 }); // or: ready once it has what sounds in the first seconds from beat 0; the rest joins in
 const file = toWav(await renderProject(project, await studio.sounds()));
 ```
 
@@ -202,6 +203,10 @@ minor"), a tempo, a break, a drop, "heavier", "simpler", "backwards", and pictur
 ("as if it came from under the sea"). `did` names each thing with the parts it was done
 to, and for a picture what it is made of (`by`); `unknown` is what it did not know. It
 does nothing a model has to be asked for, so it answers at once and offline.
+
+`takesFrom(recipe)` says which seconds of its recording a sound is made from. A few of
+them are often enough to begin with, and `makeSound` takes just those: `{ channels, rate,
+from }`, `from` being the second at which they begin.
 
 The studio does not take the recording apart: it stays whole, and is thinned by
 filters where new parts need the room. Its beat is followed, not assumed, but a
@@ -457,6 +462,27 @@ takes about 25 ms for a second of stereo on a laptop. It is good enough to mix w
 publish the drums by themselves: a hard-plucked string leaves a trace among them, and a
 long cymbal stays with the music. The bass and the voice cannot be taken out like this.
 
+## Heard before all of it is here
+
+A browser decodes a file as a whole, so four minutes of music have to come over the
+network before their first second is heard. An MP3 can be taken in parts:
+
+```ts
+const line = packMp3(mapMp3(bytes)!); // once, where the file lies: about a kilobyte to keep beside it
+
+const map = unpackMp3(line)!;
+const cut = cutMp3(map, ctx.sampleRate, from, to); // the samples that are wanted, from anywhere in it
+const some = await fetch(url, { headers: { range: `bytes=${cut.bytes[0]}-${cut.bytes[1] - 1}` } });
+const sound = await ctx.decodeAudioData(mp3Of(map, cut, new Uint8Array(await some.arrayBuffer())));
+sound.getChannelData(0).subarray(cut.skip, cut.skip + to - from); // what all of it has there, sample for sample
+```
+
+Three seconds are about 65 kB, and they can be taken from the middle, where a second record
+comes in. Parts join without a seam. `mapMp3` gives null for what is no plain row of frames:
+that has to be decoded as a whole. So has everything in a browser that takes another amount
+off the beginning of a file: compare a few samples where two parts meet. `map.size` tells
+whether the server still has the file that was mapped.
+
 ## Two at once: do they fit, and why
 
 ```ts
@@ -609,9 +635,13 @@ It learns from one listener, on their device; `taste.forget()` empties it.
 
 A catalogue says what a person knows about a recording. `withSound(cat, sounds)`
 adds what a machine measured (`Sound`: motion, brightness, range, timbre, `ear`, the
-keys it begins and ends in, a beat when there is one, an outline to draw). The
-file is written with ffmpeg and `hear()` (see `player/tools/music/analyse.mjs` in
-bitbaum/klangy). Everything works without it, a little less well.
+key of all of it, `clearKey`, and those it begins and ends in, a beat when there is one,
+an outline to draw). The file is written with ffmpeg and `hear()` (see
+`player/tools/music/analyse.mjs` in bitbaum/klangy). Everything works without it, a little
+less well.
+
+`keysOf` ranks the 24 keys. Of 64 recordings whose scores are known its first one is right
+for 62; with its few numbers chosen on one half of them and tried on the other, for 89 %.
 
 ## What it leaves to the app
 

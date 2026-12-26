@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.24.0 — 2026-12-26
+
+A press is answered at once.
+
+- New: an MP3 is heard before all of it is there, from anywhere in it. `mapMp3` reads a file
+  once, `cutMp3` says which bytes hold the samples that are wanted, `mp3Of` makes of them a
+  file for `decodeAudioData`. What comes out is what the whole file has there, to the sample.
+- New: `studio.set(project, { from })` is done when there is what sounds in the first seconds
+  from that beat on; the rest is made while it plays. `soundsInTime` is the order.
+- New: `takesFrom` says which seconds of a recording a sound is made from, and `makeSound`
+  takes just those (`Samples.from`).
+- Better: the key of a piece. It is right for about nine recordings in ten (89 %, tried on
+  recordings with known scores that it was not set by); it was for two in three. `keysOf`
+  ranks all 24, `clearKey` gives one only where it is clear, and `Sound.key` keeps it: the
+  bass under a record plays in it (`keyOfTrack`).
+- Better: a held sound is made in a third of the time.
+- "The whole record again" and "the full track", in five languages: as it was, after "only
+  the drums".
+
+
 ## 0.23.0 — 2026-12-26
 
 The drums of a recording, and everything else in it, apart.

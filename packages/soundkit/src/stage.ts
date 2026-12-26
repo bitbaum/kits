@@ -24,7 +24,12 @@ import {
   type StudioTrack,
 } from "./project.js";
 
-export type Samples = { channels: Float32Array[]; rate: number };
+export type Samples = {
+  channels: Float32Array[];
+  rate: number;
+  /** The second of the recording at which it begins, where it is only a stretch of it (`takesFrom`). */
+  from?: number;
+};
 
 /** One sound of a project, made from its recording. Pure arithmetic: do it in a worker. */
 export function makeSound(r: Recipe, bpm: number, source: Samples | null, rate = 44100): Samples {
@@ -33,16 +38,17 @@ export function makeSound(r: Recipe, bpm: number, source: Samples | null, rate =
     return { channels: noteSound(r.play, r.note, rateOf(r.play)), rate: rateOf(r.play) };
   if (!source) throw new Error(`the recording for "${r.name}" is missing`);
   const beat = 60 / bpm;
+  const by = source.from ?? 0;
   let channels: Float32Array[];
   if (r.make === "loop") {
-    const map: TimeMap = r.marks.map((src, i) => ({ out: i * r.per * beat, src }));
+    const map: TimeMap = r.marks.map((src, i) => ({ out: i * r.per * beat, src: src - by }));
     channels = warp(source.channels, source.rate, map, r.semitones);
     even(channels, -17, 0.98);
   } else if (r.make === "cloud") {
     let i = 0;
     channels = cloud(source.channels, source.rate, {
-      from: r.from,
-      to: r.to,
+      from: r.from - by,
+      to: r.to - by,
       seconds: r.beats * beat,
       semitones: r.semitones,
       chance: () => seeded(r.seed * 7 + i++),
@@ -53,13 +59,29 @@ export function makeSound(r: Recipe, bpm: number, source: Samples | null, rate =
       source.channels,
       source.rate,
       [
-        { out: 0, src: r.from },
-        { out: r.seconds, src: r.from + r.seconds },
+        { out: 0, src: r.from - by },
+        { out: r.seconds, src: r.from + r.seconds - by },
       ],
       r.semitones,
     );
   }
   return { channels, rate: source.rate };
+}
+/**
+ * Which seconds of its recording a sound is made from, a little more on both
+ * sides, or null for one that is made from none. `makeSound` hears nothing else
+ * of it: a recording that comes over the network need not be there as a whole.
+ */
+export function takesFrom(r: Recipe): [from: number, to: number] | null {
+  const [a, z] =
+    r.make === "loop"
+      ? [r.marks[0] ?? 0, r.marks[r.marks.length - 1] ?? 0]
+      : r.make === "cloud"
+        ? [r.from, r.to]
+        : r.make === "take"
+          ? [r.from, r.from + r.seconds]
+          : [0, -1];
+  return z < a ? null : [Math.max(0, Math.min(a, z) - 0.5), z + 0.5];
 }
 /** Says whether a sound has to be made again: the same words, the same sound. */
 export const soundKey = (r: Recipe, bpm: number): string =>
@@ -88,6 +110,49 @@ export function notesNeeded(p: Project): Map<string, Recipe> {
         }
   }
   return out;
+}
+/** Seconds of a piece that have to be there before it begins; the rest is made while they sound. */
+const FIRST = 5;
+/**
+ * Everything a project sounds with, in the order it is heard in from a beat on.
+ * The `first` so many have to be there before it begins. What only lies under
+ * the others, a held sound or a noise, is none of them: it joins in. Drums and
+ * the instruments that are circuits are there at any time.
+ */
+export function soundsInTime(
+  p: Project,
+  from = 0,
+): { list: [id: string, recipe: Recipe][]; first: number } {
+  const at = new Map<string, number>();
+  const hears = (id: string, beat: number) => {
+    if (beat < (at.get(id) ?? Infinity)) at.set(id, beat);
+  };
+  const LIVE = " live"; // no recipe is called so
+  for (const { instrument, clips, mute } of p.tracks)
+    for (const c of clips) {
+      const end = c.at + c.beats;
+      if (end <= from) continue;
+      if (c.kind === "sound") {
+        hears(c.sound, Math.max(from, c.at));
+        continue;
+      }
+      const played = c.kind === "notes" && instrument && isPlayed(instrument) ? instrument : null;
+      for (const n of c.kind === "notes" ? c.notes : c.hits) {
+        const begins = c.at + n.at;
+        const beat = begins + Math.max(0, Math.ceil((from - begins) / c.loop)) * c.loop;
+        if (beat >= end) continue;
+        if (played && "note" in n) hears(noteKey(played, n.note), beat);
+        else if (!mute) hears(LIVE, beat);
+      }
+    }
+  const when = ([id]: [string, Recipe]) => at.get(id) ?? Infinity;
+  const all: [string, Recipe][] = [...Object.entries(p.sounds), ...notesNeeded(p)];
+  all.sort((a, b) => when(a) - when(b) || 0);
+  const until = from + (FIRST * p.bpm) / 60;
+  const soon = all.filter((x) => when(x) < until);
+  const leads = soon.filter(([, r]) => r.make !== "cloud" && r.make !== "noise");
+  const first = leads.length || (at.get(LIVE) ?? Infinity) < until ? leads : soon;
+  return { list: [...first, ...all.filter((x) => !first.includes(x))], first: first.length };
 }
 /** Notes nobody had foreseen: what a hand plays on the keys. */
 const foundOnTheWay = new Map<string, AudioBuffer>();

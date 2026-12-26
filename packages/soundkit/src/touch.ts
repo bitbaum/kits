@@ -14,6 +14,7 @@ import type { Desk } from "./desk.js";
 import { folded } from "./letters.js";
 import { EFFECTS, MOTIONS, type DeckState, type Effect, type Mixer } from "./mixer.js";
 import { PADS, type Pad, heldFor, slowedTo } from "./pads.js";
+import { keyOfTrack } from "./sound.js";
 import { STYLES } from "./styles.js";
 
 export type Touch = {
@@ -481,7 +482,7 @@ export const isEmptyTouch = (t: Touch): boolean => Object.keys(t).length === 0;
 /** Bring the bass to the key a deck sounds in now, its speed counted. */
 export function tuneBeat(beat: Beat, d: DeckState): void {
   const shift = d.vinyl ? 12 * Math.log2(d.rate) : 0;
-  beat.setKey(d.track?.key ?? d.track?.sound?.keyIn ?? null, shift);
+  beat.setKey(keyOfTrack(d.track), shift);
 }
 
 /** Carry it out on a deck and its drums. */
@@ -719,7 +720,7 @@ export function applyTouchToDeck(
     );
   else if (t.bass && !back && !beat.groove())
     beat.setGroove(grooveFor(piece), steady ? s.bpm : undefined);
-  beat.setKey(piece?.key ?? piece?.sound?.keyIn ?? null, s.transpose);
+  beat.setKey(keyOfTrack(piece), s.transpose);
   if (t.bpm !== undefined) beat.setBpm(t.bpm);
   if (drums || (t.bass && !back) || (t.bpm !== undefined && beat.groove())) beat.start();
   return both;
