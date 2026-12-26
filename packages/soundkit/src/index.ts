@@ -276,6 +276,7 @@ export { createRiser, strikes, type Climb, type Riser } from "./riser.js";
 export { moveIn, stepsIn, type DeckMove, type Length, type Step } from "./moves.js";
 export { earFrom, type Ear, type EarNumbers } from "./ear.js";
 export { plainly, type Plain, type PlainOptions } from "./plainly.js";
+export { degreeIn, type Degree, type DegreeOptions } from "./degree.js";
 export { PADS, TAP, createPads, type Held, type Pad, type Pads, type PadsOptions } from "./pads.js";
 export {
   checkProject,

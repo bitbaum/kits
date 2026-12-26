@@ -217,7 +217,7 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
     "silencia, silencie, silenciar, muta, mutar, muta isso, deixa mudo, no mudo, mudo, sem som, tira o som, corta o som, mute",
   ],
   unmute: [
-    "unmute, unmute it, sound on, sound back, sound back on, bring it back, bring it back in, bring it back up, volume back, volume back up",
+    "unmute, unmute it, un-mute, un-mute it, un mute, sound on, sound back, sound back on, bring it back, bring it back in, bring it back up, volume back, volume back up",
     "nicht mehr stumm, stumm aus, ton an, ton wieder an, ton zurück, hol das zurück, hol es zurück, bring das zurück, wieder laut, unmute, lass das wieder hören",
     "remets le son, rends le son, le son revient, ramène-le, ramène-la, fais-le revenir, fais-la revenir, unmute",
     "devuelve el sonido, activa el sonido, con sonido, tráelo de vuelta, tráela de vuelta, que vuelva a sonar, quita el silencio, unmute",
@@ -274,10 +274,10 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
   ],
   backwards: [
     "backwards, backward, play it backwards, play backwards, run it backwards, make it go backwards, in reverse, reverse, reverse it, play it in reverse, the other way round, the other way around, turn it around",
-    "rückwärts, spiel das rückwärts, spiel rückwärts, das rückwärts, lass das rückwärts laufen, rückwärts spielen, rückwärts abspielen, das rückwärts abspielen, andersrum, andersherum, umgekehrt, dreh das um",
-    "à l'envers, joue ça à l'envers, joue-le à l'envers, joue à l'envers, mets ça à l'envers, mets-le à l'envers, passe ça à l'envers, inverse, inverse ça, en marche arrière",
-    "al revés, ponlo al revés, ponla al revés, tócalo al revés, tócala al revés, toca al revés, reproduce al revés, reprodúcelo al revés, en reversa, invierte, inviértelo",
-    "ao contrário, toca ao contrário, toca isso ao contrário, põe ao contrário, de trás para frente, de trás pra frente, toca isso de trás para frente, toca isso de trás pra frente, toca de trás para frente, toca de trás pra frente, invertido, inverte, em reverso",
+    "rückwärts, spiel das rückwärts, spiel rückwärts, das rückwärts, lass das rückwärts laufen, rückwärts spielen, rückwärts abspielen, das rückwärts abspielen, andersrum, andersherum, umgekehrt, umdrehen, das umdrehen, alles umdrehen, dreh das um, dreh alles um, falsch herum, verkehrt herum",
+    "à l'envers, joue ça à l'envers, joue-le à l'envers, joue à l'envers, mets ça à l'envers, mets-le à l'envers, passe ça à l'envers, inverse, inverse ça, inverse tout, retourne ça, en marche arrière",
+    "al revés, ponlo al revés, ponla al revés, tócalo al revés, tócala al revés, toca al revés, reproduce al revés, reprodúcelo al revés, en reversa, invierte, inviértelo, invierte todo, dale la vuelta",
+    "ao contrário, toca ao contrário, toca isso ao contrário, põe ao contrário, de trás para frente, de trás pra frente, toca isso de trás para frente, toca isso de trás pra frente, toca de trás para frente, toca de trás pra frente, invertido, inverte, inverte tudo, em reverso",
   ],
   forwards: [
     "forwards, forwards again, play it forwards, play forwards, not backwards, no longer backwards, the right way round, the right way around",

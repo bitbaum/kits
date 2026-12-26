@@ -12,6 +12,7 @@ import { isEmptyWish, minutesOf, type Lexicon } from "./ask.js";
 import { aimOf } from "./brief.js";
 import type { Catalogue } from "./catalogue.js";
 import { commandIn } from "./command.js";
+import { degreeIn, howMuch, type Degree } from "./degree.js";
 import type { Ear } from "./ear.js";
 import { clockIn, endingIn } from "./ending.js";
 import { folded } from "./letters.js";
@@ -20,7 +21,7 @@ import { plain } from "./names.js";
 import { bare, langFrom, langOf, saidIn, type Lang } from "./said.js";
 import { readSay, type Say } from "./say.js";
 import { mended } from "./slips.js";
-import { hearTouch, listOf, type Touch } from "./touch.js";
+import { hearTouch, type Touch } from "./touch.js";
 
 /** One thing that was said. */
 export type Plain = {
@@ -33,13 +34,16 @@ export type Plain = {
 };
 
 export type PlainOptions = {
-  ear: Ear;
+  /** Without it only the word lists say what is meant. */
+  ear?: Ear | null;
   /** The language of the page. */
   lang?: string;
   /** Does something play, or lie on this side? On an empty one hardly anything is an order. */
   loaded?: boolean;
   /** Is it an open piece in the studio? Its melody, its length and its parts can be changed as well. */
   studio?: boolean;
+  /** Does somebody only listen? "Too sad" then asks for happier music, and not for a change to this piece. */
+  listening?: boolean;
   lexicon?: Lexicon;
 };
 
@@ -98,49 +102,7 @@ const ENDINGS = new Set([
   "until I fall asleep",
   "don't stop",
 ]);
-/** What can be more or less so, "~" being how much; and what is said so that it is about what plays, and not a wish for other music. */
-const SO: Record<string, string> = {
-  slower: "make it ~slower",
-  faster: "make it ~faster",
-  louder: "make it ~louder",
-  quieter: "make it ~quieter",
-  "more bass": "give it ~more bass",
-  "less bass": "give it ~less bass",
-  "no bass": "take the bass out",
-  darker: "make it ~darker",
-  brighter: "make it ~brighter",
-  "under water": "put it under water",
-  "with an echo": "~with an echo",
-  "with reverb": "~with reverb",
-  distorted: "~distorted",
-  wobbly: "make it ~wobbly",
-  swirling: "make it ~swirling",
-  "from side to side": "put it ~from side to side",
-  "chopped up": "~chopped up",
-  stutter: "~stutter",
-  "no beat": "take the beat out",
-  happier: "make it happier",
-  sadder: "make it sadder",
-  calmer: "make it calmer",
-  wilder: "give it more energy",
-};
-
 const long = ({ n, of }: Length) => (n === 0.5 ? `half a ${of.slice(0, -1)}` : `${n} ${of}`);
-
-/** "A little" or "much", where that was said. */
-function amount(text: string, lang: Lang): string {
-  const list = listOf(saidIn(lang).touches);
-  const words = folded(text).match(/[\p{L}\p{N}'-]+/gu) ?? [];
-  let found = "";
-  words.forEach((_, i) => {
-    for (const n of [1, 2, 3]) {
-      const grade = list.get(words.slice(i, i + n).join(" "));
-      if (grade === "little") found = "a little ";
-      else if (grade === "lots" && !found) found = "much ";
-    }
-  });
-  return found;
-}
 
 /** The plain words for a meaning, with what the sentence says about how long, how much and when. */
 function filled(means: string, text: string, lang: Lang): string {
@@ -165,13 +127,7 @@ function filled(means: string, text: string, lang: Lang): string {
     const { beat } = hearTouch(bare(text, lang), saidIn(lang).touches).touch;
     return typeof beat === "string" ? `add a ${beat} beat` : means;
   }
-  const so = SO[means];
-  if (!so) return means;
-  const share = /\d{1,2} ?(?:%|percent|prozent|pour ?cent|por ?cento|por ciento)/.exec(
-    folded(text),
-  );
-  const by = share && (means === "slower" || means === "faster") ? `${parseInt(share[0])}% ` : "";
-  return so.replace("~", by || amount(text, lang));
+  return howMuch(means, text, lang);
 }
 
 /** Around a figure these say nothing, or only that it is about the speed. */
@@ -294,10 +250,22 @@ function compared(lists: Touch, ear: Touch): "same" | "amount" | "more" | "other
   return [...b].every(([k, v]) => near(a.get(k), v)) ? "same" : "amount";
 }
 
+/** Is one of the things that were said that there is too much of something, or too little? */
+const minded = (parts: readonly Part[], page: Lang) =>
+  parts.some((p) => degreeIn(p.words, page)?.minds);
+/** What music is like that somebody would rather hear. */
+const FELT: Record<string, string> = {
+  sadder: "sadder",
+  happier: "happier",
+  calmer: "calmer",
+  wilder: "livelier",
+};
+
 /** What was said, one thing after the other; as it was said, unless the ear knows better. */
 export function plainly(text: string, cat: Catalogue, o: PlainOptions): Plain[] {
   const page = langFrom(o.lang ?? "en");
   const loaded = o.loaded ?? true;
+  const ear: Ear = o.ear ?? (() => []);
   const as = (words: string): Plain => ({ words, lang: page });
   const read = (words: string, lang: Lang): Say => {
     const said = saidIn(langOf(words, lang));
@@ -338,7 +306,7 @@ export function plainly(text: string, cat: Catalogue, o: PlainOptions): Plain[] 
   };
   /** What the ear makes of it, where that is more. */
   const heard = (words: string, k: Known): Plain | null => {
-    const [best] = o.ear(words);
+    const [best] = ear(words);
     if (k.as === "order" || !best || AS_SAID.has(best.means)) return null;
     if (!o.studio && STUDIO.has(best.means)) return null;
     const minds = k.as === "music" || k.as === "wish" ? MINDS.test(folded(words)) : false;
@@ -366,16 +334,30 @@ export function plainly(text: string, cat: Catalogue, o: PlainOptions): Plain[] 
   /** One thing that was said: the words for it, what the ear took it for, and how sure that is. */
   const one = (words: string): { plain: Plain; means: string; sure: number; known: boolean } => {
     const lang = langOf(words, page);
-    const [best] = o.ear(words);
-    const means = best?.means ?? "";
+    const [best] = ear(words);
+    const means = best?.means ?? words;
     const figure = loaded && figures(words, lang);
     if (figure) return { plain: figure, means: figure.means ?? "", sure: 1, known: true };
+    const said = isInTheLists(words) ? null : degreeIn(words, page, { studio: !!o.studio });
+    const degree = loaded || said?.asks ? said : null;
+    const wanted = ({ means, asks }: Degree) => {
+      const other = (o.listening || asks) && FELT[means];
+      const plainer = other ? `something ${other}` : howMuch(means, words, lang);
+      return {
+        plain: { words: plainer, lang: "en" as Lang, means, sure: 1 },
+        means,
+        sure: 1,
+        known: true,
+      };
+    };
+    if (degree?.minds && (!degree.asks || FELT[degree.means])) return wanted(degree);
     const k = known(words);
     if (k.as === "order") return { plain: as(words), means, sure: 1, known: true };
+    if (degree && k.as !== "change") return wanted(degree);
     const right = k.as === "change" || k.as === "wish" ? words : mended(words, lang, cat);
     const slip = right !== words ? known(right) : null;
     if (slip?.as === "order")
-      return { plain: as(right), means: o.ear(right)[0]?.means ?? means, sure: 1, known: true };
+      return { plain: as(right), means: ear(right)[0]?.means ?? means, sure: 1, known: true };
     const plain = heard(words, k);
     if (k.as === "change") return { plain: plain ?? as(words), means, sure: 1, known: true };
     if (plain) return { plain, means, sure: plain.sure ?? 0, known: false };
@@ -388,8 +370,13 @@ export function plainly(text: string, cat: Catalogue, o: PlainOptions): Plain[] 
   };
 
   const whole = one(text);
-  const all = o.ear(text);
+  const all = ear(text);
   const parts = partsOf(text);
+  // "too sad, and make it louder": whoever minds something says so by itself
+  if (loaded && parts.length > 1 && parts.length < 6 && minded(parts, page)) {
+    const each = parts.map((p) => one(p.words));
+    if (each.every((x) => x.known || x.sure >= HALVES.comma)) return each.map((x) => x.plain);
+  }
   if (whole.known || whole.sure >= HALVES.whole || parts.length < 2 || parts.length > 5)
     return [whole.plain];
   // two things in one breath, or one said in two halves?

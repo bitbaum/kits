@@ -10,6 +10,7 @@ import { isBy, isEmptyWish, readWish, type Lexicon, type Wish } from "./ask.js";
 import type { Catalogue, Track } from "./catalogue.js";
 import { changeByWords, keyWords, modeSaid, type Changed } from "./change.js";
 import { FEELINGS } from "./compose.js";
+import { degreeIn, howMuch } from "./degree.js";
 import { readIdea, styleFor } from "./idea.js";
 import { folded } from "./letters.js";
 import { isForm, kindIn, likeWhom, mannerBy, OUT_OF } from "./like.js";
@@ -242,6 +243,19 @@ function beside(left: string, pieces: readonly (Track | null)[]): { also: string
   };
 }
 
+/** "Too sad, and too slow": what is wanted instead, one thing after the other in plain words; `null` where nobody minds anything. */
+function mindedIn(text: string, lang: string): string | null {
+  const parts = text.split(/[,;.!]+| (?:and|und|et|y|e) /iu).filter((x) => x.trim());
+  const all = parts.map((x) => {
+    const d = degreeIn(x, lang, { studio: true });
+    return d?.minds && !d.asks ? d : null;
+  });
+  if (!all.some(Boolean)) return null;
+  return parts
+    .map((x, i) => (all[i] ? howMuch(all[i].means, x, langOf(x, lang)) : x.trim()))
+    .join(", ");
+}
+
 /** Whose name has all the words, or where nobody's has, any of them: "Scott Buckley" is one person, "Satie and Chopin" are two. */
 function by(cat: Catalogue, names: readonly string[]): Track[] {
   const one = cat.tracks.filter((t) => names.length && names.every((n) => isBy(t, [n])));
@@ -249,6 +263,9 @@ function by(cat: Catalogue, names: readonly string[]): Track[] {
 }
 
 export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): Brief {
+  // "too sad": whoever minds how the open piece is wants it the other way
+  const minds = o.project ? mindedIn(text, o.lang ?? "en") : null;
+  if (minds) return readBrief(minds, cat, o);
   // "ein Techno-Stück"
   const whole = text
     .trim()
