@@ -422,7 +422,13 @@ test("say: a new speed is a record's own, and of both where they walk in step", 
   }) as [ReturnType<typeof createDeck>, ReturnType<typeof createDeck>];
   const silent = new Proxy({}, { get: () => () => {} }) as Strip;
   const desk = createDesk({ decks, strips: [silent, silent], now: () => clock.t });
-  const beat = { groove: () => null, setKey() {}, setBpm() {}, stop() {} } as unknown as Beat;
+  const beat = {
+    groove: () => null,
+    setKey() {},
+    setBpm() {},
+    setLevel() {},
+    stop() {},
+  } as unknown as Beat;
   const change = (words: string, deck: 0 | 1) => {
     const t = readSay(words, CAT, { ...saidIn("en"), lang: "en", loaded: true }).change;
     assert.ok(t, words);
@@ -473,6 +479,7 @@ test("say: a change is carried out with the pads of the desk, and taken back who
     setBass() {},
     setKey() {},
     setBpm() {},
+    setLevel() {},
     groove: () => null,
     setGroove: (n: string) => done.push(n),
     start: () => done.push("start"),

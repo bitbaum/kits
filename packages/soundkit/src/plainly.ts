@@ -16,7 +16,17 @@ import { degreeIn, howMuch, type Degree } from "./degree.js";
 import type { Ear } from "./ear.js";
 import { clockIn, endingIn } from "./ending.js";
 import { folded } from "./letters.js";
-import { measured, sideIn, stepsIn, THEN, type Length } from "./moves.js";
+import {
+  endOf,
+  measured,
+  moveIn,
+  sideIn,
+  stepsIn,
+  THEN,
+  unwanted,
+  type DeckMove,
+  type Length,
+} from "./moves.js";
 import { plain } from "./names.js";
 import { bare, langFrom, langOf, saidIn, type Lang } from "./said.js";
 import { readSay, type Say } from "./say.js";
@@ -61,6 +71,17 @@ const ENOUGH = {
   empty: 0.8,
   /** What is not so easily taken back. */
   careful: 0.8,
+  /** "Stop doing that": of what is not wanted. */
+  unwanted: 0.55,
+};
+/** The plain words for the end of a move. */
+const ENDED: Partial<Record<DeckMove["do"], string>> = {
+  unloop: "stop the loop",
+  forwards: "forwards",
+  unmute: "unmute it",
+  hands: "I mix myself",
+  unrecord: "stop recording",
+  enough: "stop scratching",
 };
 /** How sure it has to be of each half of a sentence, so that they are two things and not one said twice; and how sure of the whole, so that nobody looks at the halves. */
 const HALVES = { and: 0.5, comma: 0.55, whole: 0.985, seen: 0.01 };
@@ -261,8 +282,15 @@ const FELT: Record<string, string> = {
   wilder: "livelier",
 };
 
+/** "No, slower": not what was done, but this. */
+const NO_BUT = /^\s*(?:no|nope|nah|nein|nee|nö|non|não|nao)\s*[,.!:;–—-]+\s*(?=\p{L}|\d)/iu;
+/** What somebody says instead: "no, loop it" is "loop it" in place of what was done last; null where nothing is put right. */
+export const insteadIn = (text: string): string | null =>
+  NO_BUT.test(text) ? text.replace(NO_BUT, "") : null;
+
 /** What was said, one thing after the other; as it was said, unless the ear knows better. */
-export function plainly(text: string, cat: Catalogue, o: PlainOptions): Plain[] {
+export function plainly(said: string, cat: Catalogue, o: PlainOptions): Plain[] {
+  const text = ((o.loaded ?? true) && insteadIn(said)) || said;
   const page = langFrom(o.lang ?? "en");
   const loaded = o.loaded ?? true;
   const ear: Ear = o.ear ?? (() => []);
@@ -274,9 +302,16 @@ export function plainly(text: string, cat: Catalogue, o: PlainOptions): Plain[] 
   /** Is it one of the phrases in the lists, with one word more at the most? */
   const isInTheLists = (words: string): boolean => {
     const lang = langOf(words, page);
-    const { heard: phrases } = hearTouch(bare(words, lang), saidIn(lang).touches);
+    // "the left one louder" is "louder"
+    const { rest } = sideIn(words, lang);
+    const { heard: phrases } = hearTouch(bare(rest, lang), saidIn(lang).touches);
     const count = (s: string) => s.trim().split(/\s+/).length;
-    return phrases.length === 1 && count(words) <= count(phrases[0] as string);
+    return phrases.length === 1 && count(rest) <= count(phrases[0] as string);
+  };
+  /** " on the left one", where the words say of which record they are and the meaning is about one. */
+  const sideOf = (words: string, means: string, lang: Lang): string => {
+    const { on } = OF_NO_SIDE.has(means) ? {} : sideIn(words, lang);
+    return on === undefined ? "" : ` on the ${on === "other" ? on : on ? "right" : "left"} one`;
   };
   type Known = { as: "order" | keyof typeof ENOUGH; change?: Touch };
   /** What the word lists make of it. */
@@ -320,10 +355,7 @@ export function plainly(text: string, cat: Catalogue, o: PlainOptions): Plain[] 
     const wish = k.as === "wish" || (k.as === "music" && best.sure < 0.85);
     if (wish && !minds && OR_A_WISH.has(best.means)) return null;
     const lang = langOf(words, page);
-    const { on } = OF_NO_SIDE.has(best.means) ? {} : sideIn(words, lang);
-    const side =
-      on === undefined ? "" : ` on the ${on === "other" ? on : on ? "right" : "left"} one`;
-    const said = filled(best.means, words, lang) + side;
+    const said = filled(best.means, words, lang) + sideOf(words, best.means, lang);
     // what the lists have heard besides is not to be lost, nor how much of it
     const does = k.change && !stepsIn(said, "en")[0]?.move && read(said, "en").change;
     const is = k.change && does ? compared(k.change, does) : "other";
@@ -342,7 +374,9 @@ export function plainly(text: string, cat: Catalogue, o: PlainOptions): Plain[] 
     const degree = loaded || said?.asks ? said : null;
     const wanted = ({ means, asks }: Degree) => {
       const other = (o.listening || asks) && FELT[means];
-      const plainer = other ? `something ${other}` : howMuch(means, words, lang);
+      const plainer = other
+        ? `something ${other}`
+        : howMuch(means, words, lang) + sideOf(words, means, lang);
       return {
         plain: { words: plainer, lang: "en" as Lang, means, sure: 1 },
         means,
@@ -353,6 +387,25 @@ export function plainly(text: string, cat: Catalogue, o: PlainOptions): Plain[] 
     if (degree?.minds && (!degree.asks || FELT[degree.means])) return wanted(degree);
     const k = known(words);
     if (k.as === "order") return { plain: as(words), means, sure: 1, known: true };
+    // "don't let it go round and round": the end of what the ear hears in the rest
+    const not = loaded && !o.studio ? unwanted(words, lang) : null;
+    if (not && k.as === "change") return { plain: as(words), means, sure: 1, known: true };
+    const [refused] = not ? ear(not) : [];
+    if (refused && refused.sure >= ENOUGH.unwanted) {
+      const move = moveIn(refused.means, "en");
+      const end = move && endOf(move);
+      const plainer = end && ENDED[end.do];
+      if (plainer) {
+        const all = plainer + sideOf(words, refused.means, lang);
+        const { sure } = refused;
+        return {
+          plain: { words: all, lang: "en", means: plainer, sure },
+          means: plainer,
+          sure,
+          known: true,
+        };
+      }
+    }
     if (degree && k.as !== "change") return wanted(degree);
     const right = k.as === "change" || k.as === "wish" ? words : mended(words, lang, cat);
     const slip = right !== words ? known(right) : null;

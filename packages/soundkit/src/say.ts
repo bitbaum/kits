@@ -153,7 +153,7 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
   const touches = o.touches ?? TOUCHES;
   // said to a record that plays, a word is first what it does to the sound: "silencia" is no "silencio"
   const line = o.lang ? bare(words, o.lang, o.loaded ? NONE : undefined) : words;
-  const heard = hearTouch(line, touches);
+  const heard = hearTouch(line, touches, { apart: true });
   const wish = readWish(line, cat, lexicon);
   const missed = small(wish.unknown);
   const unknown = heard.unknown.filter((w) => missed.has(folded(w)));

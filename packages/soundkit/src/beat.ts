@@ -296,6 +296,9 @@ export function tapTempo(times: readonly number[]): number | null {
   return bpm >= 40 && bpm <= 220 ? Math.round(bpm * 2) / 2 : null;
 }
 
+/** Beside a piece evened to -20 LUFS, about as loud as it. */
+export const BEAT_LEVEL = 0.45;
+
 export type BeatOptions = {
   ctx: BaseAudioContext;
   to: AudioNode;
@@ -350,7 +353,7 @@ export type Beat = {
 export function createBeat(o: BeatOptions): Beat {
   const { ctx } = o;
   const out = ctx.createGain();
-  let level = 0.45; // beside a piece evened to -20 LUFS, about as loud as it
+  let level = BEAT_LEVEL;
   out.gain.value = level;
   out.connect(o.to);
   const kit = drumKit(ctx, out);

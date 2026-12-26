@@ -40,7 +40,9 @@ export type DeckMove =
   /** Silent while it runs on, and back; this one alone, the other silent; the drums alone. */
   | { do: "mute" | "unmute" | "only" | "drums" }
   /** A voice or an instrument alone, or without it: a finished recording cannot be taken apart. */
-  | { do: "apart" };
+  | { do: "apart" }
+  /** Whatever goes on by itself ends here: a scratch, a build-up, a loop, a fade, a going-over. */
+  | { do: "enough" };
 
 type Name =
   | Exclude<DeckMove["do"], "go" | "place" | "ahead" | "behind">
@@ -69,7 +71,7 @@ type Name =
  */
 const SAID: Record<Name, readonly [string, string, string, string, string]> = {
   loop: [
-    "loop, loop it, loop on, loop here, loop this bit, loop this part, loop that bit, loop that part, make a loop, make it a loop, make a loop here, set a loop, put it in a loop, put it on loop, keep looping, hold this part, hold this bit, hold it here, repeat this part, repeat this bit, repeat that part, repeat that bit, " +
+    "loop, loop it, loop on, loop here, loop this bit, loop this part, loop that bit, loop that part, make a loop, make it a loop, make a loop here, set a loop, put it in a loop, put it on loop, keep looping, hold this part, hold this bit, hold it here, repeat this part, repeat this bit, repeat that part, repeat that bit, round and round, go round and round, let it go round and round, make it go round and round, go in circles, let it go in circles, " +
       "loop #, loop it for #, loop for #, loop the next #, repeat #, repeat the next #, a loop of #, make a loop of #, a # loop, # loop, make a # loop",
     "loop, loopen, loop das, loope das, das loopen, loop an, loop hier, schleife, eine schleife, in schleife, als schleife, schleife an, in einer schleife, mach eine schleife, mach eine schleife daraus, mach daraus eine schleife, mach daraus einen loop, mach einen loop, mach einen loop daraus, wiederhole diese stelle, wiederhol diese stelle, wiederhole die stelle, diese stelle wiederholen, die stelle wiederholen, halte diese stelle, " +
       "loop #, loope #, # loopen, # wiederholen, wiederhole #, wiederhol #, schleife über #, schleife von #, eine schleife von #, loop über #, loop von #, ein loop von #, # loop, # schleife",
@@ -77,7 +79,7 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
       "boucle #, boucle de #, boucle sur #, une boucle de #, fais une boucle de #, répète #, # en boucle",
     "bucle, en bucle, haz un bucle, haz un bucle aquí, ponlo en bucle, ponla en bucle, pon esto en bucle, loop, en loop, haz un loop, ponlo en loop, ponla en loop, pon esto en loop, repite esta parte, repite este trozo, repite este pedazo, " +
       "bucle de #, un bucle de #, haz un bucle de #, loop de #, un loop de #, haz un loop de #, repite #",
-    "loop, em loop, faz um loop, faça um loop, faz um loop aqui, coloca em loop, coloca isso em loop, põe em loop, põe isso em loop, deixa em loop, bota em loop, bota isso em loop, repete essa parte, repete esta parte, repete esse trecho, repete este trecho, " +
+    "loop, em loop, faz um loop, faça um loop, faz um loop aqui, coloca em loop, coloca isso em loop, põe em loop, põe isso em loop, deixa em loop, bota em loop, bota isso em loop, repete essa parte, repete esta parte, repete esse trecho, repete este trecho, fica girando, fazer loop, " +
       "loop de #, um loop de #, faz um loop de #, faça um loop de #, repete #",
   ],
   last: [
@@ -289,9 +291,9 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
   scratch: [
     "scratch, scratch it, do a scratch, make a scratch, scratching, scratch the record, some scratching, add a scratch",
     "scratch, scratchen, scratche, scratch das, scratche das, mach einen scratch, scratch die platte, kratz",
-    "scratch, scratche, scratcher, scratche ça, fais un scratch, scratche le disque",
-    "scratch, haz un scratch, haz scratch, scratchea, rasca, rasca el disco",
-    "scratch, faz um scratch, faz scratch, dá um scratch, arranha, arranha o disco",
+    "scratch, scratche, scratcher, scratche ça, fais un scratch, scratche le disque, scratcher le disque, faire un scratch",
+    "scratch, haz un scratch, haz scratch, scratchea, rasca, rasca el disco, scratchear, rascar, hacer scratch",
+    "scratch, faz um scratch, faz scratch, dá um scratch, arranha, arranha o disco, scratchar, arranhar, fazer scratch, fazer um scratch",
   ],
   build: [
     "build, build it up, build up, a build up, buildup, do a build up, make a build up, add a build up, build up the tension, build the tension, build tension, tension, more tension, raise the tension, riser, a riser, add a riser, build it up and drop it, build up and drop, build it up and drop, build up then drop, make it rise, get ready for the drop, " +
@@ -360,6 +362,13 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
     "arrête l'enregistrement, arrête d'enregistrer, stoppe l'enregistrement, coupe l'enregistrement, fin de l'enregistrement, termine l'enregistrement",
     "para la grabación, detén la grabación, deja de grabar, para de grabar, termina la grabación, fin de la grabación",
     "para a gravação, para de gravar, encerra a gravação, termina a gravação, desliga a gravação, fim da gravação",
+  ],
+  enough: [
+    "stop scratching, stop scratching it, no more scratching, stop the scratch, stop the scratching, stop the build-up, stop building up, stop building it up, call off the build-up, cancel the build-up, stop fading, stop fading out, stop the fade, stop the transition, cancel the transition, don't go over yet, not yet, hold on",
+    "hör auf zu scratchen, nicht mehr scratchen, kein Scratch mehr, stopp den Aufbau, brich den Aufbau ab, Aufbau abbrechen, nicht mehr aufbauen, nicht mehr ausblenden, Übergang abbrechen, brich den Übergang ab, noch nicht, noch nicht rübergehen",
+    "arrête de scratcher, plus de scratch, arrête la montée, annule la montée, arrête le fondu, arrête la transition, annule la transition, pas encore, pas tout de suite",
+    "deja de hacer scratch, para de hacer scratch, no más scratch, para la subida, cancela la subida, cancela la transición, para la transición, todavía no, aún no",
+    "para de fazer scratch, chega de scratch, para a subida, cancela a subida, cancela a transição, para a transição, ainda não, para de subir",
   ],
   apart: [
     "only the vocals, only the voice, just the vocals, just the voice, isolate the vocals, isolate the voice, solo the vocals, solo the voice, without the vocals, without the voice, without the singing, remove the vocals, remove vocals, remove the voice, remove the singing, take out the vocals, take out the voice, take out the singing, take the vocals out, take the voice out, take away the vocals, take away the voice, mute the vocals, mute the voice, kill the vocals, drop the vocals, only the instrumental, just the instrumental, " +
@@ -534,9 +543,81 @@ function inTime(line: string, long: Length | undefined, rows: Map<string, Name>)
   return { ...move, long: long ?? pace } as DeckMove;
 }
 
+/** What says that something is not to be, before it and around it. */
+const NOT: Record<Lang, readonly RegExp[]> = {
+  en: [
+    /^(?:please |can you |could you |will you |would you |just |ok |okay )*(?:stop|quit|don'?t|do not|no more|never|not|enough(?: of| with)?(?: the| that)?) (.+?)(?: any ?more| again| now| please| already)*$/,
+  ],
+  de: [
+    /^(?:bitte |jetzt |und |ok )*hor(?:t|en sie)?(?: bitte| mal| jetzt| endlich)* auf(?: damit)?,? (?:(?:es|das|sie|ihn|die platte) )?(?:zu |mit (?:dem|der|den|diesem) )?(.+?)(?: bitte| jetzt)*$/,
+    /^(?:bitte |jetzt )*hor(?: bitte| mal| jetzt| endlich)* mit (?:dem |der |den |diesem )?(.+?) auf(?: bitte)?$/,
+    /^(?:bitte |jetzt )*(?:schluss|genug|stopp?)(?: mit)?(?: dem| der| den| das| die)? (.+?)(?: jetzt| bitte)*$/,
+    /^(?:bitte |jetzt )*(?:keine?n?|nicht)(?: mehr)? (.+?)(?: mehr| bitte| jetzt)*$/,
+    /^(.+?) nicht(?: mehr)?((?: (?!mehr).+)?)$/,
+  ],
+  fr: [
+    /^(?:s'il te plait |stp |ok )*(?:arretez?|cessez?|stop)(?: de | d'| avec (?:le |la |les |l')?| le | la | les | l'| )(.+?)(?: maintenant| stp| s'il te plait)*$/,
+    /^(?:ne |n')(.+?) (?:pas|plus)((?: .+)?)$/,
+    /^(?:plus de |pas de |assez de |fini les? |fini la )(.+)$/,
+    /^(\S+?) (?:pas|plus)((?: .+)?)$/,
+  ],
+  es: [
+    /^(?:por favor |ya |ok )*(?:deja de|dejad de|para de|basta de|no mas|ya no|no|sin mas) (.+?)(?: mas| por favor| ahora)*$/,
+  ],
+  pt: [
+    /^(?:por favor |ja |ok )*(?:para de|pare de|chega de|nao|sem mais|deixa de) (.+?)(?: mais| por favor| agora)*$/,
+  ],
+};
+/** "Stop scratching it", "hör auf zu loopen", "ne joue pas à l'envers": what is not wanted, without the words that say so; null where nothing says so. */
+export function unwanted(text: string, lang: Lang): string | null {
+  // "no, loop it" wants it
+  if (/^\s*\p{L}+\s*,/u.test(text)) return null;
+  const s = tidied(folded(text).replace(/[.!?]+$/g, ""));
+  for (const not of NOT[lang]) {
+    const [, what, after = ""] = not.exec(s) ?? [];
+    if (what) return tidied(what + after);
+  }
+  return null;
+}
+/** What ends each of them. */
+const END_OF: Partial<Record<DeckMove["do"], DeckMove["do"]>> = {
+  loop: "unloop",
+  backwards: "forwards",
+  mute: "unmute",
+  drums: "unmute",
+  only: "unmute",
+  pilot: "hands",
+  record: "unrecord",
+  scratch: "enough",
+  build: "enough",
+  fade: "enough",
+  go: "enough",
+};
+/** How a move is taken back that somebody does not want, or no longer; null where it has no end. */
+export const endOf = (move: DeckMove): DeckMove | null => {
+  const end = END_OF[move.do];
+  return end ? ({ do: end } as DeckMove) : null;
+};
+/** "Looping it" is "loop it", "muting" is "mute". */
+const DOING = /^([a-z]{2,}?)(?:([bdgmnprt])\2)?ing(?= |$)/;
+
 /** What a hand would do, where that is all that was said; else null. */
 export function moveIn(text: string, lang = "en"): DeckMove | null {
   const own = langFrom(lang);
+  const wanted = moveWanted(text, own);
+  if (wanted) return wanted;
+  for (const l of [own, ...LANGS.filter((x) => x !== own)]) {
+    const not = unwanted(text, l);
+    if (!not) continue;
+    const said = l === "en" ? ["$1$2", "$1$2e", "$1$2$2"].map((x) => not.replace(DOING, x)) : [];
+    for (const what of new Set([not, ...said])) {
+      const move = moveWanted(what, l);
+      if (move) return endOf(move);
+    }
+  }
+  return null;
+}
+function moveWanted(text: string, own: Lang): DeckMove | null {
   for (const l of [own, ...LANGS.filter((x) => x !== own)]) {
     const { line, long, at } = measured(text, l);
     const rows = rowsIn(l);

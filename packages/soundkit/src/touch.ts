@@ -7,7 +7,7 @@
  * `applyTouch` carries it out either way.
  */
 import type { Track } from "./catalogue.js";
-import { GROOVES, grooveFor, type Beat } from "./beat.js";
+import { BEAT_LEVEL, GROOVES, grooveFor, type Beat } from "./beat.js";
 import type { Deck } from "./deck.js";
 import type { Desk } from "./desk.js";
 import { folded } from "./letters.js";
@@ -36,6 +36,8 @@ export type Touch = {
   high?: number;
   /** How loud, from where it is: -1 to 1. */
   level?: number;
+  /** The same for the drums beside a record; above 0 they come in where there are none. */
+  drums?: number;
   /** What moves by itself, 0 to 1: an unsteady tape, notches that wander through the sound, from side to side. */
   wow?: number;
   swirl?: number;
@@ -175,7 +177,7 @@ const SKIP = small(
   "a an the and with to of in on at it it's this that song piece music track put make turn into some please like give me want i " +
     "would let lets let's have has under over behind be sound sounds bit also then its is effect effects take",
 );
-export const NO = small("no not without remove stop less off out away drop kill mute");
+export const NO = small("no not don't dont without remove stop less off out away drop kill mute");
 const YES = small("but with add more plus");
 const LITTLE = small("little slightly subtle gently touch");
 const LOTS = small("very lots lot heavy heavily really extremely much massive");
@@ -199,6 +201,8 @@ export function readTouch(text: string, words: TouchWords = TOUCHES): ReadTouch 
 export function hearTouch(
   text: string,
   words: TouchWords = TOUCHES,
+  /** `apart`: the drums are played beside a record, and "louder drums" are louder than it. */
+  o: { apart?: boolean } = {},
 ): ReadTouch & { left: (string | null)[]; heard: string[] } {
   const touch: Touch = {};
   const unknown: string[] = [];
@@ -222,7 +226,7 @@ export function hearTouch(
   const key = w.map(folded);
 
   // first what each word means, "?" being one that is not known
-  const said: (Touch | TouchGrade | "," | "?")[] = [];
+  const said: Meaning[] = [];
   for (let i = 0; i < key.length; i++) {
     const one = key[i] as string;
     if (/^[,.;:!?]$/.test(one)) {
@@ -269,17 +273,28 @@ export function hearTouch(
     const before = done.length;
     let no = false;
     let much = 1;
+    const loud = o.apart ? thought.find(isLoudness) : undefined;
+    const theirs = loud && thought.some((x, i) => isDrums(x) && thought[i - 1] !== "yes");
     thought.forEach((as, i) => {
-      const x = as === "off" ? (i === thought.length - 1 ? "no" : "skip") : as;
+      if (theirs && isDrums(as)) return;
+      const x =
+        as === "off"
+          ? i === thought.length - 1
+            ? "no"
+            : "skip"
+          : theirs && as === loud
+            ? OF_THE_DRUMS(loud)
+            : as;
       if (typeof x === "object") {
         done.push({ touch: x, no, much });
         much = 1;
         return;
       }
-      if (x === "yes") no = false;
+      // "without drums, but with echo"; "don't add a beat" and "no more echo" still want none
+      if (x === "yes" && thought[i - 1] !== "no") no = false;
       if (x !== "no" && x !== "little" && x !== "lots") return;
       const rest = thought.slice(i + 1);
-      const next = rest.indexOf("yes");
+      const next = rest.indexOf("yes", 1);
       const about = x === "no" && next >= 0 ? rest.slice(0, next) : rest;
       const last = done[done.length - 1];
       const ahead = about.some((y) => typeof y === "object" || y === "?");
@@ -297,6 +312,14 @@ export function hearTouch(
   if (share && touch.rate) touch.rate = 1 + (Math.sign(touch.rate - 1) * Number(share[1])) / 100;
   return { touch, unknown, left, heard };
 }
+
+type Meaning = Touch | TouchGrade | "," | "?";
+/** "Drums", and no more than that. */
+const isDrums = (x: Meaning | undefined): boolean =>
+  typeof x === "object" && x.beat === true && Object.keys(x).length === 1;
+/** "Louder", "too loud". */
+const isLoudness = (x: Meaning): x is Touch => typeof x === "object" && x.level !== undefined;
+const OF_THE_DRUMS = ({ level }: Touch): Touch => ({ drums: level });
 
 function add(to: Touch, t: Touch, no: boolean, much: number) {
   const most = (v: number) => Math.max(-1, Math.min(1, v * much));
@@ -332,6 +355,7 @@ function add(to: Touch, t: Touch, no: boolean, much: number) {
     if (v !== undefined) to[k] = no ? -1 : most(v);
   }
   if (t.level !== undefined && !no) to.level = most(t.level);
+  if (t.drums !== undefined && !no) to.drums = most(t.drums);
   if (t.reset && !no) to.reset = true;
 }
 
@@ -444,6 +468,7 @@ export function applyTouchToDeck(
     d.setTranspose(0);
     if (was !== 1 && lead === d && !inStep) d.setRate(1);
     if (t.beat === undefined) beat.stop();
+    beat.setLevel(BEAT_LEVEL);
   }
   const pads = padsOf(t, !inStep && !isStep(t.rate ?? 1));
   for (const p of PADS) {
@@ -465,8 +490,13 @@ export function applyTouchToDeck(
 
   const steady = (d.grid()?.steady ?? 0) >= 0.6;
   const own = d.state().bpm;
+  // whoever holds a record back and says "faster" lets it go
+  const letGo = !!t.rate && t.rate > 1 && !isStep(t.rate) && t.pads?.slow === undefined;
+  const freed = letGo && desk.pads.on(deck).slow > 0;
+  if (freed) desk.pads.set(deck, "slow", 0);
+  const byHand = t.rate !== undefined && t.rate < 1 && pads.slow !== undefined;
   if (t.rate === 1) lead.setRate(1);
-  else if (t.rate !== undefined && pads.slow === undefined)
+  else if (t.rate !== undefined && !byHand && !freed)
     // "half speed" is half of its own, however it was bent before
     lead.setRate((isStep(t.rate) && !isStep(was) ? 1 : was) * t.rate);
   else if (t.bpm !== undefined && steady && own) {
@@ -486,15 +516,19 @@ export function applyTouchToDeck(
     beat.stop();
     return both;
   }
-  if (t.beat)
+  // "louder drums" is half as loud again; where there are none yet it is drums
+  const drums = t.beat ?? ((t.drums ?? 0) > 0 && !beat.playing() ? true : undefined);
+  if (t.drums && beat.playing())
+    beat.setLevel(Math.min(1, Math.max(0.05, beat.level() * 4 ** t.drums)));
+  if (drums)
     beat.setGroove(
-      t.beat === true ? (beat.groove() ?? grooveFor(piece)) : t.beat,
+      drums === true ? (beat.groove() ?? grooveFor(piece)) : drums,
       steady ? s.bpm : undefined,
     );
   else if (t.bass && !back && !beat.groove())
     beat.setGroove(grooveFor(piece), steady ? s.bpm : undefined);
   beat.setKey(piece?.key ?? piece?.sound?.keyIn ?? null, s.transpose);
   if (t.bpm !== undefined) beat.setBpm(t.bpm);
-  if (t.beat || (t.bass && !back) || (t.bpm !== undefined && beat.groove())) beat.start();
+  if (drums || (t.bass && !back) || (t.bpm !== undefined && beat.groove())) beat.start();
   return both;
 }

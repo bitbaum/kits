@@ -421,7 +421,9 @@ function kitBy(
 
 /** What only a record on a deck can do, as a track that is made does it: what wanders is its tape, the treble its tone. It has no middle to turn. */
 function asMade<T extends { touch: Touch; unknown: string[] }>(h: T, words: string): T {
-  const { swirl, sway, high, mid, ...touch } = h.touch;
+  // how loud its drums are is read from the words, as it is for every part
+  const { swirl, sway, high, mid, drums, ...touch } = h.touch;
+  if (drums) touch.beat ??= true;
   const wander = Math.max(swirl ?? 0, sway ?? 0) * 0.6;
   if (wander) touch.wow = Math.max(touch.wow ?? 0, wander);
   if (high) touch.tone = Math.max(-1, Math.min(1, (touch.tone ?? 0) + 0.4 * high));

@@ -26,7 +26,13 @@ export type Command =
   | "louder"
   | "quieter"
   /** What it is that plays, and who made it. */
-  | "what";
+  | "what"
+  /** How fast it is, and in which key. */
+  | "facts"
+  /** Why two pieces go together, or do not. */
+  | "why"
+  /** What can be said or done here. */
+  | "help";
 
 /**
  * One row for each, in five languages. A sentence is put in its shortest form
@@ -49,11 +55,11 @@ const WORDS: Record<Command, readonly [string, string, string, string, string]> 
     "para, pare, parar, pausa, silêncio, para a música, pare a música, parar a música, desliga, desligar, desliga a música, tira a música, chega, basta",
   ],
   undo: [
-    "undo, undo it, take it back, go back, one step back, back, revert, as before, like before, as it was before",
-    "rückgängig, mach das rückgängig, zurück, geh zurück, ein schritt zurück, wie vorher, wie zuvor",
-    "annule, annuler, annule ça, retour, reviens, reviens en arrière, comme avant",
-    "deshacer, deshaz, deshazlo, atrás, vuelve atrás, como antes",
-    "desfazer, desfaz, desfaça, volta, voltar, como antes",
+    "undo, undo it, take it back, go back, one step back, back, revert, as before, like before, as it was before, cancel, cancel it, never mind, nevermind, forget it, forget about it, don't, please don't, don't do it, not like that, rather not",
+    "rückgängig, mach das rückgängig, zurück, geh zurück, ein schritt zurück, wie vorher, wie zuvor, abbrechen, brich ab, brich das ab, vergiss es, vergiss das, lass es, lass es sein, lass das sein, doch nicht, lieber nicht, mach das nicht, tu das nicht, nicht so, so nicht",
+    "annule, annuler, annule ça, retour, reviens, reviens en arrière, comme avant, laisse tomber, oublie, oublie ça, ne fais pas ça, fais pas ça, pas comme ça, finalement non",
+    "deshacer, deshaz, deshazlo, atrás, vuelve atrás, como antes, cancela, cancélalo, olvídalo, olvídate, no hagas eso, no hagas esto, no lo hagas, así no, mejor no",
+    "desfazer, desfaz, desfaça, volta, voltar, como antes, cancela, cancelar, esquece, esquece isso, deixa pra lá, deixa para lá, não faz isso, não faça isso, assim não, melhor não",
   ],
   redo: [
     "redo, redo it, forward again",
@@ -91,11 +97,11 @@ const WORDS: Record<Command, readonly [string, string, string, string, string]> 
     "de novo, outra vez, mais uma vez, repete, repetir, repita, repete isso, toca de novo, toque de novo, toca outra vez, toca isso de novo, toca isso outra vez, põe isso de novo, do começo, do início, desde o começo, desde o início, começa de novo, recomeça, recomeçar, volta ao começo, volta para o começo, volta ao início",
   ],
   love: [
-    "I love it, love it, I like it, like it, this is great, this is good, this is beautiful, this is lovely, this is amazing, this is wonderful, this is nice, this is perfect, this is awesome, how beautiful, how lovely, heart it, add to favourites, add to favorites, add it to my favourites, add it to my favorites, add it to favourites, add it to favorites",
-    "ich liebe das, das liebe ich, liebe ich, ich mag das, das mag ich, mag ich, gefällt mir, gefällt mir gut, das gefällt mir, das gefällt mir gut, mir gefällt das, das ist schön, das ist wunderschön, das ist toll, das ist gut, das ist super, das ist grossartig, das ist perfekt, wie schön, zu den favoriten",
-    "j'aime, j'aime ça, j'adore, j'adore ça, ça me plaît, c'est beau, que c'est beau, c'est belle, c'est magnifique, c'est super, c'est génial, c'est parfait, c'est joli, ajoute aux favoris, ajoute ça aux favoris",
-    "me gusta, me gusta esto, esto me gusta, me encanta, me encanta esto, esto me encanta, es preciosa, es precioso, es hermosa, es hermoso, es bonita, es bonito, es genial, es perfecta, qué bonito, qué bonita, qué lindo, qué linda, añadir a favoritos",
-    "gosto, eu gosto, gosto disso, eu gosto disso, gostei, gostei disso, adoro, eu adoro, adorei, adoro isso, eu adoro isso, amo, eu amo, amei, amo isso, eu amo isso, que lindo, que linda, é lindo, é linda, isso é lindo, isso é linda, isso é perfeito, isso é bom, muito bom, adicionar aos favoritos",
+    "I love it, love it, I like it, like it, this is great, this is good, this is beautiful, this is lovely, this is amazing, this is wonderful, this is nice, this is perfect, this is awesome, how beautiful, how lovely, heart it, add to favourites, add to favorites, add it to my favourites, add it to my favorites, add it to favourites, add it to favorites, perfect, it's perfect",
+    "ich liebe das, das liebe ich, liebe ich, ich mag das, das mag ich, mag ich, gefällt mir, gefällt mir gut, das gefällt mir, das gefällt mir gut, mir gefällt das, das ist schön, das ist wunderschön, das ist toll, das ist gut, das ist super, das ist grossartig, das ist perfekt, wie schön, zu den favoriten, perfekt, wunderbar, wunderschön",
+    "j'aime, j'aime ça, j'adore, j'adore ça, ça me plaît, c'est beau, que c'est beau, c'est belle, c'est magnifique, c'est super, c'est génial, c'est parfait, c'est joli, ajoute aux favoris, ajoute ça aux favoris, parfait, magnifique",
+    "me gusta, me gusta esto, esto me gusta, me encanta, me encanta esto, esto me encanta, es preciosa, es precioso, es hermosa, es hermoso, es bonita, es bonito, es genial, es perfecta, qué bonito, qué bonita, qué lindo, qué linda, añadir a favoritos, perfecto, perfecta, es perfecto, precioso, preciosa",
+    "gosto, eu gosto, gosto disso, eu gosto disso, gostei, gostei disso, adoro, eu adoro, adorei, adoro isso, eu adoro isso, amo, eu amo, amei, amo isso, eu amo isso, que lindo, que linda, é lindo, é linda, isso é lindo, isso é linda, isso é perfeito, isso é bom, muito bom, adicionar aos favoritos, perfeito, perfeita, está perfeito, tá perfeito, maravilhoso, maravilhosa",
   ],
   never: [
     "I don't like it, I do not like it, don't like it, I hate it, dislike, never again, never play it again, don't play it again, don't play it any more, don't play it anymore, not for me, this is not for me, this isn't for me, not my taste, not my thing, this is not my taste, this is not my thing, hide it, this is bad, this is awful, this is terrible",
@@ -131,6 +137,27 @@ const WORDS: Record<Command, readonly [string, string, string, string, string]> 
     "encore comme ça, plus comme ça, quelque chose comme ça, encore du comme ça, dans le même genre, du même genre, dans le même style, du même style, similaire, quelque chose de similaire, un truc similaire, des morceaux similaires, musique similaire, pareil, même ambiance, la même ambiance, dans cette veine",
     "más así, más como esto, algo así, algo como esto, más de esto, más de lo mismo, parecido, parecida, algo parecido, similar, algo similar, música parecida, canciones parecidas, del mismo estilo, en el mismo estilo, en la misma línea",
     "mais assim, mais como isso, algo assim, algo como isso, mais disso, mais dessas, mais do mesmo, parecido, parecida, algo parecido, similar, algo similar, música parecida, músicas parecidas, do mesmo estilo, no mesmo estilo, na mesma linha",
+  ],
+  facts: [
+    "how fast is it, how slow is it, what tempo is it, what is the tempo, which tempo is it, what tempo, what speed is it, what is the speed, how many bpm, how many bpm is it, how many bpm does it have, how many bpm has it, what bpm is it, what is the bpm, which bpm, bpm, how many beats per minute, how many beats a minute, what key is it in, what key is it, which key is it in, which key is it, what is the key, in what key is it, in which key is it, what key, which key, is it in major or minor, is it major or minor",
+    "wie schnell ist das, wie langsam ist das, welches tempo hat das, welches tempo ist das, welches tempo, was ist das tempo, was ist das für ein tempo, was hat das für ein tempo, wie viel bpm, wieviel bpm, wie viele bpm, wie viel bpm hat das, wieviel bpm hat das, wie viele bpm hat das, wie viele schläge pro minute, wie viele schläge pro minute hat das, welche tonart, welche tonart ist das, welche tonart hat das, was ist das für eine tonart, in welcher tonart ist das, in welcher tonart steht das, was ist die tonart, ist das dur oder moll",
+    "quelle vitesse, c'est à quelle vitesse, quel tempo, quel est le tempo, c'est quel tempo, c'est quoi le tempo, combien de bpm, c'est combien de bpm, ça fait combien de bpm, combien de battements par minute, quelle tonalité, quelle est la tonalité, c'est quelle tonalité, c'est en quelle tonalité, c'est dans quelle tonalité, c'est quoi la tonalité, en quelle tonalité, c'est majeur ou mineur",
+    "qué tempo tiene, qué tempo, cuál es el tempo, qué velocidad tiene, a qué velocidad va, a cuánto va, cuántos bpm, cuántos bpm tiene, cuántos bpm son, cuántas pulsaciones por minuto, qué tonalidad, qué tonalidad tiene, en qué tonalidad está, cuál es la tonalidad, qué tonalidad es, en qué tono está, es mayor o menor, qué tan rápido es, qué tan rápido va, qué tan lento es, qué tan lento va, cómo de rápido es, cómo de rápido va",
+    "qual é o tempo, qual o tempo, qual é o andamento, qual o andamento, qual é a velocidade, qual a velocidade, quantos bpm, quantos bpm tem, quantas batidas por minuto, qual é o tom, qual o tom, em que tom está, em que tom é, em que tom tá, qual é a tonalidade, qual a tonalidade, é maior ou menor, qual é a velocidade disso, qual a velocidade disso, qual é o tempo disso, qual o tempo disso, qual é o tom disso, qual o tom disso, quão rápido é",
+  ],
+  why: [
+    "why, why that, why this one, why does it fit, why do they fit, why do they fit together, why don't they fit, why don't they fit together, why doesn't it fit, why does it not fit, why do they go together, why don't they go together, do they fit, do they fit together, does it fit, do they go together, does it go together, do they match, why don't they match, what does not fit, what doesn't fit, how well do they fit, how well does it fit, by what criteria, says who, who said no, who said so, who says so, who says no, who decides, who decides that",
+    "warum, warum das, warum die, wieso, wieso das, warum passt das, warum passen die, warum passen die zusammen, warum passen sie zusammen, warum passen die nicht, warum passen die nicht zusammen, warum passen sie nicht zusammen, warum passt das nicht, warum passt das nicht zusammen, wieso passt das nicht, wieso passen die nicht, passt das, passt das zusammen, passen die, passen die zusammen, passen sie zusammen, was passt nicht, was passt da nicht, wie gut passt das, wie gut passen die zusammen, nach welchen kriterien, wer sagt das, wer sagt nein, wer hat das gesagt, wer entscheidet das",
+    "pourquoi, pourquoi ça, pourquoi celui-là, pourquoi celle-là, pourquoi ça va ensemble, pourquoi ça va bien ensemble, pourquoi ça ne va pas, pourquoi ça va pas, pourquoi ça ne va pas ensemble, pourquoi ça va pas ensemble, est-ce que ça va ensemble, est-ce que ça va bien ensemble, ça va ensemble, ça va bien ensemble, ils vont ensemble, elles vont ensemble, qu'est-ce qui ne va pas, qu'est-ce qui va pas, selon quels critères, qui a dit ça",
+    "por qué, por qué este, por qué esta, por qué ese, por qué esa, por qué encajan, por qué encaja, por qué no encajan, por qué no encaja, encajan, encaja, encajan bien, van bien juntos, van bien juntas, pegan, por qué no pegan, qué no encaja, qué tan bien encajan, según qué criterios, quién lo dice",
+    "por que, por quê, por que essa, por que esse, por que combinam, por que combina, por que não combinam, por que não combina, combinam, combina, combinam bem, ficam bem juntos, ficam bem juntas, o que não combina, com que critérios, quem disse isso",
+  ],
+  help: [
+    "help, help me, I need help, what can I say, what can I say here, what can I do, what can I do here, what can you do, what can I ask, what can I ask you, what can I type, what can I write, what else can I say, what else can I do, how does it work, how does this work, how do I do it, how do I use it, I don't know what to do, I don't know what to say, I'm lost, I am lost, show me what I can do, what are my options, options, commands, ideas, give me ideas, give me some ideas, any ideas, some ideas, what should I do, what should I say",
+    "hilfe, hilf mir, ich brauche hilfe, was kann ich sagen, was kann ich hier sagen, was kann ich machen, was kann ich hier machen, was kann ich tun, was kann ich hier tun, was kann ich schreiben, was kannst du, was kannst du alles, was geht hier, was geht hier alles, was gibt es für möglichkeiten, wie geht das, wie funktioniert das, wie mache ich das, ich weiß nicht was ich machen soll, ich weiß nicht was ich sagen soll, ich weiß nicht weiter, was soll ich machen, was soll ich tun, was soll ich sagen, ideen, hast du ideen, gib mir ideen, befehle, zeig mir was geht",
+    "aide, aide-moi, à l'aide, j'ai besoin d'aide, qu'est-ce que je peux dire, qu'est-ce que je peux dire ici, qu'est-ce que je peux faire, qu'est-ce que je peux faire ici, qu'est-ce que je peux écrire, je peux dire quoi, je peux faire quoi, que puis-je dire, que puis-je faire, que peux-tu faire, qu'est-ce que tu peux faire, qu'est-ce que tu sais faire, tu peux faire quoi, tu sais faire quoi, comment ça marche, comment on fait, comment faire, je ne sais pas quoi faire, je sais pas quoi faire, je ne sais pas quoi dire, je sais pas quoi dire, je fais quoi, je suis perdu, je suis perdue, des idées, donne-moi des idées, tu as des idées",
+    "ayuda, ayúdame, necesito ayuda, qué puedo decir, qué puedo decir aquí, qué puedo hacer, qué puedo hacer aquí, qué puedo escribir, qué puedes hacer, qué sabes hacer, qué más puedo hacer, qué más puedo decir, cómo funciona, cómo funciona esto, cómo se hace, cómo lo hago, no sé qué hacer, no sé qué decir, qué hago, estoy perdido, estoy perdida, ideas, dame ideas, alguna idea",
+    "ajuda, me ajuda, preciso de ajuda, o que posso dizer, o que eu posso dizer, o que posso fazer, o que eu posso fazer, o que posso fazer aqui, o que posso escrever, o que você pode fazer, o que você sabe fazer, o que você faz, o que mais posso fazer, como funciona, como funciona isso, como isso funciona, como se faz, como eu faço, como faço isso, não sei o que fazer, não sei o que dizer, o que eu faço, tô perdido, tô perdida, ideias, me dá ideias, alguma ideia",
   ],
   what: [
     "what is it, which is it, what is playing, which is playing, what is it playing, what is it called, what's the name, what's its name, what's the name of it, what's the title, what am I hearing, what am I listening to, who is it, who is playing, who is singing, who plays it, who sings it, who wrote it, who made it, who composed it, who is it by, who is the artist, who is the composer, who is the singer, tell me more, tell me about it, tell me more about it, more about it, about it",
