@@ -3379,7 +3379,7 @@ a.ck-turn-chip:hover {
   margin: 0;
   padding: 0;
   border: 0;
-  background: var(--ck-bg);
+  background: var(--ck-page);
   color: var(--ck-fg);
   font-family: var(--ck-font);
 }
