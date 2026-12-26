@@ -152,7 +152,7 @@ test("an email sign-in link to a new address reports the new person exactly once
 });
 
 test("a first OIDC sign-in reports the new person once, as that provider", async () => {
-  const fixture = oidcFixture();
+  const fixture = oidcFixture({ extraClaims: { idp: "Google" } });
   fixture.install();
   const h = await harness({
     site: {
@@ -186,6 +186,19 @@ test("a first OIDC sign-in reports the new person once, as that provider", async
     assert.equal(h.created.length, 1);
     assert.equal(h.created[0].providerId, "orangecat");
     assert.equal(h.created[0].userId, person.id);
+    // The provider behind the way, as its id_token named it, for the account
+    // page; nobody signed out gets an answer.
+    const ways = await h.post("/account/ways", {});
+    assert.equal(ways.status, 200);
+    assert.deepEqual((await ways.json()).ways, [
+      { providerId: "orangecat", idp: "Google" },
+    ]);
+    // No provider token is kept: of the id_token, the label and nothing else.
+    const stored = await h.pg.query("SELECT * FROM accounts");
+    const row = stored.rows[0];
+    assert.equal(row.id_token ?? row.idToken, "idp:Google");
+    assert.equal(row.access_token ?? row.accessToken ?? null, null);
+    assert.equal(row.refresh_token ?? row.refreshToken ?? null, null);
   } finally {
     fixture.restore();
     await h.pg.close();

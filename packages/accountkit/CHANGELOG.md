@@ -4,6 +4,20 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.44.0 — 2026-12-26
+
+- New: the account page names the provider behind the shared sign-in. A row
+  read "Google or GitHub" whichever of the two a person used; it now reads
+  "Google", with its mark. The shared sign-in says which in the `idp` claim
+  of its id_token.
+- How it is kept: provider tokens are still never stored. Of the id_token
+  only the label is kept, as `idp:Google` in the account row's id-token
+  column, so no product needs a new column. An account from before keeps the
+  general name until the person signs in again.
+- New endpoint `/account/ways` (wired by `createAuth` when an OIDC provider is
+  on) and `waysClient()` (in `authClientPlugins()`); `AccountPanel` calls it
+  by itself. A product with its own client list adds `waysClient()`.
+
 ## 0.43.1 — 2026-12-26
 
 - Fixed: `moreWays` is on by default again. 0.43.0 switched it off on a

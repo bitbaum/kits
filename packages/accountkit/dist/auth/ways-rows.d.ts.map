@@ -1,0 +1,1 @@
+{"version":3,"file":"ways-rows.d.ts","sourceRoot":"","sources":["../../src/auth/ways-rows.ts"],"names":[],"mappings":"AAAA,+EAA+E;AAC/E,MAAM,WAAW,UAAU;IACzB,UAAU,EAAE,MAAM,CAAC;IACnB,0EAA0E;IAC1E,GAAG,CAAC,EAAE,MAAM,CAAC;CACd;AAED;;;;GAIG;AACH,wBAAgB,QAAQ,CACtB,MAAM,EAAE,SAAS,MAAM,EAAE,EACzB,IAAI,EAAE,SAAS,UAAU,EAAE,GAC1B,CAAC,MAAM,GAAG,SAAS,CAAC,EAAE,CAOxB"}

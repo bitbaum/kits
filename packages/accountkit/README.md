@@ -447,7 +447,9 @@ behind an arrow while they are not connected, greyed out and saying so, never
 as buttons beside the ways that work (`moreWays={false}` leaves the arrow
 out). Connecting one is done once, in the shared sign-in (`SIGNIN_*`): it
 publishes the provider and the button appears in every product, with no
-change here. `picture` lets a
+change here. On the account page the shared way is named by the provider the
+person used ("Google"), since 0.44: the shared sign-in's `idp` claim, of which
+only the label is kept (`/account/ways`, `waysClient()`). `picture` lets a
 person choose one; it is kept small in `user.image`, which `AccountMenu` shows.
 
 A change that needs a fresh session (15 minutes) asks for it in place and goes
