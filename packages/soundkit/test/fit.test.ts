@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   answerFind,
+  AS_IT_IS,
   applyTouchToDeck,
   createDeck,
   createDesk,
@@ -177,12 +178,29 @@ test("fit: a semitone apart rubs, and moving one of them by that much makes them
   assert.equal(fitOver({ heard: heard(C), at: 0 }, { heard: heard(C) }, { from: 33.3 }).from, 33.3);
 });
 
+test("fit: of two beats that cannot walk in step the new one leaves its drums behind, where a page can do that", () => {
+  const slow = { ...DRUMS, bpm: 84 };
+  const other = { ...DRUMS, bpm: 120 };
+  const [a, b] = [heard(C, slow), heard(C, other)];
+  const as = fitOver({ heard: a, at: 0 }, { heard: b });
+  assert.equal(as.beat.is, "apart");
+  assert.equal(as.make[1].drums, 0);
+  const without = fitOver({ heard: a, at: 0 }, { heard: b }, { apart: true });
+  assert.deepEqual(
+    [without.beat.is, without.make[1].drums, without.make[0].drums],
+    ["apart", -1, 0],
+  );
+  assert.ok(without.after > as.after + 0.1);
+  // two in step both keep theirs
+  assert.equal(fitOver({ heard: a, at: 0 }, { heard: a }, { apart: true }).make[1].drums, 0);
+});
+
 test("fit: a beat under a piece without one is no conflict, and makes room for it", () => {
   const f = fitOver({ heard: heard(C), at: 0 }, { heard: heard(C, DRUMS) });
   assert.equal(f.beat.is, "brings");
   assert.equal(f.beat.rate, 1);
   assert.ok(f.make[1].mid < 0 && f.make[1].low === 0, "its drums and its bass stay");
-  assert.deepEqual(f.make[0], { low: 0, mid: 0, high: 0, level: 1 });
+  assert.deepEqual(f.make[0], AS_IT_IS);
   // the other way round the beat, which is there already, steps back
   const g = fitOver({ heard: heard(C, DRUMS), at: 0 }, { heard: heard(C) });
   assert.equal(g.beat.is, "floats");
@@ -455,6 +473,80 @@ test("say: a new speed is a record's own, and of both where they walk in step", 
   }
   assert.deepEqual(bpm(), [132, 132]);
   assert.equal(change("darker", 1), false);
+});
+
+test("say: the drums in a recording go, come back, and make way for others", () => {
+  const decks = [0, 1].map(() => {
+    const d = createDeck({ stretch: { schedule() {} }, now: () => 0 });
+    d.loaded(200, evenGrid(120, 200));
+    return d;
+  }) as [ReturnType<typeof createDeck>, ReturnType<typeof createDeck>];
+  const silent = new Proxy({}, { get: () => () => {} }) as Strip;
+  const heardNow = [1, 1];
+  const desk = createDesk({
+    decks,
+    strips: [silent, silent],
+    now: () => 0,
+    onApart: (deck, { drums, music }) => {
+      if (!deck) heardNow.splice(0, 2, drums, music);
+    },
+  });
+  let machine: string | null = null;
+  let level = 0.5;
+  const beat = {
+    playing: () => machine !== null,
+    level: () => level,
+    setLevel: (v: number) => (level = v),
+    setBass() {},
+    setKey() {},
+    setBpm() {},
+    pump: () => 0,
+    setPump() {},
+    groove: () => machine,
+    setGroove: (n: string) => (machine = n),
+    start() {},
+    stop: () => (machine = null),
+  } as unknown as Beat;
+  const say = (words: string, drums = true, lang: "en" | "de" | "fr" | "es" | "pt" = "en") => {
+    const t = readSay(words, CAT, { ...saidIn(lang), lang, loaded: true }).change;
+    assert.ok(t, words);
+    applyTouchToDeck(t, { desk, decks, deck: 0, beat, piece: null, drums });
+    return heardNow.map((v) => Math.round(v * 100) / 100);
+  };
+  assert.deepEqual(say("no drums"), [0, 1]);
+  assert.deepEqual(say("louder drums"), [1, 1], "out as they are, they come back");
+  assert.deepEqual(say("no drums"), [0, 1]);
+  assert.deepEqual(say("bring the drums back"), [1, 1]);
+  assert.equal(machine, null, "its own drums, and none beside them");
+  // less of them, more of them: one stays as loud as it was, the other steps back
+  const [less] = say("less drums") as [number];
+  assert.ok(less > 0.2 && less < 0.7, String(less));
+  assert.deepEqual(say("more drums"), [1, 1], "as much again is where it was");
+  const [stays, back] = say("louder drums") as [number, number];
+  assert.ok(stays === 1 && back < 0.7);
+  assert.deepEqual(say("back to normal"), [1, 1]);
+  // another beat takes the place of the one that was played
+  assert.deepEqual(say("add a techno beat"), [0, 1]);
+  assert.equal(machine, "techno");
+  assert.deepEqual(say("no drums"), [0, 1]);
+  assert.equal(machine, null);
+  assert.deepEqual(say("undo"), [1, 1]);
+  // all but the drums is no wish for drums
+  for (const [lang, words] of [
+    ["en", "everything but the drums"],
+    ["en", "just the melody"],
+    ["de", "alles außer dem Schlagzeug"],
+    ["fr", "tout sauf la batterie"],
+    ["es", "solo la melodía"],
+    ["pt", "tudo menos a bateria"],
+  ] as const) {
+    assert.deepEqual(say(words, true, lang), [0, 1], words);
+    say("undo");
+  }
+  // one that has none of its own gets them from the machine, as before
+  say("louder drums", false);
+  assert.ok(machine);
+  assert.deepEqual(heardNow, [1, 1]);
 });
 
 test("say: a change is carried out with the pads of the desk, and taken back whole", () => {

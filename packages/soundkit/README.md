@@ -203,7 +203,7 @@ minor"), a tempo, a break, a drop, "heavier", "simpler", "backwards", and pictur
 to, and for a picture what it is made of (`by`); `unknown` is what it did not know. It
 does nothing a model has to be asked for, so it answers at once and offline.
 
-There is no source separation: the recording stays whole, and is thinned by
+The studio does not take the recording apart: it stays whole, and is thinned by
 filters where new parts need the room. Its beat is followed, not assumed, but a
 very free performance can be misheard; `hear(…, { metre, key })` takes what is known, and
 `{ bpm }` the tempo of something that was made here and begins on its first beat.
@@ -424,6 +424,38 @@ createDesk({ ..., onRise: (climb) => (climb ? riser.start(climb) : riser.stop())
 desk.build(0); // over four bars; again, or { bars: 0 }, calls it off
 desk.go(1, { style: "rise" }); // the same, and it is the other record that drops
 ```
+
+## The drums apart
+
+A finished recording can be taken apart into its drums and everything else in it,
+so that one record can lend its beat to another.
+
+```ts
+import { drumsOf, drumShare, SPLIT_PART } from "@bitbaum/soundkit/split"; // all a worker needs
+
+const [left, right] = drumsOf(channels, rate, at, at + SPLIT_PART); // three seconds of drums; the rest is the recording less these
+drumShare(excerpt, rate); // 0 to 1; kept as `Sound.drums`, and hasDrums(track.sound) says if it is enough
+
+createDesk({ ..., onApart: (deck, { drums, music }) => player[deck].loud(drums, music) }); // how loud each of the two is to be
+desk.set("a.music", 0); // only its drums
+desk.move({ control: "b.cutDrums", shift: false, down: true }); // out while a hand is on it; a tap stays
+desk.swapDrums(); // one deck's drums stop, the other's go on
+desk.apart(0); // { drums: 1, music: 0 }: what is heard now
+fitOver({ heard: a, at }, b, { apart: true }); // too far apart to walk in step: b leaves its drums behind until it is alone
+applyTouchToDeck(change, { desk, decks, deck: 0, beat, piece, drums: true }); // "no drums" takes the recording's own out
+```
+
+A page that was busy passes `ago` with a move (the event's own time), so that a tap does
+not turn into a hold. Parts fit together without a seam if they begin at multiples of
+`SPLIT_STEP` and the recording is there for `SPLIT_REACH` on both sides.
+
+There is no model behind it: what is short and wide in the spectrum is a hit, what is long
+and narrow a tone. On twelve mixtures whose drums were known apart (five pieces written by
+the studio, seven recordings with drums laid over them) the drums came out at 9.8 dB and
+the rest at 13.7 dB, from -3.5 and 3.5 dB in the mixture (signal to distortion, mean). It
+takes about 25 ms for a second of stereo on a laptop. It is good enough to mix with, not to
+publish the drums by themselves: a hard-plucked string leaves a trace among them, and a
+long cymbal stays with the music. The bass and the voice cannot be taken out like this.
 
 ## Two at once: do they fit, and why
 

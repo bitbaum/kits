@@ -349,6 +349,15 @@ const PICTURES: readonly (readonly [Touch, string, string, string, string, strin
     "bajo, línea de bajo",
     "baixo, linha de baixo",
   ],
+  // "all but the drums" is no wish for drums
+  [
+    { beat: false },
+    "only the melody, just the melody, isolate the melody, solo the melody, everything but the drums, everything except the drums, everything but the beat, all but the drums, all except the drums, all but the beat",
+    "nur die melodie, alles ausser dem schlagzeug, alles ausser den drums, alles ausser schlagzeug, alles ausser drums, alles ausser dem beat, alles ohne schlagzeug",
+    "seulement la mélodie, juste la mélodie, que la mélodie, tout sauf la batterie, tout sauf les percussions, tout sauf le beat",
+    "solo la melodía, solamente la melodía, todo menos la batería, todo salvo la batería, todo excepto la batería, todo menos el ritmo",
+    "só a melodia, apenas a melodia, tudo menos a bateria, tudo exceto a bateria, tudo menos a batida",
+  ],
   [
     { beat: true },
     "drumbeat",

@@ -28,8 +28,8 @@ export type DeckMove =
   | { do: "drop" }
   /** The two made to go together. */
   | { do: "fit" }
-  /** The bass changes places: one gives it up, the other gets it. */
-  | { do: "swap" }
+  /** The bass changes places, or the drums do: one gives them up, the other gets them. */
+  | { do: "swap" | "swapDrums" }
   /** Another beat under it than the one there is (`anotherGroove`). */
   | { do: "groove" }
   /** The desk goes on mixing by itself, or leaves it to the hands again. */
@@ -39,7 +39,7 @@ export type DeckMove =
   | { do: "fade"; long?: Length }
   /** Silent while it runs on, and back; this one alone, the other silent; the drums alone. */
   | { do: "mute" | "unmute" | "only" | "drums" }
-  /** A voice or an instrument alone, or without it: a finished recording cannot be taken apart. */
+  /** A voice or an instrument alone, or without it: only the drums of a finished recording can be taken out. */
   | { do: "apart" }
   /** Whatever goes on by itself ends here: a scratch, a build-up, a loop, a fade, a going-over. */
   | { do: "enough" };
@@ -233,11 +233,11 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
     "solo, só este, só esta, só esse, só essa, só isso, somente este, somente esta, apenas este, apenas esta",
   ],
   drums: [
-    "only the drums, just the drums, solo the drums, drums only, only the beat, just the beat, beat only, only the percussion, drum solo, a drum solo, drum break, a drum break",
-    "nur das schlagzeug, nur schlagzeug, nur die drums, nur drums, nur der beat, nur beat, nur den beat, nur die trommeln, schlagzeugsolo, trommelsolo, drum solo, drum break",
-    "seulement la batterie, que la batterie, juste la batterie, rien que la batterie, seulement le beat, que le beat, juste le beat, solo de batterie",
-    "solo la batería, solo el ritmo, solo el beat, solamente la batería, solo los tambores, solo de batería",
-    "só a bateria, só a batida, só o beat, somente a bateria, apenas a bateria, só os tambores, solo de bateria",
+    "only the drums, just the drums, solo the drums, drums only, take out everything but the drums, take out everything except the drums, take everything out but the drums, take everything out except the drums, remove everything but the drums, remove everything except the drums, mute everything but the drums, mute everything except the drums, cut everything but the drums, cut everything except the drums, everything out but the drums, only the beat, just the beat, beat only, only the percussion, drum solo, a drum solo, drum break, a drum break",
+    "nur das schlagzeug, nur schlagzeug, nur die drums, nimm alles raus ausser den drums, nimm alles raus ausser dem schlagzeug, nimm alles weg ausser den drums, nimm alles weg ausser dem schlagzeug, alles weg ausser den drums, alles weg ausser dem schlagzeug, alles stumm ausser den drums, alles stumm ausser dem schlagzeug, nur drums, nur der beat, nur beat, nur den beat, nur die trommeln, schlagzeugsolo, trommelsolo, drum solo, drum break",
+    "seulement la batterie, que la batterie, juste la batterie, enlève tout sauf la batterie, coupe tout sauf la batterie, retire tout sauf la batterie, supprime tout sauf la batterie, rien que la batterie, seulement le beat, que le beat, juste le beat, solo de batterie",
+    "solo la batería, quita todo menos la batería, saca todo menos la batería, elimina todo menos la batería, silencia todo menos la batería, solo el ritmo, solo el beat, solamente la batería, solo los tambores, solo de batería",
+    "só a bateria, tira tudo menos a bateria, remove tudo menos a bateria, corta tudo menos a bateria, silencia tudo menos a bateria, só a batida, só o beat, somente a bateria, apenas a bateria, só os tambores, solo de bateria",
   ],
   swap: [
     "swap the bass, swap bass, swap the basses, swap basses, bass swap, a bass swap, do a bass swap, switch the bass, switch the basses, exchange the bass, exchange the basses, swap the lows, trade the bass, give the bass to the other",
@@ -245,6 +245,13 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
     "échange les basses, échange la basse, échanger les basses, inverse les basses, inverse la basse, permute les basses, passe la basse à l'autre, passe les basses à l'autre",
     "intercambia los bajos, intercambia el bajo, intercambia los graves, cambia los bajos, cambia los graves, pasa el bajo al otro, pasa los graves al otro",
     "troca os graves, troca o grave, troca o baixo, troca os baixos, passa o grave para o outro, passa o grave pro outro, passa os graves para o outro",
+  ],
+  swapDrums: [
+    "swap the drums, swap drums, swap the beats, swap beats, drum swap, a drum swap, do a drum swap, exchange the drums, exchange the beats, trade the drums, trade drums, give the drums to the other, give the drums to the other one, give the other one the drums",
+    "drums tauschen, die drums tauschen, tausch die drums, tausche die drums, schlagzeug tauschen, das schlagzeug tauschen, tausch das schlagzeug, tausche das schlagzeug, beats tauschen, die beats tauschen, tausch die beats, tausche die beats, gib der anderen die drums, gib der anderen das schlagzeug",
+    "échange les batteries, échange la batterie, échanger les batteries, échange les drums, échange les beats, inverse les batteries, inverse les beats, permute les batteries, passe la batterie à l'autre",
+    "intercambia las baterías, intercambia la batería, intercambia los beats, intercambia los ritmos, cambia las baterías, pasa la batería al otro, pasa la batería a la otra",
+    "troca as baterias, trocar as baterias, inverte as baterias, troca os beats, troca as batidas, passa a bateria para o outro, passa a bateria pro outro, passa a bateria para a outra",
   ],
   best: [
     "the best part, best part, from the best part, start at the best part, start from the best part, only the best part, just the best part, play the best part, play it from the best part, go to the best part, jump to the best part, skip to the best part, the good part, go to the good part, skip to the good part, the best bit, go to the best bit, skip to the best bit, the highlight, go to the highlight, jump to the highlight, the climax, go to the climax, jump to the climax, skip to the climax, the peak, go to the peak, the chorus, play the chorus, go to the chorus, jump to the chorus, skip to the chorus, go to the drop, jump to the drop, skip to the drop",
@@ -329,7 +336,7 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
     "fade out, faz um fade out, termina suavemente, acaba suavemente, vai sumindo, vai diminuindo até sumir, desliga aos poucos, some aos poucos",
   ],
   groove: [
-    "another beat, the drums are boring, these drums are boring, the beat is boring, this beat is boring, boring drums, boring beat, a different beat, different beat, a new beat, new beat, other beat, next beat, another groove, a different groove, next groove, new groove, another rhythm, a different rhythm, another drum beat, other drums, different drums, new drums, another drum pattern, another drum loop, change the beat, change the drums, change the groove, change the rhythm, change beat, change drums, switch the beat, switch the drums, switch the groove, switch up the beat, swap the beat, swap the drums, try another beat, give me another beat, put another beat under it, put another beat on it",
+    "another beat, the drums are boring, these drums are boring, the beat is boring, this beat is boring, boring drums, boring beat, a different beat, different beat, a new beat, new beat, other beat, next beat, another groove, a different groove, next groove, new groove, another rhythm, a different rhythm, another drum beat, other drums, different drums, new drums, another drum pattern, another drum loop, change the beat, change the drums, change the groove, change the rhythm, change beat, change drums, switch the beat, switch the drums, switch the groove, switch up the beat, swap the beat, try another beat, give me another beat, put another beat under it, put another beat on it",
     "anderer beat, das schlagzeug ist langweilig, der beat ist langweilig, langweiliges schlagzeug, langweiliger beat, ein anderer beat, einen anderen beat, neuer beat, ein neuer beat, einen neuen beat, nächster beat, anderer groove, einen anderen groove, neuer groove, anderer rhythmus, einen anderen rhythmus, ein anderer rhythmus, anderes schlagzeug, ein anderes schlagzeug, neues schlagzeug, andere drums, neue drums, andere trommeln, wechsle den beat, wechsel den beat, tausch den beat, tausch den beat aus, tausch das schlagzeug aus, ändere den beat, mach einen anderen beat, leg einen anderen beat drunter, probier einen anderen beat",
     "un autre beat, la batterie est ennuyeuse, le beat est ennuyeux, le rythme est ennuyeux, autre beat, un nouveau beat, nouveau beat, un beat différent, beat suivant, un autre rythme, autre rythme, un nouveau rythme, un rythme différent, un autre groove, une autre batterie, autre batterie, une nouvelle batterie, d'autres percussions, change le beat, change de beat, change le rythme, change de rythme, change la batterie, change de batterie, change les percussions, mets un autre beat, mets un autre rythme, mets une autre batterie, essaie un autre beat",
     "otro beat, la batería es aburrida, el beat es aburrido, el ritmo es aburrido, un beat distinto, un beat diferente, un beat nuevo, siguiente beat, otro ritmo, un ritmo distinto, un ritmo diferente, un ritmo nuevo, otra batería, una batería distinta, una batería diferente, otra percusión, otro groove, cambia el beat, cambia de beat, cambia el ritmo, cambia de ritmo, cambia la batería, cambia de batería, cambia la percusión, pon otro beat, pon otro ritmo, pon otra batería, prueba otro beat, ponle otro ritmo",
@@ -372,11 +379,11 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
   ],
   apart: [
     "only the vocals, only the voice, just the vocals, just the voice, isolate the vocals, isolate the voice, solo the vocals, solo the voice, without the vocals, without the voice, without the singing, remove the vocals, remove vocals, remove the voice, remove the singing, take out the vocals, take out the voice, take out the singing, take the vocals out, take the voice out, take away the vocals, take away the voice, mute the vocals, mute the voice, kill the vocals, drop the vocals, only the instrumental, just the instrumental, " +
-      "only the piano, just the piano, solo the piano, isolate the piano, remove the piano, take out the piano, mute the piano, without the piano, only the strings, just the strings, remove the strings, take out the strings, only the guitar, remove the guitar, take out the guitar, only the violin, remove the violin, only the melody, just the melody, isolate the melody, split it, split the stems, stems, separate the stems, separate the instruments",
-    "nur die stimme, nur der gesang, ohne den gesang, ohne die stimme, gesang weg, stimme weg, nimm den gesang raus, nimm die stimme raus, entferne den gesang, entferne die stimme, gesang entfernen, stimme entfernen, nur das klavier, ohne das klavier, klavier weg, nimm das klavier raus, entferne das klavier, nur die streicher, ohne die streicher, nur die gitarre, ohne die gitarre, nur die melodie, stems, trenne die instrumente",
-    "que la voix, seulement la voix, juste la voix, uniquement la voix, sans la voix, sans le chant, enlève la voix, retire la voix, coupe la voix, supprime la voix, enlève le chant, seulement le piano, juste le piano, que le piano, sans le piano, enlève le piano, retire le piano, seulement les cordes, sans les cordes, sans la guitare, enlève la guitare, seulement la mélodie, juste la mélodie, sépare les instruments, stems",
-    "solo la voz, solo las voces, sin la voz, sin las voces, quita la voz, quita las voces, elimina la voz, elimina las voces, saca la voz, solo el piano, sin el piano, quita el piano, elimina el piano, solo las cuerdas, sin las cuerdas, sin la guitarra, quita la guitarra, solo la melodía, separa los instrumentos, stems",
-    "só a voz, só os vocais, apenas a voz, sem a voz, sem os vocais, tira a voz, tira o vocal, tira os vocais, remove a voz, remove os vocais, só o piano, sem o piano, tira o piano, remove o piano, só as cordas, sem as cordas, sem o violão, tira o violão, tira a guitarra, só a melodia, separa os instrumentos, stems",
+      "only the piano, just the piano, solo the piano, isolate the piano, remove the piano, take out the piano, mute the piano, without the piano, only the strings, just the strings, remove the strings, take out the strings, only the guitar, remove the guitar, take out the guitar, only the violin, remove the violin, split it, split the stems, stems, separate the stems, separate the instruments",
+    "nur die stimme, nur der gesang, ohne den gesang, ohne die stimme, gesang weg, stimme weg, nimm den gesang raus, nimm die stimme raus, entferne den gesang, entferne die stimme, gesang entfernen, stimme entfernen, nur das klavier, ohne das klavier, klavier weg, nimm das klavier raus, entferne das klavier, nur die streicher, ohne die streicher, nur die gitarre, ohne die gitarre, stems, trenne die instrumente",
+    "que la voix, seulement la voix, juste la voix, uniquement la voix, sans la voix, sans le chant, enlève la voix, retire la voix, coupe la voix, supprime la voix, enlève le chant, seulement le piano, juste le piano, que le piano, sans le piano, enlève le piano, retire le piano, seulement les cordes, sans les cordes, sans la guitare, enlève la guitare, sépare les instruments, stems",
+    "solo la voz, solo las voces, sin la voz, sin las voces, quita la voz, quita las voces, elimina la voz, elimina las voces, saca la voz, solo el piano, sin el piano, quita el piano, elimina el piano, solo las cuerdas, sin las cuerdas, sin la guitarra, quita la guitarra, separa los instrumentos, stems",
+    "só a voz, só os vocais, apenas a voz, sem a voz, sem os vocais, tira a voz, tira o vocal, tira os vocais, remove a voz, remove os vocais, só o piano, sem o piano, tira o piano, remove o piano, só as cordas, sem as cordas, sem o violão, tira o violão, tira a guitarra, separa os instrumentos, stems",
   ],
 };
 
@@ -740,7 +747,7 @@ function stepOf(text: string, lang: Lang): Step {
     return { on, words: LOUDER.test(rest) ? louder : QUIETER.test(rest) ? quieter : rest };
   }
   // what is done to both is said of neither
-  if (move.do === "fit" || move.do === "both" || move.do === "swap") return { move };
+  if (move.do === "fit" || move.do === "both" || /^swap/.test(move.do)) return { move };
   if (move.do === "go") return { move: on === "other" ? move : { ...move, to: on } };
   return { on, move };
 }

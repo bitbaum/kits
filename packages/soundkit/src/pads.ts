@@ -63,8 +63,12 @@ export type Pads = {
   on(deck: 0 | 1): Readonly<Record<Pad, number>>;
   /** Does it stay without a hand on it? */
   stays(deck: 0 | 1, pad: Pad): boolean;
-  press(deck: 0 | 1, pad: Pad): void;
-  release(deck: 0 | 1, pad: Pad): void;
+  /**
+   * `ago`: how many seconds before this call the finger really moved. A page that
+   * was busy hears of it late, and a tap must not become a hold for that.
+   */
+  press(deck: 0 | 1, pad: Pad, ago?: number): void;
+  release(deck: 0 | 1, pad: Pad, ago?: number): void;
   /** Put one on for good, by so much; 0 takes it off. */
   set(deck: 0 | 1, pad: Pad, much: number): void;
   /** All off. With `fresh` a new record lies there, which nothing has pulled down yet. */
@@ -132,16 +136,16 @@ export function createPads(o: PadsOptions): Pads {
   return {
     on: (i) => Object.fromEntries(PADS.map((p) => [p, all[i][p].much])) as Record<Pad, number>,
     stays: (i, pad) => all[i][pad].stays,
-    press(i, pad) {
+    press(i, pad, ago = 0) {
       const one = all[i][pad];
-      one.since = o.now();
+      one.since = o.now() - ago;
       one.was = one.stays;
       put(i, pad, one.much || usual[i][pad], one.stays);
     },
-    release(i, pad) {
+    release(i, pad, ago = 0) {
       const one = all[i][pad];
       if (!one.much) return;
-      const tapped = o.now() - one.since < TAP;
+      const tapped = o.now() - ago - one.since < TAP;
       if (tapped && !one.was) put(i, pad, one.much, true);
       else put(i, pad, 0, false);
     },

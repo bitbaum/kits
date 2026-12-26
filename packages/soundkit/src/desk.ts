@@ -20,7 +20,7 @@ import { barOf, nextBar } from "./grid.js";
 import { equalPower } from "./mix.js";
 import { MOTIONS, type Strip } from "./mixer.js";
 import type { Climb } from "./riser.js";
-import { createPads, PADS, type Held, type Pad, type Pads } from "./pads.js";
+import { createPads, PADS, TAP, type Held, type Pad, type Pads } from "./pads.js";
 
 /**
  * How one goes over to the other deck. `blend` takes the best slow way there is:
@@ -72,6 +72,8 @@ export type DeskNow = {
   values: Readonly<Record<string, number>>;
   going: Going | null;
   building: Building | null;
+  /** What is turned on both decks beyond where the knobs stand, so that both have room (`fit`, `swapBass`, `swapDrums`). */
+  made: readonly [Made, Made];
   recording: boolean;
   /** Beats a jump takes, and a new loop holds. */
   jumpBeats: number;
@@ -93,6 +95,8 @@ export type DeskOptions = {
   onOver?: (to: 0 | 1) => void;
   /** Something builds up: make what is heard over it (`createRiser`). `null`: it was called off. */
   onRise?: (c: Climb | null) => void;
+  /** How loud the drums in a deck's recording are to be, and everything else in it, 0 to 1 (split.ts). Said whenever it changes. */
+  onApart?: (deck: 0 | 1, loud: { drums: number; music: number }) => void;
   onChange?: () => void;
 };
 
@@ -118,6 +122,10 @@ export type Desk = {
   fit(made: readonly [Made, Made] | null): void;
   /** The bass changes places: the deck that has it gives it up, the other gets it. Gives the one that has it now; null where only one plays. */
   swapBass(): 0 | 1 | null;
+  /** The same with the drums in the two recordings. */
+  swapDrums(): 0 | 1 | null;
+  /** How loud the drums in a deck's recording are now, and everything else in it: what `onApart` was told last. */
+  apart(deck: 0 | 1): { drums: number; music: number };
   /** Eight things to do to a record with one press. */
   pads: Pads;
   /** Call on every frame, or a few times a second in a hidden tab: it moves what takes time and keeps the decks in step. */
@@ -136,7 +144,8 @@ const DECKS = ["a", "b"] as const;
 const PAD = /^pad([1-8])$/;
 /** Seconds between two looks at whether the decks are still in step. */
 const LOOK = 0.2;
-const AT_REST: Partial<Record<DeckControl, number>> = { level: 1, keylock: 1 };
+const AT_REST: Partial<Record<DeckControl, number>> = { level: 1, keylock: 1, drums: 1, music: 1 };
+const CUTS = { cutDrums: "drums", cutMusic: "music" } as const;
 const HOTS = /^hot([1-8])$/;
 /** The ways over that have a button of their own. */
 const ONE_PRESS = {
@@ -171,6 +180,12 @@ export function createDesk(o: DeskOptions): Desk {
   let going:
     (Omit<Going, "progress" | "startsIn"> & { t0: number; from: number; spun: boolean }) | null =
     null;
+  const loud = [
+    { drums: 1, music: 1 },
+    { drums: 1, music: 1 },
+  ];
+  /** Where a part of a recording was before a hand took it out, and since when the hand is on it. */
+  const cuts: Partial<Record<Control, { was: number; since: number }>> = {};
   let looked = 0;
   let style: WayOver = "blend";
   let bars = 8;
@@ -215,6 +230,14 @@ export function createDesk(o: DeskOptions): Desk {
     s.effect("drive", Math.max(v(`${d}.drive`), most("drive")));
     for (const x of MOTIONS) s.motion(x, v(`${d}.${x}`));
     s.listen(v(`${d}.listen`) > 0);
+    // drums that were left behind come back only where this one is all but alone: two beats out of step are heard at once
+    const beside = both ? clamp((i ? 1 - v("fader") : v("fader")) / 0.25, 0, 1) : 0;
+    const drums = clamp(v(`${d}.drums`) + m.drums * Math.cbrt(beside), 0, 1);
+    const music = v(`${d}.music`);
+    const told = loud[i]!;
+    if (told.drums === drums && told.music === music) return;
+    Object.assign(told, { drums, music });
+    o.onApart?.(i, { drums, music });
   }
   const pads = createPads({
     decks: o.decks,
@@ -264,6 +287,8 @@ export function createDesk(o: DeskOptions): Desk {
       }
       o.onAsk?.("record", to > 0);
     } else if (control === "auto") o.onAsk?.("auto", to > 0);
+    // somebody wants them: what was left behind to fit is there again
+    if (name === "drums" && to > 0) made[i] = { ...made[i]!, drums: 0 };
     values[control] = to;
     note(control, to);
     if (name === "echo" || name === "speed" || name === "sync") {
@@ -479,6 +504,12 @@ export function createDesk(o: DeskOptions): Desk {
     return true;
   }
 
+  /** The drums in the recordings change hands: those of `to` are heard, and the other one leaves its own behind. */
+  function handDrums(to: 0 | 1) {
+    made[to] = { ...made[to]!, drums: 0 };
+    made[1 - to] = { ...made[1 - to]!, drums: -1 };
+  }
+
   function tick() {
     pads.tick();
     const now = o.now();
@@ -529,6 +560,8 @@ export function createDesk(o: DeskOptions): Desk {
       out.echo = Math.min(1, p * 2) * 0.8;
       values.fader = p < 0.5 ? g.from : g.to;
     } else values.fader = glide(p);
+    // and so do the drums that the new one had left behind
+    if (p >= 0.5 && made[g.to]!.drums < 0) handDrums(g.to);
     const over_ = p >= 1;
     if (over_) {
       going = null;
@@ -563,6 +596,7 @@ export function createDesk(o: DeskOptions): Desk {
         at: rising.at,
         progress: clamp((o.now() - rising.from) / (rising.at - rising.from), 0, 1),
       },
+      made: [{ ...made[0]! }, { ...made[1]! }],
       recording: v("record") > 0,
       jumpBeats,
       loopBeats: loops[0] as number,
@@ -590,8 +624,18 @@ export function createDesk(o: DeskOptions): Desk {
       if (kind === "hold") {
         const pad = name && PADS[Number(PAD.exec(name)?.[1] ?? 0) - 1];
         if (pad) {
-          if (m.down) pads.press(d === "b" ? 1 : 0, pad);
-          else pads.release(d === "b" ? 1 : 0, pad);
+          if (m.down) pads.press(d === "b" ? 1 : 0, pad, m.ago);
+          else pads.release(d === "b" ? 1 : 0, pad, m.ago);
+        } else if (name === "cutDrums" || name === "cutMusic") {
+          const part = `${d as "a" | "b"}.${CUTS[name]}` as const;
+          const cut = cuts[part];
+          const now = o.now() - (m.ago ?? 0);
+          if (m.down) {
+            // what is taken out comes back as loud as it was, also where it was out only to fit
+            const was = v(part) || cut?.was || 1;
+            cuts[part] = { was, since: now };
+            set(part, loud[d === "b" ? 1 : 0]![CUTS[name]] ? 0 : was);
+          } else if (cut && now - cut.since >= TAP) set(part, v(part) ? 0 : cut.was);
         } else if (name === "cue") deck.cue(m.down);
         else if (name === "slower" || name === "faster")
           deck.bend(m.down ? (name === "slower" ? -1 : 1) : 0);
@@ -613,6 +657,14 @@ export function createDesk(o: DeskOptions): Desk {
       made[1] = { ...(two?.[1] ?? AS_IT_IS) };
       all();
     },
+    swapDrums() {
+      if (!both) return null;
+      const gets = loud[0]!.drums >= loud[1]!.drums ? 1 : 0;
+      handDrums(gets);
+      set(`${DECKS[gets]}.drums`, 1);
+      return gets;
+    },
+    apart: (deck) => ({ ...loud[deck]! }),
     swapBass() {
       if (!both) return null;
       const low = (i: 0 | 1) => v(`${DECKS[i]}.low`) + made[i].low;
@@ -637,8 +689,9 @@ export function createDesk(o: DeskOptions): Desk {
     },
     loaded(deck, id) {
       if (values.record) events.push({ t: o.now() - recordedFrom, deck, load: id });
-      // a new record begins as it was made: its speed is its own, no pad is on it, and nothing moves it
+      // a new record begins as it was made: its speed is its own, no pad is on it, nothing moves it, and all of it is there
       for (const x of MOTIONS) values[`${DECKS[deck]}.${x}`] = 0;
+      values[`${DECKS[deck]}.drums`] = values[`${DECKS[deck]}.music`] = 1;
       values[`${DECKS[deck]}.sync`] = values[`${DECKS[deck]}.speed`] = 0;
       if (rising?.deck === deck) calm(true);
       pads.clear(deck, true);
