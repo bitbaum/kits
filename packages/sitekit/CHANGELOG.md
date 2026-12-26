@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.14.0 — 2026-12-26
+
+- **`@bitbaum/sitekit/health`: what `/api/health` answers, in one place.** `summariseHealth` (healthy = the database answers and people can sign in), `buildCommit`, `probeWithin` (a product's own table probe, with a time limit) and `healthResponse` (200 or 503, never cached). The product template wrote these forty lines into every product, 26 by the fleet's count on 2026-12-26; a product keeps only its probe. No React, no DOM: safe in a route.
+
 ## 0.13.6 — 2026-12-18
 
 A server-safe fix from heidi's CI and two sheet options from orangecat's ledger. Each item is checked in Chromium in `test/chrome-0134-browser.test.js`, and each assertion was seen to fail once with its fix removed.
