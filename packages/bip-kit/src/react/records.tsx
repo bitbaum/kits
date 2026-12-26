@@ -1,7 +1,11 @@
 import type { ElementType, JSX, ReactNode } from "react";
 import type { ChangelogEntry, ChangelogTag, RoadmapDoc } from "../types.js";
+import type { ClaimState } from "../claims.js";
 import { statusLabel } from "../feed.js";
 import { safeHref } from "./inline.js";
+
+/** Where a roadmap item is on the page: the same `step-<id>` the linked records use. */
+export const roadmapItemAnchor = (id: string): string => `step-${id}`;
 
 export interface RoadmapDocumentProps {
   doc: RoadmapDoc;
@@ -52,7 +56,13 @@ export function RoadmapDocument({
               <p className="bp-roadmap-summary">{bucket.summary}</p>
               <ul className="bp-roadmap-items">
                 {bucket.items.map((item, itemIndex) => (
-                  <li className="bp-roadmap-item" key={item.id ?? `${item.title}-${itemIndex}`}>
+                  <li
+                    className="bp-roadmap-item"
+                    key={item.id ?? `${item.title}-${itemIndex}`}
+                    // The address a "planned" label links to. Without it an
+                    // item had an id and nowhere to arrive.
+                    id={item.id ? roadmapItemAnchor(item.id) : undefined}
+                  >
                     <ItemHeading>{item.title}</ItemHeading>
                     <p>{item.line}</p>
                     {item.details?.length ? (
@@ -144,5 +154,56 @@ export function ChangelogDocument({
         );
       })}
     </ol>
+  );
+}
+
+const defaultStatusWords: Record<ClaimState, string> = {
+  works: "works today",
+  preview: "preview",
+  planned: "planned",
+  idea: "idea",
+};
+
+export type StatusLabelProps = {
+  /** The word shown, when it is not the default one (a translation). */
+  children?: ReactNode;
+  className?: string;
+} & (
+  | {
+      state: "planned" | "idea";
+      /** The id of its roadmap item. Required: a plan that is on no roadmap is not a plan. */
+      roadmap: string;
+      /** Where the roadmap is. Default `/roadmap`. */
+      roadmapHref?: string;
+    }
+  | { state: "works" | "preview"; roadmap?: string; roadmapHref?: string }
+);
+
+/**
+ * Where a thing stands, as a word. "Planned" and "idea" ARE a link to the
+ * roadmap item, by construction: the type will not build without its id, and
+ * `bip-claims check` fails when that id is not on the roadmap. On 2026-12-26
+ * one product had about a hundred "planned" labels and one link.
+ */
+export function StatusLabel({
+  state,
+  roadmap,
+  roadmapHref = "/roadmap",
+  className,
+  children,
+}: StatusLabelProps): JSX.Element {
+  const props = {
+    className: ["bp-status", className].filter(Boolean).join(" "),
+    "data-status": state,
+    "data-roadmap": roadmap,
+  };
+  const word = children ?? defaultStatusWords[state];
+  const href = roadmap ? safeHref(`${roadmapHref}#${roadmapItemAnchor(roadmap)}`) : null;
+  return href ? (
+    <a {...props} href={href}>
+      {word}
+    </a>
+  ) : (
+    <span {...props}>{word}</span>
   );
 }

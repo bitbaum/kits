@@ -100,3 +100,26 @@ export type {
   FeedbackAction,
   FeedbackHandlerOptions,
 } from "./feedback.js";
+
+export {
+  checkClaims,
+  findingLine,
+  plainText,
+  roadmapIndex,
+  roadmapFromRegister,
+  DEFAULT_LABELS,
+  DEFAULT_MEASURED,
+} from "./claims.js";
+export type {
+  ClaimState,
+  Claim,
+  ClaimsRegister,
+  Counted,
+  Fact,
+  Finding,
+  FindingKind,
+  LabelRule,
+  MeasuredNumber,
+  RoadmapIndex,
+  CheckInput,
+} from "./claims.js";
