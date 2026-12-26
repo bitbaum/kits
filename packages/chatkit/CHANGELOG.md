@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.67.1 — 2026-12-26 — the corner is narrow on a wide screen too
+
+- The chips of an answer's sources ran past the edge of the corner panel: they shrink to it now, and a source's number no longer breaks in two.
+- The chat's title is not drawn in the corner, where it had room for one word; the list of chats has it in full.
+
 ## 0.67.0 — 2026-12-26 — the assistant has one place: bottom right
 
 Each product put its assistant somewhere else (a header icon in Solon, a bar in Heidi), and the shared dock was a second, poorer chat: no microphone, no files, no history, English only.

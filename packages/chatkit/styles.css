@@ -1058,6 +1058,11 @@
   gap: 0.375rem;
   margin-top: 1em;
 }
+/* A chip shrinks to a narrow panel (the corner on a wide screen) and never past it. */
+.ck-sources > [role="listitem"] {
+  min-width: 0;
+  max-width: 100%;
+}
 .ck-sources-label {
   margin-right: 0.25rem;
   color: var(--ck-muted);
@@ -1082,6 +1087,8 @@ a.ck-source:hover {
   color: var(--ck-fg);
 }
 .ck-source-id {
+  flex: none;
+  white-space: nowrap;
   font-family: var(--ck-mono);
   font-size: 0.75em;
   color: var(--ck-muted);
@@ -3402,6 +3409,11 @@ a.ck-turn-chip:hover {
 .ck-corner-chat {
   flex: 1;
   min-height: 0;
+}
+/* The panel says whom one is asking; beside four controls the chat's own title
+   had room for one word ("i wanna…"). The list of chats has it in full. */
+.ck-corner-chat .ck-app-title {
+  visibility: hidden;
 }
 @media (min-width: 48rem) {
   .ck-corner-button {
