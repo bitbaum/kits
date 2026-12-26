@@ -11,7 +11,7 @@ What a DJ says and does: in one sentence, by hand, or on a controller.
 - New: a build-up and a drop. `desk.build(deck)` thins a record out, catches its last beats in
   shorter and shorter loops, holds its breath for a beat and drops it on the bar;
   `desk.go(1, { style: "rise" })` drops the other one instead. `createRiser` is the noise and
-  the drums that climb with it: give the desk `onRise`. On a controller it is `buildUp`.
+  the drums that climb with it: give the desk `onRise`. On a controller it is `buildUp`, on the keyboard B.
 - New: `MOTIONS`, three effects that move by themselves: `swirl` (a phaser), `sway` (from side
   to side, a round in eight beats) and `wobble` (a tape that was left in the sun). A `Strip` of
   your own needs `motion(name, amount)`; `webStrip` has it.

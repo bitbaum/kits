@@ -127,5 +127,6 @@ test("controls: two hands on a laptop, deck A left and deck B right, in mirrored
     assert.ok(!seen.has(k.plain), k.plain);
     seen.add(k.plain);
   }
-  assert.equal(Object.keys(KEYS).length, 35);
+  assert.equal(Object.keys(KEYS).length, 36);
+  assert.equal(keyFor("buildUp"), "B");
 });

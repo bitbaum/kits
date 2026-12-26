@@ -375,6 +375,8 @@ export const KEYS: KeyMap = Object.freeze({
   ArrowLeft: { plain: "stepA", shift: "toA" },
   ArrowRight: { plain: "stepB", shift: "toB" },
   Enter: { plain: "blend", shift: "auto" },
+  // between the two hands
+  KeyB: { plain: "buildUp" },
 });
 
 /** What a key does. */
