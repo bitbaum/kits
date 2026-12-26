@@ -203,6 +203,7 @@ export {
   soundDistance,
   energyOf,
   hasDrums,
+  keyOfTrack,
   waveOf,
   type Sound,
   type Sounds,
@@ -247,7 +248,7 @@ export {
   type StorageLike,
 } from "./player.js";
 export { fft, warp, cloud, resample, even, type TimeMap } from "./dsp.js";
-export { hear, keyOf, keysOf, type Heard, type TuneNote } from "./hear.js";
+export { clearKey, hear, keyOf, keysOf, type Heard, type TuneNote } from "./hear.js";
 export { tuneOf, packTune, unpackTune } from "./tune.js";
 export { pulseOf, EVEN, type Pulse } from "./pulse.js";
 export {

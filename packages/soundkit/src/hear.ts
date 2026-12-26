@@ -9,6 +9,7 @@
  * that is the one people know.
  */
 import { fft, hann, monoAt } from "./dsp.js";
+import { noteName } from "./keys.js";
 import { EVEN, pulseOf } from "./pulse.js";
 import { packTune, unpackTune } from "./tune.js";
 
@@ -125,6 +126,16 @@ export function keysOf(
       score: correlation(all, key) + 0.2 * correlation(first, key) + 0.15 * rests,
     };
   }).sort((a, b) => b.score - a.score);
+}
+
+/** By so much the likeliest key has to be ahead before it is called the key of a piece. */
+const CLEAR = 0.05;
+/** The key a piece is in, by its name ("C# minor"), or null where another one may as well be right (`keysOf`). */
+export function clearKey(h: Pick<Heard, "chroma" | "low">): string | null {
+  const [a, b] = keysOf(h.chroma, h.low);
+  if (!a || !b || a.score - b.score < CLEAR) return null;
+  const { root, minor } = a;
+  return `${noteName(root, { tonic: root, minor })} ${minor ? "minor" : "major"}`;
 }
 
 const keyIn = (chroma: Parameters<typeof keysOf>[0], low: readonly number[]): Heard["key"] => {

@@ -116,7 +116,8 @@ const FIRST = 5;
 /**
  * Everything a project sounds with, in the order it is heard in from a beat on.
  * The `first` so many have to be there before it begins. What only lies under
- * the others, a held sound or a noise, is none of them: it joins in.
+ * the others, a held sound or a noise, is none of them: it joins in. Drums and
+ * the instruments that are circuits are there at any time.
  */
 export function soundsInTime(
   p: Project,
@@ -126,24 +127,31 @@ export function soundsInTime(
   const hears = (id: string, beat: number) => {
     if (beat < (at.get(id) ?? Infinity)) at.set(id, beat);
   };
-  for (const { instrument, clips } of p.tracks)
+  const LIVE = " live"; // no recipe is called so
+  for (const { instrument, clips, mute } of p.tracks)
     for (const c of clips) {
       const end = c.at + c.beats;
       if (end <= from) continue;
-      if (c.kind === "sound") hears(c.sound, Math.max(from, c.at));
-      else if (c.kind === "notes" && instrument && isPlayed(instrument))
-        for (const n of c.notes) {
-          const begins = c.at + n.at;
-          const beat = begins + Math.max(0, Math.ceil((from - begins) / c.loop)) * c.loop;
-          if (beat < end) hears(noteKey(instrument, n.note), beat);
-        }
+      if (c.kind === "sound") {
+        hears(c.sound, Math.max(from, c.at));
+        continue;
+      }
+      const played = c.kind === "notes" && instrument && isPlayed(instrument) ? instrument : null;
+      for (const n of c.kind === "notes" ? c.notes : c.hits) {
+        const begins = c.at + n.at;
+        const beat = begins + Math.max(0, Math.ceil((from - begins) / c.loop)) * c.loop;
+        if (beat >= end) continue;
+        if (played && "note" in n) hears(noteKey(played, n.note), beat);
+        else if (!mute) hears(LIVE, beat);
+      }
     }
   const when = ([id]: [string, Recipe]) => at.get(id) ?? Infinity;
   const all: [string, Recipe][] = [...Object.entries(p.sounds), ...notesNeeded(p)];
   all.sort((a, b) => when(a) - when(b) || 0);
-  const soon = all.filter((x) => when(x) < from + (FIRST * p.bpm) / 60);
+  const until = from + (FIRST * p.bpm) / 60;
+  const soon = all.filter((x) => when(x) < until);
   const leads = soon.filter(([, r]) => r.make !== "cloud" && r.make !== "noise");
-  const first = leads.length ? leads : soon;
+  const first = leads.length || (at.get(LIVE) ?? Infinity) < until ? leads : soon;
   return { list: [...first, ...all.filter((x) => !first.includes(x))], first: first.length };
 }
 /** Notes nobody had foreseen: what a hand plays on the keys. */

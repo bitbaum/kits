@@ -114,10 +114,11 @@ export function warp(
   semitones = 0,
 ): Float32Array[] {
   const pitch = Math.pow(2, semitones / 12);
-  const first = Math.max(0, (map[0]?.src ?? 0) - 0.1);
+  // a whole sample, so that a stretch of a recording gives what all of it does
+  const first = Math.round(Math.max(0, (map[0]?.src ?? 0) - 0.1) * rate) / rate;
   const last = (map[map.length - 1]?.src ?? 0) + 0.3;
   const src = channels.map((c) => {
-    const cut = c.subarray(Math.floor(first * rate), Math.min(c.length, Math.ceil(last * rate)));
+    const cut = c.subarray(Math.round(first * rate), Math.min(c.length, Math.ceil(last * rate)));
     return pitch === 1 ? cut : resample(cut, pitch);
   });
   const inLen = src[0]?.length ?? 0;
@@ -133,7 +134,7 @@ export function warp(
   let from = -1; // where the last piece was taken
   for (let at = -hop; at < (out[0]?.length ?? 0); at += hop) {
     const want =
-      Math.round(((sourceAt(map, Math.max(0, at) / rate) - first) * rate) / pitch) +
+      Math.round(((sourceAt(map, Math.max(0, at) / rate) - first) * rate) / pitch + 1e-6) +
       Math.min(0, at);
     let best = want;
     if (from >= 0 && Math.abs(from + hop - want) > 1) {

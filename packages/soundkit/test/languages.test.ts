@@ -96,6 +96,7 @@ another one | noch eins / ein anderes | un autre | otra | outra
 something else | etwas anderes | autre chose | otra cosa / algo distinto | outra coisa
 what fits? | was passt dazu? | qu'est-ce qui va avec ? | ¿qué queda bien? | o que combina?
 drums off | Schlagzeug aus / Schlagzeug weg | enlève la batterie | quita la batería | tira a bateria
+the whole record again / whole record / the full track | die ganze Platte / wieder die ganze Platte / das ganze Stück | tout le disque / tout le disque à nouveau / le morceau entier | todo el disco / todo el disco otra vez / el tema entero | o disco inteiro / o disco inteiro de novo / a faixa inteira
 from the next room | aus dem Nebenzimmer | de la pièce d'à côté | desde la habitación de al lado | do quarto ao lado
 sadder | trauriger | plus triste | más triste | mais triste
 too fast | zu schnell | trop vite / trop rapide | demasiado rápido | rápido demais

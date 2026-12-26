@@ -21,6 +21,8 @@ export type Sound = {
    * how alike they are: it knows a genre and an instrument, `timbre` does not.
    */
   ear?: number[];
+  /** The key of all of it, where a score says so or it is clear to the ear (`clearKey`). */
+  key?: string;
   /** The key it begins in and the key it ends in, when clear: what a seam is judged by. */
   keyIn?: string;
   keyOut?: string;
@@ -52,6 +54,11 @@ export type Sound = {
 };
 
 export type Sounds = Record<string, Sound>;
+
+/** The key a piece is in, as far as anybody knows: as the catalogue has it, as all of it sounds, or as it begins. */
+export const keyOfTrack = (
+  t: { key?: string | undefined; sound?: Sound | undefined } | null | undefined,
+): string | null => t?.key ?? t?.sound?.key ?? t?.sound?.keyIn ?? null;
 
 /**
  * Has it drums that can be taken out, or left alone (split.ts)? What runs on a
