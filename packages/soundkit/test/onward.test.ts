@@ -95,6 +95,13 @@ test("onward: how much further, in five languages", () => {
     longer | that's too short   | das ist zu kurz     | c'est trop court   | es muy corto        | é curto demais
     enough | that's enough      | das reicht          | ça suffit          | ya basta            | já chega
     no     | no                 | nein                | non                | no                  | não
+    no     | no, not that       | nein, nicht das     | non, pas ça        | no, eso no          | não, isso não
+    no     | that's not it      | das ist es nicht    | ce n'est pas ça    | no es eso           | não é isso
+    back   | it was better before | vorher war es besser | c'était mieux avant | estaba mejor antes | antes estava melhor
+    back   | that's not what I meant | das meinte ich nicht | ce n'est pas ce que je voulais dire | no me refería a eso | não foi isso que eu quis dizer
+    back   | no, not like that  | nein, nicht so      | non, pas comme ça  | no, así no          | não, assim não
+    null   | this one           | dieses              | celle-ci           | esta                | essa
+    null   | that               | das                 | ça                 | eso                 | isso
     null   | more echo          | mehr Echo           | plus d'écho        | más eco             | mais eco
     null   | something sad      | etwas Trauriges     | quelque chose de triste | algo triste    | algo triste
     `,

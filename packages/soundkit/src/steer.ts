@@ -288,8 +288,12 @@ export function steered(
       const by = furtherThan(s, x, t, cat);
       const far = soundDistance(t, x) ?? 0.5;
       const off = by < want ? 1.6 * (want - by) : 0.6 * (by - want);
+      // happier music that is dark as well is not the first thing one would think of
+      const spoilt = named.some(([v]) =>
+        Object.keys(AGAINST[v as string] ?? {}).some((w) => isCalled(t, w) && !isCalled(x, w)),
+      );
       const liked = 0.2 * Math.log(Math.max(0.05, o.odds?.(t) ?? 1));
-      return { t, by, v: 1 - 1.4 * far - off + 0.15 * called(t) + liked };
+      return { t, by, v: 1 - 1.4 * far - off + 0.15 * called(t) - (spoilt ? 0.12 : 0) + liked };
     })
     .filter((y) => y.by > 0.06 || (y.by > -0.1 && called(y.t) === 1))
     .sort((a, b) => b.v - a.v)

@@ -14,10 +14,12 @@ import type { Touch } from "./touch.js";
 /**
  * How much further, as a share of what was done: 1 is as much again, -0.5 half
  * of it back, -2 the other way, 0 as it is. Or once more; on the other record
- * and not on this one; there as well; that it is enough; or simply "no". What
- * is too long or too short is what goes round, or else what plays.
+ * and not on this one; there as well; that it is enough; simply "no"; or that
+ * it was better before. What is too long or too short is what goes round, or
+ * else what plays.
  */
-export type Onward = number | "again" | "other" | "both" | "enough" | "no" | "shorter" | "longer";
+export type Onward =
+  number | "again" | "other" | "both" | "enough" | "no" | "back" | "shorter" | "longer";
 type Row = readonly [en: string, de: string, fr: string, es: string, pt: string];
 
 const SAID: readonly (readonly [Onward, Row])[] = [
@@ -164,11 +166,34 @@ const SAID: readonly (readonly [Onward, Row])[] = [
   [
     "no",
     [
-      "no, nope, nah, no no, no no no, oh no, noo",
-      "nein, nö, nee, nein nein, nein nein nein, oh nein",
-      "non, nan, non non, non non non, oh non",
-      "no, no no, no no no, que no, ay no",
-      "não, nao, não não, não não não, ah não",
+      "no, nope, nah, no no, no no no, oh no, noo, not that, no not that, that's not it, no that's not it, I didn't want that, I don't want that, " +
+        "that's not what I wanted, not what I wanted",
+      "nein, nö, nee, nein nein, nein nein nein, oh nein, nicht das, nein nicht das, das ist es nicht, das wollte ich nicht, das will ich nicht",
+      "non, nan, non non, non non non, oh non, pas ça, non pas ça, ce n'est pas ça, c'est pas ça, ce n'est pas ce que je voulais, " +
+        "c'est pas ce que je voulais, je ne voulais pas ça, je voulais pas ça, je ne veux pas ça",
+      "no, no no, no no no, que no, ay no, eso no, no eso no, no es eso, no no es eso, no es lo que quería, no era lo que quería, " +
+        "no quería eso, no quiero eso",
+      "não, nao, não não, não não não, ah não, isso não, não isso não, não é isso, não era isso, não foi isso, não era isso que eu queria, " +
+        "não queria isso, não quero isso",
+    ],
+  ],
+  [
+    "back",
+    [
+      "not like that, no not like that, that's not what I meant, not what I meant, that's not what I said, I didn't mean that, I did not mean that, " +
+        "I didn't say that, wrong, that's wrong, that was wrong, no that's wrong, it was better before, that was better before, better before, " +
+        "it was better without, I liked it better before, you misunderstood, you got me wrong",
+      "nicht so, nein nicht so, so nicht, nein so nicht, das meinte ich nicht, das meine ich nicht, das habe ich nicht gemeint, " +
+        "so meinte ich das nicht, so war das nicht gemeint, das war nicht gemeint, das habe ich nicht gesagt, falsch, das ist falsch, das war falsch, " +
+        "vorher war es besser, es war vorher besser, davor war es besser, ohne war es besser, falsch verstanden, du hast mich falsch verstanden, " +
+        "missverstanden",
+      "pas comme ça, non pas comme ça, ce n'est pas ce que je voulais dire, c'est pas ce que je voulais dire, ce n'est pas ce que j'ai dit, " +
+        "j'ai pas dit ça, c'est faux, faux, c'était mieux avant, mieux avant, c'était mieux sans, tu as mal compris, vous avez mal compris, mal compris",
+      "así no, no así no, no me refería a eso, no quería decir eso, no quise decir eso, no he dicho eso, no dije eso, incorrecto, " +
+        "estaba mejor antes, antes estaba mejor, era mejor antes, mejor antes, estaba mejor sin eso, me has entendido mal, me entendiste mal",
+      "assim não, não assim não, não foi isso que eu quis dizer, não quis dizer isso, não foi isso que eu disse, errado, está errado, tá errado, " +
+        "isso está errado, antes estava melhor, estava melhor antes, era melhor antes, melhor antes, estava melhor sem isso, você entendeu errado, " +
+        "você me entendeu errado",
     ],
   ],
   [

@@ -108,6 +108,8 @@ too much bass | zu viel Bass | trop de basse | demasiado bajo | baixo demais
 distort it | verzerr es | sature-le | distorsiónalo | distorce
 louder | lauter | plus fort | más fuerte | mais alto
 quieter | leiser | moins fort | menos fuerte | mais baixo
+even louder | noch lauter | encore plus fort | todavía más fuerte | ainda mais alto
+a bit quieter | etwas leiser | un peu moins fort | un poco más bajo | um pouco mais baixo
 `;
 /** What somebody types to get a set. The small words matter most: "ohne Klavier" once gave nothing but piano. */
 const SET = `

@@ -279,7 +279,7 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
     "rückwärts, spiel das rückwärts, spiel rückwärts, das rückwärts, lass das rückwärts laufen, rückwärts spielen, rückwärts abspielen, das rückwärts abspielen, andersrum, andersherum, umgekehrt, umdrehen, das umdrehen, alles umdrehen, dreh das um, dreh alles um, falsch herum, verkehrt herum",
     "à l'envers, joue ça à l'envers, joue-le à l'envers, joue à l'envers, mets ça à l'envers, mets-le à l'envers, passe ça à l'envers, inverse, inverse ça, inverse tout, retourne ça, en marche arrière",
     "al revés, ponlo al revés, ponla al revés, tócalo al revés, tócala al revés, toca al revés, reproduce al revés, reprodúcelo al revés, en reversa, invierte, inviértelo, invierte todo, dale la vuelta",
-    "ao contrário, toca ao contrário, toca isso ao contrário, põe ao contrário, de trás para frente, de trás pra frente, toca isso de trás para frente, toca isso de trás pra frente, toca de trás para frente, toca de trás pra frente, invertido, inverte, inverte tudo, em reverso",
+    "ao contrário, toca ao contrário, toca isso ao contrário, põe ao contrário, de trás para frente, de trás pra frente, de trás para a frente, toca isso de trás para frente, toca isso de trás pra frente, toca de trás para frente, toca de trás pra frente, invertido, inverte, inverte tudo, em reverso",
   ],
   forwards: [
     "forwards, forwards again, play it forwards, play forwards, not backwards, no longer backwards, the right way round, the right way around",

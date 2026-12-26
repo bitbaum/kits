@@ -195,9 +195,11 @@ const IT = words(
 const THINGS = words(THING);
 /** These say how much, not what. */
 const WEIGHT = words(
-  "really|so|very|a lot|much|quite|absolutely|a (?:little )?bit|a little|sehr|wirklich|echt|total|richtig|ganz|gar|viel|" +
-    "etwas|ein (?:klein(?:es)? )?(?:bisschen|wenig)|beaucoup|bien|vraiment|tres|trop|un (?:petit )?peu|" +
-    "mucho|muchisimo|muy|realmente|un poc[oa]|un poquito|muit[oa]|mesmo|um pouc[oa]|um pouquinho",
+  "really|so|very|a lot|much|quite|absolutely|a (?:little )?bit|a little|slightly|even|way(?= (?:louder|quieter|too))|" +
+    "sehr|wirklich|echt|total|richtig|ganz|gar|viel|noch(?! (?:was|ein))|deutlich|etwas|ein (?:klein(?:es)? )?(?:bisschen|wenig)|" +
+    "beaucoup|bien|vraiment|tres|trop|encore|un (?:petit )?peu|" +
+    "mucho|muchisimo|muy|realmente|aun|todavia|bastante|un poc[oa]|un poquito|" +
+    "muit[oa]|mesmo|ainda|bem|um pouc[oa]|um pouquinho",
 );
 /** "What's", "whats": typed without the mark as often as with it. */
 const IS = words("(what|who|that|it|which)s");
