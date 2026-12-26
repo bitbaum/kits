@@ -46,17 +46,17 @@ export const DESK_WORDS: readonly (readonly [Touch, string, string, string, stri
   [
     { rate: 2 },
     "double speed, double the speed, twice as fast, two times faster, double time, doubletime, double tempo, double the tempo",
-    "doppelte geschwindigkeit, doppeltes tempo, doppelt so schnell, doppeltem tempo, tempo verdoppeln, verdopple das tempo",
-    "deux fois plus vite, deux fois plus rapide, double vitesse, double tempo, double la vitesse, double le tempo",
-    "doble de rápido, doble velocidad, doble tempo, doble de velocidad, dos veces más rápido",
-    "dobro da velocidade, dobro do tempo, duas vezes mais rápido, velocidade dupla, dobra a velocidade",
+    "doppelte geschwindigkeit, doppelter geschwindigkeit, doppeltes tempo, doppelt so schnell, doppeltem tempo, tempo verdoppeln, verdopple das tempo",
+    "deux fois plus vite, deux fois plus rapide, double vitesse, vitesse double, double tempo, double la vitesse, double le tempo",
+    "doble de rápido, doble velocidad, velocidad doble, doble tempo, doble de velocidad, dos veces más rápido",
+    "dobro da velocidade, dobro do tempo, duas vezes mais rápido, velocidade dupla, velocidade dobrada, dobra a velocidade",
   ],
   [
     { rate: 0.5 },
     "half speed, half the speed, half as fast, half time, halftime, half tempo, twice as slow, two times slower",
-    "halbe geschwindigkeit, halbes tempo, halb so schnell, halbem tempo, doppelt so langsam, tempo halbieren, halbiere das tempo",
+    "halbe geschwindigkeit, halber geschwindigkeit, halbes tempo, halb so schnell, halbem tempo, doppelt so langsam, tempo halbieren, halbiere das tempo",
     "deux fois plus lent, deux fois plus lente, deux fois plus lentement, deux fois moins vite, moitié moins vite, demi-vitesse, mi-vitesse, moitié de la vitesse",
-    "mitad de velocidad, mitad de la velocidad, mitad de rápido, dos veces más lento, medio tempo",
+    "mitad de velocidad, media velocidad, mitad de la velocidad, mitad de rápido, dos veces más lento, medio tempo",
     "metade da velocidade, metade do tempo, duas vezes mais lento, meia velocidade",
   ],
   [
@@ -158,10 +158,10 @@ export const DESK_WORDS: readonly (readonly [Touch, string, string, string, stri
   [
     { sway: 0.7 },
     "autopan, auto pan, auto-pan, pan, panning, panned, side to side, left and right, left to right, right to left, ping pong, ping-pong, 8d, 8d audio, around my head, around the room, around me, sway, swaying, swing around, circle around, circling, rotate, rotating",
-    "autopan, pan, hin und her, links und rechts, links nach rechts, rechts nach links, 8d, 8d audio, um meinen kopf, um mich herum, kreisen, kreist, kreisend",
+    "autopan, pan, von seite zu seite, seite zu seite, einer seite zur anderen, hin und her, links und rechts, links nach rechts, rechts nach links, 8d, 8d audio, um meinen kopf, um mich herum, kreisen, kreist, kreisend",
     "autopan, pan, gauche à droite, gauche et droite, droite à gauche, 8d, autour de moi, autour de ma tête, côté à l'autre, tourner, tournoyer, tournoie",
-    "autopan, pan, paneo, lado a lado, izquierda a derecha, izquierda y derecha, 8d, alrededor de mí, alrededor de mi cabeza, gire, girar, girando",
-    "autopan, pan, lado a lado, lado para o outro, esquerda para direita, esquerda e direita, 8d, em volta de mim, volta da minha cabeça, gire, girar, girando",
+    "autopan, pan, paneo, lado a lado, un lado a otro, un lado al otro, izquierda a derecha, izquierda y derecha, 8d, alrededor de mí, alrededor de mi cabeza, gire, girar, girando",
+    "autopan, pan, lado a lado, lado para o outro, esquerda para direita, esquerda para a direita, direita para a esquerda, esquerda e direita, 8d, em volta de mim, volta da minha cabeça, gire, girar, girando",
   ],
   [
     { wow: 0.6 },

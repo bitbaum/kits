@@ -166,6 +166,11 @@ other:"mach lauter" |  | mach die andere lauter
 - | another one | was anderes | autre chose | otra cosa | outra coisa
 place at=best | from the best part | ab der besten Stelle | à partir du meilleur passage | desde la mejor parte | a partir da melhor parte
 place at=best | just the best part | nur die schönste Stelle | seulement le meilleur passage | solo la mejor parte | só a melhor parte
+go | mix it in | misch sie dazu | mixe-le | mézclala | mistura essa
+go | mix in the next one | misch das Nächste dazu | mélange le suivant | mezcla la siguiente | mistura a próxima
+drop | drop it in | hau sie rein | lance-le d'un coup | suéltala | solta essa
+- | from side to side | von einer Seite zur anderen | d'un côté à l'autre | de un lado a otro | de um lado para o outro
+- | pan it from left to right | von links nach rechts | de gauche à droite | de izquierda a derecha | da esquerda para a direita
 mute | mute it | schalte es stumm | mets-le en sourdine | siléncialo | muta isso
 unmute | bring it back | hol es zurück | ramène-le | tráelo de vuelta | traz de volta
 1:mute | mute the right one | die rechte stumm | coupe le son à droite | silencia la derecha | silencia a direita
@@ -311,4 +316,7 @@ const WORDS = `
 {"pads":{"chop":0.6}} | gate it | gate drauf | un gate | un gate | um gate
 {"bpm":128} | make it 128 bpm | mach es 128 bpm | mets-le à 128 bpm | ponlo a 128 bpm | coloca em 128 bpm
 {"wow":0.6,"swirl":0.6} | make it psychedelic | mach es psychedelisch | rends-le psychédélique | hazlo psicodélico | deixa psicodélico
+{"sway":0.7} | from side to side | von Seite zu Seite | de gauche à droite | de un lado a otro | da esquerda para a direita
+{"rate":0.5} | at half speed | mit halber Geschwindigkeit | à demi-vitesse | a media velocidad | à meia velocidade
+{"rate":2} | double speed | doppelte Geschwindigkeit | vitesse double | velocidad doble | velocidade dobrada
 `;
