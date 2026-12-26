@@ -365,3 +365,77 @@ test("without the flag, timings are never returned even if the vendor sends them
   });
   assert.equal("words" in result, false);
 });
+
+// ── Segments and the vendor's limits ─────────────────────────────────────────
+
+test("segments are asked for on their own, without word timings", async () => {
+  let form;
+  const body = {
+    text: "Guten Tag",
+    segments: [{ start: 0, text: "Guten Tag", no_speech_prob: 0.01 }],
+  };
+  const result = await transcribe({
+    audio: audio(),
+    chain: chain(),
+    env: ENV,
+    segments: true,
+    fetchImpl: async (_url, init) => {
+      form = init.body;
+      return new Response(JSON.stringify(body), { status: 200 });
+    },
+  });
+  assert.equal(form.get("response_format"), "verbose_json");
+  assert.deepEqual(form.getAll("timestamp_granularities[]"), []);
+  assert.deepEqual(result.raw.segments, body.segments);
+  assert.equal(result.words, undefined);
+});
+
+test("what the vendor says about its limits reaches the caller, on an answer and on a refusal", async () => {
+  const seen = [];
+  const headers = {
+    "x-ratelimit-limit-requests": "2000",
+    "x-ratelimit-remaining-requests": "1999",
+  };
+  await transcribe({
+    audio: audio(),
+    chain: chain(),
+    env: ENV,
+    onQuota: (readings) => seen.push(...readings),
+    fetchImpl: async () => new Response(JSON.stringify({ text: "x" }), { status: 200, headers }),
+  });
+  assert.ok(seen.length > 0, "an answer's headers are read");
+  assert.equal(seen[0].remaining, 1999);
+
+  const refused = [];
+  await assert.rejects(
+    transcribe({
+      audio: audio(),
+      chain: chain().slice(0, 1),
+      env: ENV,
+      onQuota: (readings) => refused.push(...readings),
+      fetchImpl: async () =>
+        new Response("rate limit", {
+          status: 429,
+          headers: { "x-ratelimit-limit-requests": "2000", "x-ratelimit-remaining-requests": "0" },
+        }),
+    }),
+  );
+  assert.equal(refused[0]?.remaining, 0, "a refusal's headers are read too");
+});
+
+test("a hook that throws does not fail the transcription", async () => {
+  const result = await transcribe({
+    audio: audio(),
+    chain: chain(),
+    env: ENV,
+    onQuota: () => {
+      throw new Error("the page's database is down");
+    },
+    fetchImpl: async () =>
+      new Response(JSON.stringify({ text: "x" }), {
+        status: 200,
+        headers: { "x-ratelimit-limit-requests": "5", "x-ratelimit-remaining-requests": "4" },
+      }),
+  });
+  assert.equal(result.text, "x");
+});
