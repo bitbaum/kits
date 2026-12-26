@@ -238,6 +238,8 @@ box and takes it off the address. A link never sends for someone: only with
 // /chat?q=How%20do%20invoices%20expire → the box says it; the person sends.
 ```
 
+**Translated? Check that nothing arrives in English.** Every label is optional, so a new one in a release shows in English until you give it. One test catches it: `const { missing, stale } = untranslatedLabels({ thread, app, composer }, { thread: ["thoughtFor"] })` and assert both are `{}`. The second argument lists what your product never shows.
+
 **A slow answer says it is still coming.** While no word has arrived the thread shows three dots and "Working on it"; after eight seconds the line changes once to "Still working. This answer is taking longer than usual." (`labels.stillWorking` to translate it). Pass `live={{ status }}` when you know what the turn is doing, and `live={{ since }}` when you know when it began. A thread you draw yourself uses the same rule: `waitingLabel(waitedMs, labels, status)`. Every waiting and failure state is on one page, `demo/states.html`.
 
 **Why nobody answered, in the same words everywhere.** When the server runs its turn with `@bitbaum/ai-kit` `runTurn`, the route passes what it throws to `turnFailureResponse(error)` and returns that; the transport reads it with `readTurnFailure(res)` and throws `turnFailureError(why, labels)` (`/react`). The failed bubble then says whether everything is full (and for how long), broke, or the picked model is gone. `TurnFailureLabels` holds the five sentences to translate.
