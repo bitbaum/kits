@@ -442,11 +442,12 @@ screens.
 
 The shared sign-in is one button for each provider it publishes ("Continue
 with Google", "Continue with GitHub"), each with its mark, and each goes
-straight to that provider (since 0.43). A way that is not set up is not shown.
-Connecting one is done once, in the shared sign-in (`SIGNIN_*`): it publishes
-the provider and the button appears in every product, with no change here.
-`moreWays` (off by default since 0.43) also lists Google, Apple, GitHub, Meta
-and X behind an arrow while they are not connected, greyed out. `picture` lets a
+straight to that provider (since 0.43). Google, Apple, GitHub, Meta and X wait
+behind an arrow while they are not connected, greyed out and saying so, never
+as buttons beside the ways that work (`moreWays={false}` leaves the arrow
+out). Connecting one is done once, in the shared sign-in (`SIGNIN_*`): it
+publishes the provider and the button appears in every product, with no
+change here. `picture` lets a
 person choose one; it is kept small in `user.image`, which `AccountMenu` shows.
 
 A change that needs a fresh session (15 minutes) asks for it in place and goes
