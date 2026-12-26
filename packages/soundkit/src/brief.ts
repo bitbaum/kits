@@ -6,7 +6,7 @@
  * No model and no network. Where nothing was understood it says so, and an app
  * may ask a model to say the same thing in words that are known here.
  */
-import { isBy, readWish, type Lexicon } from "./ask.js";
+import { isBy, isEmptyWish, readWish, type Lexicon } from "./ask.js";
 import type { Catalogue, Track } from "./catalogue.js";
 import { changeByWords, keyWords, modeSaid, type Changed } from "./change.js";
 import { FEELINGS } from "./compose.js";
@@ -17,6 +17,7 @@ import { escaped, nameWord, plain, wordsOfName } from "./names.js";
 import { onlyParts } from "./parts.js";
 import type { Project } from "./project.js";
 import { bare, feltAs, langOf, saidIn } from "./said.js";
+import { PUTS_ON, readSay } from "./say.js";
 import { STYLES } from "./styles.js";
 import { hearTouch, isEmptyTouch } from "./touch.js";
 
@@ -535,15 +536,34 @@ const OF_IT =
   "(?:make|turn|play|let) (?:it|this|that)|(?:mach|mache|lass|spiel|spiele) (?:es|das|dies)|" +
   "(?:fais|rends|joue)[- ](?:le|la|ca)|hazl[oa]|tocal[oa]|que suene|haz que|(?:faz|faca|toca|toque) (?:isso|isto|isto aqui)";
 
+/** It is to get something: "give it a beat", "it needs drums", "put drums under it". */
+const GETS =
+  "give (?:it|this|that)|(?:it|this|that) needs|under (?:it|this|that)|" +
+  "gib (?:ihm|ihr|dem|der)|verpass (?:ihm|ihr)|(?:es|das) braucht|" +
+  "(?:donne|mets|ajoute)[- ]lui|il lui faut|(?:en )?dessous|" +
+  "le falta|por debajo|(?:dale|ponle) (?:un|una|algo|mas)|" +
+  "da-lhe|por baixo|(?:poe|coloca|coloque|bota|bote) [^,]+ (?:embaixo|em cima)";
+/** Whether a sentence lays something over what plays. */
+function adds(text: string, cat: Catalogue, o: Pick<BriefOptions, "lang" | "lexicon">): boolean {
+  const said = saidIn(langOf(text, o.lang ?? "en"));
+  if (PUTS_ON.test(folded(text))) return false;
+  if (!has(` ${plain(text)} `, [...said.adds.map(plain).map(escaped), GETS].join("|")))
+    return false;
+  const { lexicon } = o;
+  return !!readSay(text, cat, { ...said, ...(lexicon ? { lexicon } : {}), loaded: true }).change;
+}
+
 /**
  * What a sentence wants that is said where music is found:
  *
  * - `find`: music that is there. Most sentences.
  * - `make`: something that has to be made first: "Für Elise as a tango", "write me a song".
  * - `remake`: what plays now, made anew: "make it a tango". Only where something is on (`loaded`).
+ * - `add`: something laid over what plays, which goes on: "add a beat", "give it some echo". Only
+ *   where something is on. "Techno", "with a beat", "I want to dance" are music to be found.
  * - `any`: whatever comes: "surprise me", "play something".
  */
-export type Aim = "find" | "make" | "remake" | "any";
+export type Aim = "find" | "make" | "remake" | "add" | "any";
 export function aimOf(
   text: string,
   cat: Catalogue,
@@ -551,12 +571,15 @@ export function aimOf(
 ): Aim {
   const s = ` ${plain(text)} `;
   if (asksToWrite(s)) return "make";
+  if (o.loaded && adds(text, cat, o)) return "add";
   const v = readVersion(text, cat, o);
+  const said = saidIn(langOf(text, o.lang ?? "en"));
+  const wish = readWish(bare(text, said.lang), cat, o.lexicon ?? said.lexicon);
   if (v?.piece) {
     // "Chopin for strings" may be either, so there it is the title that counts
-    const said = saidIn(langOf(text, o.lang ?? "en"));
-    const wish = readWish(bare(text, said.lang), cat, o.lexicon ?? said.lexicon);
     if (!v.like || wish.titles?.length) return "make";
   } else if (v && (!v.like || has(s, OF_IT))) return "remake";
-  return s.search(SOMEBODY_WRITES) < 0 && wantsAny(s, false) ? "any" : "find";
+  // "something beautiful" wants something, but not just anything
+  const any = s.search(SOMEBODY_WRITES) < 0 && wantsAny(s, false) && isEmptyWish(wish);
+  return any ? "any" : "find";
 }

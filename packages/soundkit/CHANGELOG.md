@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.18.0 — 2026-12-26
+
+What is said where music is found is taken as it is meant, and more of it is understood.
+
+- `aimOf` has a fifth answer, `add`: something laid over what plays ("add a beat", "give it
+  some echo", "leg ein Schlagzeug drunter"). "Techno", "with a beat" and "I want to dance"
+  are music to be found, also while something plays.
+- New: `player.cue()` draws the piece the first press will play, so that a button can name
+  it. Without it the draw is made by `play()`, as before.
+- Understood in five languages: being in love, something beautiful, wake me up, euphoric,
+  a place to disappear in, underground, film noir, old music, from Africa, Japanese,
+  hypnotic, ethereal, melodic, tense, only strings, faster, the saddest, and more.
+- "A slow waltz", "a sad nocturne": a kind of piece beside a feeling finds those pieces, the
+  ones that feel like it first.
+- "Put on some techno" is another record, no longer a beat under this one.
+- "Techno-Club", "Klavier-Musik", "donne-moi": a word with a hyphen is read as its parts.
+- Fixed: "só piano" is Portuguese. A word with an accent is hardly English.
+
 ## 0.17.0 — 2026-12-26
 
 New music is written after recordings: it goes from chord to chord as they do, and its

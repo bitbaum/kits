@@ -121,6 +121,10 @@ export const INSTEADS: readonly string[] = "another other next else instead repl
 const SOMETHING =
   /(?:^|\s)(?:et)?was\s+(?:\p{L}+\s+){0,2}(?!dieses|alles|eines)\p{L}{3,}es(?!\p{L})/iu;
 
+/** "Put on some techno", "leg Techno auf": another record, not something laid over this one. */
+export const PUTS_ON =
+  /^\W*(?:(?:please|now|can you|could you) )*put on (?!top)|^\W*lege? .+ auf\W*$/;
+
 const small = (words: readonly string[]) => new Set(words.map(folded));
 const NONE: ReadonlySet<string> = new Set();
 const wordsOf = (s: string) => folded(s).match(/[\p{L}\p{N}'-]+/gu) ?? [];
@@ -161,7 +165,7 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
     small(o.points ?? POINTS),
     small(o.turns ?? TURNS),
     small(o.mores ?? []),
-    small(o.adds ?? ADDS),
+    PUTS_ON.test(folded(words)) ? NONE : small(o.adds ?? ADDS),
     small(o.offers ?? OFFERS),
     small(o.besides ?? BESIDES),
     small(o.insteads ?? INSTEADS),
