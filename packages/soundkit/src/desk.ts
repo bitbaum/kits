@@ -18,15 +18,26 @@ import type { Deck } from "./deck.js";
 import { AS_IT_IS, LOCKS, type Made } from "./fit.js";
 import { barOf, nextBar } from "./grid.js";
 import { equalPower } from "./mix.js";
-import type { Strip } from "./mixer.js";
+import { MOTIONS, type Strip } from "./mixer.js";
+import type { Climb } from "./riser.js";
 import { createPads, PADS, type Held, type Pad, type Pads } from "./pads.js";
 
 /**
  * How one goes over to the other deck. `blend` takes the best slow way there is:
  * the basses swapped when both have a beat, else a fade. `spin` throws the old
- * record backwards and drops the new one on the next bar.
+ * record backwards and drops the new one on the next bar; `rise` builds the old
+ * one up for a few bars, and the new one drops where it breaks loose.
  */
-export const WAYS_OVER = ["blend", "fade", "bass", "filter", "echo", "cut", "spin"] as const;
+export const WAYS_OVER = [
+  "blend",
+  "fade",
+  "bass",
+  "filter",
+  "echo",
+  "cut",
+  "spin",
+  "rise",
+] as const;
 export type WayOver = (typeof WAYS_OVER)[number];
 
 export type DeskEvent =
@@ -43,10 +54,24 @@ export type Going = {
   startsIn: number;
 };
 
+/** A record that builds up: which, how far (0 to 1), and the moment of the clock at which it breaks loose. */
+export type Building = { deck: 0 | 1; progress: number; at: number };
+
+/** How long it takes in bars, or in seconds; `every`: seconds to a beat to build up in, where the old record keeps none. */
+export type GoHow = {
+  bars?: number;
+  seconds?: number;
+  style?: WayOver;
+  /** The second of the recording at which the new one begins. */
+  from?: number;
+  every?: number;
+};
+
 export type DeskNow = {
   /** Every fader, knob and switch by its name: where it stands. */
   values: Readonly<Record<string, number>>;
   going: Going | null;
+  building: Building | null;
   recording: boolean;
   /** Beats a jump takes, and a new loop holds. */
   jumpBeats: number;
@@ -66,6 +91,8 @@ export type DeskOptions = {
   onSpin?: (deck: 0 | 1, seconds: number) => void;
   /** One has gone over: the other deck has stopped and is free. */
   onOver?: (to: 0 | 1) => void;
+  /** Something builds up: make what is heard over it (`createRiser`). `null`: it was called off. */
+  onRise?: (c: Climb | null) => void;
   onChange?: () => void;
 };
 
@@ -77,11 +104,20 @@ export type Desk = {
   /** Put a fader or knob somewhere, or a switch on (1) or off (0). */
   set(control: Control, value: number): void;
   /** Go over to a deck in time. False if there is nothing on it to go to. `from`: the second it begins at, if it is not playing yet. */
-  go(to: 0 | 1, how?: { bars?: number; style?: WayOver; from?: number }): boolean;
+  go(to: 0 | 1, how?: GoHow): boolean;
   /** Bring a waiting deck in beside the one that plays, on its next bar, and stay in the middle. */
   join(to: 0 | 1, how?: { seconds?: number; from?: number }): boolean;
+  /**
+   * More and more on a deck for so many bars, then a beat of silence, and on the
+   * bar everything is back. Gives the moment of the clock that happens, or 0.
+   * `every`: seconds to a beat for a record that keeps none itself. Called while
+   * it builds up, with 0 bars, it calls it off.
+   */
+  build(deck: 0 | 1, how?: { bars?: number; every?: number }): number;
   /** What is turned on both decks so that they have room beside each other; null takes it back. */
   fit(made: readonly [Made, Made] | null): void;
+  /** The bass changes places: the deck that has it gives it up, the other gets it. Gives the one that has it now; null where only one plays. */
+  swapBass(): 0 | 1 | null;
   /** Eight things to do to a record with one press. */
   pads: Pads;
   /** Call on every frame, or a few times a second in a hidden tab: it moves what takes time and keeps the decks in step. */
@@ -109,6 +145,7 @@ const ONE_PRESS = {
   echoOut: "echo",
   sweep: "filter",
   spinBack: "spin",
+  buildUp: "rise",
 } as const satisfies Record<string, WayOver>;
 
 export function createDesk(o: DeskOptions): Desk {
@@ -121,6 +158,12 @@ export function createDesk(o: DeskOptions): Desk {
     { low: 0, filter: 0, echo: 0 },
     { low: 0, filter: 0, echo: 0 },
   ];
+  /** What a build-up lays over its deck. */
+  const climb = [
+    { filter: 0, echo: 0, hush: 0 },
+    { filter: 0, echo: 0, hush: 0 },
+  ];
+  let rising: (Climb & { deck: 0 | 1; roll: number; own: boolean }) | null = null;
   const made: [Made, Made] = [{ ...AS_IT_IS }, { ...AS_IT_IS }];
   let leaving: number | null = null; // how much of `made` a going-over still leaves in force
   let both = false;
@@ -156,14 +199,21 @@ export function createDesk(o: DeskOptions): Desk {
     const m = made[i];
     const band = (k: "low" | "mid" | "high", more = 0) =>
       s.eq(k, clamp(v(`${d}.${k}`) + m[k] * share + sum(k) + more, -1, 1));
-    s.gain(v(`${d}.level`) * (1 - (1 - m.level) * share) * (equalPower(v("fader"))[i] as number));
+    const up = climb[i]!;
+    s.gain(
+      v(`${d}.level`) *
+        (1 - (1 - m.level) * share) *
+        (equalPower(v("fader"))[i] as number) *
+        (1 - up.hush),
+    );
     band("low", over[i]!.low);
     band("mid");
     band("high");
-    s.tone(clamp(v(`${d}.filter`) + over[i]!.filter + sum("tone"), -1, 1));
-    s.effect("echo", clamp(Math.max(v(`${d}.echo`), most("echo")) + over[i]!.echo, 0, 1));
+    s.tone(clamp(v(`${d}.filter`) + over[i]!.filter + sum("tone") + up.filter, -1, 1));
+    s.effect("echo", clamp(Math.max(v(`${d}.echo`), most("echo")) + over[i]!.echo + up.echo, 0, 1));
     s.effect("space", Math.max(v(`${d}.space`), most("space")));
     s.effect("drive", Math.max(v(`${d}.drive`), most("drive")));
+    for (const x of MOTIONS) s.motion(x, v(`${d}.${x}`));
     s.listen(v(`${d}.listen`) > 0);
   }
   const pads = createPads({
@@ -198,6 +248,7 @@ export function createDesk(o: DeskOptions): Desk {
       going = null;
       leaving = null;
       for (const x of over) x.low = x.filter = x.echo = 0;
+      calm(true);
     }
     if (name === "speed") {
       // the middle is the recording's own speed; the ends are 8% slower and faster, as on a turntable
@@ -232,11 +283,11 @@ export function createDesk(o: DeskOptions): Desk {
     note(control, 1);
     if (!d) {
       if (name === "toA" || name === "toB") go(name === "toA" ? 0 : 1);
-      else if (name in ONE_PRESS)
-        go(v("fader") < 0.5 || !o.decks[0].state().playing ? 1 : 0, {
-          style: ONE_PRESS[name as keyof typeof ONE_PRESS],
-        });
-      else if (name === "stepA" || name === "stepB")
+      else if (name in ONE_PRESS) {
+        const to = v("fader") < 0.5 || !o.decks[0].state().playing ? 1 : 0;
+        const went = go(to, { style: ONE_PRESS[name as keyof typeof ONE_PRESS] });
+        if (!went && name === "buildUp") build(to ? 0 : 1);
+      } else if (name === "stepA" || name === "stepB")
         set("fader", v("fader") + (name === "stepA" ? -0.05 : 0.05));
       else if (name === "auto" || name === "record") set(name, v(name) ? 0 : 1);
       return;
@@ -296,6 +347,70 @@ export function createDesk(o: DeskOptions): Desk {
     return at;
   }
 
+  /** The deck builds up from now to that moment. */
+  function rise(deck: 0 | 1, at: number, every: number, own: boolean) {
+    rising = { deck, from: o.now(), at, every, own, roll: 0 };
+    o.onRise?.({ from: rising.from, at, every });
+  }
+  function calm(called = false) {
+    if (!rising) return;
+    const { deck, roll, own } = rising;
+    rising = null;
+    for (const x of climb) x.filter = x.echo = x.hush = 0;
+    if (roll) turn(deck, own, 0, 0, 0);
+    if (called) o.onRise?.(null);
+    all();
+  }
+  /** Its last beats go round and round: caught, where the record keeps a beat, and cut open and shut in time where it floats. */
+  function turn(deck: 0 | 1, own: boolean, beats: number, every: number, at: number) {
+    if (own) return o.decks[deck].roll(beats);
+    if (!beats) return o.strips[deck].chop(null);
+    const round = (every * beats) / (beats > 0.3 ? 2 : 1);
+    const next = at - Math.floor((at - o.now() - 0.03) / round) * round;
+    o.strips[deck].chop({ every: round, at: next, closed: 0.5 });
+  }
+  function build(deck: 0 | 1, how: { bars?: number; every?: number } = {}): number {
+    const d = o.decks[deck];
+    const s = d.state();
+    const n = how.bars ?? 4;
+    if (going) return 0;
+    calm(true);
+    if (!s.playing || !n) return 0;
+    const g = beatOf(d);
+    const every = g && s.bpm ? 60 / s.bpm : (how.every ?? 0.5);
+    const long = n * (g ? barOf(g) : 4) * every;
+    // it lands on a bar; one that is nearly over already does not count
+    const at = g ? onTheBar(d, long - every) : o.now() + long;
+    rise(deck, at, every, !!g);
+    tick();
+    return at;
+  }
+  /** On every frame of it. The last beats go round and round, shorter each time; the very last is silent. */
+  function climbOn(now: number) {
+    const r = rising;
+    if (!r) return;
+    const d = o.decks[r.deck];
+    // the drums strike on the moment; the record has to be open by then. One that goes over stays shut
+    const over_ = going?.style === "rise";
+    const early = over_ ? 0 : 0.025;
+    if (!d.state().playing || now >= r.at - early) return calm(!d.state().playing);
+    const p = clamp((now - r.from) / (r.at - r.from), 0, 1);
+    const left = (r.at - now) / r.every;
+    const x = climb[r.deck]!;
+    x.filter = 0.68 * Math.pow(p, 1.5);
+    x.echo = 0.34 * p;
+    x.hush = left <= 1 ? 1 : 0;
+    if (over_) climb[1 - r.deck]!.hush = x.hush;
+    // told a moment early, since a deck is heard a moment late
+    const soon = left - 0.15 / r.every;
+    const roll = soon <= 1 ? 0 : soon <= 2 ? 0.25 : soon <= 4 ? 0.5 : soon <= 8 && p > 0.3 ? 1 : 0;
+    if (roll !== r.roll) {
+      r.roll = roll;
+      turn(r.deck, r.own, roll, r.every, r.at);
+    }
+    all();
+  }
+
   function join(to: 0 | 1, how: { seconds?: number; from?: number } = {}): boolean {
     if (!o.decks[to].state().loaded) return false;
     const alone = !o.decks[to ? 0 : 1].state().playing;
@@ -321,7 +436,7 @@ export function createDesk(o: DeskOptions): Desk {
     return true;
   }
 
-  function go(to: 0 | 1, how: { bars?: number; style?: WayOver; from?: number } = {}): boolean {
+  function go(to: 0 | 1, how: GoHow = {}): boolean {
     const into = o.decks[to];
     const out = o.decks[to ? 0 : 1];
     if (!into.state().loaded) return false;
@@ -333,10 +448,23 @@ export function createDesk(o: DeskOptions): Desk {
     const bpm = beatOf(out) ? leaving.bpm : beatOf(into) ? into.state().bpm : 0;
     // two that keep no beat take about as long as eight slow bars would
     const long = bpm ? (n * (g ? barOf(g) : 4) * 60) / bpm : n * 1.5;
-    const sudden = how2 === "cut" || how2 === "spin";
-    const seconds = sudden || !leaving.playing ? 0 : long;
+    const up = how2 === "rise";
+    const sudden = how2 === "cut" || how2 === "spin" || up;
+    const seconds = sudden || !leaving.playing ? 0 : (how.seconds ?? long);
+    // one that floats builds up in the time of whatever comes
+    const every =
+      beatOf(out) && leaving.bpm ? 60 / leaving.bpm : (how.every ?? (bpm ? 60 / bpm : 0.5));
+    const climbs = (how.bars ?? 4) * (g ? barOf(g) : 4) * every;
     // a record thrown back needs a moment to be heard as one
-    const least = !leaving.playing ? 0 : how2 === "spin" ? 0.9 : sudden ? 0.12 : 0.25;
+    const least = !leaving.playing
+      ? 0
+      : up
+        ? climbs - (beatOf(out) ? every : 0)
+        : how2 === "spin"
+          ? 0.9
+          : sudden
+            ? 0.12
+            : 0.25;
     const running = into.state().playing;
     const t0 = running
       ? sudden && leaving.playing
@@ -344,6 +472,8 @@ export function createDesk(o: DeskOptions): Desk {
         : o.now()
       : bringIn(to, least, how.from);
     going = { to, style: how2, bars: n, seconds, t0, from: v("fader"), spun: false };
+    calm(true);
+    if (up && leaving.playing) rise(to ? 0 : 1, t0, every, !!beatOf(out));
     tick();
     return true;
   }
@@ -360,6 +490,7 @@ export function createDesk(o: DeskOptions): Desk {
       looked = now;
       for (const d of o.decks) d.follow();
     }
+    climbOn(now);
     if (!going) return;
     const g = going;
     if (g.style === "spin" && !g.spun && o.decks[g.to ? 0 : 1].state().playing) {
@@ -426,6 +557,11 @@ export function createDesk(o: DeskOptions): Desk {
         progress: going.seconds ? clamp((o.now() - going.t0) / going.seconds, 0, 1) : 0,
         startsIn: Math.max(0, going.t0 - o.now()),
       },
+      building: rising && {
+        deck: rising.deck,
+        at: rising.at,
+        progress: clamp((o.now() - rising.from) / (rising.at - rising.from), 0, 1),
+      },
       recording: v("record") > 0,
       jumpBeats,
       loopBeats: loops[0] as number,
@@ -470,10 +606,22 @@ export function createDesk(o: DeskOptions): Desk {
     },
     go,
     join,
+    build,
     fit(two) {
       made[0] = { ...(two?.[0] ?? AS_IT_IS) };
       made[1] = { ...(two?.[1] ?? AS_IT_IS) };
       all();
+    },
+    swapBass() {
+      if (!both) return null;
+      const low = (i: 0 | 1) => v(`${DECKS[i]}.low`) + made[i].low;
+      const had = low(0) >= low(1) ? 0 : 1;
+      const gets = had ? 0 : 1;
+      made[had] = { ...made[had], low: -1 - Math.max(0, v(`${DECKS[had]}.low`)) };
+      made[gets] = { ...made[gets], low: 0 };
+      if (v(`${DECKS[gets]}.low`) < 0) set(`${DECKS[gets]}.low`, 0);
+      all();
+      return gets;
     },
     pads,
     tick,
@@ -488,9 +636,12 @@ export function createDesk(o: DeskOptions): Desk {
     },
     loaded(deck, id) {
       if (values.record) events.push({ t: o.now() - recordedFrom, deck, load: id });
-      // a new record begins as it was made: its speed is its own, and no pad is on it
+      // a new record begins as it was made: its speed is its own, no pad is on it, and nothing moves it
+      for (const x of MOTIONS) values[`${DECKS[deck]}.${x}`] = 0;
       values[`${DECKS[deck]}.sync`] = values[`${DECKS[deck]}.speed`] = 0;
+      if (rising?.deck === deck) calm(true);
       pads.clear(deck, true);
+      sound(deck);
       o.onChange?.();
     },
     record: (on) => set("record", on ? 1 : 0),

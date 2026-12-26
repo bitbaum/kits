@@ -41,6 +41,9 @@ export const HOT_CUES = 8;
 /** As far as a recording is bent: slower than this or faster, it is no longer itself. */
 export const SLOWEST = 0.75;
 export const FASTEST = 1.5;
+/** As far as a deck goes when somebody asks for half the speed, or for twice as fast. */
+const LEAST = 0.5;
+const MOST = 2;
 /** How much a held "slower" or "faster" bends the speed, to push a beat into place. */
 const BEND = 0.04;
 /** A deck is brought into step only if that bends it by no more than a fifth: further, and a blend in time is the wrong way from one to the other. */
@@ -404,7 +407,7 @@ export function createDeck(o: DeckOptions): Deck {
       tell(clamp(to, 0, seconds));
     },
     setRate(r) {
-      rate = clamp(r, SLOWEST, FASTEST);
+      rate = clamp(r, LEAST, MOST);
       synced = false;
       partner = null;
       tell();
@@ -493,7 +496,7 @@ export function createDeck(o: DeckOptions): Deck {
       const own = tempoAt(grid, p);
       if (!own || !them.bpm || them.loop) return;
       const even = (them.bpm * partner.times) / own;
-      if (even < SLOWEST || even > FASTEST) return;
+      if (even < LEAST || even > MOST) return;
       const to = even * (1 + clamp(by * CATCH_UP, -CATCH_MOST, CATCH_MOST));
       // a difference nobody could hear is left alone: every order costs the stretcher a seam
       if (Math.abs(to / rate - 1) < 0.0008) return;

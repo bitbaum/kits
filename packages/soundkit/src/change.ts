@@ -417,6 +417,14 @@ function kitBy(
   return [...hits, ...put].sort((a, b) => a.at - b.at);
 }
 
+/** What only a record on a deck can do, as a track that is made does it: what wanders is its tape, the treble its tone. */
+function asMade<T extends { touch: Touch }>(h: T): T {
+  const { swirl, sway, high, ...touch } = h.touch;
+  const wander = Math.max(swirl ?? 0, sway ?? 0) * 0.6;
+  if (wander) touch.wow = Math.max(touch.wow ?? 0, wander);
+  if (high) touch.tone = Math.max(-1, Math.min(1, (touch.tone ?? 0) + 0.4 * high));
+  return { ...h, touch };
+}
 /** What a touch does to a sound, by the names of `SOUND_WORDS`. */
 function soundOf(t: Touch): string[] {
   const out: string[] = [];
@@ -693,7 +701,7 @@ export function changeByWords(
       did.push({ what: "style", style });
       continue;
     }
-    const heard = hearTouch(raw, said.touches);
+    const heard = asMade(hearTouch(raw, said.touches));
     const refused = own === "without";
     /** What was not understood here, but for the words that were understood as something else. */
     const missed = (but: readonly string[] = []) => {

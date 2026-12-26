@@ -40,9 +40,9 @@ const WORDS: Record<Command, readonly [string, string, string, string, string]> 
     "toca, toque, começa, dá play, quero ouvir, continua, continue, continuar, retoma, retomar, segue",
   ],
   stop: [
-    "stop, stop it, stop playing, pause, pause it, halt, silence, be quiet, turn it off, turn off the music, switch it off, music off, stop music, that's enough, enough",
+    "stop, stop it, stop playing, pause, pause it, halt, silence, be quiet, turn off, turn it off, turn off the music, switch off, switch it off, music off, stop music, that's enough, enough",
     "stopp, stop, stopp das, pause, halt, halt das an, anhalten, aufhören, hör auf, ruhe, aus, das aus, musik aus, musik stopp, mach aus, mach das aus, mach musik aus, ausmachen, das ausmachen, ausschalten, das reicht, genug",
-    "stop, pause, arrête, arrêter, arrête ça, arrêter ça, silence, coupe, coupe la musique, coupe le son, éteins, éteins la musique, ça suffit",
+    "stop, pause, arrête, arrêter, arrête-toi, arrête ça, arrêter ça, silence, coupe, coupe la musique, coupe le son, éteins, éteins la musique, ça suffit",
     "para, parar, pausa, detén, detenlo, silencio, páralo, párala, para la música, apaga, apágalo, apágala, apaga la música, quita la música, basta, ya basta",
     "para, pare, parar, pausa, silêncio, para a música, pare a música, parar a música, desliga, desligar, desliga a música, tira a música, chega, basta",
   ],
@@ -97,7 +97,7 @@ const WORDS: Record<Command, readonly [string, string, string, string, string]> 
   ],
   never: [
     "I don't like it, I do not like it, don't like it, I hate it, dislike, never again, never play it again, don't play it again, don't play it any more, don't play it anymore, not for me, this is not for me, this isn't for me, not my taste, not my thing, this is not my taste, this is not my thing, hide it, this is bad, this is awful, this is terrible",
-    "gefällt mir nicht, das gefällt mir nicht, mir gefällt das nicht, mag ich nicht, das mag ich nicht, ich mag das nicht, ich hasse das, nie wieder, spiel das nie wieder, spiel das nicht mehr, nichts für mich, nicht für mich, das ist nichts für mich, das ist nicht für mich, nicht mein geschmack, das ist nicht mein geschmack, nicht mein ding, das ist nicht mein ding, ausblenden, das ausblenden, das ist schlecht, das ist schrecklich",
+    "gefällt mir nicht, das gefällt mir nicht, mir gefällt das nicht, mag ich nicht, das mag ich nicht, ich mag das nicht, ich hasse das, nie wieder, spiel das nie wieder, spiel das nicht mehr, nichts für mich, nicht für mich, das ist nichts für mich, das ist nicht für mich, nicht mein geschmack, das ist nicht mein geschmack, nicht mein ding, das ist nicht mein ding, das ist schlecht, das ist schrecklich",
     "je n'aime pas, je n'aime pas ça, j'aime pas, j'aime pas ça, je déteste, je déteste ça, ça ne me plaît pas, ça me plaît pas, plus jamais, plus jamais ça, ne joue plus ça, joue plus ça, pas pour moi, ce n'est pas pour moi, c'est pas pour moi, pas mon goût, ce n'est pas mon goût, c'est pas mon goût, pas mon truc, ce n'est pas mon truc, c'est pas mon truc, masquer, masque ça",
     "no me gusta, no me gusta nada, no me gusta esto, esto no me gusta, odio esto, la odio, lo odio, nunca más, no la pongas más, no lo pongas más, no pongas más esto, no es para mí, esto no es para mí, no es mi estilo, esto no es mi estilo, no es lo mío, ocultar, ocúltala, ocúltalo, oculta esto",
     "não gosto, eu não gosto, não gosto disso, eu não gosto disso, não gostei, não gostei disso, odeio, odeio isso, eu odeio isso, nunca mais, não toca mais isso, não toque mais isso, não é para mim, não é pra mim, isso não é para mim, isso não é pra mim, não é meu estilo, isso não é meu estilo, não é a minha praia, ocultar, esconder, esconde isso",
@@ -132,7 +132,9 @@ const WORDS: Record<Command, readonly [string, string, string, string, string]> 
   ],
 };
 
-const words = (s: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${s})(?![\\p{L}\\p{N}])`, "gu");
+/** Any of these, as whole words. */
+export const words = (s: string) =>
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:${s})(?![\\p{L}\\p{N}])`, "gu");
 /** Said beside it, these change nothing. */
 const POLITE = words(
   "please|now|right now|at the moment|just|ok|okay|hey|oh|(?:can|could|would|will) you|let us|lets|" +
@@ -164,7 +166,7 @@ const IS = words("(what|who|that|it|which)s");
 const CEST = words("cest");
 const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
 /** What is left of a sentence: small letters, no marks, no courtesy, and "it" for "this song". */
-const kernel = (text: string): string =>
+export const kernel = (text: string): string =>
   tidy(
     tidy(
       folded(text)

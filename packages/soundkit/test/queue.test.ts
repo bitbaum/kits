@@ -242,6 +242,47 @@ test("player: as loud as it is told to be, now and with the next piece", async (
   assert.equal(audio.volume, 0);
 });
 
+test("player: it ends after this piece, or fades out slowly", async () => {
+  const audio = fakeAudio();
+  let now = 0;
+  const due: ((n: number) => void)[] = [];
+  const p = createPlayer({
+    catalogue: cat,
+    audio: audio as AudioLike,
+    src: (t) => `audio/${t.id}.mp3`,
+    frame: (cb) => due.push(cb),
+    clock: () => now,
+  });
+  const to = (t: number) => {
+    now = t;
+    for (const cb of due.splice(0)) cb(t);
+  };
+  await p.play();
+  to(2000);
+  assert.equal(audio.volume, 0.7);
+  p.stopAfter(true);
+  assert.equal(p.stopsAfter(), true);
+  const first = p.track().id;
+  audio.fire("ended");
+  assert.notEqual(p.track().id, first);
+  assert.equal(p.playing(), false);
+  // said once, done once; and another piece takes it back
+  assert.equal(p.stopsAfter(), false);
+  await p.play();
+  to(4000);
+  p.stopAfter(true);
+  p.next();
+  assert.equal(p.stopsAfter(), false);
+  await Promise.resolve();
+  to(6000);
+  p.pause(20000);
+  to(16000);
+  assert.ok(Math.abs(audio.volume - 0.35) < 1e-9);
+  assert.equal(audio.paused, false);
+  to(26000);
+  assert.equal(audio.paused, true);
+});
+
 test("player: play draws for the moment, fades in, ends into the next, remembers the visit", async () => {
   const audio = fakeAudio();
   const session = memory();

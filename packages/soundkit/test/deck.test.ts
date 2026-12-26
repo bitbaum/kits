@@ -43,9 +43,9 @@ test("deck: faster without changing the pitch, or with it, as on a record", () =
   deck.setKeylock(false);
   near(last().semitones as number, 12 * Math.log2(1.1));
   deck.setRate(9);
-  assert.equal(deck.state().rate, 1.5, "no further than it stays itself");
+  assert.equal(deck.state().rate, 2, "twice as fast, and no further");
   deck.setTranspose(-3);
-  near(last().semitones as number, -3 + 12 * Math.log2(1.5));
+  near(last().semitones as number, -3 + 12);
 });
 
 test("deck: the cue button of a CD deck", () => {

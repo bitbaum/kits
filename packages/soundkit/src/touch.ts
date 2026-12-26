@@ -11,7 +11,7 @@ import { GROOVES, grooveFor, type Beat } from "./beat.js";
 import type { Deck } from "./deck.js";
 import type { Desk } from "./desk.js";
 import { folded } from "./letters.js";
-import { EFFECTS, type DeckState, type Effect, type Mixer } from "./mixer.js";
+import { EFFECTS, MOTIONS, type DeckState, type Effect, type Mixer } from "./mixer.js";
 import { PADS, type Pad } from "./pads.js";
 import { STYLES } from "./styles.js";
 
@@ -30,12 +30,16 @@ export type Touch = {
   pads?: Partial<Record<Pad, number>>;
   /** Moved up or down by so many semitones, from where it is. */
   semitones?: number;
-  /** The bass of the recording: -1 takes it out, above 0 lifts it. */
+  /** The bass of the recording: -1 takes it out, above 0 lifts it; its middle and its treble. */
   low?: number;
+  mid?: number;
+  high?: number;
   /** How loud, from where it is: -1 to 1. */
   level?: number;
-  /** An unsteady tape, 0 to 1. A track that is made has one; a record on a deck has not. */
+  /** What moves by itself, 0 to 1: an unsteady tape, notches that wander through the sound, from side to side. */
   wow?: number;
+  swirl?: number;
+  sway?: number;
   /** Put the piece back as it was, before anything else here. */
   reset?: boolean;
 };
@@ -203,6 +207,10 @@ export function hearTouch(
     touch.bpm = Math.min(220, Math.max(40, Number(tempo[1])));
     s = s.replace(tempo[0], " , ");
   }
+  // "10% faster": as far as that, and no further
+  const share =
+    /(?:\bby )?(\d{1,2}) ?(?:%|percent|per cent|prozent|pour ?cent|por ciento|por cento)/.exec(s);
+  if (share) s = s.replace(share[0], " ");
   const list = listOf(words);
   // "house-beat" is two words here, unless the list has it as one ("trip-hop")
   const w = (s.match(/[\p{L}\p{M}\p{N}'&-]+|[,.;:!?]/gu) ?? []).flatMap((x) =>
@@ -283,6 +291,7 @@ export function hearTouch(
     });
   }
   for (const d of done) add(touch, d.touch, d.no, d.much);
+  if (share && touch.rate) touch.rate = 1 + (Math.sign(touch.rate - 1) * Number(share[1])) / 100;
   return { touch, unknown, left, heard };
 }
 
@@ -303,7 +312,10 @@ function add(to: Touch, t: Touch, no: boolean, much: number) {
     if (v !== undefined) to.effects = { ...to.effects, [e]: no ? 0 : most(v) };
   }
   if (t.tone !== undefined) to.tone = no ? 0 : most(t.tone);
-  if (t.wow !== undefined) to.wow = no ? 0 : most(t.wow);
+  for (const k of ["wow", "swirl", "sway"] as const) {
+    const v = t[k];
+    if (v !== undefined) to[k] = no ? 0 : most(v);
+  }
   if (t.rate !== undefined) to.rate = no ? 1 : 1 + (t.rate - 1) * much;
   if (t.vinyl !== undefined) to.vinyl = !no;
   for (const p of PADS) {
@@ -312,7 +324,10 @@ function add(to: Touch, t: Touch, no: boolean, much: number) {
   }
   if (t.semitones !== undefined && !no)
     to.semitones = (to.semitones ?? 0) + t.semitones * (much > 1 ? 2 : 1);
-  if (t.low !== undefined) to.low = no ? -1 : most(t.low);
+  for (const k of ["low", "mid", "high"] as const) {
+    const v = t[k];
+    if (v !== undefined) to[k] = no ? -1 : most(v);
+  }
   if (t.level !== undefined && !no) to.level = most(t.level);
   if (t.reset && !no) to.reset = true;
 }
@@ -377,8 +392,11 @@ export function applyTouch(t: Touch, on: { mixer: Mixer; deck: 0 | 1; beat: Beat
   if (t.beat || t.bass || (t.bpm !== undefined && beat.groove())) beat.start();
 }
 
+/** Said so, it is half or twice the speed, and not a record that is held back a little. */
+const isStep = (rate: number) => rate <= 0.6 || rate >= 1.7;
+
 /** What a touch means on a desk: the pads that do it. "Under water" is one pad there, not a filter and a room. */
-function padsOf(t: Touch): Partial<Record<Pad, number>> {
+function padsOf(t: Touch, held: boolean): Partial<Record<Pad, number>> {
   const out: Partial<Record<Pad, number>> = { ...t.pads };
   const e = t.effects ?? {};
   const tone = t.tone ?? 0;
@@ -387,7 +405,7 @@ function padsOf(t: Touch): Partial<Record<Pad, number>> {
   if (e.echo !== undefined) out.echo = e.echo;
   if (e.space !== undefined && !out.water) out.room = e.space;
   if (e.drive !== undefined && !out.radio) out.distort = e.drive;
-  if (t.rate !== undefined && t.rate < 1)
+  if (t.rate !== undefined && t.rate < 1 && held)
     out.slow = Math.min(1, Math.max(0.05, (0.9 - t.rate) / 0.2));
   if (t.rate === 1) out.slow = 0;
   return out;
@@ -396,41 +414,82 @@ function padsOf(t: Touch): Partial<Record<Pad, number>> {
 /**
  * Carry it out on a deck of a desk, and on the drums beside it. `piece` is what
  * lies on the deck. Everything it does can be undone by hand, or by "reset".
+ * True where two records walk in step and both have changed their speed, so that
+ * they still do.
  */
 export function applyTouchToDeck(
   t: Touch,
   on: { desk: Desk; decks: readonly [Deck, Deck]; deck: 0 | 1; beat: Beat; piece: Track | null },
-): void {
+): boolean {
   const { desk, deck, beat, piece } = on;
   const d = on.decks[deck];
+  const other = on.decks[deck ? 0 : 1];
   const name = deck ? "b" : "a";
+  const inStep =
+    d.state().playing && other.state().playing && (d.state().synced || other.state().synced);
+  // the one that follows gets its speed from the other
+  const lead = inStep && d.state().synced ? other : d;
+  const was = lead.state().rate;
   if (t.reset) {
     desk.pads.clear(deck);
-    for (const c of ["low", "mid", "high", "filter", "echo", "space", "drive"] as const)
+    for (const c of [
+      ...(["low", "mid", "high", "filter", "echo", "space", "drive"] as const),
+      ...MOTIONS,
+    ])
       desk.set(`${name}.${c}`, 0);
     desk.set(`${name}.level`, 1);
     d.setTranspose(0);
+    if (was !== 1 && lead === d && !inStep) d.setRate(1);
     if (t.beat === undefined) beat.stop();
   }
-  const pads = padsOf(t);
+  const pads = padsOf(t, !inStep && !isStep(t.rate ?? 1));
   for (const p of PADS) {
     const v = pads[p];
     if (v !== undefined) desk.pads.set(deck, p, v);
   }
   // a shade darker or brighter is the filter; further than that is a pad
   if (t.tone !== undefined && !pads.water && !pads.radio) desk.set(`${name}.filter`, t.tone);
-  if (t.low !== undefined) desk.set(`${name}.low`, t.low);
+  if (t.tone === 0) desk.pads.set(deck, "water", 0);
+  for (const k of ["low", "mid", "high"] as const) {
+    const v = t[k];
+    if (v !== undefined) desk.set(`${name}.${k}`, v);
+  }
+  if (t.swirl !== undefined) desk.set(`${name}.swirl`, t.swirl);
+  if (t.sway !== undefined) desk.set(`${name}.sway`, t.sway);
+  if (t.wow !== undefined) desk.set(`${name}.wobble`, t.wow);
   if (t.level !== undefined) desk.set(`${name}.level`, desk.value(`${name}.level`) + t.level);
   if (t.semitones) d.setTranspose(d.state().transpose + t.semitones);
-  if (t.rate !== undefined && t.rate > 1) d.setRate(d.state().rate * t.rate);
 
-  if (t.bass !== undefined) beat.setBass(t.bass);
+  const steady = (d.grid()?.steady ?? 0) >= 0.6;
+  const own = d.state().bpm;
+  if (t.rate === 1) lead.setRate(1);
+  else if (t.rate !== undefined && pads.slow === undefined) lead.setRate(was * t.rate);
+  else if (t.bpm !== undefined && steady && own) {
+    // "128 bpm" said of a record that has a beat is its speed; 64 will do as well
+    const by = [0.5, 1, 2].map((k) => ((t.bpm as number) * k) / own);
+    lead.setRate(
+      was * by.reduce((a, b) => (Math.abs(Math.log2(b)) < Math.abs(Math.log2(a)) ? b : a)),
+    );
+  }
+  const both = inStep && lead.state().rate !== was;
+
+  // the bass that comes back is the recording's; a line played under it comes back only with drums that are on
+  const back = t.bass === true && t.low === 0;
+  if (t.bass !== undefined && (!back || beat.groove())) beat.setBass(t.bass);
   const s = d.state();
-  const own = (d.grid()?.steady ?? 0) >= 0.6 ? s.bpm : undefined;
-  if (t.beat === false) return beat.stop();
-  if (t.beat) beat.setGroove(t.beat === true ? (beat.groove() ?? grooveFor(piece)) : t.beat, own);
-  else if (t.bass && !beat.groove()) beat.setGroove(grooveFor(piece), own);
+  if (t.beat === false) {
+    beat.stop();
+    return both;
+  }
+  if (t.beat)
+    beat.setGroove(
+      t.beat === true ? (beat.groove() ?? grooveFor(piece)) : t.beat,
+      steady ? s.bpm : undefined,
+    );
+  else if (t.bass && !back && !beat.groove())
+    beat.setGroove(grooveFor(piece), steady ? s.bpm : undefined);
   beat.setKey(piece?.key ?? piece?.sound?.keyIn ?? null, s.transpose);
   if (t.bpm !== undefined) beat.setBpm(t.bpm);
-  if (t.beat || t.bass || (t.bpm !== undefined && beat.groove())) beat.start();
+  if (t.beat || (t.bass && !back) || (t.bpm !== undefined && beat.groove())) beat.start();
+  return both;
 }
