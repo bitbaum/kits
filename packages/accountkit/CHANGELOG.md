@@ -10,6 +10,8 @@ records, not claims that this file existed at release time.
   shipped switched off, so a new product had no sign of Google, Apple, GitHub,
   Meta or X unless somebody knew to ask. `moreWays={false}` leaves them out.
 - New: `moreWays` on `SignUpForm`, on by default too.
+- Fixed: at 320px "not connected yet" broke over two lines beside the name, and
+  a screen reader ran the two together.
 - Lightning login sits behind the same arrow wherever the arrow is shown.
 
 ## 0.41.1 — 2026-12-25

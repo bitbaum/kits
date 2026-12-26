@@ -715,7 +715,7 @@ a.acct-auth-button-quiet {
 }
 .acct-auth-provider-state {
   flex: none;
-  max-width: 45%;
+  white-space: nowrap;
   font-size: 0.8125rem;
   font-weight: 400;
   text-align: end;

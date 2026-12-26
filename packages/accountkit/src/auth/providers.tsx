@@ -117,7 +117,7 @@ export function MoreWays({
             disabled
           >
             <ProviderMark id={p.id} />
-            <span className="acct-auth-provider-name">{p.name}</span>
+            <span className="acct-auth-provider-name">{p.name}</span>{" "}
             <span className="acct-auth-provider-state">{words.notYet}</span>
           </button>
         ))}
