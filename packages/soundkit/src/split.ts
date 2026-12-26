@@ -318,11 +318,17 @@ export function drumsOf(
 }
 
 /**
+ * Where to listen for the drums of a recording that is so many seconds long:
+ * ten seconds from three places. The most that one of them has (`drumShare`) is
+ * how much of the piece is drums, for many begin and end without.
+ */
+export const drumsAt = (seconds: number): [from: number, to: number][] =>
+  [0.25, 0.5, 0.72].map((at) => [at * seconds, Math.min(seconds, at * seconds + 10)]);
+
+/**
  * How much of an excerpt is drums, 0 to 1: in what is loud and in what is
  * bright, both at once. A plucked string has a hard edge and a bass drum may
- * not, but only drums have thump and hiss together. Half a minute from three
- * places says enough about a piece; take the most of them, for many begin and
- * end without drums.
+ * not, but only drums have thump and hiss together.
  */
 export function drumShare(channels: readonly Float32Array[], rate: number): number {
   const drums = drumsOf(channels, rate);

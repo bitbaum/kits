@@ -10,7 +10,7 @@
  * thrown away. And it has to be known to the sample which part of the
  * recording came out, or two parts do not join and a beat comes early: so the
  * file is read once, where it lies, and a map of it (about a kilobyte) says at
- * which byte every 49th frame begins.
+ * which byte every 49th or 50th frame begins.
  *
  *   const map = mapMp3(bytes);                          // once; keep packMp3(map)
  *   const cut = cutMp3(map, ctx.sampleRate, from, to);  // samples, as the context counts them
@@ -22,8 +22,13 @@
  * and at 48 kHz. Plain arrays, so it runs in a page, a worker and a test.
  */
 
-/** Frames between two marks: so many of a 44.1 kHz file are a whole number of samples at 48 kHz too. */
-const STEP = 49;
+/**
+ * Frames between two marks: so many are a whole number of samples wherever they
+ * are played, at 44.1, 22.05 or 48 kHz, so that two stretches meet exactly.
+ */
+const stepOf = (rate: number) => (rate % 11025 ? 50 : 49);
+/** So far into a file a program looks for its first frame. */
+const FAR = 65536;
 /** A frame may lean on up to nine frames before it, and one more overlaps with it. */
 const LEANS = 12;
 /** What a decoder of MP3 is late by, in samples, beyond what the encoder says of itself. */
@@ -44,7 +49,7 @@ export type Mp3Map = {
   gap: [before: number, after: number] | null;
   /** The four bytes a frame begins with, as a number. */
   head: number;
-  /** The byte at which every 49th frame begins, and the one after the last frame. */
+  /** The byte at which every 49th frame begins (every 50th at 48 and 32 kHz), and the one after the last frame. */
   at: number[];
 };
 export type Mp3Cut = {
@@ -87,12 +92,33 @@ const word = (b: Uint8Array, at: number) =>
 const letters = (b: Uint8Array, at: number, n: number) =>
   String.fromCharCode(...b.subarray(at, at + n));
 
+/** Where, from `p` to `z`, a frame begins after which two more of its kind follow; -1 where none does. */
+function nextFrame(b: Uint8Array, p: number, z: number): number {
+  for (z = Math.min(z, b.length); p < z; p++) {
+    if (b[p] !== 255) continue;
+    const first = frameOf(word(b, p));
+    let f = first;
+    let q = p;
+    for (let k = 0; f && k < 2; k++) {
+      q += f.bytes;
+      f = frameOf(word(b, q));
+      if (f?.rate !== first?.rate || f?.each !== first?.each) f = null;
+    }
+    if (f) return p;
+  }
+  return -1;
+}
+
 /** Reads a whole MP3 once. Null where it is none, or has something in it that is no frame: that one has to be decoded as a whole. */
 export function mapMp3(b: Uint8Array): Mp3Map | null {
   let p = 0;
-  if (letters(b, 0, 3) === "ID3")
-    p = 10 + [6, 7, 8, 9].reduce((n, k) => n * 128 + ((b[k] as number) & 127), 0);
-  const first = frameOf(word(b, p));
+  // names and pictures may stand before it, more than once, and then nothing for a while
+  while (letters(b, p, 3) === "ID3") {
+    const long = [6, 7, 8, 9].reduce((n, k) => n * 128 + ((b[p + k] ?? 0) & 127), 0);
+    p += 10 + long + ((b[p + 5] ?? 0) & 16 ? 10 : 0);
+  }
+  p = nextFrame(b, p, p + FAR);
+  const first = p < 0 ? null : frameOf(word(b, p));
   if (!first) return null;
   let head = word(b, p);
   let gap: Mp3Map["gap"] = null;
@@ -107,19 +133,20 @@ export function mapMp3(b: Uint8Array): Mp3Map | null {
     }
     p += first.bytes; // it says something, and sounds of nothing
     head = word(b, p);
-  }
+  } else if (letters(b, p + 36, 4) === "VBRI") p += first.bytes; // so does the first one of another old encoder
+  const step = stepOf(first.rate);
   const at: number[] = [];
   let frames = 0;
   for (; p < b.length; frames++) {
     const f = frameOf(word(b, p));
     if (!f) {
-      // the name of the piece may stand after it
-      if (/^(TAG|APE|LYR|ID3)/.test(letters(b, p, 3))) break;
+      // the name of the piece may stand after it, or something that means nothing
+      if (nextFrame(b, p, b.length) < 0) break;
       return null;
     }
     if (f.rate !== first.rate || f.channels !== first.channels) return null;
     if (p + f.bytes > b.length) break; // the last one was cut off
-    if (frames % STEP === 0) at.push(p);
+    if (frames % step === 0) at.push(p);
     p += f.bytes;
   }
   if (!frames) return null;
@@ -160,17 +187,18 @@ export function unpackMp3(line: string): Mp3Map | null {
 /** What of the file has to be there to hear the samples `from` to `to`, counted at `rate` from the beginning of the music. */
 export function cutMp3(m: Mp3Map, rate: number, from: number, to: number): Mp3Cut {
   const { each, at } = m;
+  const step = stepOf(m.rate);
   const last = at.length - 1;
   // some decoders take the silence before the music off, others leave it: enough for both
   const late = m.gap ? m.gap[0] + DECODER : 0;
   const begins = Math.floor(((from * m.rate) / rate - NEAR) / each) - LEANS;
   const ends = Math.ceil(((to * m.rate) / rate + late + NEAR) / each) + 1;
-  const a = Math.min(last - 1, Math.max(0, Math.floor(begins / STEP)));
-  const z = Math.min(last, Math.max(a + 1, Math.ceil(ends / STEP)));
+  const a = Math.min(last - 1, Math.max(0, Math.floor(begins / step)));
+  const z = Math.min(last, Math.max(a + 1, Math.ceil(ends / step)));
   return {
     bytes: [at[a] as number, at[z] as number],
-    frames: Math.min(z * STEP, m.frames) - a * STEP,
-    skip: from - Math.round((a * STEP * each * rate) / m.rate),
+    frames: Math.min(z * step, m.frames) - a * step,
+    skip: from - Math.round((a * step * each * rate) / m.rate),
   };
 }
 

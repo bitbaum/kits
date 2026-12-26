@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  drumsAt,
   drumShare,
   drumsOf,
   hasDrums,
@@ -130,6 +131,13 @@ test("how much of a piece is drums, and whether that is worth a button", () => {
   ];
   assert.ok(all > 0.8 && some > 0.3 && some < all && none < 0.02, `${all} ${some} ${none}`);
   assert.equal(drumShare([new Float32Array(9000)], RATE), 0);
+  // in a recording one listens in three places, and never past its end
+  assert.deepEqual(drumsAt(200), [
+    [50, 60],
+    [100, 110],
+    [144, 154],
+  ]);
+  assert.ok(drumsAt(12).every(([from, to]) => from < to && to <= 12));
   assert.equal(hasDrums({ drums: some, steady: 0.9 }), true);
   assert.equal(hasDrums({ drums: 0.28, steady: 0.1 }), false, "a zither's hard strokes");
   assert.equal(hasDrums({ drums: none, steady: 0.9 }), false);

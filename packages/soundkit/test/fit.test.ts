@@ -315,6 +315,24 @@ test("partners: a nocturne is offered a beat, and a beat is offered a tune", () 
   assert.deepEqual(partnersFor(nocturne, CAT.tracks, { without: ["reverie"] })[1]?.list, []);
 });
 
+test("partners: somebody's own files, of which nobody knows who made them or what they are like", () => {
+  const file = (n: number, s: Track["sound"]): Track => {
+    const t = { ...track(`own:${n}`, "", s), genres: [] };
+    delete t.vibes;
+    return t;
+  };
+  const own = [1, 2, 3].map((n) => file(n, { ...cellar.sound, bpm: 126 + n } as Track["sound"]));
+  const kinds = partnersFor(nocturne, [nocturne, ...own]);
+  // three without a name are three, and not one artist three times
+  assert.equal(kinds.find((k) => k.kind === "beat")?.list.length, 3);
+  // a piece that sounds the same is not further away for having no words of its own
+  const twin = file(9, nocturne.sound);
+  const described = { ...twin, id: "twin", vibes: ["Serene"], genres: ["Piano"] };
+  const suits = (t: Track) => partnerOf(nocturne, t)?.suits ?? 0;
+  assert.ok(suits(twin) > suits(clicks));
+  assert.ok(suits(twin) > 0.9 * suits(described), `${suits(twin)} beside ${suits(described)}`);
+});
+
 test("say: what should come, or what should happen to what is there", () => {
   const say = (words: string, loaded = true) => readSay(words, CAT, { loaded });
   assert.deepEqual(say("under water, with a little echo").change?.effects, {

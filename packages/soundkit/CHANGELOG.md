@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.25.0 — 2026-12-26
+
+Somebody's own files are music like any other.
+
+- New: `readTags` reads what a file says of itself (title, artist, album, genre, tempo, key,
+  picture) from a few kilobytes of it: MP3, M4A, FLAC, Ogg, Opus, WAV, AIFF. `nameOfFile`
+  takes the names from "Artist - Title.mp3".
+- New: `measure`, `scaleOf` and `soundOf` make a `Sound` of a recording, in a page or a
+  worker. A catalogue is measured once and keeps its scale, and a file that is not of it can
+  stand beside it: `partnersFor`, `matcher` and `fitOver` take both.
+- New: "something calm from my music", "was passt aus meiner Sammlung", "algo mío". `readSay`
+  gives `find.mine`, and `answerFind` with `own` answers from there. `ofMine` is the reader.
+  "I want to make my own music" is `make` for `aimOf`; it was a search.
+- New: `player.also(tracks)`: these can be picked, liked and set in a row beside the
+  catalogue, and never come by chance. A visit that was left in one of them goes on with it.
+- New: `packRim` and `unpackRim` (an outline in one short line), `drumsAt` (where to listen
+  for drums).
+- Better: an MP3 with several tags, with padding, with something behind its end, or with the
+  other kind of header (VBRI) has a map as well, and so have those at 8 to 24 kHz.
+- Better: `hear` takes 40 % of the time it took, and `tuneOf` half of it.
+- `parseKey` reads the numbers of the wheel: "8A" and "1m" are A minor.
+- A piece that nobody has described counts neither for nor against another, and pieces whose
+  maker is not known are not taken for one artist.
+
 ## 0.24.0 — 2026-12-26
 
 A press is answered at once.

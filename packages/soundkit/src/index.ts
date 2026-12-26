@@ -208,7 +208,7 @@ export {
   type Sound,
   type Sounds,
 } from "./sound.js";
-export { drumsOf, drumShare, SPLIT_PART, SPLIT_REACH, SPLIT_STEP } from "./split.js";
+export { drumsAt, drumsOf, drumShare, SPLIT_PART, SPLIT_REACH, SPLIT_STEP } from "./split.js";
 export {
   readWish,
   answerWish,
@@ -248,6 +248,17 @@ export {
   type StorageLike,
 } from "./player.js";
 export { fft, warp, cloud, resample, even, type TimeMap } from "./dsp.js";
+export {
+  measure,
+  packRim,
+  scaleOf,
+  soundOf,
+  unpackRim,
+  type Measured,
+  type Scale,
+} from "./measure.js";
+export { ofMine, type OfMine } from "./mine.js";
+export { nameOfFile, readTags, type ReadBytes, type Tags } from "./tags.js";
 export { clearKey, hear, keyOf, keysOf, type Heard, type TuneNote } from "./hear.js";
 export { tuneOf, packTune, unpackTune } from "./tune.js";
 export { pulseOf, EVEN, type Pulse } from "./pulse.js";

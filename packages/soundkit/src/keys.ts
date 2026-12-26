@@ -17,6 +17,14 @@ const LETTER: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 
 
 /** "C# minor", "Eb major", "F♯ minor", "D flat major", "Am" and "G" are understood; anything else is null. */
 export function parseKey(name: string): Key | null {
+  // a number on the wheel, as programs for DJs write it: "8A" and "1m" are A minor, "8B" and "1d" C major
+  const n = /^\s*(1[0-2]|0?[1-9])\s*([abdm])\s*$/i.exec(name);
+  if (n) {
+    const kind = (n[2] as string).toLowerCase();
+    const minor = kind === "a" || kind === "m";
+    const major = ((Number(n[1]) + (kind === "d" || kind === "m" ? 11 : 4)) * 7) % 12;
+    return { tonic: minor ? (major + 9) % 12 : major, minor };
+  }
   const m = /^\s*([A-G])[\s-]*(#|♯|sharp|b|♭|flat)?[\s-]*(major|minor|maj|min|m)?\s*$/i.exec(name);
   if (!m) return null;
   const letter = (m[1] as string).toUpperCase();

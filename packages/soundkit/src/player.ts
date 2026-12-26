@@ -112,6 +112,12 @@ export type Player = {
   /** The set being played, in order; empty when there is none. */
   list(): string[];
   pick(id: string): void;
+  /**
+   * Pieces that are not of the catalogue: somebody's own files. They can be picked, liked, and
+   * stand in a set or in `order`; by chance they never come. Each call gives all of them, and
+   * may come late, when they were looked up: a visit that was left in one goes on with it.
+   */
+  also(tracks: readonly Track[]): void;
   surprise(): void;
   setSelection(sel: Selection): void;
   seek(seconds: number): void;
@@ -169,6 +175,8 @@ export function createPlayer(o: PlayerOptions): Player {
     o.local,
     `${key}:prefs`,
   );
+  const byId = new Map(cat.tracks.map((t) => [t.id, t]));
+  const unknown = (ids?: readonly string[]) => (ids ?? []).filter((id) => !byId.has(id));
   let q = Q.initialQueue(cat.tracks, {
     ...(visit ?? {}),
     hidden: prefs?.hidden,
@@ -176,12 +184,16 @@ export function createPlayer(o: PlayerOptions): Player {
   });
   let sel = cleanSelection(cat, prefs?.selection);
   let resumeAt = q.fresh ? 0 : Math.max(0, visit?.t ?? 0);
-  let list = (Array.isArray(visit?.list) ? visit.list : []).filter((id) =>
-    cat.tracks.some((t) => t.id === id),
-  );
+  /** It may name pieces that nobody knows (yet). */
+  let list = Array.isArray(visit?.list) ? visit.list.slice() : [];
   const trail: string[] = []; // what was on before, for `previous`
   let started = !q.fresh && !!visit?.started;
-  const was = !q.fresh && !!visit?.playing;
+  let was = !q.fresh && !!visit?.playing;
+  /** The visit before, where its piece is none of the catalogue: `also` may bring it. */
+  let left = q.fresh && visit?.current ? visit : null;
+  /** What was said of pieces that nobody knows (yet). */
+  let waits = { hidden: unknown(prefs?.hidden), liked: unknown(prefs?.liked) };
+  let guests = new Set<string>();
   let fadeId = 0;
   let leaving = false; // paused, and fading out
   let late = false; // playing, and waiting for data
@@ -192,9 +204,11 @@ export function createPlayer(o: PlayerOptions): Player {
   let loadId = 0;
   audio.preload = "none";
 
-  const byId = new Map(cat.tracks.map((t) => [t.id, t]));
   const track = () => byId.get(q.current) ?? (cat.tracks[0] as Track);
-  const allow = () => allowedBy(cat, sel);
+  const allow = () => {
+    const of = allowedBy(cat, sel);
+    return (t: Track) => guests.has(t.id) || of(t);
+  };
   const opts = (): Q.DrawOptions & { order?: readonly string[] } => ({
     day: dayNumber(now()),
     allow: allow(),
@@ -220,7 +234,8 @@ export function createPlayer(o: PlayerOptions): Player {
       why: q.why,
       list,
     });
-    write(o.local, `${key}:prefs`, { selection: sel, hidden: q.hidden, liked: q.liked });
+    const all = (k: "hidden" | "liked") => [...q[k], ...waits[k]];
+    write(o.local, `${key}:prefs`, { selection: sel, hidden: all("hidden"), liked: all("liked") });
   }
 
   function fade(to: number, done?: () => void, ms = fadeMs) {
@@ -241,6 +256,7 @@ export function createPlayer(o: PlayerOptions): Player {
     fadeId++; // the piece before may still be fading out: that must not stop this one
     leaving = late = broken = own = last = false;
     loadId++;
+    left = null;
     resumeAt = 0;
     audio.src = o.src(track());
   }
@@ -268,6 +284,7 @@ export function createPlayer(o: PlayerOptions): Player {
 
   function play(): Promise<void> {
     begin();
+    left = null;
     if (leaving && !audio.paused) {
       // taken back while it fades: it swells again from where it is
       leaving = false;
@@ -329,7 +346,7 @@ export function createPlayer(o: PlayerOptions): Player {
   /** The next of the set that has not been sent away, or null at its end. */
   function nextOfList(): string | null {
     const at = list.indexOf(q.current);
-    return list.slice(at + 1).find((id) => !q.hidden.includes(id)) ?? null;
+    return list.slice(at + 1).find((id) => byId.has(id) && !q.hidden.includes(id)) ?? null;
   }
 
   function next(keepPlaying = playing()) {
@@ -340,7 +357,12 @@ export function createPlayer(o: PlayerOptions): Player {
       list = [];
       q = Q.surprise(q);
     }
-    if (!id) q = Q.next({ ...q, fresh: false }, cat.tracks, opts());
+    if (!id) {
+      const o = opts();
+      // one of somebody's own that stands in no order: by chance again
+      if (guests.has(q.current) && !o.order?.includes(q.current)) q = Q.surprise(q);
+      q = Q.next({ ...q, fresh: false }, q.manual ? [...byId.values()] : cat.tracks, o);
+    }
     load();
     if (keepPlaying) void play();
     else {
@@ -396,7 +418,8 @@ export function createPlayer(o: PlayerOptions): Player {
     stopsAfter: () => last,
     next,
     previous() {
-      const before = position() > 4 ? undefined : trail.pop();
+      let before = position() > 4 ? undefined : trail.pop();
+      while (before && !byId.has(before)) before = trail.pop();
       if (!before) return api.seek(0);
       q = Q.pick(q, before);
       const on = playing();
@@ -406,7 +429,29 @@ export function createPlayer(o: PlayerOptions): Player {
       save();
     },
     pick,
-    list: () => list.slice(),
+    also(tracks) {
+      for (const id of guests) byId.delete(id);
+      const all = tracks.filter((t) => !byId.has(t.id));
+      guests = new Set(all.map((t) => t.id));
+      for (const t of all) byId.set(t.id, t);
+      const known = (k: "hidden" | "liked") => [
+        ...q[k].filter((id) => byId.has(id)),
+        ...waits[k].filter((id) => guests.has(id)),
+      ];
+      q = { ...q, hidden: known("hidden"), liked: known("liked") };
+      waits = { hidden: unknown(waits.hidden), liked: unknown(waits.liked) };
+      if (left?.current && guests.has(left.current)) {
+        q = Q.initialQueue([...byId.values()], { ...left, hidden: q.hidden, liked: q.liked });
+        resumeAt = Math.max(0, left.t ?? 0);
+        started = !!left.started;
+        was = !!left.playing;
+        left = null;
+      }
+      // the piece on now was taken away
+      if (!byId.has(q.current)) return next(playing());
+      emit("change");
+    },
+    list: () => list.filter((id) => byId.has(id)),
     setList(ids, start = true) {
       list = [...new Set(ids)].filter((id) => byId.has(id));
       const first = list.find((id) => !q.hidden.includes(id));

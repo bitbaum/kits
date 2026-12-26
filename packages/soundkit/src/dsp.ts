@@ -3,54 +3,140 @@
  * plain arrays of samples, so it runs in a page, in a worker and in a test.
  */
 
-/** In-place FFT of a power-of-two length. */
+/** In-place FFT of a power-of-two length: two halvings at a time (radix 4). */
 export function fft(re: Float32Array, im: Float32Array): void {
   const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) {
-      const a = re[i] as number;
-      re[i] = re[j] as number;
-      re[j] = a;
-      const b = im[i] as number;
-      im[i] = im[j] as number;
-      im[j] = b;
-    }
+  const { swaps, turns } = planOf(n);
+  for (let s = 0; s < swaps.length; s += 2) {
+    const i = swaps[s] as number;
+    const j = swaps[s + 1] as number;
+    const a = re[i] as number;
+    re[i] = re[j] as number;
+    re[j] = a;
+    const b = im[i] as number;
+    im[i] = im[j] as number;
+    im[j] = b;
   }
-  const { cos, sin } = twiddles(n);
-  for (let len = 2; len <= n; len <<= 1) {
-    const half = len >> 1;
-    const by = n / len;
-    for (let i = 0; i < n; i += len)
-      for (let k = 0, t = 0; k < half; k++, t += by) {
-        const p = i + k;
-        const q = p + half;
-        const c = cos[t] as number;
-        const s = sin[t] as number;
-        const x = (re[q] as number) * c - (im[q] as number) * s;
-        const y = (re[q] as number) * s + (im[q] as number) * c;
-        re[q] = (re[p] as number) - x;
-        im[q] = (im[p] as number) - y;
-        re[p] = (re[p] as number) + x;
-        im[p] = (im[p] as number) + y;
+  let q = 1;
+  if (isOdd(n)) {
+    for (let i = 0; i < n; i += 2) {
+      const a = re[i] as number;
+      const b = im[i] as number;
+      const c = re[i + 1] as number;
+      const d = im[i + 1] as number;
+      re[i] = a + c;
+      im[i] = b + d;
+      re[i + 1] = a - c;
+      im[i + 1] = b - d;
+    }
+    q = 2;
+  }
+  let from = 0; // where the turns of this step begin
+  for (; 4 * q <= n; q *= 4) {
+    for (let block = 0; block < n; block += 4 * q)
+      for (let i = block, t = from; i < block + q; i++, t += 6) {
+        const j = i + q;
+        const k = j + q;
+        const l = k + q;
+        const ar = re[i] as number;
+        const ai = im[i] as number;
+        let r = re[j] as number;
+        let m = im[j] as number;
+        let c = turns[t] as number;
+        let s = turns[t + 1] as number;
+        const br = r * c - m * s;
+        const bi = r * s + m * c;
+        r = re[k] as number;
+        m = im[k] as number;
+        c = turns[t + 2] as number;
+        s = turns[t + 3] as number;
+        const cr = r * c - m * s;
+        const ci = r * s + m * c;
+        r = re[l] as number;
+        m = im[l] as number;
+        c = turns[t + 4] as number;
+        s = turns[t + 5] as number;
+        const dr = r * c - m * s;
+        const di = r * s + m * c;
+        re[i] = ar + br + (cr + dr);
+        im[i] = ai + bi + (ci + di);
+        re[j] = ar - br + (ci - di);
+        im[j] = ai - bi - (cr - dr);
+        re[k] = ar + br - (cr + dr);
+        im[k] = ai + bi - (ci + di);
+        re[l] = ar - br - (ci - di);
+        im[l] = ai - bi + (cr - dr);
       }
+    from += 6 * q;
   }
 }
 
-const tables = new Map<number, { cos: Float32Array; sin: Float32Array }>();
-function twiddles(n: number) {
-  let t = tables.get(n);
-  if (!t) {
-    t = { cos: new Float32Array(n / 2), sin: new Float32Array(n / 2) };
-    for (let i = 0; i < n / 2; i++) {
-      t.cos[i] = Math.cos((-2 * Math.PI * i) / n);
-      t.sin[i] = Math.sin((-2 * Math.PI * i) / n);
+/** Whether `n`, a power of two, is one that no number of steps of four leads to. */
+const isOdd = (n: number) => Math.log2(n) % 2 === 1;
+type Plan = { /** Which places change with each other. */ swaps: Uint32Array; turns: Float64Array };
+const plans = new Map<number, Plan>();
+function planOf(n: number): Plan {
+  let p = plans.get(n);
+  if (!p) {
+    const swaps: number[] = [];
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) swaps.push(i, j);
     }
-    tables.set(n, t);
+    const turns: number[] = [];
+    for (let q = isOdd(n) ? 2 : 1; 4 * q <= n; q *= 4)
+      for (let k = 0; k < q; k++)
+        for (const by of [2, 1, 3]) {
+          const turn = (-2 * Math.PI * k * by) / (4 * q);
+          turns.push(Math.cos(turn), Math.sin(turn));
+        }
+    p = { swaps: Uint32Array.from(swaps), turns: Float64Array.from(turns) };
+    plans.set(n, p);
   }
-  return t;
+  return p;
+}
+
+/**
+ * How strong everything is that sounds, from low to high (its power, `size / 2`
+ * numbers), in `count` frames that begin `hop` samples apart. Two frames go
+ * through one transform, one as its real part and one as its imaginary: they
+ * come apart again by symmetry, in half the time. `each` gets the same array
+ * every time, and what it does not keep is written over.
+ */
+export function framesOf(
+  x: Float32Array,
+  { size, hop, count, from = 0 }: { size: number; hop: number; count: number; from?: number },
+  each: (power: Float64Array, frame: number) => void,
+): void {
+  const w = hann(size);
+  const re = new Float32Array(size);
+  const im = new Float32Array(size);
+  const one = new Float64Array(size / 2);
+  const two = new Float64Array(size / 2);
+  for (let f = 0; f < count; f += 2) {
+    const a = from + f * hop;
+    const pair = f + 1 < count;
+    for (let i = 0; i < size; i++) {
+      const by = w[i] as number;
+      re[i] = (x[a + i] ?? 0) * by;
+      im[i] = pair ? (x[a + hop + i] ?? 0) * by : 0;
+    }
+    fft(re, im);
+    one[0] = (re[0] as number) ** 2;
+    two[0] = (im[0] as number) ** 2;
+    for (let k = 1; k < size / 2; k++) {
+      const r = re[k] as number;
+      const i = im[k] as number;
+      const s = re[size - k] as number;
+      const j = im[size - k] as number;
+      one[k] = ((r + s) * (r + s) + (i - j) * (i - j)) / 4;
+      two[k] = ((i + j) * (i + j) + (s - r) * (s - r)) / 4;
+    }
+    each(one, f);
+    if (pair) each(two, f + 1);
+  }
 }
 
 export function hann(n: number): Float32Array {
