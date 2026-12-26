@@ -77,7 +77,7 @@ test("the screens draw it beside OrangeCat, in the page's language", () => {
   );
   assert.doesNotMatch(
     without,
-    /GitHub/,
+    /Continue with GitHub/,
     "no GitHub button without githubSignIn",
   );
 });

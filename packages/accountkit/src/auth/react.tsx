@@ -468,7 +468,7 @@ export function SignInForm({
   signUpLink,
   initialError = false,
   codeDoor,
-  moreWays = false,
+  moreWays = true,
 }: Common & {
   /** Where to land, already localised (`/de/account`). */
   next: string;
@@ -480,9 +480,9 @@ export function SignInForm({
   /** A product's own code as a way in, beside everything else (see CodeDoor). */
   codeDoor?: CodeDoor;
   /**
-   * Show Google, Apple, GitHub, Meta and X behind an arrow while they are not
+   * Google, Apple, GitHub, Meta and X behind an arrow while they are not
    * connected here: greyed out, and saying so. One that gets connected moves
-   * up to the buttons by itself.
+   * up to the buttons by itself. On unless a product says `false`.
    */
   moreWays?: boolean;
 }) {
@@ -1010,6 +1010,7 @@ export function SignUpForm({
     ? signUpPath.replace(/sign-up$/, "sign-in")
     : "/sign-in",
   signInLink,
+  moreWays = true,
 }: Common & {
   next: string;
   signUpPath: string;
@@ -1017,6 +1018,8 @@ export function SignUpForm({
   signInPath?: string;
   /** The link to the sign-in page, rendered by the product's router. */
   signInLink: ReactNode;
+  /** The ways in that are not connected yet, as on SignInForm. Default true. */
+  moreWays?: boolean;
 }) {
   const c = merge(classes);
   const [email, setEmail] = useState("");
@@ -1099,6 +1102,17 @@ export function SignUpForm({
     );
   }
 
+  const lightningButton = methods.lightning && client.lightning && (
+    <button
+      type="button"
+      className={c.buttonQuiet}
+      onClick={() => setLightning(true)}
+      disabled={busy}
+    >
+      {unbroken(lightningWords(labels).withLightning)}
+    </button>
+  );
+
   return (
     <div className={c.stack}>
       <OidcButtons
@@ -1111,17 +1125,8 @@ export function SignUpForm({
         onError={fail}
         locale={locale}
       />
-      {methods.lightning && client.lightning && (
-        <button
-          type="button"
-          className={c.buttonQuiet}
-          onClick={() => setLightning(true)}
-          disabled={busy}
-        >
-          {unbroken(lightningWords(labels).withLightning)}
-        </button>
-      )}
-      {(hasOidc(methods) || methods.lightning) && (
+      {!moreWays && lightningButton}
+      {(hasOidc(methods) || (methods.lightning && !moreWays)) && (
         <Divider label={labels.orEmail} className={c.divider} />
       )}
       <form onSubmit={submit} className={c.stack}>
@@ -1180,6 +1185,11 @@ export function SignUpForm({
           </button>
         )}
       </form>
+      {moreWays && (
+        <MoreWays methods={methods} labels={labels}>
+          {lightningButton}
+        </MoreWays>
+      )}
       <p className={c.hint}>
         {labels.haveAccount} {signInLink}
       </p>
@@ -1231,7 +1241,7 @@ export function AccountPanel({
   deletion,
   ownProfile = false,
   picture = false,
-  moreWays = false,
+  moreWays = true,
   signInPath = "/sign-in",
 }: Common & {
   user: {
@@ -1272,7 +1282,7 @@ export function AccountPanel({
    * row, ./picture). For a product that shows `user.image` anywhere.
    */
   picture?: boolean;
-  /** Show the ways in that are not connected yet, as on SignInForm. */
+  /** The ways in that are not connected yet, as on SignInForm. Default true. */
   moreWays?: boolean;
   /** The sign-in page, for a second factor and for a way in that leaves this page. */
   signInPath?: string;
