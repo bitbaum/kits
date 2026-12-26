@@ -18,6 +18,9 @@ import type { AudioLike } from "./player.js";
 /** Drive distorts, echo repeats in time, space puts it in a great room. Each 0–1. */
 export const EFFECTS = ["drive", "echo", "space"] as const;
 export type Effect = (typeof EFFECTS)[number];
+/** What moves by itself: a comb that wanders through the sound, from side to side, an unsteady tape. */
+export const MOTIONS = ["swirl", "sway", "wobble"] as const;
+export type Motion = (typeof MOTIONS)[number];
 
 export type DeckOutput = {
   /** 0–1, already on the constant-power curve. */
@@ -397,6 +400,8 @@ export type Strip = Required<DeckOutput> & {
    * is silent. It gives a held chord a pulse. `null` leaves it open.
    */
   chop(o: { every: number; at: number; closed: number } | null): void;
+  /** Let the sound move by itself, by 0 to 1. */
+  motion(name: Motion, amount: number): void;
 };
 
 /**
@@ -473,6 +478,61 @@ export function webStrip(
     gain.connect(send).connect(room).connect(to);
     return send.gain;
   }
+  /** Something that swings slowly around where a value stands, by `depth`. */
+  const swing = (hz: number, ...into: AudioParam[]) => {
+    const o = ctx.createOscillator();
+    const depth = ctx.createGain();
+    o.frequency.value = hz;
+    depth.gain.value = 0;
+    o.connect(depth);
+    for (const p of into) depth.connect(p);
+    o.start();
+    return { hz: o.frequency, depth: depth.gain };
+  };
+  /** The sound as it is and the same sound changed, side by side, and how much of each. */
+  function beside(from: AudioNode, first: AudioNode, last: AudioNode) {
+    const dry = ctx.createGain();
+    const wet = ctx.createGain();
+    const on = ctx.createGain();
+    wet.gain.value = 0;
+    from.connect(dry).connect(on);
+    from.connect(first);
+    last.connect(wet).connect(on);
+    return { on, dry: dry.gain, wet: wet.gain };
+  }
+  let swayHz = 0.25;
+  function makeMotions() {
+    // a tape: a line of delay whose length is never quite the same
+    const line = ctx.createDelay(0.05);
+    line.delayTime.value = 0.009;
+    const tape = beside(drive, line, line);
+    // a phaser: six turns of the wave, which take notches out of the sound, and the notches wander
+    const turns = Array.from({ length: 6 }, () => {
+      const f = ctx.createBiquadFilter();
+      f.type = "allpass";
+      f.frequency.value = 900;
+      f.Q.value = 0.6;
+      return f;
+    });
+    turns.reduce((x, y) => (x.connect(y), y));
+    const comb = beside(tape.on, turns[0] as AudioNode, turns[5] as AudioNode);
+    const side = ctx.createStereoPanner();
+    // a recording of one channel is put on both first: it would be quieter otherwise, even in the middle
+    side.channelCountMode = "explicit";
+    // spliced in at one stroke: at rest all of it lets the sound through as it is
+    drive.disconnect(shutter);
+    comb.on.connect(side).connect(shutter);
+    return {
+      tape,
+      comb,
+      wow: swing(0.62, line.delayTime).depth,
+      flutter: swing(5.4, line.delayTime).depth,
+      wander: swing(0.17, ...turns.map((f) => f.detune)).depth,
+      round: swing(swayHz, side.pan),
+    };
+  }
+  let motions: ReturnType<typeof makeMotions> | null = null;
+  const moved: Record<Motion, number> = { swirl: 0, sway: 0, wobble: 0 };
   // a short glide, so a moved control is heard as movement and not as clicks
   const glide = (p: AudioParam, v: number) => p.setTargetAtTime(v, ctx.currentTime, 0.02);
   return {
@@ -517,9 +577,29 @@ export function webStrip(
         if (space) glide(space, amount * 0.9);
       }
     },
+    motion(name, amount) {
+      if (moved[name] === amount) return;
+      moved[name] = amount;
+      const m = (motions ??= makeMotions());
+      if (name === "sway") glide(m.round.depth, Math.min(1, amount * 1.1));
+      else if (name === "wobble") {
+        // up to a third of a semitone, like a tape that was left in the sun
+        glide(m.tape.dry, amount ? 0 : 1);
+        glide(m.tape.wet, amount ? 1 : 0);
+        glide(m.wow, 0.0055 * amount);
+        glide(m.flutter, 0.00016 * amount);
+      } else {
+        const both = Math.min(1, amount * 1.5);
+        glide(m.comb.dry, 1 - 0.28 * both);
+        glide(m.comb.wet, 0.72 * both);
+        glide(m.wander, amount ? 1900 : 0);
+      }
+    },
     tempo(bpm) {
       echoTime = Math.min(1.5, 45 / bpm);
       if (echo) glide(echo.time, echoTime);
+      swayHz = Math.min(0.6, bpm / 480); // there and back in eight beats
+      if (motions) glide(motions.round.hz, swayHz);
     },
   };
 }

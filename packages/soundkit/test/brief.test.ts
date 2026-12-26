@@ -145,7 +145,7 @@ function told(b: Brief): string {
         .filter(Boolean)
         .join(" ");
     case "manner":
-      return `as ${b.style}`;
+      return `as ${b.style}${b.also ? ` (${b.also})` : ""}`;
     case "change":
       return b.changed.did
         .map((d) => [d.what, d.parts?.join("+"), d.style].filter(Boolean).join(" "))
@@ -348,6 +348,52 @@ test("who does not know what they want gets something", () => {
   );
 });
 
+test("the first thing that comes to mind is something, and says the same while a piece is open", () => {
+  const rows: Row[] = [
+    ["en", "a slow song", "anything (slow)"],
+    ["de", "ein langsames Lied", "anything (langsames)"],
+    ["fr", "une chanson lente", "anything (lente)"],
+    ["es", "una canci\u00f3n lenta", "anything (lenta)"],
+    ["pt-BR", "uma m\u00fasica lenta", "anything (lenta)"],
+    // it stands in many a title, "Valse lente", and names none of them
+    ["fr", "quelque chose de lent", "anything (lent)"],
+    ["es", "algo r\u00e1pido", "anything (rapido)"],
+    ["en", "a sad piano piece", "new Melancholic as night piano"],
+    ["de", "ein trauriges Klavierst\u00fcck", "new Melancholic as faded tape"],
+    ["fr", "une chanson joyeuse", "new Playful as melodic electronica"],
+    ["pt-BR", "uma m\u00fasica alegre", "new Playful as melodic electronica"],
+  ];
+  check(rows, null);
+  check(rows, open);
+  check(
+    [
+      ["en", "a slow tango", "as tango (slow)"],
+      ["fr", "un tango lent", "as tango (lent)"],
+      ["es", "un tango lento", "as tango (lento)"],
+      ["en", "a slow waltz", "as slow waltz"],
+      ["en", "a beat", "new Tender as lo-fi beats"],
+      ["de", "eine Melodie", "anything"],
+      ["fr", "une boucle", "anything"],
+    ],
+    null,
+  );
+  check(
+    [
+      ["en", "a slow tango", "style tango, slower"],
+      ["de", "ein langsamer Tango", "style tango, slower"],
+      ["fr", "un tango sombre", "style tango, darker"],
+      ["en", "a slow waltz", "style slow waltz"],
+      ["es", "ambient oscuro", "style ambient drift, darker"],
+      ["en", "like an old tape", "picture"],
+      ["en", "a beat", "with drums"],
+      ["de", "ein St\u00fcck langsamer", "slower"],
+      ["pt-BR", "a m\u00fasica mais triste", "picture, slower"],
+      ["en", "back to normal speed", "nothing"],
+    ],
+    open,
+  );
+});
+
 test("new music is like whoever is named, and like what is open", () => {
   const beethoven = "moonlight+elise+fifth+ode";
   const rows: Row[] = [
@@ -420,7 +466,7 @@ test("new music is written, whatever old music has the word in its title", () =>
     ["en", "write a melody", "anything"],
     ["en", "write me a hit", "anything"],
     ["en", "write something nobody has ever heard before", "anything"],
-    ["en", "write a slow song", "anything (a slow song)"],
+    ["en", "write a slow song", "anything (slow)"],
     ["en", "write a song in C minor", "anything (a song in c minor)"],
     ["en", "write a song for my uncle Bob", "anything about uncle+bob"],
   ];

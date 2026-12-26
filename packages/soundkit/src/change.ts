@@ -21,6 +21,7 @@ import {
 import type { Track } from "./catalogue.js";
 import { readIdea } from "./idea.js";
 import { likeWhom, onlyPlayed, OUT_OF } from "./like.js";
+import { moveIn } from "./moves.js";
 import { plain } from "./names.js";
 import { KIT, list, NOISES, PARTS, PLAYED } from "./parts.js";
 import { isLent, nextTake } from "./remix.js";
@@ -34,8 +35,9 @@ import { soundingIn } from "./wheel.js";
 const NOT_KIT: Partial<Record<Lang, string>> = { de: "hat", pt: "tom" };
 /** Nor are these a part: "más bajo", "mais alto" (how loud), "bajo el agua", "la pièce d'à côté" (a room). */
 const NOT_PART: Partial<Record<Lang, RegExp>> = {
+  en: / (?:out of|in) tune(?= )/g,
   fr: / (?:grande |petite )?piece(?= (?:a cote|voisine) )| (?:grande|petite) piece(?= )/g,
-  es: / mas bajo(?= )| alto(?= )| bajo(?= (?:el|la|los|las|un|una|agua|tierra) )/g,
+  es: / (?:mas|paso) bajo(?= )| alto(?= )| bajo(?= (?:el|la|los|las|un|una|agua|tierra) )/g,
   pt: / mais baixo(?= )| alto(?= )/g,
 };
 /** Where a drum comes in that was not there: beats of a bar of four, and how loud. */
@@ -100,7 +102,7 @@ const TURNS: readonly (readonly [string, Knob, number, readonly string[]])[] = [
     -0.22,
     list(
       "darker, dark, duller, warmer, dunkler, dunkel, sombre, oscuro, oscura, escuro, escura, plus sombre, plus chaud, plus chaude, plus chaleureux, plus chaleureuse, " +
-        "mas oscuro, mas oscura, mas calido, mas calida, mais escuro, mais escura, mais quente",
+        "mas oscuro, mas oscura, mas calido, mas calida, mais escuro, mais escura, mais quente, sombrio, sombria",
     ),
   ],
   [
@@ -417,6 +419,15 @@ function kitBy(
   return [...hits, ...put].sort((a, b) => a.at - b.at);
 }
 
+/** What only a record on a deck can do, as a track that is made does it: what wanders is its tape, the treble its tone. It has no middle to turn. */
+function asMade<T extends { touch: Touch; unknown: string[] }>(h: T, words: string): T {
+  const { swirl, sway, high, mid, ...touch } = h.touch;
+  const wander = Math.max(swirl ?? 0, sway ?? 0) * 0.6;
+  if (wander) touch.wow = Math.max(touch.wow ?? 0, wander);
+  if (high) touch.tone = Math.max(-1, Math.min(1, (touch.tone ?? 0) + 0.4 * high));
+  else if (high === 0) touch.tone ??= 0;
+  return { ...h, touch, unknown: mid ? [...h.unknown, words.trim()] : h.unknown };
+}
 /** What a touch does to a sound, by the names of `SOUND_WORDS`. */
 function soundOf(t: Touch): string[] {
   const out: string[] = [];
@@ -540,10 +551,15 @@ export function changeByWords(
       const master = STYLES[now.style ?? ""]?.master;
       now = bent({ ...now, ...(master ? { master: { ...master, gain: 1 } } : {}) }, { x: 0, y: 0 });
     }
+    /** "Open the filter": what was dark is brighter, what was thin is darker, and what was neither is as it was. */
+    const opened = (was: number, parts = {}) => {
+      if (t.tone === 0 && was) did.push({ what: was < 0 ? "brighter" : "darker", ...parts });
+    };
     if (roles.length) {
       const to = (k: Knob, v: number | undefined) => {
         if (v !== undefined) eachOf(roles, (x) => turned(x, k, v - x.fx[k]));
       };
+      opened(now.tracks.find((x) => roles.includes(x.role))?.fx.tone ?? 0, { parts: roles });
       to("tone", t.tone);
       to("drive", e.drive);
       to("echo", e.echo);
@@ -555,6 +571,7 @@ export function changeByWords(
         eachOf(roles, (x) => ({ ...x, gain: Math.min(2, x.gain * (1 + (t.level as number))) }));
     } else {
       const was = bendOf(now);
+      opened(was.x);
       const dream = Math.max(e.space ?? 0, e.echo ?? 0);
       const dirt = e.drive ?? 0;
       const y = dirt > dream ? -dirt : dream || (t.effects ? 0 : was.y);
@@ -611,8 +628,10 @@ export function changeByWords(
   ].filter((x) => !LESS.includes(plain(x).split(" ")[0] as string) && said.touches[x] !== "yes");
   // "no baixo" is on the bass, in Portuguese
   const none = NONE.filter((x) => said.touches[x] !== "yes");
+  /** "A drop", "a big build-up", and what a DJ says: "build it up", "bau es auf". */
+  const drops = (w: string) => DROP.test(w) || moveIn(w, said.lang)?.do === "build";
   const verbOf = (w: string): Verb | null => {
-    if (KEEP.test(w) || DROPPED.test(w) || DROP.test(w)) return "with";
+    if (KEEP.test(w) || DROPPED.test(w) || drops(w)) return "with";
     if (has(w, FEW)) return "more";
     if (TOO.test(w)) return "less";
     if (has(w, ONLY)) return "only";
@@ -688,12 +707,13 @@ export function changeByWords(
   let hush = false;
   for (const [at, { raw, w, own, as }] of wishes.entries()) {
     const before = did.length;
+    const untouched = now;
     if (as) {
       style = as;
       did.push({ what: "style", style });
       continue;
     }
-    const heard = hearTouch(raw, said.touches);
+    const heard = asMade(hearTouch(raw, said.touches), raw);
     const refused = own === "without";
     /** What was not understood here, but for the words that were understood as something else. */
     const missed = (but: readonly string[] = []) => {
@@ -864,8 +884,8 @@ export function changeByWords(
           continue;
         }
       }
-      if (!refused && (has(w, BREAK) || DROP.test(w))) {
-        const drop = DROP.test(w);
+      if (!refused && (has(w, BREAK) || drops(w))) {
+        const drop = drops(w);
         const next = pausedAt(now, drop);
         if (next) {
           now = next;
@@ -888,6 +908,22 @@ export function changeByWords(
         did.push({ what: "style", style });
         continue;
       }
+    }
+    // "a slow tango": the manner, and how; but "a slow waltz" is called so, and "like an old tape" is a sound
+    const isSound = heard.heard.some((x) => x.includes(" ") && mannerIn(` ${flat(x)} `) === manner);
+    if (manner && !own && !too && !asked.length && !kit.length && !isSound) {
+      const rest = w
+        .split(" ")
+        .filter((x) => !SIMPLE.has(x))
+        .join(" ");
+      const itsName = mannerIn(rest) !== manner;
+      if (itsName) {
+        now = untouched;
+        did.length = before;
+      }
+      style = manner;
+      did.splice(before, 0, { what: "style", style });
+      if (itsName) continue;
     }
     // "a dreamy piano": a feeling, of a part that is there
     const felt = feltIn(heard.unknown, said.lexicon);

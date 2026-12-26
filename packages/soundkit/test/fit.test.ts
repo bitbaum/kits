@@ -26,6 +26,7 @@ import {
   type Strip,
   type Touch,
   type Track,
+  evenGrid,
 } from "@bitbaum/soundkit";
 
 const near = (a: number, b: number, by = 1e-6) =>
@@ -412,6 +413,42 @@ test("say: a second piece beside this one, or another in its place", () => {
   assert.equal(where("what fits?", false), "open", "an empty deck has nothing beside it");
 });
 
+test("say: a new speed is a record's own, and of both where they walk in step", () => {
+  const clock = { t: 0 };
+  const decks = [120, 124].map((bpm) => {
+    const d = createDeck({ stretch: { schedule() {} }, now: () => clock.t });
+    d.loaded(200, evenGrid(bpm, 200));
+    return d;
+  }) as [ReturnType<typeof createDeck>, ReturnType<typeof createDeck>];
+  const silent = new Proxy({}, { get: () => () => {} }) as Strip;
+  const desk = createDesk({ decks, strips: [silent, silent], now: () => clock.t });
+  const beat = { groove: () => null, setKey() {}, setBpm() {}, stop() {} } as unknown as Beat;
+  const change = (words: string, deck: 0 | 1) => {
+    const t = readSay(words, CAT, { ...saidIn("en"), lang: "en", loaded: true }).change;
+    assert.ok(t, words);
+    return applyTouchToDeck(t, { desk, decks, deck, beat, piece: null });
+  };
+  const bpm = () => decks.map((d) => Math.round(d.state().bpm));
+  // said of a record with a beat, a tempo is its speed; the nearest that is meant, half or double
+  change("make it 128 bpm", 0);
+  assert.equal(bpm()[0], 128);
+  change("make it 65 bpm", 0);
+  assert.equal(bpm()[0], 130);
+  change("normal speed", 0);
+  decks[0].play();
+  decks[1].sync(decks[0]);
+  decks[1].play();
+  assert.deepEqual(bpm(), [120, 120]);
+  // the one that follows is asked: the one that leads does it, and the other comes along
+  assert.equal(change("10% faster", 1), true);
+  for (let i = 0; i < 40; i++) {
+    clock.t += 0.2;
+    decks[1].follow();
+  }
+  assert.deepEqual(bpm(), [132, 132]);
+  assert.equal(change("darker", 1), false);
+});
+
 test("say: a change is carried out with the pads of the desk, and taken back whole", () => {
   const laid: Record<string, number> = {};
   const strip = (i: number): Strip => ({
@@ -422,6 +459,7 @@ test("say: a change is carried out with the pads of the desk, and taken back who
     tempo() {},
     listen() {},
     chop: (c) => void (laid[`${i}.chop`] = c ? 1 : 0),
+    motion: (n, v) => void (laid[`${i}.${n}`] = v),
   });
   const clock = { t: 0 };
   const decks = [0, 1].map(() => {
@@ -441,7 +479,7 @@ test("say: a change is carried out with the pads of the desk, and taken back who
     stop: () => done.push("stop"),
   } as unknown as Beat;
   const change = (words: string) => {
-    const t = readSay(words, CAT, { loaded: true }).change;
+    const t = readSay(words, CAT, { ...saidIn("en"), lang: "en", loaded: true }).change;
     assert.ok(t, words);
     applyTouchToDeck(t, { desk, decks, deck: 0, beat, piece: nocturne });
   };
@@ -453,7 +491,29 @@ test("say: a change is carried out with the pads of the desk, and taken back who
   assert.equal(decks[0].state().transpose, 1);
   change("add a trip hop beat");
   assert.deepEqual(done, ["trip hop", "start"]);
+  change("cut the highs and swirl");
+  change("from side to side");
+  assert.deepEqual([laid["0.high"], laid["0.swirl"], laid["0.sway"]], [-1, 0.6, 0.7]);
+  change("half speed");
+  assert.equal(decks[0].state().rate, 0.5);
+  change("normal speed");
+  assert.equal(decks[0].state().rate, 1);
+  change("10% faster");
+  assert.equal(decks[0].state().rate, 1.1);
+  change("half speed");
+  assert.equal(decks[0].state().rate, 0.5, "of its own, however it was bent before");
+  const before = done.length;
+  change("cut the bass");
+  assert.equal(laid["0.low"], -1);
+  change("bass back");
+  assert.deepEqual(
+    [laid["0.low"], done.length],
+    [0, before],
+    "the recording's own, and no line under it",
+  );
   change("reset");
   assert.deepEqual([laid["0.tone"], laid["0.drive"], laid["0.space"]], [0, 0, 0]);
+  assert.deepEqual([laid["0.high"], laid["0.swirl"], laid["0.sway"]], [0, 0, 0]);
+  assert.equal(decks[0].state().rate, 1);
   assert.equal(done.at(-1), "stop");
 });

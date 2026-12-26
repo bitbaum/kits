@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createDeck, createDesk, evenGrid, keyMove, type Strip } from "@bitbaum/soundkit";
+import {
+  createDeck,
+  createDesk,
+  evenGrid,
+  keyMove,
+  type Climb,
+  type Strip,
+} from "@bitbaum/soundkit";
 
 const near = (a: number, b: number, by = 1e-6) =>
   assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`);
-function rig() {
+function rig(floats = false) {
   let clock = 0;
   const now = () => clock;
   const heard = [0, 1].map(() => ({
@@ -19,6 +26,9 @@ function rig() {
     listen: false,
     bpm: 0,
     chop: 0,
+    swirl: 0,
+    sway: 0,
+    wobble: 0,
   }));
   const strip = (i: number): Strip => ({
     gain: (v) => void (heard[i]!.gain = v),
@@ -28,15 +38,18 @@ function rig() {
     tempo: (b) => void (heard[i]!.bpm = b),
     listen: (on) => void (heard[i]!.listen = on),
     chop: (c) => void (heard[i]!.chop = c ? c.every : 0),
+    motion: (n, v) => void (heard[i]![n] = v),
   });
-  const decks = [120, 124].map((bpm) => {
+  const decks = [120, 124].map((bpm, i) => {
     const d = createDeck({ stretch: { schedule() {} }, now });
-    d.loaded(300, evenGrid(bpm, 300));
+    const grid = evenGrid(bpm, 300);
+    d.loaded(300, i === 0 && floats ? { ...grid, steady: 0.2 } : grid);
     return d;
   }) as [ReturnType<typeof createDeck>, ReturnType<typeof createDeck>];
   const asked: string[] = [];
   const over: number[] = [];
   const spun: [number, number][] = [];
+  const rose: (Climb | null)[] = [];
   const desk = createDesk({
     decks,
     strips: [strip(0), strip(1)],
@@ -44,6 +57,7 @@ function rig() {
     onAsk: (w, on) => asked.push(`${w}:${on}`),
     onOver: (to) => over.push(to),
     onSpin: (deck, seconds) => spun.push([deck, seconds]),
+    onRise: (c) => rose.push(c),
   });
   const key = (code: string, shift = false) => {
     const down = keyMove(code, true, shift);
@@ -59,7 +73,7 @@ function rig() {
       desk.tick();
     }
   };
-  return { desk, decks, heard, asked, over, spun, key, wait, now };
+  return { desk, decks, heard, asked, over, spun, rose, key, wait, now };
 }
 
 test("desk: deck A is heard at the start, and the fader shares the two at even loudness", () => {
@@ -168,6 +182,34 @@ test("desk: what makes room lasts while both are heard, and the knobs stay as th
   assert.deepEqual([heard[0]!.low, heard[1]!.low, desk.value("a.low")], [0.5, 0, 0.5]);
 });
 
+test("desk: the bass changes places, and how long going over takes can be said in seconds", () => {
+  const { desk, decks, heard, key, wait } = rig();
+  const as = { low: 0, mid: 0, high: 0, level: 1 };
+  key("KeyA");
+  wait(1);
+  assert.equal(desk.swapBass(), null, "nobody to give it to");
+  desk.fit([as, { ...as, low: -1 }]);
+  desk.join(1, { seconds: 1 });
+  wait(5);
+  assert.deepEqual([heard[0]!.low, heard[1]!.low], [0, -1]);
+  desk.set("a.low", 0.5);
+  assert.equal(desk.swapBass(), 1);
+  assert.deepEqual([heard[0]!.low, heard[1]!.low], [-1, 0], "all of it, wherever the knob stands");
+  desk.set("a.low", -1);
+  assert.equal(desk.swapBass(), 0);
+  assert.deepEqual([heard[0]!.low, heard[1]!.low], [0, -1]);
+  desk.go(1, { style: "fade", seconds: 6 });
+  wait(3);
+  near(desk.value("fader"), 0.75, 0.01);
+  wait(3.1);
+  assert.ok(!decks[0].state().playing);
+  // a new record on the deck is moved by nothing
+  desk.set("b.swirl", 0.6);
+  assert.equal(heard[1]!.swirl, 0.6);
+  desk.loaded(1, "another");
+  assert.equal(heard[1]!.swirl, 0);
+});
+
 test("desk: a drop comes on the bar; a hand on the fader takes a going-over back", () => {
   const { desk, key, wait } = rig();
   key("KeyA");
@@ -199,6 +241,95 @@ test("desk: a record thrown back stops at once, and the new one drops on the bar
   wait(3);
   near(desk.value("fader"), 1);
   assert.deepEqual(over, [1]);
+});
+
+test("desk: a build-up gets thinner and shorter, holds its breath for a beat, and drops on the bar", () => {
+  const { desk, decks, heard, rose, key, wait, now } = rig();
+  key("KeyA");
+  wait(3);
+  const at = desk.build(0);
+  // four bars of two seconds from the next one that is not nearly over: 3 → 12, not 10
+  near(at, 12, 1e-6);
+  near(rose[0]!.every, 0.5);
+  wait(4.5);
+  const half = heard[0]!.tone;
+  assert.ok(half > 0.1 && half < 0.5, `half way it is ${half}`);
+  assert.equal(decks[0].state().loop, null);
+  assert.equal(desk.state().building?.deck, 0);
+  wait(1); // the last eight beats go round
+  assert.equal(decks[0].state().loop?.beats, 1);
+  wait(2);
+  assert.equal(decks[0].state().loop?.beats, 0.5);
+  wait(0.7);
+  assert.ok(heard[0]!.gain > 0.9);
+  wait(0.4); // the last beat before the drop
+  near(heard[0]!.gain, 0);
+  wait(12 - now());
+  assert.equal(desk.state().building, null);
+  assert.deepEqual([heard[0]!.gain, heard[0]!.tone, heard[0]!.echo], [1, 0, 0]);
+  assert.equal(decks[0].state().loop, null);
+  // and the record is where it would have been anyway
+  wait(0.5);
+  near(decks[0].state().position, 12.5, 0.06);
+  assert.equal(rose.length, 1);
+
+  // stopped in the middle, or called off, nothing of it stays
+  desk.build(0, { bars: 2 });
+  wait(2);
+  assert.equal(desk.build(0, { bars: 0 }), 0);
+  assert.equal(rose.at(-1), null);
+  near(heard[0]!.tone, 0);
+  desk.build(0, { bars: 2 });
+  wait(2);
+  key("KeyA");
+  wait(0.1);
+  assert.equal(desk.state().building, null);
+  near(heard[0]!.tone, 0);
+});
+
+test("desk: a record builds up while the other one joins it, and not while it goes over", () => {
+  const { desk, rose, key, wait } = rig();
+  key("KeyA");
+  wait(1);
+  desk.join(1, { seconds: 30 });
+  wait(3);
+  assert.ok(desk.build(0) > 0);
+  assert.equal(rose.length, 1);
+  assert.equal(desk.build(0, { bars: 0 }), 0);
+  desk.go(1, { style: "fade", seconds: 20 });
+  wait(1);
+  assert.equal(desk.build(0), 0);
+  assert.equal(desk.state().building, null);
+});
+
+test("desk: building up as the way over drops the other record, and one that floats is cut in the time of what comes", () => {
+  const { desk, decks, heard, over, rose, key, wait, now } = rig();
+  key("KeyA");
+  wait(4.1);
+  assert.ok(desk.go(1, { style: "rise", from: 30 }));
+  const at = rose[0]!.at;
+  near(at, 12);
+  wait(at - 0.3 - now());
+  assert.deepEqual([heard[0]!.gain, heard[1]!.gain], [0, 0]);
+  assert.deepEqual(over, []);
+  wait(0.35);
+  near(heard[1]!.gain, 1);
+  near(heard[0]!.tone, 0);
+  assert.ok(!decks[0].state().playing);
+  near(decks[1].state().position, 30, 0.11);
+  assert.deepEqual(over, [1]);
+
+  const slow = rig(true);
+  slow.key("KeyA");
+  slow.wait(1);
+  slow.desk.go(1, { style: "rise" });
+  near(slow.rose[0]!.every, 60 / 124, 1e-6);
+  slow.wait(4.6);
+  assert.equal(slow.decks[0].state().loop, null);
+  near(slow.heard[0]!.chop, 60 / 124 / 2, 1e-6);
+  slow.wait(3.3);
+  assert.equal(slow.heard[0]!.chop, 0);
+  near(slow.heard[1]!.gain, 1);
 });
 
 test("desk: a pad that is tapped stays, one that is held goes with the hand", () => {

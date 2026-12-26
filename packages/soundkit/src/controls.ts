@@ -63,6 +63,9 @@ const DECK = {
   echo: "level",
   space: "level",
   drive: "level",
+  swirl: "level",
+  sway: "level",
+  wobble: "level",
   wheel: "turn",
 } as const satisfies Record<string, ControlKind>;
 const DESK = {
@@ -79,6 +82,8 @@ const DESK = {
   echoOut: "press",
   sweep: "press",
   spinBack: "press",
+  /** More and more, and on the bar the other one drops; with nothing on the other deck, this one does. */
+  buildUp: "press",
   auto: "press",
   record: "press",
   loudness: "level",
@@ -370,6 +375,8 @@ export const KEYS: KeyMap = Object.freeze({
   ArrowLeft: { plain: "stepA", shift: "toA" },
   ArrowRight: { plain: "stepB", shift: "toB" },
   Enter: { plain: "blend", shift: "auto" },
+  // between the two hands
+  KeyB: { plain: "buildUp" },
 });
 
 /** What a key does. */

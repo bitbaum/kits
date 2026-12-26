@@ -94,8 +94,12 @@ export type Player = {
    */
   cue(): void;
   play(): Promise<void>;
-  pause(): void;
+  /** With `ms` the sound goes out over that long: somebody falls asleep. `play()` meanwhile takes it back. */
+  pause(ms?: number): void;
   toggle(): void;
+  /** The piece that plays is the last one: at its end it is quiet. Another piece takes this back. */
+  stopAfter(on: boolean): void;
+  stopsAfter(): boolean;
   next(keepPlaying?: boolean): void;
   /** Back to the start of the piece, or, in its first seconds, to the piece before. */
   previous(): void;
@@ -183,6 +187,7 @@ export function createPlayer(o: PlayerOptions): Player {
   let late = false; // playing, and waiting for data
   let broken = false; // the file did not come
   let own = false; // the piece on now came by itself, not by hand
+  let last = false; // nothing follows the piece on now
   let missed = 0; // how many in a row did not come
   let loadId = 0;
   audio.preload = "none";
@@ -234,7 +239,7 @@ export function createPlayer(o: PlayerOptions): Player {
 
   function load() {
     fadeId++; // the piece before may still be fading out: that must not stop this one
-    leaving = late = broken = own = false;
+    leaving = late = broken = own = last = false;
     loadId++;
     resumeAt = 0;
     audio.src = o.src(track());
@@ -306,13 +311,17 @@ export function createPlayer(o: PlayerOptions): Player {
       });
   }
 
-  function pause() {
+  function pause(ms = fadeMs) {
     if (audio.paused) return;
     leaving = true;
-    fade(0, () => {
-      leaving = false;
-      audio.pause();
-    });
+    fade(
+      0,
+      () => {
+        leaving = false;
+        audio.pause();
+      },
+      ms,
+    );
     emit("change");
     save();
   }
@@ -380,6 +389,11 @@ export function createPlayer(o: PlayerOptions): Player {
     play,
     pause,
     toggle: () => (playing() ? pause() : void play()),
+    stopAfter(on) {
+      last = on;
+      emit("change");
+    },
+    stopsAfter: () => last,
     next,
     previous() {
       const before = position() > 4 ? undefined : trail.pop();
@@ -472,7 +486,7 @@ export function createPlayer(o: PlayerOptions): Player {
     emit("change");
     save();
   });
-  audio.addEventListener("ended", follow);
+  audio.addEventListener("ended", () => (last ? next(false) : follow()));
   audio.addEventListener("waiting", () => {
     late = true;
     emit("loading");

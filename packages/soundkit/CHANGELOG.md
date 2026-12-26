@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.20.0 — 2026-12-26
+
+What a DJ says and does: in one sentence, by hand, or on a controller.
+
+- New: `stepsIn` takes a sentence apart into what a hand does (`moveIn`: "loop four bars",
+  "play it backwards", "build it up", "go over to the other one", "from the best part",
+  "swap the bass") and what is said about the sound, and hears which of two records is meant.
+  Five languages, tested sentence by sentence. `placeOf` finds the places in a piece.
+- New: a build-up and a drop. `desk.build(deck)` thins a record out, catches its last beats in
+  shorter and shorter loops, holds its breath for a beat and drops it on the bar;
+  `desk.go(1, { style: "rise" })` drops the other one instead. `createRiser` is the noise and
+  the drums that climb with it: give the desk `onRise`. On a controller it is `buildUp`, on the keyboard B.
+- New: `MOTIONS`, three effects that move by themselves: `swirl` (a phaser), `sway` (from side
+  to side, a round in eight beats) and `wobble` (a tape that was left in the sun). A `Strip` of
+  your own needs `motion(name, amount)`; `webStrip` has it.
+- New: `desk.swapBass()`, and going over in so many seconds.
+- New: `endingIn` reads when the music is to stop: "in 20 minutes", "at midnight", "after this
+  one", "until I fall asleep". `player.pause(ms)` goes out slowly, `player.stopAfter(true)`
+  makes the piece that plays the last one.
+- Understood of a record: phaser, flanger, 8D, out of tune, no high notes, less middle, low
+  pass, tremolo, half speed. "Half speed" is half of its own, however it was bent before.
+- In the studio, "a slow tango" said to an open piece is a tango and slower; it was only
+  slower. "A slow song", "a sad piano piece", "a beat" are something new, whatever is open,
+  and "un tango lent" no longer finds a waltz because "lent" is in its title. "Build it up"
+  is a drop, "add a flanger" no longer Diabolical Danger Dan.
+
 ## 0.19.0 — 2026-12-26
 
 What people say while they listen is done, in place of a search for music called so.

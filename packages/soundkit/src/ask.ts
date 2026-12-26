@@ -98,6 +98,14 @@ export type Grammar = {
   akin?: string;
 };
 
+/** "a 1, two 2, forty-five 45": the numbers of a language, as they are said. */
+export const counted = (row: string): Record<string, number> =>
+  Object.fromEntries(
+    row
+      .split(", ")
+      .map((x) => [x.slice(0, x.lastIndexOf(" ")), Number(x.slice(x.lastIndexOf(" ")))]),
+  );
+
 export const GRAMMAR: Grammar = {
   no: "no|not|without|nothing|never|except|avoid|less|don't|doesn't|didn't|won't|isn't",
   none: "no|without|not",
@@ -107,10 +115,15 @@ export const GRAMMAR: Grammar = {
   hours: "hours?|hrs?|h",
   minutes: "minutes?|mins?",
   times: [
-    ["half an? hour", 30],
+    ["(?:a )?quarter of an hour", 15],
+    ["(?:a )?half (?:an? )?hour", 30],
+    ["three quarters of an hour", 45],
     ["(?:an|one) hour and a half", 90],
   ],
-  numbers: { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 },
+  numbers: counted(
+    "a 1, an 1, one 1, two 2, three 3, four 4, five 5, six 6, seven 7, eight 8, nine 9, ten 10, fifteen 15, " +
+      "twenty 20, thirty 30, forty 40, forty-five 45, sixty 60, ninety 90",
+  ),
   rise:
     "build(?:s|ing)? up|rising|(?:wake|waking)(?: me)?(?: up)?|getting stronger|" +
     "faster and faster|louder and louder|stronger and stronger|wilder and wilder|livelier and livelier|" +
@@ -278,7 +291,7 @@ export const LEXICON: Lexicon = {
 };
 
 /** How long, in minutes, and the sentence without it. */
-function minutesOf(s: string, g: Grammar): { minutes?: number; rest: string } {
+export function minutesOf(s: string, g: Grammar): { minutes?: number; rest: string } {
   for (const [said, minutes] of g.times) {
     const time = new RegExp(`\\b(?:${said})\\b`, "g");
     if (time.test(s)) return { minutes, rest: s.replace(time, " ") };
@@ -290,7 +303,7 @@ function minutesOf(s: string, g: Grammar): { minutes?: number; rest: string } {
   if (!m) return { rest: s };
   const n = m[1] ? Number(m[1].replace(",", ".")) : (g.numbers[m[2] as string] ?? 1);
   return {
-    minutes: Math.min(600, Math.max(5, Math.round(m[3] ? n * 60 : n))),
+    minutes: Math.round(m[3] ? n * 60 : n),
     rest: s.replace(new RegExp(time.source, "g"), " "),
   };
 }
@@ -408,7 +421,7 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
     s = s.replace(BPM, " ");
   }
   const { minutes, rest } = minutesOf(s, g);
-  if (minutes !== undefined) wish.minutes = minutes;
+  if (minutes !== undefined) wish.minutes = Math.min(600, Math.max(5, minutes));
   s = rest;
   for (const arc of ["rise", "fall", "wave"] as const) {
     const said = new RegExp(`\\b(?:${g[arc]})\\b`, "g");
