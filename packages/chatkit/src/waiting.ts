@@ -25,6 +25,17 @@ export const DEFAULT_WAITING_LABELS: WaitingLabels = {
   stillWorking: "Still working. This answer is taking longer than usual.",
 };
 
+/**
+ * The slow line for a product's labels. A product that translated `working`
+ * and has no `stillWorking` yet keeps its own line: an English sentence in a
+ * German chat is worse than a line that does not change.
+ */
+export function stillWorkingFor(labels: Partial<WaitingLabels>): string {
+  if (labels.stillWorking?.trim()) return labels.stillWorking;
+  const own = labels.working?.trim();
+  return own && own !== DEFAULT_WAITING_LABELS.working ? own : DEFAULT_WAITING_LABELS.stillWorking;
+}
+
 /** Whether a turn that began `waitedMs` ago has been quiet long enough to say so. */
 export const isSlowTurn = (waitedMs: number, afterMs = STILL_WORKING_AFTER_MS): boolean =>
   Number.isFinite(waitedMs) && waitedMs >= afterMs;
@@ -37,6 +48,6 @@ export function waitingLabel(
   afterMs = STILL_WORKING_AFTER_MS,
 ): string {
   if (status?.trim()) return status;
-  const l = { ...DEFAULT_WAITING_LABELS, ...labels };
-  return isSlowTurn(waitedMs, afterMs) ? l.stillWorking : l.working;
+  if (isSlowTurn(waitedMs, afterMs)) return stillWorkingFor(labels);
+  return labels.working?.trim() ? labels.working : DEFAULT_WAITING_LABELS.working;
 }

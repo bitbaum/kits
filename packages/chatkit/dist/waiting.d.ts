@@ -18,6 +18,12 @@ export type WaitingLabels = {
     stillWorking: string;
 };
 export declare const DEFAULT_WAITING_LABELS: WaitingLabels;
+/**
+ * The slow line for a product's labels. A product that translated `working`
+ * and has no `stillWorking` yet keeps its own line: an English sentence in a
+ * German chat is worse than a line that does not change.
+ */
+export declare function stillWorkingFor(labels: Partial<WaitingLabels>): string;
 /** Whether a turn that began `waitedMs` ago has been quiet long enough to say so. */
 export declare const isSlowTurn: (waitedMs: number, afterMs?: number) => boolean;
 /** The line beside the dots: the app's own status, else ours by how long it has been. */
