@@ -1673,3 +1673,18 @@
     display: none;
   }
 }
+
+/* Where a thing stands (StatusLabel). The word carries it; the colour only
+   follows the text, so it is the product's own. */
+.bp-status {
+  display: inline-block;
+  font-size: 0.75em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+a.bp-status {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

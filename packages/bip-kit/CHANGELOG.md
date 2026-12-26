@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.16.0 — 2026-12-26
+
+For every product, after an inspection of six of them found 63 sentences that
+were no longer true: "planned" for things long built, counts typed by hand and
+gone stale, and about a hundred "planned" labels of which one linked to the
+roadmap.
+
+- **A claims register and its check.** One `claims.json` per product: facts
+  (and how a program counts them), claims that work (with a proof) or are
+  planned (with their roadmap id), and measured numbers (with where and when).
+  `checkClaims` returns what a page, the roadmap or the repository says
+  differently, each as one sentence with its file and line.
+- **`bip-claims check`**, for a product's `verify`: exit 0 clean, 1 findings,
+  2 could not look. No network without `--live`.
+- **`StatusLabel`**: "planned" and "idea" are a link to the roadmap item by
+  construction; the type does not build without its id.
+- **A roadmap item with an id has an anchor.** `RoadmapDocument` took the id
+  and drew no address for it; it is now `step-<id>`, as in the linked records
+  (`roadmapItemAnchor`).
+
+Nothing changes for an app that adds no `claims.json`.
+
 ## 0.15.0 — 2026-12-25
 
 For Klangy, whose "What is new" page printed sixty changes as sixty equal
