@@ -12,6 +12,7 @@ export {
   authErrorText,
   fill,
   signinButtonLabel,
+  signinButtons,
   signinProvidersBeside,
   type AuthError,
   type AuthLabels,

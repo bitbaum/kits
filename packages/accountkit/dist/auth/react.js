@@ -4,12 +4,12 @@ import { useCallback, useEffect, useRef, useState, } from "react";
 import { PasswordRecoveryForm } from "./recovery.js";
 import { unbroken } from "./unbroken.js";
 import { UI_LOCALES_PROVIDERS, uiLocalesFor } from "./ui-locales.js";
-import { DEFAULT_AUTH_LABELS, authErrorText, fill, signinButtonLabel, signinProvidersBeside, } from "./labels.js";
+import { DEFAULT_AUTH_LABELS, authErrorText, fill, signinButtonLabel, signinButtons, signinProvidersBeside, } from "./labels.js";
 import { ConfirmIdentity, needsFreshSession } from "./confirm.js";
 import { deviceName } from "./device.js";
 import { PasswordField } from "./password-field.js";
 import { PictureField } from "./picture-field.js";
-import { MoreWays, ProviderMark } from "./providers.js";
+import { MoreWays, ProviderMark, knownProviderId } from "./providers.js";
 import { QrCode } from "./qr.js";
 import { LightningLogin, lightningWords, } from "./lightning-login.js";
 /** Class names styled by @bitbaum/accountkit/styles.css on --acct-* variables. */
@@ -115,27 +115,35 @@ function CodeSignIn({ client, door, labels, classes: c, onDone, onBack, initialC
 export function OidcButtons({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, callbackURL, errorCallbackURL, onError, locale, }) {
     const c = merge(classes);
     const [busy, setBusy] = useState(null);
+    // One button for each provider the shared sign-in publishes. A single
+    // button reading "Continue with Google or GitHub" left people unsure which
+    // of the two they were using, and after one visit it went to the same one
+    // every time (tlonix.com, 2026-12-26). Each button names one provider and
+    // tells the shared sign-in so (`idp_hint`), which then goes straight there.
+    const shared = methods.signin
+        ? signinButtons(labels, signinProvidersBeside(methods.signinProviders, {
+            github: methods.github,
+        })).map((b) => ({ ...b, id: "bitbaum-signin" }))
+        : [];
     const providers = [
-        methods.orangecat ? { id: "orangecat", label: labels.withOrangecat } : null,
-        methods.signin
-            ? {
-                id: "bitbaum-signin",
-                label: signinButtonLabel(labels, signinProvidersBeside(methods.signinProviders, {
-                    github: methods.github,
-                })),
-            }
-            : null,
-        methods.github
-            ? {
-                id: "github",
-                label: labels.withGithub ?? DEFAULT_AUTH_LABELS.withGithub,
-            }
-            : null,
-    ].filter((p) => p !== null);
+        ...(methods.orangecat
+            ? [{ key: "orangecat", id: "orangecat", label: labels.withOrangecat }]
+            : []),
+        ...shared,
+        ...(methods.github
+            ? [
+                {
+                    key: "github",
+                    id: "github",
+                    label: labels.withGithub ?? DEFAULT_AUTH_LABELS.withGithub,
+                },
+            ]
+            : []),
+    ];
     if (providers.length === 0)
         return null;
     return (_jsx("div", { className: c.stack, children: providers.map((provider) => (_jsxs("button", { type: "button", className: c.buttonQuiet, disabled: busy !== null, onClick: async () => {
-                setBusy(provider.id);
+                setBusy(provider.key);
                 const uiLocales = UI_LOCALES_PROVIDERS.includes(provider.id)
                     ? uiLocalesFor(locale)
                     : undefined;
@@ -143,22 +151,27 @@ export function OidcButtons({ client, methods, labels = DEFAULT_AUTH_LABELS, cla
                     provider: provider.id,
                     callbackURL,
                     errorCallbackURL,
-                    ...(uiLocales
-                        ? { additionalParams: { ui_locales: uiLocales } }
+                    ...(uiLocales || provider.hint
+                        ? {
+                            additionalParams: {
+                                ...(uiLocales ? { ui_locales: uiLocales } : {}),
+                                ...(provider.hint ? { idp_hint: provider.hint } : {}),
+                            },
+                        }
                         : {}),
                 });
                 if (error) {
                     onError(error);
                     setBusy(null);
                 }
-            }, children: [provider.id === "github" && _jsx(ProviderMark, { id: "github" }), unbroken(provider.label)] }, provider.id))) }));
+            }, children: [provider.id === "github" && _jsx(ProviderMark, { id: "github" }), provider.hint && knownProviderId(provider.hint) && (_jsx(ProviderMark, { id: knownProviderId(provider.hint) })), unbroken(provider.label)] }, provider.key))) }));
 }
 /**
  * Every way in, on one screen: password, passkey, a link by email, and the
  * OIDC buttons this deployment has switched on. A second factor, when the
  * account has one, is asked for on the same card.
  */
-export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, locale, next, signInPath, signUpLink, initialError = false, codeDoor, moreWays = true, }) {
+export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, locale, next, signInPath, signUpLink, initialError = false, codeDoor, moreWays = false, }) {
     const c = merge(classes);
     const [step, setStep] = useState(codeDoor?.first ? "code" : "start");
     const [linkedCode, setLinkedCode] = useState();
@@ -372,7 +385,7 @@ export { uiLocalesFor } from "./ui-locales.js";
  */
 export function SignUpForm({ client, methods, labels = DEFAULT_AUTH_LABELS, classes, locale, next, signUpPath, signInPath = signUpPath.endsWith("/sign-up")
     ? signUpPath.replace(/sign-up$/, "sign-in")
-    : "/sign-in", signInLink, moreWays = true, }) {
+    : "/sign-in", signInLink, moreWays = false, }) {
     const c = merge(classes);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -448,7 +461,7 @@ function secretOf(uri) {
     return secret ? secret.replace(/(.{4})(?=.)/g, "$1 ") : null;
 }
 /** Everything about one's own account, and the way out of it. */
-export function AccountPanel({ locale, client, methods, labels = DEFAULT_AUTH_LABELS, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile = false, picture = false, moreWays = true, signInPath = "/sign-in", }) {
+export function AccountPanel({ locale, client, methods, labels = DEFAULT_AUTH_LABELS, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile = false, picture = false, moreWays = false, signInPath = "/sign-in", }) {
     const c = merge(classes);
     const a = labels.account;
     const [problem, setProblem] = useState(null);

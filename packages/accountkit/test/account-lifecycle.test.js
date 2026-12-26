@@ -172,11 +172,13 @@ test("a first OIDC sign-in reports the new person once, as that provider", async
     const started = await h.post("/sign-in/social", {
       provider: "orangecat",
       callbackURL: "/account",
-      additionalParams: { ui_locales: "de-CH" },
+      additionalParams: { ui_locales: "de-CH", idp_hint: "Google" },
     });
     assert.equal(started.status, 200);
     const authorize = new URL((await started.json()).url);
     assert.equal(authorize.searchParams.get("ui_locales"), "de-CH");
+    // And the provider a button named, which the shared sign-in goes straight to.
+    assert.equal(authorize.searchParams.get("idp_hint"), "Google");
     const target = fixture.approve(authorize);
     assert.equal((await h.call(target.href)).status, 302);
     const person = (await h.session()).user;

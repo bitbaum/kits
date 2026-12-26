@@ -20,6 +20,8 @@ export declare const KNOWN_PROVIDERS: readonly KnownProvider[];
 export declare function ProviderMark({ id }: {
     id: string;
 }): import("react").JSX.Element | null;
+/** The mark for a provider by the name the shared sign-in publishes, if we have one. */
+export declare function knownProviderId(name: string): string | null;
 /** The known providers this deployment does not offer. */
 export declare function unconnectedProviders(methods: SignInMethods): KnownProvider[];
 /**

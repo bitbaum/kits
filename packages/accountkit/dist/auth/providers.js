@@ -22,6 +22,11 @@ export function ProviderMark({ id }) {
         return null;
     return (_jsx("svg", { viewBox: "0 0 24 24", width: "18", height: "18", fill: "currentColor", "aria-hidden": "true", focusable: "false", style: { flex: "none" }, children: _jsx("path", { d: d }) }));
 }
+/** The mark for a provider by the name the shared sign-in publishes, if we have one. */
+export function knownProviderId(name) {
+    const n = name.trim().toLowerCase();
+    return (KNOWN_PROVIDERS.find((p) => [p.name, ...(p.also ?? [])].some((x) => x.toLowerCase() === n))?.id ?? null);
+}
 /** The known providers this deployment does not offer. */
 export function unconnectedProviders(methods) {
     const live = new Set((methods.signin ? (methods.signinProviders ?? []) : []).map((name) => name.toLowerCase()));

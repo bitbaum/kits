@@ -57,6 +57,16 @@ export function ProviderMark({ id }: { id: string }) {
   );
 }
 
+/** The mark for a provider by the name the shared sign-in publishes, if we have one. */
+export function knownProviderId(name: string): string | null {
+  const n = name.trim().toLowerCase();
+  return (
+    KNOWN_PROVIDERS.find((p) =>
+      [p.name, ...(p.also ?? [])].some((x) => x.toLowerCase() === n),
+    )?.id ?? null
+  );
+}
+
 /** The known providers this deployment does not offer. */
 export function unconnectedProviders(methods: SignInMethods): KnownProvider[] {
   const live = new Set(
