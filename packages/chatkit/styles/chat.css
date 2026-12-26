@@ -595,6 +595,15 @@
   color: var(--ck-fg);
   font-size: var(--ck-text);
 }
+/* A wait is a notice, not an error. */
+.ck-failed[data-ck-failure="crowded"],
+.ck-failed[data-ck-failure="deferred"] {
+  border-color: var(--ck-line-2);
+  background: var(--ck-raised);
+}
+.ck-turn-failed .ck-action {
+  color: var(--ck-fg-2);
+}
 .ck-live {
   display: flex;
   align-items: center;

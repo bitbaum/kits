@@ -134,6 +134,8 @@ export type ThreadLabels = AnswerActionsLabels & {
     thought: string;
     thinking: string;
     working: string;
+    /** The same line once a turn has been quiet for `STILL_WORKING_AFTER_MS` (`waiting.ts`). */
+    stillWorking?: string;
     stopped: string;
     /** Under a question nothing answered: the page closed, or the turn was cut off. */
     unanswered: string;
@@ -213,6 +215,10 @@ export type LiveTurn = {
     text?: string;
     /** What it is doing before the first word ("Reading the fleet map"). */
     status?: string;
+    /** When the turn began (ms since the epoch), if the app knows: a thread
+     *  mounted late still says "still working" on time. Without it the clock
+     *  starts when the waiting line appears. */
+    since?: number;
     /** The steps so far, newest last; shown open while the turn runs. */
     steps?: readonly ThinkingStep[];
     speaker?: ChatSpeaker;

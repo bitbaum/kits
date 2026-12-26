@@ -6,6 +6,7 @@ import { useClipboard, useStickToBottom } from "./hooks.js";
 import { BranchNavigator } from "./AgentPrimitives.js";
 import { DictationField, type DictationFieldHandle } from "./DictationField.js";
 import { dropReplyLabel, extractReplies } from "../replies.js";
+import { DEFAULT_WAITING_LABELS, STILL_WORKING_AFTER_MS, waitingLabel } from "../waiting.js";
 import type { Speaker } from "../speech.js";
 import type { AlertKind } from "../markdown.js";
 import {
@@ -162,6 +163,8 @@ export type ThreadLabels = AnswerActionsLabels & {
   thought: string;
   thinking: string;
   working: string;
+  /** The same line once a turn has been quiet for `STILL_WORKING_AFTER_MS` (`waiting.ts`). */
+  stillWorking?: string;
   stopped: string;
   /** Under a question nothing answered: the page closed, or the turn was cut off. */
   unanswered: string;
@@ -193,7 +196,8 @@ export const DEFAULT_THREAD_LABELS: ThreadLabels = {
   thoughtFor: "Thought for {time}",
   thought: "What it did",
   thinking: "Thinking",
-  working: "Working on it",
+  working: DEFAULT_WAITING_LABELS.working,
+  stillWorking: DEFAULT_WAITING_LABELS.stillWorking,
   stopped: "Stopped. Send it again to retry.",
   unanswered: "This was not answered. The page closed or the answer stopped before it was done.",
   jump: "Jump to the latest message",
@@ -444,12 +448,13 @@ export function ChatMessage({
   // a failure is the one thing the reader needs, and a hover it cannot do on
   // a phone must not stand between them.
   if (last || message.failed) cls.push("ck-turn-pinned");
+  if (message.failed) cls.push("ck-turn-failed");
   return (
     <div className={cls.join(" ")}>
       {showSpeaker && message.speaker && <SpeakerLine speaker={message.speaker} labels={labels} />}
       {message.thinking && <ThinkingRow thinking={message.thinking} labels={labels} />}
       {message.failed ? (
-        <p className="ck-failed" role="status">
+        <p className="ck-failed" role="status" data-ck-failure={message.failure?.kind}>
           {message.failure?.message || message.content || labels.failed}
         </p>
       ) : (
@@ -624,11 +629,56 @@ export function ChatReplies({
   );
 }
 
+/**
+ * The dots and one line while no word has arrived. The line changes once,
+ * after `STILL_WORKING_AFTER_MS`, so a slow answer does not read as a page
+ * that hung (`waiting.ts`). Mounted per live turn: the clock starts with it.
+ */
+function LiveWaiting({
+  status,
+  since,
+  labels,
+}: {
+  status?: string;
+  since?: number;
+  labels: ThreadLabels;
+}) {
+  const [slow, setSlow] = useState(false);
+  // The clock is read in the effect, never while rendering: the server and
+  // the first paint agree on the first line whatever the time is.
+  useEffect(() => {
+    const waited = since === undefined ? 0 : Date.now() - since;
+    const timer = setTimeout(() => setSlow(true), Math.max(0, STILL_WORKING_AFTER_MS - waited));
+    return () => clearTimeout(timer);
+  }, [since]);
+  return (
+    <p className="ck-live" role="status" aria-live="polite" data-ck-waiting={slow ? "slow" : "new"}>
+      <span className="ck-dots" aria-hidden>
+        <span />
+        <span />
+        <span />
+      </span>
+      {waitingLabel(
+        slow ? STILL_WORKING_AFTER_MS : 0,
+        {
+          working: labels.working,
+          ...(labels.stillWorking ? { stillWorking: labels.stillWorking } : {}),
+        },
+        status,
+      )}
+    </p>
+  );
+}
+
 export type LiveTurn = {
   /** What has streamed in so far. */
   text?: string;
   /** What it is doing before the first word ("Reading the fleet map"). */
   status?: string;
+  /** When the turn began (ms since the epoch), if the app knows: a thread
+   *  mounted late still says "still working" on time. Without it the clock
+   *  starts when the waiting line appears. */
+  since?: number;
   /** The steps so far, newest last; shown open while the turn runs. */
   steps?: readonly ThinkingStep[];
   speaker?: ChatSpeaker;
@@ -874,14 +924,7 @@ export function ChatThread({
                   codeLabels={codeLabels(labels)}
                 />
               ) : live.steps && live.steps.length > 0 ? null : (
-                <p className="ck-live" role="status" aria-live="polite">
-                  <span className="ck-dots" aria-hidden>
-                    <span />
-                    <span />
-                    <span />
-                  </span>
-                  {live.status ?? labels.working}
-                </p>
+                <LiveWaiting status={live.status} since={live.since} labels={labels} />
               )}
               {onStop && (
                 <button type="button" className="ck-stop" onClick={onStop}>
