@@ -108,6 +108,30 @@ too much bass | zu viel Bass | trop de basse | demasiado bajo | baixo demais
 distort it | verzerr es | sature-le | distorsiónalo | distorce
 louder | lauter | plus fort | más fuerte | mais alto
 quieter | leiser | moins fort | menos fuerte | mais baixo
+even louder | noch lauter | encore plus fort | todavía más fuerte | ainda mais alto
+a bit quieter | etwas leiser | un peu moins fort | un poco más bajo | um pouco mais baixo
+less echo | weniger Echo | moins d'écho | menos eco | menos eco
+a bit less echo | etwas weniger Echo | un peu moins d'écho | un poco menos de eco | um pouco menos de eco
+much less echo | viel weniger Echo | beaucoup moins d'écho | mucho menos eco | muito menos eco
+turn the echo down | dreh das Echo runter | baisse l'écho | baja el eco | abaixa o eco
+turn the reverb down a bit | dreh den Hall ein bisschen runter | baisse un peu la réverbe | baja un poco la reverb | abaixa um pouco o reverb
+reduce the reverb | reduzier den Hall | réduis la réverbe | reduce la reverb | reduz o reverb
+turn the bass down | dreh den Bass runter | baisse la basse | baja el bajo | abaixa o baixo
+slow it down | mach es langsamer | ralentis | baja la velocidad | desacelera
+the echo is too loud | das Echo ist zu laut | l'écho est trop fort | el eco está muy fuerte | o eco está muito alto
+with echo and louder | mit Echo und lauter | avec écho et plus fort | con eco y más fuerte | com eco e mais alto
+a little echo | ein bisschen Echo | un peu d'écho | un poco de eco | um pouco de eco
+a little more echo | ein bisschen mehr Echo | un peu plus d'écho | un poco más de eco | um pouco mais de eco
+echo at 30% | Echo auf 30 % | écho à 30 % | eco al 30 % | eco em 30%
+no more echo | kein Echo mehr | plus du tout d'écho | ya no más eco | chega de eco
+I hate the echo | ich hasse das Echo | je déteste l'écho | odio el eco | odeio o eco
+I'm sick of the drums | das Schlagzeug nervt | marre de la batterie | estoy harto de la batería | não aguento mais a bateria
+less phaser | weniger Phaser | moins de phaser | menos phaser | menos phaser
+make it pump | lass es pumpen | fais pomper le son | haz que bombee | faz bombar
+less pumping | weniger pumpen | moins de pompage | menos bombeo | menos sidechain
+low cut | Lowcut | coupe-bas | corte de graves | corte de graves
+high pass filter | Hochpass | filtre passe-haut | filtro pasa altos | filtro passa-alta
+low pass filter | Tiefpass | filtre passe-bas | filtro pasa bajos | filtro passa-baixa
 `;
 /** What somebody types to get a set. The small words matter most: "ohne Klavier" once gave nothing but piano. */
 const SET = `
@@ -127,6 +151,20 @@ two hours of organ | zwei Stunden Orgel | deux heures d'orgue | dos horas de ór
 20 minutes of drum and bass | 20 Minuten Drum and Bass | 20 minutes de drum and bass | 20 minutos de drum and bass | 20 minutos de drum and bass
 like Satie, but stranger | wie Satie, aber seltsamer | comme Satie, mais plus étrange | como Satie, pero más extraño | como Satie, mas mais estranho
 `;
+/** How long a piece should be, and what is long itself: a drive, a night, the music as a whole. */
+const LONG = `
+short | something short | etwas Kurzes | quelque chose de court | algo corto | algo curto
+short | short piano pieces | kurze Klavierstücke / ein kurzes Klavierstück | des morceaux courts de piano | piezas cortas de piano | peças curtas de piano
+short | a short, sad song | ein kurzes, trauriges Lied | une chanson courte et triste | una canción corta y triste | uma canção curta e triste
+short | nothing too long | nichts zu Langes | rien de trop long | nada muy largo | nada muito longo
+short | sad, under three minutes | traurig, unter drei Minuten | triste, moins de trois minutes | triste, menos de tres minutos | triste, menos de três minutos
+short, medium | nothing longer than five minutes | nichts länger als fünf Minuten | rien de plus de cinq minutes | nada de más de cinco minutos | nada mais longo que cinco minutos
+long | something longer | etwas Längeres | quelque chose de plus long | algo más largo | algo mais longo
+long | long pieces | lange Stücke / ein langes ruhiges Klavierstück | de longs morceaux | piezas largas | peças longas
+long | pieces over six minutes | Stücke über sechs Minuten | des morceaux de plus de six minutes | piezas de más de seis minutos | peças de mais de seis minutos
+- | music for a long night | Musik für eine lange Nacht | musique pour une longue nuit | música para una noche larga | música para uma noite longa
+- | twenty minutes of calm | zwanzig Minuten Ruhe | vingt minutes de calme | veinte minutos de calma | vinte minutos de calma
+`;
 const SHELF = {
   tracks: [
     {
@@ -142,6 +180,23 @@ const SHELF = {
   moods: ["Night", "Rain", "Morning", "Deep"],
   vibes: ["Dark", "Dreamlike", "Melancholic", "Psychedelic", "Serene", "Vast"],
 } as unknown as Catalogue;
+
+test("a set: short pieces and long ones", () => {
+  const wrong = LONG.trim()
+    .split("\n")
+    .map((row) => row.split(" | "))
+    .flatMap(([want, ...said]) =>
+      said.flatMap((ways, i) =>
+        ways.split(" / ").flatMap((words) => {
+          const lang = langOf(words, LANGUAGES[i] as string);
+          const { must } = readWish(bare(words, lang), SHELF, saidIn(lang).lexicon);
+          const got = must.length?.join(", ") ?? "-";
+          return got === want ? [] : [`${words}: ${got}, not ${want}`];
+        }),
+      ),
+    );
+  assert.deepEqual(wrong, []);
+});
 
 test("a set: the same words ask for the same in five languages", () => {
   const wish = (words: string, page: string) => {

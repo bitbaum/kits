@@ -74,6 +74,7 @@ export {
   keyDistance,
   noteName,
   writtenKey,
+  keyCalled,
   inKey,
   intoKey,
   type Key,
@@ -114,6 +115,7 @@ export {
   readTouch,
   applyTouch,
   applyTouchToDeck,
+  settled,
   tuneBeat,
   isEmptyTouch,
   laid,
@@ -185,6 +187,7 @@ export {
   type OfferOptions,
   type Recommender,
 } from "./taste.js";
+export { steerIn, steered, steerOnward, furtherThan, type Steer } from "./steer.js";
 export { withSound, soundDistance, energyOf, waveOf, type Sound, type Sounds } from "./sound.js";
 export {
   readWish,
@@ -275,7 +278,17 @@ export { placeOf, type Known, type Moment } from "./places.js";
 export { createRiser, strikes, type Climb, type Riser } from "./riser.js";
 export { moveIn, stepsIn, type DeckMove, type Length, type Step } from "./moves.js";
 export { earFrom, type Ear, type EarNumbers } from "./ear.js";
-export { plainly, type Plain, type PlainOptions } from "./plainly.js";
+export { plainly, insteadIn, type Plain, type PlainOptions } from "./plainly.js";
+export { degreeIn, type Degree, type DegreeOptions } from "./degree.js";
+export {
+  onwardIn,
+  onwardWords,
+  further,
+  moveOnward,
+  sayOnward,
+  type Done,
+  type Onward,
+} from "./onward.js";
 export { PADS, TAP, createPads, type Held, type Pad, type Pads, type PadsOptions } from "./pads.js";
 export {
   checkProject,

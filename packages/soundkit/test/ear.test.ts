@@ -181,8 +181,8 @@ test("plainly: how long, how much, when, which one", () => {
     ["fr", "refais-moi un peu ça", "loop this", "loop this"],
     ["es", "sáltate unos diez segundos", "jump ahead", "jump ahead 10 seconds"],
     ["en", "gently away over half a minute", "fade out", "fade out in 30 seconds"],
-    ["de", "das ist mir ein bisschen zu hektisch", "slower", "make it a little slower"],
-    ["de", "das ist mir viel zu hektisch", "slower", "make it much slower"],
+    ["de", "das rennt mir ein bisschen davon", "slower", "make it a little slower"],
+    ["de", "das rennt mir viel zu sehr davon", "slower", "make it much slower"],
     ["en", "knock 10% off the pace", "slower", "make it 10% slower"],
     ["de", "in einer Stunde will ich im Bett liegen", "stop in a while", "stop in 60 minutes"],
     ["fr", "il est tard, pense à la fermer", "stop in a while", "sleep timer"],
@@ -222,9 +222,9 @@ test("plainly: two things in one breath", () => {
   const ear: Ear = (text) => {
     const all = Object.entries({
       refrain: "the best part",
-      umdrehen: "backwards",
+      kippen: "backwards",
       hauch: "with reverb",
-      feierabend: "stop in a while",
+      zapfenstreich: "stop in a while",
       ausmachen: "stop",
       kreis: "loop this",
     }).filter(([w]) => text.toLowerCase().includes(w));
@@ -233,17 +233,17 @@ test("plainly: two things in one breath", () => {
       : [{ means: "talk", sure: 0.3 }];
   };
   const two = (s: string) => words(s, "de", ear);
-  assert.equal(two("hol den Refrain und dann alles umdrehen"), "the best part + backwards");
-  assert.equal(two("hol den Refrain, alles umdrehen"), "the best part + backwards");
+  assert.equal(two("hol den Refrain und dann alles kippen"), "the best part + backwards");
+  assert.equal(two("hol den Refrain, alles kippen"), "the best part + backwards");
   assert.equal(
-    two("hol den Refrain, im Kreis und dann alles umdrehen"),
+    two("hol den Refrain, im Kreis und dann alles kippen"),
     "the best part + loop this + backwards",
   );
   // the second half says nothing by itself, or says the same again
   assert.equal(two("hol den Refrain, du weisst schon"), "the best part");
   assert.equal(two("hol den Refrain, den Refrain mein ich"), "the best part");
   // "in an hour, then off" is one thing
-  assert.equal(two("in einer Stunde Feierabend, dann ausmachen"), "stop in 60 minutes");
+  assert.equal(two("in einer Stunde Zapfenstreich, dann ausmachen"), "stop in 60 minutes");
   assert.equal(words("drum and bass", "en", hears("distorted", 0.6)), "drum and bass");
 });
 
@@ -298,4 +298,20 @@ test("another beat: round and round, and never the same twice", () => {
     seen.add((now = next));
   }
   assert.ok(seen.size > 3);
+});
+
+test("plainly: French says more and no more with the same words", () => {
+  const cases: [string, string][] = [
+    ["plus d'écho", "plus d'écho"],
+    ["je veux plus d’écho", "je veux plus d’écho"],
+    ["plus de résonance", "with reverb"],
+    ["plus de mids", "more mids"],
+    ["je ne veux plus d'écho", "no echo"],
+    ["j'en ai ras le bol, plus jamais d'écho", "no echo"],
+  ];
+  const ear = earFrom(EAR);
+  assert.deepEqual(
+    cases.map(([s]) => [s, words(s, "fr", ear)]),
+    cases,
+  );
 });

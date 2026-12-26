@@ -43,6 +43,11 @@ export const TAP = 0.3;
 /** As far as `slow` pulls a record down, and how long it takes. */
 const SLOW_BY = [0.9, 0.7] as const;
 const SLOW_IN = 0.6;
+/** What is left of its speed to a record that `slow` holds back so much, and how much that takes. */
+export const slowedTo = (much: number): number =>
+  much > 0 ? SLOW_BY[0] - (SLOW_BY[0] - SLOW_BY[1]) * much : 1;
+export const heldFor = (speed: number): number =>
+  Math.min(1, Math.max(0.05, (SLOW_BY[0] - speed) / (SLOW_BY[0] - SLOW_BY[1])));
 
 export type PadsOptions = {
   decks: readonly [Deck, Deck];
@@ -112,10 +117,7 @@ export function createPads(o: PadsOptions): Pads {
       o.strips[i].chop(much ? { ...pace(i), closed: 0.35 + 0.4 * much } : null);
     else if (pad === "stutter")
       o.decks[i].roll(much ? (much > 0.8 ? 0.125 : much > 0.55 ? 0.25 : much > 0.3 ? 0.5 : 1) : 0);
-    else if (pad === "slow") {
-      const [least, most] = SLOW_BY;
-      pull[i].to = much ? least - (least - most) * much : 1;
-    }
+    else if (pad === "slow") pull[i].to = slowedTo(much);
     o.onChange?.();
   }
   function put(i: 0 | 1, pad: Pad, much: number, stays: boolean) {

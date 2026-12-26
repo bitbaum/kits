@@ -6,6 +6,7 @@ import {
   keyDistance,
   noteName,
   writtenKey,
+  keyCalled,
   inKey,
   intoKey,
   likeness,
@@ -116,6 +117,34 @@ test("a note is written as its key writes it", () => {
     ["no key", "no key"],
   ] as const)
     assert.equal(writtenKey(is), written);
+});
+
+test("keys: called as people say them", () => {
+  const say = (key: string) => ["en", "de", "fr", "es", "pt-BR"].map((l) => keyCalled(key, l));
+  assert.deepEqual(say("B minor"), ["B minor", "h-Moll", "si mineur", "si menor", "si menor"]);
+  assert.deepEqual(say("A# major"), [
+    "Bb major",
+    "B-Dur",
+    "si bémol majeur",
+    "si bemol mayor",
+    "si bemol maior",
+  ]);
+  assert.deepEqual(say("F# minor"), [
+    "F# minor",
+    "fis-Moll",
+    "fa dièse mineur",
+    "fa sostenido menor",
+    "fá sustenido menor",
+  ]);
+  const german = ["Eb major", "Ab major", "Db major", "Eb minor", "C# minor", "G major"];
+  assert.deepEqual(
+    german.map((k) => keyCalled(k, "de")),
+    ["Es-Dur", "As-Dur", "Des-Dur", "es-Moll", "cis-Moll", "G-Dur"],
+  );
+  assert.equal(keyCalled("D major", "de", 1), "Es-Dur", "a semitone up");
+  assert.equal(keyCalled("C minor", "en", -1), "B minor");
+  assert.equal(keyCalled("", "de"), "");
+  assert.equal(keyCalled("no key", "fr"), "");
 });
 
 test("vibes: checked, filtered, and optional", () => {

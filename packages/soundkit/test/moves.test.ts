@@ -227,6 +227,8 @@ piece | stop after this song | nach diesem Lied aufhören | arrête après ce mo
 piece | after this one, stop please | hör nach dem Stück auf | après cette chanson, arrête | después de esta canción, apaga la música | depois dessa música, desliga
 piece | stop when this song is over | stopp, wenn das Lied zu Ende ist | arrête quand la chanson est finie | para cuando termine esta canción | para quando essa música acabar
 piece | stop at the end of this song | am Ende aufhören | arrête à la fin du morceau | para al final de la canción | para no fim da música
+piece | this one, and then stop | dieses noch und dann Schluss | celle-ci, puis stop | esta y luego para | essa e depois para
+20 | play for 20 minutes, then stop | noch 20 Minuten, dann stopp | joue 20 minutes, puis arrête | para en 20 minutos | para em 20 minutos
 never | don't stop | hör nicht auf | n'arrête pas | no pares | não para
 never | cancel the timer | kein Timer | annule le minuteur | cancela el temporizador | cancela o temporizador
 - | 20 minutes of calm | 20 Minuten Ruhe | 20 minutes de calme | 20 minutos de calma | 20 minutos de calma

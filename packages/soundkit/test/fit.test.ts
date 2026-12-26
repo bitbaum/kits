@@ -337,7 +337,7 @@ test("say: what should come, or what should happen to what is there", () => {
   const sage = (words: string) => readSay(words, CAT, { loaded: true, touches: de }).change;
   assert.equal(sage("ohne Schlagzeug")?.beat, false);
   assert.deepEqual(sage("ohne Schlagzeug, ein wenig dunkler"), { beat: false, tone: -0.175 });
-  assert.deepEqual(sage("ein wenig d’écho"), { effects: { echo: 0.3 } });
+  assert.deepEqual(sage("ein wenig d’écho"), { effects: { echo: 0.3 }, exact: true });
   assert.equal(sage("gib ihm einen house-beat")?.beat, "house");
   // two words may ask where one alone does not
   const mit = (words: string) =>
@@ -422,7 +422,15 @@ test("say: a new speed is a record's own, and of both where they walk in step", 
   }) as [ReturnType<typeof createDeck>, ReturnType<typeof createDeck>];
   const silent = new Proxy({}, { get: () => () => {} }) as Strip;
   const desk = createDesk({ decks, strips: [silent, silent], now: () => clock.t });
-  const beat = { groove: () => null, setKey() {}, setBpm() {}, stop() {} } as unknown as Beat;
+  const beat = {
+    groove: () => null,
+    setKey() {},
+    setBpm() {},
+    setLevel() {},
+    pump: () => 0,
+    setPump() {},
+    stop() {},
+  } as unknown as Beat;
   const change = (words: string, deck: 0 | 1) => {
     const t = readSay(words, CAT, { ...saidIn("en"), lang: "en", loaded: true }).change;
     assert.ok(t, words);
@@ -473,6 +481,9 @@ test("say: a change is carried out with the pads of the desk, and taken back who
     setBass() {},
     setKey() {},
     setBpm() {},
+    setLevel() {},
+    pump: () => 0,
+    setPump() {},
     groove: () => null,
     setGroove: (n: string) => done.push(n),
     start: () => done.push("start"),

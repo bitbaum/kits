@@ -717,6 +717,31 @@ test("said where music is found: whether it is there, has to be made, or may be 
     ["add", "like an old radio | wie ein altes Radio | comme une vieille radio"],
     ["add", "turn up the bass | dreh den Bass auf | monte les basses | sube los graves"],
     ["add", "make it sound sad | | | que suene bajo el agua"],
+    // of a part of what plays
+    [
+      "add",
+      "the bass is too loud | der Bass ist zu laut | la basse est trop forte | el bajo está muy fuerte | o baixo está muito alto",
+    ],
+    [
+      "add",
+      "I can't hear the bass | ich höre den Bass nicht | je n'entends pas la basse | no oigo el bajo | não ouço o baixo",
+    ],
+    [
+      "add",
+      "the drums are annoying | das Schlagzeug nervt | la batterie m'énerve | la batería me molesta | a bateria me irrita",
+    ],
+    [
+      "add",
+      "take the bass out | nimm den Bass raus | enlève la basse | quita el bajo | tira o baixo",
+    ],
+    ["add", "more bass | mehr Bass | plus de basse | más graves | mais graves"],
+    ["add", "less drums | weniger Schlagzeug | moins de batterie | menos batería | menos bateria"],
+    [
+      "find",
+      "a song without the drums | Musik mit mehr Bass | quelque chose avec plus de basse | música con más bajo | uma música com mais graves",
+    ],
+    ["find", "without drums | ohne Schlagzeug | sans batterie | sin batería | sem bateria"],
+    ["find", "for the gym | für das Fitnessstudio | pour la salle de sport | para el gimnasio"],
     ["add", "an octave lower | eine Oktave tiefer | une octave plus bas"],
     ["add", "nightcore | dreh auf"],
     // another record beside it, which is not what goes with wine

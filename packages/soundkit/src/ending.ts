@@ -4,7 +4,7 @@
  * "sleep timer, 45 minutes". It is said of what plays; a length of time beside a
  * feeling ("20 minutes of calm") is a wish for so much music (`readWish`).
  */
-import { minutesOf } from "./ask.js";
+import { GRAMMAR, minutesOf } from "./ask.js";
 import { commandIn, kernel, words } from "./command.js";
 import { folded } from "./letters.js";
 import { moveIn } from "./moves.js";
@@ -152,6 +152,15 @@ const AROUND = words(
 const OVER = words(
   "schluss|schluss machen|mach schluss|feierabend|(?:c ?'?|it )?est (?:fini|termine)|se acabo|acabou",
 );
+/** "…, and then stop": what comes before has said already when that is. */
+const THEN =
+  /^(.*?[^\s,;.])[\s,;.]+(?:(?:and|und|et|y|e) )?(?:then|dann|danach|puis|apr[eè]s|luego|despu[eé]s|depois|a[ií]|and|und|et|y|e) (\S+(?: \S+)?)$/iu;
+/** What plays, and that it may come to its end. */
+const THIS = words(
+  "(?:let|lass|laisse|deja|deixa)?(?: que)?(?: (?:finish|finir|acabe|termine|acabar|terminar))? ?" +
+    "(?:(?:only|just|nur|nur noch|noch|encore|seulement|solo|so|apenas) )?(?:it|cel(?:le|ui) ci)" +
+    "(?: (?:noch|encore|still|todavia|ainda))?(?: (?:finish|end|zu ende|acabar|terminar))?",
+);
 const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
 const without = (s: string, list: string) => tidy(s.replace(words(list), " "));
 
@@ -170,6 +179,21 @@ export function endingIn(text: string, lang = "en", now = new Date()): Ending | 
     const left = tidy(s.replace(AROUND, " "));
     return left === "" || commandIn(left, l) === "play";
   };
+  const [, first, last] = THEN.exec(text.trim().replace(/[.!]+$/, "")) ?? [];
+  if (first && last && [own, ...LANGS].some((l) => isStop(kernel(last), l))) {
+    if (!tidy(kernel(first).replace(THIS, " "))) return "piece";
+    const end = endingIn(first, lang, now);
+    if (end !== null) return end;
+    // "joue 20 minutes" may ask for so much music; "puis arrête" says that it is the end
+    for (const l of [own, "en" as const]) {
+      const { minutes, rest } = minutesOf(
+        ` ${plain(first)} `,
+        saidIn(l).lexicon.grammar ?? GRAMMAR,
+      );
+      if (minutes !== undefined && isPlay(without(kernel(rest), `${MORE}|${FOR}`), l))
+        return minutes;
+    }
+  }
   if (all.search(ASLEEP) >= 0) {
     const left = tidy(all.replace(ASLEEP, " "));
     if ([own, ...LANGS].some((l) => isPlay(left, l) || isStop(left, l))) return SLEEPY;

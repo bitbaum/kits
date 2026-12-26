@@ -12,15 +12,28 @@ import { isEmptyWish, minutesOf, type Lexicon } from "./ask.js";
 import { aimOf } from "./brief.js";
 import type { Catalogue } from "./catalogue.js";
 import { commandIn } from "./command.js";
+import { degreeIn, howMuch, type Degree } from "./degree.js";
 import type { Ear } from "./ear.js";
 import { clockIn, endingIn } from "./ending.js";
 import { folded } from "./letters.js";
-import { measured, sideIn, stepsIn, THEN, type Length } from "./moves.js";
+import { EFFECTS } from "./mixer.js";
+import {
+  endOf,
+  measured,
+  moveIn,
+  sideIn,
+  stepsIn,
+  THEN,
+  unwanted,
+  type DeckMove,
+  type Length,
+} from "./moves.js";
 import { plain } from "./names.js";
+import { PADS } from "./pads.js";
 import { bare, langFrom, langOf, saidIn, type Lang } from "./said.js";
 import { readSay, type Say } from "./say.js";
 import { mended } from "./slips.js";
-import { hearTouch, listOf, type Touch } from "./touch.js";
+import { hearTouch, type Touch } from "./touch.js";
 
 /** One thing that was said. */
 export type Plain = {
@@ -33,13 +46,16 @@ export type Plain = {
 };
 
 export type PlainOptions = {
-  ear: Ear;
+  /** Without it only the word lists say what is meant. */
+  ear?: Ear | null;
   /** The language of the page. */
   lang?: string;
   /** Does something play, or lie on this side? On an empty one hardly anything is an order. */
   loaded?: boolean;
   /** Is it an open piece in the studio? Its melody, its length and its parts can be changed as well. */
   studio?: boolean;
+  /** Does somebody only listen? "Too sad" then asks for happier music, and not for a change to this piece. */
+  listening?: boolean;
   lexicon?: Lexicon;
 };
 
@@ -57,6 +73,17 @@ const ENOUGH = {
   empty: 0.8,
   /** What is not so easily taken back. */
   careful: 0.8,
+  /** "Stop doing that": of what is not wanted. */
+  unwanted: 0.55,
+};
+/** The plain words for the end of a move. */
+const ENDED: Partial<Record<DeckMove["do"], string>> = {
+  unloop: "stop the loop",
+  forwards: "forwards",
+  unmute: "unmute it",
+  hands: "I mix myself",
+  unrecord: "stop recording",
+  enough: "stop scratching",
 };
 /** How sure it has to be of each half of a sentence, so that they are two things and not one said twice; and how sure of the whole, so that nobody looks at the halves. */
 const HALVES = { and: 0.5, comma: 0.55, whole: 0.985, seen: 0.01 };
@@ -78,6 +105,8 @@ const OR_A_WISH = new Set(
 const MINDS =
   /(?<!\p{L})(?:too|(?:viel|mir|ist|bisschen|etwas|echt|ganz schon) zu|trop|demasiad[oa]|demais|(?:muy|muito) (?:para|pra) mi)(?!\p{L})/u;
 const CAREFUL = new Set(["never play this again", "record the mix", "stop recording"]);
+/** These are about the piece, or about what was done last: not what is meant by "I don't like the bass". */
+const NOT_THE_SOUND = new Set(["never play this again", "next", "stop", "redo"]);
 /** These mean something also where nothing plays. */
 const FROM_NOTHING = new Set(
   (
@@ -98,49 +127,7 @@ const ENDINGS = new Set([
   "until I fall asleep",
   "don't stop",
 ]);
-/** What can be more or less so, "~" being how much; and what is said so that it is about what plays, and not a wish for other music. */
-const SO: Record<string, string> = {
-  slower: "make it ~slower",
-  faster: "make it ~faster",
-  louder: "make it ~louder",
-  quieter: "make it ~quieter",
-  "more bass": "give it ~more bass",
-  "less bass": "give it ~less bass",
-  "no bass": "take the bass out",
-  darker: "make it ~darker",
-  brighter: "make it ~brighter",
-  "under water": "put it under water",
-  "with an echo": "~with an echo",
-  "with reverb": "~with reverb",
-  distorted: "~distorted",
-  wobbly: "make it ~wobbly",
-  swirling: "make it ~swirling",
-  "from side to side": "put it ~from side to side",
-  "chopped up": "~chopped up",
-  stutter: "~stutter",
-  "no beat": "take the beat out",
-  happier: "make it happier",
-  sadder: "make it sadder",
-  calmer: "make it calmer",
-  wilder: "give it more energy",
-};
-
 const long = ({ n, of }: Length) => (n === 0.5 ? `half a ${of.slice(0, -1)}` : `${n} ${of}`);
-
-/** "A little" or "much", where that was said. */
-function amount(text: string, lang: Lang): string {
-  const list = listOf(saidIn(lang).touches);
-  const words = folded(text).match(/[\p{L}\p{N}'-]+/gu) ?? [];
-  let found = "";
-  words.forEach((_, i) => {
-    for (const n of [1, 2, 3]) {
-      const grade = list.get(words.slice(i, i + n).join(" "));
-      if (grade === "little") found = "a little ";
-      else if (grade === "lots" && !found) found = "much ";
-    }
-  });
-  return found;
-}
 
 /** The plain words for a meaning, with what the sentence says about how long, how much and when. */
 function filled(means: string, text: string, lang: Lang): string {
@@ -165,13 +152,7 @@ function filled(means: string, text: string, lang: Lang): string {
     const { beat } = hearTouch(bare(text, lang), saidIn(lang).touches).touch;
     return typeof beat === "string" ? `add a ${beat} beat` : means;
   }
-  const so = SO[means];
-  if (!so) return means;
-  const share = /\d{1,2} ?(?:%|percent|prozent|pour ?cent|por ?cento|por ciento)/.exec(
-    folded(text),
-  );
-  const by = share && (means === "slower" || means === "faster") ? `${parseInt(share[0])}% ` : "";
-  return so.replace("~", by || amount(text, lang));
+  return howMuch(means, text, lang);
 }
 
 /** Around a figure these say nothing, or only that it is about the speed. */
@@ -276,7 +257,7 @@ function groupings(parts: readonly Part[]): Part[][] {
 const deeds = (t: Touch): Map<string, unknown> =>
   new Map(
     Object.entries({ ...t, ...t.effects, ...t.pads }).filter(
-      ([k, v]) => typeof v !== "object" && k !== "vinyl",
+      ([k, v]) => typeof v !== "object" && k !== "vinyl" && k !== "exact",
     ),
   );
 /** Do both go the same way? A rate goes up or down from 1. */
@@ -284,9 +265,14 @@ const alike = (k: string, a: unknown, b: unknown) =>
   typeof a === "number" && typeof b === "number"
     ? Math.sign(a - (k === "rate" ? 1 : 0)) === Math.sign(b - (k === "rate" ? 1 : 0))
     : !!a === !!b;
+/** Of these there is some or none: less of it is below 0. */
+const SHARES = new Set<string>([...EFFECTS, ...PADS, "wow", "swirl", "sway", "pump"]);
 /** How what the lists have heard compares with what the ear has: the same (or another amount of it), more than that, or something else. */
 function compared(lists: Touch, ear: Touch): "same" | "amount" | "more" | "other" {
   const [a, b] = [deeds(lists), deeds(ear)];
+  // "less phaser", "turn the echo down": the ear has heard a phaser, or no echo at all
+  if ([...b].some(([k, v]) => SHARES.has(k) && Number(a.get(k)) < 0 && Number(v) >= 0))
+    return "same";
   if (![...b].every(([k, v]) => a.has(k) && alike(k, a.get(k), v))) return "other";
   if (a.size > b.size) return "more";
   const near = (x: unknown, y: unknown) =>
@@ -294,25 +280,109 @@ function compared(lists: Touch, ear: Touch): "same" | "amount" | "more" | "other
   return [...b].every(([k, v]) => near(a.get(k), v)) ? "same" : "amount";
 }
 
+/** Is there more of it, or some? The bass of the drums and that of a record are one here. */
+const goesUp = (k: string, v: unknown) =>
+  typeof v === "number" ? v > (k === "rate" ? 1 : 0) : !!v;
+/** What the lists say there should be some of and the ear none, or the other way round: "against" and "refused". A shade or a speed is nobody's to refuse. */
+function opposed(lists: Touch, ear: Touch): "against" | "refused" | null {
+  const one = (t: Touch) =>
+    new Map([...deeds(t)].map(([k, v]) => [k === "low" ? "bass" : k, goesUp(k, v)]));
+  const [a, b] = [one(lists), one(ear)];
+  const not = [...b].filter(([k, up]) => a.has(k) && a.get(k) !== up);
+  const thing = (k: string) => SHARES.has(k) || k === "beat" || k === "bass";
+  return !not.length ? null : not.some(([k, up]) => up && thing(k)) ? "refused" : "against";
+}
+
+/** What a move does to the sound, of those that would bring what somebody does not want: another beat is a beat. */
+const BRINGS = (m: DeckMove): Touch | null =>
+  m.do === "groove" || m.do === "drums"
+    ? { beat: true }
+    : m.do === "unmute"
+      ? { beat: true, bass: true, effects: { echo: 1, space: 1, drive: 1 } }
+      : m.do === "go" && m.way === "echo"
+        ? { effects: { echo: 1 } }
+        : null;
+
+/** Is one of the things that were said that there is too much of something, or too little? */
+const minded = (parts: readonly Part[], page: Lang) =>
+  parts.some((p) => degreeIn(p.words, page)?.minds);
+/** What music is like that somebody would rather hear. */
+const FELT: Record<string, string> = {
+  sadder: "sadder",
+  happier: "happier",
+  calmer: "calmer",
+  wilder: "livelier",
+};
+
+/**
+ * "Plus d'écho", "plus de batterie": only the voice tells in French whether that
+ * is more of it or no more. Written down it is more, unless something else in the
+ * sentence says no.
+ */
+const MORE_OF = /(?<!\p{L})plus d(?:e |')/u;
+const NO_MORE =
+  /(?<!\p{L})(?:n(?:e |')|(?:non|pas|rien|jamais|aucune?|du tout|fini|assez|marre|peux plus|stop|arretez?|enlevez?|sans)(?!\p{L}))/u;
+const MORE: Record<string, string> = {
+  "no echo": "with an echo",
+  "no reverb": "with reverb",
+  "no distortion": "distorted",
+  "no beat": "more drums",
+  "no bass": "more bass",
+  "no mids": "more mids",
+  "no treble": "brighter",
+};
+/** "No, slower": not what was done, but this. */
+const NO_BUT = /^\s*(?:no|nope|nah|nein|nee|nö|non|não|nao)\s*[,.!:;–—-]+\s*(?=\p{L}|\d)/iu;
+/** What somebody says instead: "no, loop it" is "loop it" in place of what was done last; null where nothing is put right. */
+export const insteadIn = (text: string): string | null =>
+  NO_BUT.test(text) ? text.replace(NO_BUT, "") : null;
+
+/** Works a thing out once: a part of a sentence is looked at in every way it could belong to the others. */
+function once<T>(work: (words: string) => T): (words: string) => T {
+  const had = new Map<string, T>();
+  return (words) => {
+    if (!had.has(words)) had.set(words, work(words));
+    return had.get(words) as T;
+  };
+}
+
 /** What was said, one thing after the other; as it was said, unless the ear knows better. */
-export function plainly(text: string, cat: Catalogue, o: PlainOptions): Plain[] {
+export function plainly(said: string, cat: Catalogue, o: PlainOptions = {}): Plain[] {
+  const text = ((o.loaded ?? true) && insteadIn(said)) || said;
   const page = langFrom(o.lang ?? "en");
   const loaded = o.loaded ?? true;
+  const ear: Ear = (words) => {
+    const [best, ...others] = o.ear?.(words) ?? [];
+    const more = best && MORE[best.means];
+    if (!more || langOf(words, page) !== "fr") return best ? [best, ...others] : [];
+    const s = folded(words);
+    return [{ ...best, means: MORE_OF.test(s) && !NO_MORE.test(s) ? more : best.means }, ...others];
+  };
   const as = (words: string): Plain => ({ words, lang: page });
   const read = (words: string, lang: Lang): Say => {
     const said = saidIn(langOf(words, lang));
     return readSay(words, cat, { ...said, lexicon: o.lexicon ?? said.lexicon, loaded });
   };
+  /** The phrases of the lists in it; "the left one louder" is "louder". */
+  const phrasesIn = (words: string): { phrases: string[]; rest: string } => {
+    const lang = langOf(words, page);
+    const { rest } = sideIn(words, lang);
+    return { phrases: hearTouch(bare(rest, lang), saidIn(lang).touches).heard, rest };
+  };
   /** Is it one of the phrases in the lists, with one word more at the most? */
   const isInTheLists = (words: string): boolean => {
-    const lang = langOf(words, page);
-    const { heard: phrases } = hearTouch(bare(words, lang), saidIn(lang).touches);
+    const { phrases, rest } = phrasesIn(words);
     const count = (s: string) => s.trim().split(/\s+/).length;
-    return phrases.length === 1 && count(words) <= count(phrases[0] as string);
+    return phrases.length === 1 && count(rest) <= count(phrases[0] as string);
+  };
+  /** " on the left one", where the words say of which record they are and the meaning is about one. */
+  const sideOf = (words: string, means: string, lang: Lang): string => {
+    const { on } = OF_NO_SIDE.has(means) ? {} : sideIn(words, lang);
+    return on === undefined ? "" : ` on the ${on === "other" ? on : on ? "right" : "left"} one`;
   };
   type Known = { as: "order" | keyof typeof ENOUGH; change?: Touch };
   /** What the word lists make of it. */
-  const known = (words: string): Known => {
+  const known = once((words: string): Known => {
     if (commandIn(words, page) || endingIn(words, page) !== null) return { as: "order" };
     const steps = stepsIn(words, page);
     const said = steps.flatMap((s) =>
@@ -335,10 +405,10 @@ export function plainly(text: string, cat: Catalogue, o: PlainOptions): Plain[] 
       find.title || find.wish.like.length || Object.values(find.wish.must).some((v) => v?.length);
     if (!named && !find.any && !find.where && isEmptyWish(find.wish)) return { as: "nothing" };
     return { as: named || !unknown.length ? "wish" : "music" };
-  };
+  });
   /** What the ear makes of it, where that is more. */
   const heard = (words: string, k: Known): Plain | null => {
-    const [best] = o.ear(words);
+    const [best] = ear(words);
     if (k.as === "order" || !best || AS_SAID.has(best.means)) return null;
     if (!o.studio && STUDIO.has(best.means)) return null;
     const minds = k.as === "music" || k.as === "wish" ? MINDS.test(folded(words)) : false;
@@ -348,34 +418,81 @@ export function plainly(text: string, cat: Catalogue, o: PlainOptions): Plain[] 
       CAREFUL.has(best.means) ? ENOUGH.careful : 0,
     );
     if (best.sure < enough) return null;
+    // two things that were both understood are not one other thing, and "the echo is too loud" is about the echo
+    if (k.as === "change" && k.change) {
+      const about = Object.keys(k.change).filter((x) => x !== "level" && x !== "exact");
+      if (phrasesIn(words).phrases.length > 1) return null;
+      if (about.length && (best.means === "louder" || best.means === "quieter")) return null;
+      if (about.length && NOT_THE_SOUND.has(best.means)) return null;
+    }
     if (!loaded && !FROM_NOTHING.has(best.means)) return null;
     const wish = k.as === "wish" || (k.as === "music" && best.sure < 0.85);
     if (wish && !minds && OR_A_WISH.has(best.means)) return null;
     const lang = langOf(words, page);
-    const { on } = OF_NO_SIDE.has(best.means) ? {} : sideIn(words, lang);
-    const side =
-      on === undefined ? "" : ` on the ${on === "other" ? on : on ? "right" : "left"} one`;
-    const said = filled(best.means, words, lang) + side;
+    const said = filled(best.means, words, lang) + sideOf(words, best.means, lang);
     // what the lists have heard besides is not to be lost, nor how much of it
-    const does = k.change && !stepsIn(said, "en")[0]?.move && read(said, "en").change;
+    const move = k.change && stepsIn(said, "en")[0]?.move;
+    // "I don't like this beat, try another" wants one all the same
+    const brings = move && (move.do !== "groove" || k.as === "change") && BRINGS(move);
+    if (k.change && brings && opposed(k.change, brings) === "refused") return null;
+    const does = k.change && !move && read(said, "en").change;
     const is = k.change && does ? compared(k.change, does) : "other";
+    // where every word is understood, or one of them says no, the ear does not turn it round
+    const not = k.change && does ? opposed(k.change, does) : null;
+    if (not === "refused" || (not && k.as === "change")) return null;
     if (is === "more" || (k.as === "change" && is !== "other")) return null;
     return { words: said, lang: "en", ...best };
   };
 
   /** One thing that was said: the words for it, what the ear took it for, and how sure that is. */
-  const one = (words: string): { plain: Plain; means: string; sure: number; known: boolean } => {
+  type One = { plain: Plain; means: string; sure: number; known: boolean };
+  const one = once((words: string): One => {
     const lang = langOf(words, page);
-    const [best] = o.ear(words);
-    const means = best?.means ?? "";
+    const [best] = ear(words);
+    const means = best?.means ?? words;
     const figure = loaded && figures(words, lang);
     if (figure) return { plain: figure, means: figure.means ?? "", sure: 1, known: true };
+    const said = isInTheLists(words) ? null : degreeIn(words, page, { studio: !!o.studio });
+    const degree = loaded || said?.asks ? said : null;
+    const wanted = ({ means, asks }: Degree) => {
+      const other = (o.listening || asks) && FELT[means];
+      const plainer = other
+        ? `something ${other}`
+        : howMuch(means, words, lang) + sideOf(words, means, lang);
+      return {
+        plain: { words: plainer, lang: "en" as Lang, means, sure: 1 },
+        means,
+        sure: 1,
+        known: true,
+      };
+    };
+    if (degree?.minds && (!degree.asks || FELT[degree.means])) return wanted(degree);
     const k = known(words);
     if (k.as === "order") return { plain: as(words), means, sure: 1, known: true };
+    // "don't let it go round and round": the end of what the ear hears in the rest
+    const not = loaded && !o.studio ? unwanted(words, lang) : null;
+    if (not && k.as === "change") return { plain: as(words), means, sure: 1, known: true };
+    const [refused] = not ? ear(not) : [];
+    if (refused && refused.sure >= ENOUGH.unwanted) {
+      const move = moveIn(refused.means, "en");
+      const end = move && endOf(move);
+      const plainer = end && ENDED[end.do];
+      if (plainer) {
+        const all = plainer + sideOf(words, refused.means, lang);
+        const { sure } = refused;
+        return {
+          plain: { words: all, lang: "en", means: plainer, sure },
+          means: plainer,
+          sure,
+          known: true,
+        };
+      }
+    }
+    if (degree && k.as !== "change") return wanted(degree);
     const right = k.as === "change" || k.as === "wish" ? words : mended(words, lang, cat);
     const slip = right !== words ? known(right) : null;
     if (slip?.as === "order")
-      return { plain: as(right), means: o.ear(right)[0]?.means ?? means, sure: 1, known: true };
+      return { plain: as(right), means: ear(right)[0]?.means ?? means, sure: 1, known: true };
     const plain = heard(words, k);
     if (k.as === "change") return { plain: plain ?? as(words), means, sure: 1, known: true };
     if (plain) return { plain, means, sure: plain.sure ?? 0, known: false };
@@ -385,11 +502,16 @@ export function plainly(text: string, cat: Catalogue, o: PlainOptions): Plain[] 
     if (again)
       return { plain: again, means: again.means ?? "", sure: again.sure ?? 0, known: false };
     return { plain: as(words), means, sure: 0, known: false };
-  };
+  });
 
   const whole = one(text);
-  const all = o.ear(text);
+  const all = ear(text);
   const parts = partsOf(text);
+  // "too sad, and make it louder": whoever minds something says so by itself
+  if (loaded && parts.length > 1 && parts.length < 6 && minded(parts, page)) {
+    const each = parts.map((p) => one(p.words));
+    if (each.every((x) => x.known || x.sure >= HALVES.comma)) return each.map((x) => x.plain);
+  }
   if (whole.known || whole.sure >= HALVES.whole || parts.length < 2 || parts.length > 5)
     return [whole.plain];
   // two things in one breath, or one said in two halves?

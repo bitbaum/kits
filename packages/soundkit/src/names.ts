@@ -270,6 +270,8 @@ type Index = {
   numbered: ReadonlySet<string>[];
   /** How much a word says: one that many pieces have says little. */
   rare: (w: string) => number;
+  /** How near a word is to one of each piece. */
+  near: (w: string, strict: boolean) => readonly number[];
 };
 const indexes = new WeakMap<readonly Track[], Index>();
 const forms = new Set(Object.values(WORKS));
@@ -320,7 +322,18 @@ function indexOf(tracks: readonly Track[]): Index {
     if (n === undefined) seen.set(w, (n = words.filter((l) => l.has(w)).length));
     return Math.log(1 + tracks.length / (1 + n));
   };
-  const index = { words, titles, numbered, rare };
+  const nears = new Map<string, readonly number[]>();
+  const near = (w: string, strict: boolean) => {
+    const key = `${strict} ${w}`;
+    let all = nears.get(key);
+    if (!all) {
+      // the words of a sentence are looked for many times over, and those of the last ones no more
+      if (nears.size > 500) nears.clear();
+      nears.set(key, (all = words.map((l) => nearness(w, l, strict))));
+    }
+    return all;
+  };
+  const index = { words, titles, numbered, rare, near };
   indexes.set(tracks, index);
   return index;
 }
@@ -364,18 +377,19 @@ export function piecesNamed(
 ): Named {
   const index = indexOf(tracks);
   const { rare } = index;
+  const near = words.map((w) => index.near(w, strict));
   const number = words.find((w) => /^\d$/.test(w));
   const found = tracks
     .map((t, i) => {
-      const [called, title, numbers] = [index.words[i], index.titles[i], index.numbered[i]] as [
-        ReadonlySet<string>,
+      const [title, numbers] = [index.titles[i], index.numbered[i]] as [
         ReadonlySet<string>,
         ReadonlySet<string>,
       ];
       let score = 0;
       let hit = 0;
-      for (const w of words) {
-        const n = nearness(w, called, strict);
+      for (const [k, w] of words.entries()) {
+        const n = near[k]?.[i] ?? 0;
+        if (!n && !isWork(w)) continue;
         score += n * rare(w);
         // a word of the title says more than the same word among the instruments
         if (n === 1 && title.has(w)) score += 0.15 * rare(w);

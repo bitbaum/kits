@@ -368,7 +368,10 @@ export type Did = {
   key?: string;
   bpm?: number;
 };
-/** The names of what can happen to a sound; each but the last two also as "less …". */
+/**
+ * The names of what can happen to a sound; each but the last two also as "less …", and "no …" where
+ * there is none of it left (dirtier, echo, space, wobble, crushed, pumping).
+ */
 export const SOUND_WORDS = [
   "darker",
   "brighter",
@@ -421,7 +424,9 @@ function kitBy(
 
 /** What only a record on a deck can do, as a track that is made does it: what wanders is its tape, the treble its tone. It has no middle to turn. */
 function asMade<T extends { touch: Touch; unknown: string[] }>(h: T, words: string): T {
-  const { swirl, sway, high, mid, ...touch } = h.touch;
+  // how loud its drums are is read from the words, as it is for every part
+  const { swirl, sway, high, mid, drums, ...touch } = h.touch;
+  if (drums) touch.beat ??= true;
   const wander = Math.max(swirl ?? 0, sway ?? 0) * 0.6;
   if (wander) touch.wow = Math.max(touch.wow ?? 0, wander);
   if (high) touch.tone = Math.max(-1, Math.min(1, (touch.tone ?? 0) + 0.4 * high));
@@ -432,14 +437,14 @@ function asMade<T extends { touch: Touch; unknown: string[] }>(h: T, words: stri
 function soundOf(t: Touch): string[] {
   const out: string[] = [];
   const add = (what: string, v: number | undefined) => {
-    if (v !== undefined) out.push(v ? what : `less ${what}`);
+    if (v !== undefined) out.push(v > 0 ? what : `${v ? "less" : "no"} ${what}`);
   };
   if (t.tone) out.push(t.tone < 0 ? "darker" : "brighter");
   add("dirtier", t.effects?.drive);
   add("echo", t.effects?.echo);
   add("space", t.effects?.space);
   add("wobble", t.wow);
-  add("pumping", t.pads?.chop);
+  add("pumping", t.pump ?? t.pads?.chop);
   add("crushed", t.pads?.stutter);
   if (t.level) out.push(t.level > 0 ? "louder" : "quieter");
   return out;
@@ -557,7 +562,10 @@ export function changeByWords(
     };
     if (roles.length) {
       const to = (k: Knob, v: number | undefined) => {
-        if (v !== undefined) eachOf(roles, (x) => turned(x, k, v - x.fx[k]));
+        // below 0 is less of what is there; a tone goes both ways
+        const by = (was: number) => (k !== "tone" && (v as number) < 0 ? was : 0);
+        if (v !== undefined)
+          eachOf(roles, (x) => turned(x, k, by(x.fx[k]) ? v * x.fx[k] : v - x.fx[k]));
       };
       opened(now.tracks.find((x) => roles.includes(x.role))?.fx.tone ?? 0, { parts: roles });
       to("tone", t.tone);
@@ -565,7 +573,7 @@ export function changeByWords(
       to("echo", e.echo);
       to("space", e.space);
       to("wow", t.wow);
-      to("duck", t.pads?.chop);
+      to("duck", t.pump ?? t.pads?.chop);
       to("crush", t.pads?.stutter);
       if (t.level)
         eachOf(roles, (x) => ({ ...x, gain: Math.min(2, x.gain * (1 + (t.level as number))) }));
@@ -574,14 +582,18 @@ export function changeByWords(
       opened(was.x);
       const dream = Math.max(e.space ?? 0, e.echo ?? 0);
       const dirt = e.drive ?? 0;
-      const y = dirt > dream ? -dirt : dream || (t.effects ? 0 : was.y);
+      // "less echo": the point goes back by so much of the way
+      const less = Math.min(0, was.y > 0 ? Math.min(e.space ?? 0, e.echo ?? 0) : (e.drive ?? 0));
+      const rest = less ? was.y * (1 + less) : t.effects ? 0 : was.y;
+      const y = dirt > dream ? -dirt : dream || rest;
       now = bent(now, { x: t.tone === undefined ? was.x : t.tone * (t.tone > 0 ? 1.3 : 1), y });
       // the point is up or down, not both: the smaller of the two goes on the knobs
       if (dirt && dream >= dirt)
         now = { ...now, master: { ...now.master, drive: Math.max(now.master.drive, dirt) } };
       if (dream && dirt > dream) knob(null, "space", dream * 0.5);
       if (t.wow !== undefined) now = { ...now, master: { ...now.master, wow: t.wow } };
-      if (t.pads?.chop) knob(null, "duck", t.pads.chop);
+      const pumps = t.pump ?? t.pads?.chop;
+      if (pumps) knob(null, "duck", pumps);
       if (t.pads?.stutter) knob(null, "crush", t.pads.stutter * 0.7);
       if (t.level) {
         const gain = Math.min(1.4, Math.max(0.3, now.master.gain * (1 + t.level * 0.6)));
@@ -941,7 +953,9 @@ export function changeByWords(
       for (const [what, k, by, called] of TURNS)
         if (has(w, called)) {
           const neg = refused || too || has(w, LESS);
-          const go = by * lot * (neg ? -1 : 1);
+          // "no echo" is none, however much there was; "not so dry" is a step the other way
+          const none = refused && !too && !has(w, LESS) && by > 0 && k !== "tone";
+          const go = none ? -1 : by * lot * (neg ? -1 : 1);
           // said of all of it, dark and dirt are the point that bends the whole
           if (roles.length || (k !== "tone" && k !== "drive"))
             knob(roles.length ? roles : null, k, go);
@@ -950,7 +964,7 @@ export function changeByWords(
             bendBy(0, go < 0 ? Math.min(-go * 1.4, -bendOf(now).y) : -go * 1.4);
           else knob(null, k, go);
           did.push({
-            what: neg ? `less ${what}` : what,
+            what: none ? `no ${what}` : neg ? `less ${what}` : what,
             ...(roles.length ? { parts: roles } : {}),
           });
         }

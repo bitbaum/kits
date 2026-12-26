@@ -373,6 +373,26 @@ test("single drums by their names, a key by its name, and where the beat drops",
   );
 });
 
+test("less is a step, and none is none, however much there was", () => {
+  const start = projectFrom(compose("Dark", { seed: 5, seconds: 60 }), "faded tape", "Dark", {});
+  const say = (p: Project, words: string) => {
+    const c = changeByWords(p, words, "en");
+    return { p: c.project, did: c.did.map((d) => d.what) };
+  };
+  const echo = (p: Project) => p.tracks.find((t) => t.role === "chords")!.fx.echo;
+  let { p } = say(start, "more echo");
+  p = say(p, "more echo").p;
+  const much = echo(p);
+  const less = say(p, "less echo");
+  assert.deepEqual(less.did, ["less echo"]);
+  assert.ok(echo(less.p) > 0 && echo(less.p) < much);
+  const none = say(p, "no echo");
+  assert.deepEqual(none.did, ["no echo"]);
+  assert.ok(none.p.tracks.every((t) => t.fx.echo === 0));
+  // "not so dry" is a step the other way
+  assert.deepEqual(say(p, "not so dry").did, ["less dry"]);
+});
+
 test("a sentence that is only a button is that button", () => {
   const all =
     "stop=stop, undo that=undo, Rückgängig=undo, mach das rückgängig bitte=undo, arrête !=stop, deshacer=undo, volta=undo, play it now=play, save=save, no drums=, play the swan=, stop the drums=";

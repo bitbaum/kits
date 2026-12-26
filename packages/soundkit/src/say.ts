@@ -24,6 +24,7 @@ import { LOCKS } from "./fit.js";
 import { folded } from "./letters.js";
 import { readIdea } from "./idea.js";
 import { bare, feltAs, onlyMusic, type Lang } from "./said.js";
+import { steered, steerIn, type Steer } from "./steer.js";
 import {
   hearTouch,
   isEmptyTouch,
@@ -48,6 +49,8 @@ export type Find = {
   bpm?: number;
   /** Compared with what is there, "slower" or "darker": -1 less of it, 1 more. */
   than?: Partial<Record<Than, -1 | 1>>;
+  /** "Something calmer", "a darker one": like what is there, and further that way. */
+  steer?: Steer;
   /** The words themselves, for titles and names. */
   words: string;
   /** They are the title of a piece, so that one is meant, whatever else they may say. */
@@ -125,18 +128,63 @@ const SOMETHING =
 export const PUTS_ON =
   /^\W*(?:(?:please|now|can you|could you) )*put on (?!top)|^\W*lege? .+ auf\W*$/;
 
-const small = (words: readonly string[]) => new Set(words.map(folded));
+const sets = new WeakMap<readonly string[], ReadonlySet<string>>();
+/** The words of a list as they are compared; made once for each list. */
+const small = (words: readonly string[]): ReadonlySet<string> => {
+  let set = sets.get(words);
+  if (!set) sets.set(words, (set = new Set(words.map(folded))));
+  return set;
+};
 const NONE: ReadonlySet<string> = new Set();
 const wordsOf = (s: string) => folded(s).match(/[\p{L}\p{N}'-]+/gu) ?? [];
 
 /** "Clair de lune" and "La mer" are pieces before they are pictures; so is the beginning of a long title, from two words. */
 const isTitle = (said: readonly string[], cat: Catalogue): boolean => {
   const line = said.join(" ");
-  return cat.tracks.some((t) => {
-    const title = wordsOf(t.title).join(" ");
-    return title === line || (said.length > 1 && title.startsWith(`${line} `));
-  });
+  let all = titles.get(cat.tracks);
+  if (all?.length !== cat.tracks.length)
+    titles.set(cat.tracks, (all = cat.tracks.map((t) => wordsOf(t.title).join(" "))));
+  return all.some((title) => title === line || (said.length > 1 && title.startsWith(`${line} `)));
 };
+const titles = new WeakMap<readonly Track[], string[]>();
+
+const without = new WeakMap<Lexicon, Lexicon>();
+/** A lexicon without the words that mean several things at once: "jazz", "cinematic", "like Aphex Twin". */
+function plainOnes(lexicon: Lexicon): Lexicon {
+  let plain = without.get(lexicon);
+  if (!plain) without.set(lexicon, (plain = { ...lexicon, means: {} }));
+  return plain;
+}
+
+type Called = { of: number; words: Set<string>[]; every: Set<string>; found: Map<string, boolean> };
+const called = new WeakMap<readonly Track[], Called>();
+/**
+ * Is there a piece called so, in its title or by whom it is, with one of these
+ * words? Looking for it takes a while, and a sentence is read many times over:
+ * what no piece has is not looked for, and nothing is looked for twice.
+ */
+function isCalled(line: string, one: readonly string[], cat: Catalogue): boolean {
+  const { tracks } = cat;
+  let c = called.get(tracks);
+  if (c?.of !== tracks.length) {
+    const words = tracks.map(
+      (t) => new Set(wordsOf(`${t.title} ${t.composer} ${t.performer ?? ""}`)),
+    );
+    const every = new Set(words.flatMap((w) => [...w]));
+    called.set(tracks, (c = { of: tracks.length, words, every, found: new Map() }));
+  }
+  const real = one.filter((w) => c.every.has(w));
+  if (!real.length) return false;
+  const key = `${line} | ${real.join(" ")}`;
+  let is = c.found.get(key);
+  if (is === undefined) {
+    const best = new Set(findTracks(cat, line).slice(0, 5));
+    is = tracks.some((t, i) => best.has(t) && real.some((w) => c.words[i]?.has(w)));
+    if (c.found.size > 300) c.found.clear();
+    c.found.set(key, is);
+  }
+  return is;
+}
 
 export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
   const words = text.trim();
@@ -153,7 +201,7 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
   const touches = o.touches ?? TOUCHES;
   // said to a record that plays, a word is first what it does to the sound: "silencia" is no "silencio"
   const line = o.lang ? bare(words, o.lang, o.loaded ? NONE : undefined) : words;
-  const heard = hearTouch(line, touches);
+  const heard = hearTouch(line, touches, { apart: true });
   const wish = readWish(line, cat, lexicon);
   const missed = small(wish.unknown);
   const unknown = heard.unknown.filter((w) => missed.has(folded(w)));
@@ -227,7 +275,7 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
       said.some((w, i) => turns.has(w) || (mores.has(w) && (said[i + 1] ?? ",") === ","));
     // "like Boards of Canada", "make it cinematic": a manner, laid on what plays
     const manner =
-      !sounds && isEmptyWish(readWish(line, cat, { ...lexicon, means: {} }))
+      !sounds && isEmptyWish(readWish(line, cat, plainOnes(lexicon)))
         ? touchOf(readIdea(o.lang ? onlyMusic(words, o.lang) : words, []).style ?? "")
         : null;
     if (manner) return change(manner);
@@ -249,19 +297,22 @@ export function readSay(text: string, cat: Catalogue, o: SayOptions): Say {
     if (tone) than.bright = tone < 0 ? -1 : 1;
     if (low) than.bass = low < 0 ? -1 : 1;
     if (Object.keys(than).length) f.than = than;
+    const steer = o.loaded ? steerIn(words, cat, { lang: o.lang, lexicon }) : null;
+    if (steer) f.steer = steer;
     return find(f, unknown);
   }
   if (sounds) return change(heard.touch, unknown);
   // nothing it knows: perhaps a title. A slip of the finger is forgiven while somebody types and sees the
   // list; a whole sentence has to name at least one word that is really there.
   const real = small(heard.unknown);
-  const there = findTracks(cat, words)
-    .slice(0, 5)
-    .some((t) => {
-      const has = new Set(wordsOf(`${t.title} ${t.composer} ${t.performer ?? ""}`));
-      return all.some((w) => w.length > 2 && real.has(w) && has.has(w));
-    });
-  if (there) return find();
+  if (
+    isCalled(
+      words,
+      all.filter((w) => w.length > 2 && real.has(w)),
+      cat,
+    )
+  )
+    return find();
   // "another one", "what goes with this?"
   return isOffer || (isAsk && !unknown.length) ? find({ any: true }) : nothing;
 }
@@ -302,6 +353,17 @@ export function answerFind(
       ? [...by]
       : [];
   const known = f.wish.akin ? null : by;
+  const led = f.steer && o.beside ? steered(f.steer, o.beside, cat, { without }) : [];
+  if (f.steer && led.length) {
+    const place = new Map(led.map((t, i) => [t, 1 - i / led.length]));
+    return led
+      .filter((t) => f.beat === undefined || f.beat === hasBeat(t))
+      .sort((a, b) => value(b) - value(a))
+      .slice(0, o.limit ?? 12);
+    function value(t: Track): number {
+      return (place.get(t) as number) + 0.4 * suits(t);
+    }
+  }
   const than = Object.entries(f.than ?? {}) as [Than, -1 | 1][];
   // "something slower" is slower than what is there; "a slow beat" is slow by itself
   const beside = f.beat === undefined ? o.beside : null;

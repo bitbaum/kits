@@ -10,13 +10,14 @@ import { isBy, isEmptyWish, readWish, type Lexicon, type Wish } from "./ask.js";
 import type { Catalogue, Track } from "./catalogue.js";
 import { changeByWords, keyWords, modeSaid, type Changed } from "./change.js";
 import { FEELINGS } from "./compose.js";
+import { degreeIn, howMuch } from "./degree.js";
 import { readIdea, styleFor } from "./idea.js";
 import { folded } from "./letters.js";
 import { isForm, kindIn, likeWhom, mannerBy, OUT_OF } from "./like.js";
 import { escaped, nameWord, plain, wordsOfName } from "./names.js";
 import { onlyParts } from "./parts.js";
 import type { Project } from "./project.js";
-import { bare, feltAs, langOf, saidIn } from "./said.js";
+import { bare, feltAs, langOf, saidIn, type Lang } from "./said.js";
 import { PUTS_ON, readSay } from "./say.js";
 import { STYLES } from "./styles.js";
 import { hearTouch, isEmptyTouch } from "./touch.js";
@@ -118,10 +119,13 @@ const A_SONG =
 /** "Music to write to", "while I write": there somebody writes, and no song is asked for. "I want you to write" asks for one. */
 const SOMEBODY_WRITES =
   / (?:i|we|they|who|ich|wir|(?<! (?:you|want|like|love|need|try|us) )to) (?:write|compose|invent|improvise|schreibe|komponiere|erfinde|improvisiere)(?= )/gu;
+/** "Make the drums louder", "mach diesen Track dunkler": that is there already. */
+const THIS_SAME =
+  " (?:the|this|that|these|das|den|dem|die|der|dies|diese[rnsm]?|la|le|les|ce|cet|cette|el|los|est[ea]|es[ea]|o|ess[ea]|a(?= (?:mus|can|fai|pec|bat|mel)))";
 /** Whether something is asked for that is not there yet: "write me a song", "make a slow track". */
 const asksToWrite = (s: string): boolean =>
   has(s.replace(SOMEBODY_WRITES, ""), WRITES) ||
-  has(s, `(?:${BUILDS})(?:[ -]\\p{L}+){0,6}? (?:${A_SONG}|${OF_THE_BEAT})`);
+  has(s, `(?:${BUILDS})(?:[ -]\\p{L}+){0,6}? (?<!${THIS_SAME} )(?:${A_SONG}|${OF_THE_BEAT})`);
 /** "Write", "schreib", "\u00e9cris-moi": what somebody is asked to do says nothing of the music. */
 const ASKING = new RegExp(`^(?:${WRITES}|(?:${BUILDS})(?:-moi|-nous)?)$`, "u");
 /** "Something similar", "more like this": as what is open. */
@@ -242,6 +246,19 @@ function beside(left: string, pieces: readonly (Track | null)[]): { also: string
   };
 }
 
+/** "Too sad, and too slow": what is wanted instead, one thing after the other in plain words; `null` where nobody minds anything. */
+function mindedIn(text: string, lang: string): string | null {
+  const parts = text.split(/[,;.!]+| (?:and|und|et|y|e) /iu).filter((x) => x.trim());
+  const all = parts.map((x) => {
+    const d = degreeIn(x, lang, { studio: true });
+    return d?.minds && !d.asks ? d : null;
+  });
+  if (!all.some(Boolean)) return null;
+  return parts
+    .map((x, i) => (all[i] ? howMuch(all[i].means, x, langOf(x, lang)) : x.trim()))
+    .join(", ");
+}
+
 /** Whose name has all the words, or where nobody's has, any of them: "Scott Buckley" is one person, "Satie and Chopin" are two. */
 function by(cat: Catalogue, names: readonly string[]): Track[] {
   const one = cat.tracks.filter((t) => names.length && names.every((n) => isBy(t, [n])));
@@ -249,6 +266,9 @@ function by(cat: Catalogue, names: readonly string[]): Track[] {
 }
 
 export function readBrief(text: string, cat: Catalogue, o: BriefOptions = {}): Brief {
+  // "too sad": whoever minds how the open piece is wants it the other way
+  const minds = o.project ? mindedIn(text, o.lang ?? "en") : null;
+  if (minds) return readBrief(minds, cat, o);
   // "ein Techno-Stück"
   const whole = text
     .trim()
@@ -602,7 +622,8 @@ const SOUNDS = "sounds?|klingen|klingt|klinge|sonner?|sonnait|suen[ea]|sonar|so[
 const OCTAVE = "o(?:c|k)ta[vb][ea]n?|oitavas?";
 /** "Take the drums out": out of what plays. */
 const OUT =
-  "take|cut|kill|lose|remove|raus|weg|nimm|enl[ei]ve|retire|vire|quit[ae]|saca|fuera|tir[ae]|corta|remov[ae]";
+  "take|cut|kill|lose|remove|turn off|switch off|raus|weg|nimm|entferne|enl[ei]ve|retire|vire|supprime|coupe|" +
+  "quit[ae]|saca|fuera|elimina|apaga|tir[ae]|corta|remov[ae]|desliga|fora";
 /** What plays, called a song or not called at all: "goes with this song", "goes with this", not "goes with this weather". */
 const TUNE =
   "(?:song|track|tune|piece|record|lied|stuck|titel|musik|platte|morceau|titre|chanson|musique|disque|cancion|tema|pieza|disco|musica|faixa|peca)";
@@ -619,6 +640,44 @@ const WITH_IT =
 /** "What would fit?": with what plays, where nothing else is named. */
 const FITS =
   "fits?|goes|passt|passen|passend|passende[ns]?|irait|convient|pega|encaja|combina|encaixa";
+/** What plays has these, or they lie on it. */
+const PARTS =
+  "drums?|drum ?beat|beats?|percussion|bass|bass ?line|treble|mids|highs|lows|schlagzeug|trommeln?|rhythmus|basse|hohen|mitten|" +
+  "batterie|rythme|percussions|tambours?|basses|aigus|graves?|mediums|bateria|ritmo|percusion|tambor(?:es)?|bajos?|agudos?|medios|" +
+  "baixos?|batida|percussao|echos?|ecos?|delay|reverb|reverbe|reverberation|reverberacion|reverberacao|distortion|verzerrung|" +
+  "distorsion|distorcao|phaser|flanger|tremolo|wobble|filter|filtre|filtro";
+/** With a word that points at them: "the bass is too loud", "take the drums out". "De la basse" is some of it. */
+const POINTED: Record<Lang, string> = {
+  en: "(?:the|these|those|this|that) ",
+  de: "(?:de[rnms]|die|das|diese[rnms]?) (?:hall|",
+  fr: "(?<! de )(?:(?:la|le|les|cet|cette|ces?) |l')",
+  es: "(?:el|la|los|las|est[ea]|es[ea]) ",
+  pt: "(?:o|a|os|as|est[ea]|ess[ea]) ",
+};
+/** Or with a word for more of them, or less: "more bass", "zu viel Schlagzeug". */
+const MORE_OF_IT: Record<Lang, string> = {
+  en: "(?:more|less|fewer|no more|too much|too many|not enough|not so much|enough) (?:of the )?",
+  de: "(?:mehr|weniger|zu viel|zu wenig|nicht so viel|nicht genug|genug) (?:hall|",
+  fr: "(?:plus|moins|trop|assez|pas tant) (?:de |d')",
+  es: "(?:mas|menos|demasiad[oa]s?|faltan?|basta de) ",
+  pt: "(?:mais|menos|faltam?|basta de|chega de|pouc[oa]) ",
+};
+/** Somebody who asks for music says so: "a song without the drums", "etwas mit mehr Bass". */
+const MUSIC =
+  "(?:musik|music|musique|musica|songs?|tracks?|tunes?|pieces?|lied|lieder|stucke?|chansons?|morceaux?|cancion|canciones|temas?|piezas?|musicas|faixas?|pecas?)";
+const ASKS_FOR = new RegExp(
+  `^ (?:(?:play|find|search|spiele?|suche?|finde|joue|trouve|cherche|toca|busca|encuentra|toque|encontre)(?: me| mir| moi|-moi)? )?(?:some |any |de la |des )?${MUSIC} |` +
+    ` (?:an?|some|any|ein(?:e[nmrs]?)?|une?|una?|uma?|uns|umas|unos|unas) (?:\\p{L}+ )?${MUSIC} `,
+  "u",
+);
+/** "Make the song slower", "mach diesen Track dunkler": this one, and no other. */
+const THE_TUNE = `(?:the|this|that|das|dies|diese[rnsm]?|den|la|le|cet|cette|ce|el|est[ea]|es[ea]|a|o|ess[ea]) ${TUNE}`;
+/** Is it said of a part of what plays? */
+function ofAPart(s: string, lang: Lang): boolean {
+  if (has(s, ASKS) || ASKS_FOR.test(s)) return false;
+  const of = (before = "") => `${before}${before.includes("(?:hall|") ? "" : "(?:"}${PARTS})`;
+  return [POINTED, MORE_OF_IT].some((l) => new RegExp(` ${of(l[lang])}(?= )`, "u").test(s));
+}
 /**
  * Whether a sentence is about what plays, which goes on: another record beside
  * it, or another sound for it: "slowed and reverb", "make it slower", "like
@@ -639,6 +698,7 @@ function staysOn(
   if (deck.find?.where === "beside") return has(s, WITH_IT) || (open && has(s, FITS));
   // "techno" alone is no change, though a techno beat could be put under it
   if (!deck.change || deck.unknown.length) return false;
+  if (ofAPart(s, said.lang) || has(s, THE_TUNE)) return true;
   if (Object.keys(deck.change).join() === "beat") return deck.change.beat === false && has(s, OUT);
   const points = has(s, THIS);
   const feels = Object.keys(wish.feel).length || Object.keys(wish.must).length;

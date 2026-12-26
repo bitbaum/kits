@@ -53,6 +53,46 @@ export function writtenKey(name: string): string {
   return k ? `${noteName(k.tonic, k)} ${k.minor ? "minor" : "major"}` : name;
 }
 
+/** The seven notes by their names, what a sharp and a flat are called, and the two kinds of key. */
+const CALLED: Record<
+  string,
+  [notes: string, sharp: string, flat: string, major: string, minor: string]
+> = {
+  fr: ["do ré mi fa sol la si", " dièse", " bémol", " majeur", " mineur"],
+  es: ["do re mi fa sol la si", " sostenido", " bemol", " mayor", " menor"],
+  pt: ["dó ré mi fá sol lá si", " sustenido", " bemol", " maior", " menor"],
+};
+
+/**
+ * A key as people say it where they speak `lang`: "Eb major" is "Es-Dur" and
+ * "mi bémol majeur". German has its own names, and they are no matter of taste:
+ * its B is our B flat, and our B is its H. `moved`: so many semitones up or down.
+ * What is no key comes back empty.
+ */
+export function keyCalled(name: string, lang = "en", moved = 0): string {
+  const k = parseKey(name);
+  if (!k) return "";
+  const at: Key = { ...k, tonic: (((k.tonic + Math.round(moved)) % 12) + 12) % 12 };
+  const note = noteName(at.tonic, at);
+  const [letter, sign] = [note[0] as string, note[1]];
+  if (/^de/i.test(lang)) {
+    const stem = letter === "B" ? "H" : letter;
+    const said = !sign
+      ? stem
+      : sign === "#"
+        ? `${stem}is`
+        : letter === "B"
+          ? "B"
+          : `${stem}${/[AE]/.test(stem) ? "" : "e"}s`;
+    return at.minor ? `${said.toLowerCase()}-Moll` : `${said}-Dur`;
+  }
+  const theirs = CALLED[lang.slice(0, 2).toLowerCase()];
+  if (!theirs) return `${note} ${at.minor ? "minor" : "major"}`;
+  const [notes, sharp, flat, major, minor] = theirs;
+  const own = notes.split(" ")["CDEFGAB".indexOf(letter)] as string;
+  return own + (sign === "#" ? sharp : sign ? flat : "") + (at.minor ? minor : major);
+}
+
 /** Whether a note is one of the seven of a key. */
 export function inKey(note: number, k: Key): boolean {
   const step = (((note - k.tonic) % 12) + 12) % 12;

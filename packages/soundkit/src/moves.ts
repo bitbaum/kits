@@ -40,7 +40,9 @@ export type DeckMove =
   /** Silent while it runs on, and back; this one alone, the other silent; the drums alone. */
   | { do: "mute" | "unmute" | "only" | "drums" }
   /** A voice or an instrument alone, or without it: a finished recording cannot be taken apart. */
-  | { do: "apart" };
+  | { do: "apart" }
+  /** Whatever goes on by itself ends here: a scratch, a build-up, a loop, a fade, a going-over. */
+  | { do: "enough" };
 
 type Name =
   | Exclude<DeckMove["do"], "go" | "place" | "ahead" | "behind">
@@ -69,7 +71,7 @@ type Name =
  */
 const SAID: Record<Name, readonly [string, string, string, string, string]> = {
   loop: [
-    "loop, loop it, loop on, loop here, loop this bit, loop this part, loop that bit, loop that part, make a loop, make it a loop, make a loop here, set a loop, put it in a loop, put it on loop, keep looping, hold this part, hold this bit, hold it here, repeat this part, repeat this bit, repeat that part, repeat that bit, " +
+    "loop, loop it, loop on, loop here, loop this bit, loop this part, loop that bit, loop that part, make a loop, make it a loop, make a loop here, set a loop, put it in a loop, put it on loop, keep looping, hold this part, hold this bit, hold it here, repeat this part, repeat this bit, repeat that part, repeat that bit, round and round, go round and round, let it go round and round, make it go round and round, go in circles, let it go in circles, " +
       "loop #, loop it for #, loop for #, loop the next #, repeat #, repeat the next #, a loop of #, make a loop of #, a # loop, # loop, make a # loop",
     "loop, loopen, loop das, loope das, das loopen, loop an, loop hier, schleife, eine schleife, in schleife, als schleife, schleife an, in einer schleife, mach eine schleife, mach eine schleife daraus, mach daraus eine schleife, mach daraus einen loop, mach einen loop, mach einen loop daraus, wiederhole diese stelle, wiederhol diese stelle, wiederhole die stelle, diese stelle wiederholen, die stelle wiederholen, halte diese stelle, " +
       "loop #, loope #, # loopen, # wiederholen, wiederhole #, wiederhol #, schleife über #, schleife von #, eine schleife von #, loop über #, loop von #, ein loop von #, # loop, # schleife",
@@ -77,7 +79,7 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
       "boucle #, boucle de #, boucle sur #, une boucle de #, fais une boucle de #, répète #, # en boucle",
     "bucle, en bucle, haz un bucle, haz un bucle aquí, ponlo en bucle, ponla en bucle, pon esto en bucle, loop, en loop, haz un loop, ponlo en loop, ponla en loop, pon esto en loop, repite esta parte, repite este trozo, repite este pedazo, " +
       "bucle de #, un bucle de #, haz un bucle de #, loop de #, un loop de #, haz un loop de #, repite #",
-    "loop, em loop, faz um loop, faça um loop, faz um loop aqui, coloca em loop, coloca isso em loop, põe em loop, põe isso em loop, deixa em loop, bota em loop, bota isso em loop, repete essa parte, repete esta parte, repete esse trecho, repete este trecho, " +
+    "loop, em loop, faz um loop, faça um loop, faz um loop aqui, coloca em loop, coloca isso em loop, põe em loop, põe isso em loop, deixa em loop, bota em loop, bota isso em loop, repete essa parte, repete esta parte, repete esse trecho, repete este trecho, fica girando, fazer loop, " +
       "loop de #, um loop de #, faz um loop de #, faça um loop de #, repete #",
   ],
   last: [
@@ -217,7 +219,7 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
     "silencia, silencie, silenciar, muta, mutar, muta isso, deixa mudo, no mudo, mudo, sem som, tira o som, corta o som, mute",
   ],
   unmute: [
-    "unmute, unmute it, sound on, sound back, sound back on, bring it back, bring it back in, bring it back up, volume back, volume back up",
+    "unmute, unmute it, un-mute, un-mute it, un mute, sound on, sound back, sound back on, bring it back, bring it back in, bring it back up, volume back, volume back up",
     "nicht mehr stumm, stumm aus, ton an, ton wieder an, ton zurück, hol das zurück, hol es zurück, bring das zurück, wieder laut, unmute, lass das wieder hören",
     "remets le son, rends le son, le son revient, ramène-le, ramène-la, fais-le revenir, fais-la revenir, unmute",
     "devuelve el sonido, activa el sonido, con sonido, tráelo de vuelta, tráela de vuelta, que vuelva a sonar, quita el silencio, unmute",
@@ -274,10 +276,10 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
   ],
   backwards: [
     "backwards, backward, play it backwards, play backwards, run it backwards, make it go backwards, in reverse, reverse, reverse it, play it in reverse, the other way round, the other way around, turn it around",
-    "rückwärts, spiel das rückwärts, spiel rückwärts, das rückwärts, lass das rückwärts laufen, rückwärts spielen, rückwärts abspielen, das rückwärts abspielen, andersrum, andersherum, umgekehrt, dreh das um",
-    "à l'envers, joue ça à l'envers, joue-le à l'envers, joue à l'envers, mets ça à l'envers, mets-le à l'envers, passe ça à l'envers, inverse, inverse ça, en marche arrière",
-    "al revés, ponlo al revés, ponla al revés, tócalo al revés, tócala al revés, toca al revés, reproduce al revés, reprodúcelo al revés, en reversa, invierte, inviértelo",
-    "ao contrário, toca ao contrário, toca isso ao contrário, põe ao contrário, de trás para frente, de trás pra frente, toca isso de trás para frente, toca isso de trás pra frente, toca de trás para frente, toca de trás pra frente, invertido, inverte, em reverso",
+    "rückwärts, spiel das rückwärts, spiel rückwärts, das rückwärts, lass das rückwärts laufen, rückwärts spielen, rückwärts abspielen, das rückwärts abspielen, andersrum, andersherum, umgekehrt, umdrehen, das umdrehen, alles umdrehen, dreh das um, dreh alles um, falsch herum, verkehrt herum",
+    "à l'envers, joue ça à l'envers, joue-le à l'envers, joue à l'envers, mets ça à l'envers, mets-le à l'envers, passe ça à l'envers, inverse, inverse ça, inverse tout, retourne ça, en marche arrière",
+    "al revés, ponlo al revés, ponla al revés, tócalo al revés, tócala al revés, toca al revés, reproduce al revés, reprodúcelo al revés, en reversa, invierte, inviértelo, invierte todo, dale la vuelta",
+    "ao contrário, toca ao contrário, toca isso ao contrário, põe ao contrário, de trás para frente, de trás pra frente, de trás para a frente, toca isso de trás para frente, toca isso de trás pra frente, toca de trás para frente, toca de trás pra frente, invertido, inverte, inverte tudo, em reverso",
   ],
   forwards: [
     "forwards, forwards again, play it forwards, play forwards, not backwards, no longer backwards, the right way round, the right way around",
@@ -289,9 +291,9 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
   scratch: [
     "scratch, scratch it, do a scratch, make a scratch, scratching, scratch the record, some scratching, add a scratch",
     "scratch, scratchen, scratche, scratch das, scratche das, mach einen scratch, scratch die platte, kratz",
-    "scratch, scratche, scratcher, scratche ça, fais un scratch, scratche le disque",
-    "scratch, haz un scratch, haz scratch, scratchea, rasca, rasca el disco",
-    "scratch, faz um scratch, faz scratch, dá um scratch, arranha, arranha o disco",
+    "scratch, scratche, scratcher, scratche ça, fais un scratch, scratche le disque, scratcher le disque, faire un scratch",
+    "scratch, haz un scratch, haz scratch, scratchea, rasca, rasca el disco, scratchear, rascar, hacer scratch",
+    "scratch, faz um scratch, faz scratch, dá um scratch, arranha, arranha o disco, scratchar, arranhar, fazer scratch, fazer um scratch",
   ],
   build: [
     "build, build it up, build up, a build up, buildup, do a build up, make a build up, add a build up, build up the tension, build the tension, build tension, tension, more tension, raise the tension, riser, a riser, add a riser, build it up and drop it, build up and drop, build it up and drop, build up then drop, make it rise, get ready for the drop, " +
@@ -327,11 +329,11 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
     "fade out, faz um fade out, termina suavemente, acaba suavemente, vai sumindo, vai diminuindo até sumir, desliga aos poucos, some aos poucos",
   ],
   groove: [
-    "another beat, a different beat, different beat, a new beat, new beat, other beat, next beat, another groove, a different groove, next groove, new groove, another rhythm, a different rhythm, another drum beat, other drums, different drums, new drums, another drum pattern, another drum loop, change the beat, change the drums, change the groove, change the rhythm, change beat, change drums, switch the beat, switch the drums, switch the groove, switch up the beat, swap the beat, swap the drums, try another beat, give me another beat, put another beat under it, put another beat on it",
-    "anderer beat, ein anderer beat, einen anderen beat, neuer beat, ein neuer beat, einen neuen beat, nächster beat, anderer groove, einen anderen groove, neuer groove, anderer rhythmus, einen anderen rhythmus, ein anderer rhythmus, anderes schlagzeug, ein anderes schlagzeug, neues schlagzeug, andere drums, neue drums, andere trommeln, wechsle den beat, wechsel den beat, tausch den beat, tausch den beat aus, tausch das schlagzeug aus, ändere den beat, mach einen anderen beat, leg einen anderen beat drunter, probier einen anderen beat",
-    "un autre beat, autre beat, un nouveau beat, nouveau beat, un beat différent, beat suivant, un autre rythme, autre rythme, un nouveau rythme, un rythme différent, un autre groove, une autre batterie, autre batterie, une nouvelle batterie, d'autres percussions, change le beat, change de beat, change le rythme, change de rythme, change la batterie, change de batterie, change les percussions, mets un autre beat, mets un autre rythme, mets une autre batterie, essaie un autre beat",
-    "otro beat, un beat distinto, un beat diferente, un beat nuevo, siguiente beat, otro ritmo, un ritmo distinto, un ritmo diferente, un ritmo nuevo, otra batería, una batería distinta, una batería diferente, otra percusión, otro groove, cambia el beat, cambia de beat, cambia el ritmo, cambia de ritmo, cambia la batería, cambia de batería, cambia la percusión, pon otro beat, pon otro ritmo, pon otra batería, prueba otro beat, ponle otro ritmo",
-    "outro beat, um beat diferente, um beat novo, próximo beat, outro ritmo, um ritmo diferente, um ritmo novo, outra batida, uma batida diferente, uma batida nova, próxima batida, outra bateria, uma bateria diferente, outra percussão, outro groove, muda o beat, muda a batida, muda o ritmo, muda a bateria, troca o beat, troca a batida, troca o ritmo, troca a bateria, bota outro beat, bota outra batida, coloca outro beat, coloca outra batida, tenta outro beat",
+    "another beat, the drums are boring, these drums are boring, the beat is boring, this beat is boring, boring drums, boring beat, a different beat, different beat, a new beat, new beat, other beat, next beat, another groove, a different groove, next groove, new groove, another rhythm, a different rhythm, another drum beat, other drums, different drums, new drums, another drum pattern, another drum loop, change the beat, change the drums, change the groove, change the rhythm, change beat, change drums, switch the beat, switch the drums, switch the groove, switch up the beat, swap the beat, swap the drums, try another beat, give me another beat, put another beat under it, put another beat on it",
+    "anderer beat, das schlagzeug ist langweilig, der beat ist langweilig, langweiliges schlagzeug, langweiliger beat, ein anderer beat, einen anderen beat, neuer beat, ein neuer beat, einen neuen beat, nächster beat, anderer groove, einen anderen groove, neuer groove, anderer rhythmus, einen anderen rhythmus, ein anderer rhythmus, anderes schlagzeug, ein anderes schlagzeug, neues schlagzeug, andere drums, neue drums, andere trommeln, wechsle den beat, wechsel den beat, tausch den beat, tausch den beat aus, tausch das schlagzeug aus, ändere den beat, mach einen anderen beat, leg einen anderen beat drunter, probier einen anderen beat",
+    "un autre beat, la batterie est ennuyeuse, le beat est ennuyeux, le rythme est ennuyeux, autre beat, un nouveau beat, nouveau beat, un beat différent, beat suivant, un autre rythme, autre rythme, un nouveau rythme, un rythme différent, un autre groove, une autre batterie, autre batterie, une nouvelle batterie, d'autres percussions, change le beat, change de beat, change le rythme, change de rythme, change la batterie, change de batterie, change les percussions, mets un autre beat, mets un autre rythme, mets une autre batterie, essaie un autre beat",
+    "otro beat, la batería es aburrida, el beat es aburrido, el ritmo es aburrido, un beat distinto, un beat diferente, un beat nuevo, siguiente beat, otro ritmo, un ritmo distinto, un ritmo diferente, un ritmo nuevo, otra batería, una batería distinta, una batería diferente, otra percusión, otro groove, cambia el beat, cambia de beat, cambia el ritmo, cambia de ritmo, cambia la batería, cambia de batería, cambia la percusión, pon otro beat, pon otro ritmo, pon otra batería, prueba otro beat, ponle otro ritmo",
+    "outro beat, a bateria é chata, a bateria é sem graça, o beat é chato, a batida é chata, um beat diferente, um beat novo, próximo beat, outro ritmo, um ritmo diferente, um ritmo novo, outra batida, uma batida diferente, uma batida nova, próxima batida, outra bateria, uma bateria diferente, outra percussão, outro groove, muda o beat, muda a batida, muda o ritmo, muda a bateria, troca o beat, troca a batida, troca o ritmo, troca a bateria, bota outro beat, bota outra batida, coloca outro beat, coloca outra batida, tenta outro beat",
   ],
   pilot: [
     "mix by itself, mix by yourself, mix on your own, mix it for me, mix for me, you mix, you be the dj, be the dj, be my dj, dj for me, you dj, play dj, autopilot, autopilot on, automatic mix, automix, auto mix, take over, you take over, keep mixing, go on mixing",
@@ -360,6 +362,13 @@ const SAID: Record<Name, readonly [string, string, string, string, string]> = {
     "arrête l'enregistrement, arrête d'enregistrer, stoppe l'enregistrement, coupe l'enregistrement, fin de l'enregistrement, termine l'enregistrement",
     "para la grabación, detén la grabación, deja de grabar, para de grabar, termina la grabación, fin de la grabación",
     "para a gravação, para de gravar, encerra a gravação, termina a gravação, desliga a gravação, fim da gravação",
+  ],
+  enough: [
+    "stop scratching, stop scratching it, no more scratching, stop the scratch, stop the scratching, stop the build-up, stop building up, stop building it up, call off the build-up, cancel the build-up, stop fading, stop fading out, stop the fade, stop the transition, cancel the transition, don't go over yet, not yet, hold on",
+    "hör auf zu scratchen, nicht mehr scratchen, kein Scratch mehr, stopp den Aufbau, brich den Aufbau ab, Aufbau abbrechen, nicht mehr aufbauen, nicht mehr ausblenden, Übergang abbrechen, brich den Übergang ab, noch nicht, noch nicht rübergehen",
+    "arrête de scratcher, plus de scratch, arrête la montée, annule la montée, arrête le fondu, arrête la transition, annule la transition, pas encore, pas tout de suite",
+    "deja de hacer scratch, para de hacer scratch, no más scratch, para la subida, cancela la subida, cancela la transición, para la transición, todavía no, aún no",
+    "para de fazer scratch, chega de scratch, para a subida, cancela a subida, cancela a transição, para a transição, ainda não, para de subir",
   ],
   apart: [
     "only the vocals, only the voice, just the vocals, just the voice, isolate the vocals, isolate the voice, solo the vocals, solo the voice, without the vocals, without the voice, without the singing, remove the vocals, remove vocals, remove the voice, remove the singing, take out the vocals, take out the voice, take out the singing, take the vocals out, take the voice out, take away the vocals, take away the voice, mute the vocals, mute the voice, kill the vocals, drop the vocals, only the instrumental, just the instrumental, " +
@@ -468,11 +477,27 @@ const IN_LENGTH = new RegExp(
   `(?:^| )(?:(?:in|over|for|within|during|uber|innert|wahrend|en|sur|pendant|durante|por|de|em|a) )?${LONG}(?: (?:lang|long))?(?= |$)`,
 );
 
+const units = new Map<Lang, (readonly [Length["of"], number, RegExp])[]>();
+/** "Four bars", "half a minute", "the last bar": how a length is said in each unit; made once for each language. */
+function unitsIn(lang: Lang) {
+  let all = units.get(lang);
+  if (!all) {
+    const { numbers = {} } = saidIn(lang).lexicon.grammar ?? {};
+    // "a beat" is one of them; "a batida" is the beat
+    const counts = Object.keys(numbers).filter((w) => lang === "en" || !/^an?$/.test(w));
+    const many = `(\\d+(?:[.,]\\d+)?) ?|(${HALF}) |(${counts.join("|")}) `;
+    all = UNITS.map(([of, times, unit]) => [
+      of,
+      times,
+      alone(`(?:(?:${many})(?:(${LAST}) )?|(${LAST}) )(?:${unit})`),
+    ]);
+    units.set(lang, all);
+  }
+  return all;
+}
 /** Lengths and times out of a sentence, with a mark where they stood. */
 export function measured(text: string, lang: Lang): { line: string; long?: Length; at?: number } {
   const { numbers = {} } = saidIn(lang).lexicon.grammar ?? {};
-  // "a beat" is one of them; "a batida" is the beat
-  const counts = Object.keys(numbers).filter((w) => lang === "en" || !/^an?$/.test(w));
   let long: Length | undefined;
   let at: number | undefined;
   let line = folded(text)
@@ -486,12 +511,9 @@ export function measured(text: string, lang: Lang): { line: string; long?: Lengt
       return AT;
     });
   for (const [said, figure] of ABOUT) line = line.replace(said, figure);
-  for (const [of, times, unit] of UNITS)
+  for (const [of, times, unit] of unitsIn(lang))
     line = line.replace(
-      // "the last bar" is one of them as well
-      alone(
-        `(?:(?:(\\d+(?:[.,]\\d+)?) ?|(${HALF}) |(${counts.join("|")}) )(?:(${LAST}) )?|(${LAST}) )(?:${unit})`,
-      ),
+      unit,
       (all, digits?: string, half?: string, word?: string, last?: string, one?: string) => {
         if (long) return all;
         const n = digits ? Number(digits.replace(",", ".")) : (numbers[word as string] ?? 1);
@@ -534,9 +556,81 @@ function inTime(line: string, long: Length | undefined, rows: Map<string, Name>)
   return { ...move, long: long ?? pace } as DeckMove;
 }
 
+/** What says that something is not to be, before it and around it. */
+const NOT: Record<Lang, readonly RegExp[]> = {
+  en: [
+    /^(?:please |can you |could you |will you |would you |just |ok |okay )*(?:stop|quit|don'?t|do not|no more|never|not|enough(?: of| with)?(?: the| that)?) (.+?)(?: any ?more| again| now| please| already)*$/,
+  ],
+  de: [
+    /^(?:bitte |jetzt |und |ok )*hor(?:t|en sie)?(?: bitte| mal| jetzt| endlich)* auf(?: damit)?,? (?:(?:es|das|sie|ihn|die platte) )?(?:zu |mit (?:dem|der|den|diesem) )?(.+?)(?: bitte| jetzt)*$/,
+    /^(?:bitte |jetzt )*hor(?: bitte| mal| jetzt| endlich)* mit (?:dem |der |den |diesem )?(.+?) auf(?: bitte)?$/,
+    /^(?:bitte |jetzt )*(?:schluss|genug|stopp?)(?: mit)?(?: dem| der| den| das| die)? (.+?)(?: jetzt| bitte)*$/,
+    /^(?:bitte |jetzt )*(?:keine?n?|nicht)(?: mehr)? (.+?)(?: mehr| bitte| jetzt)*$/,
+    /^(.+?) nicht(?: mehr)?((?: (?!mehr).+)?)$/,
+  ],
+  fr: [
+    /^(?:s'il te plait |stp |ok )*(?:arretez?|cessez?|stop)(?: de | d'| avec (?:le |la |les |l')?| le | la | les | l'| )(.+?)(?: maintenant| stp| s'il te plait)*$/,
+    /^(?:ne |n')(.+?) (?:pas|plus)((?: .+)?)$/,
+    /^(?:plus de |pas de |assez de |fini les? |fini la )(.+)$/,
+    /^(\S+?) (?:pas|plus)((?: .+)?)$/,
+  ],
+  es: [
+    /^(?:por favor |ya |ok )*(?:deja de|dejad de|para de|basta de|no mas|ya no|no|sin mas) (.+?)(?: mas| por favor| ahora)*$/,
+  ],
+  pt: [
+    /^(?:por favor |ja |ok )*(?:para de|pare de|chega de|nao|sem mais|deixa de) (.+?)(?: mais| por favor| agora)*$/,
+  ],
+};
+/** "Stop scratching it", "hör auf zu loopen", "ne joue pas à l'envers": what is not wanted, without the words that say so; null where nothing says so. */
+export function unwanted(text: string, lang: Lang): string | null {
+  // "no, loop it" wants it
+  if (/^\s*\p{L}+\s*,/u.test(text)) return null;
+  const s = tidied(folded(text).replace(/[.!?]+$/g, ""));
+  for (const not of NOT[lang]) {
+    const [, what, after = ""] = not.exec(s) ?? [];
+    if (what) return tidied(what + after);
+  }
+  return null;
+}
+/** What ends each of them. */
+const END_OF: Partial<Record<DeckMove["do"], DeckMove["do"]>> = {
+  loop: "unloop",
+  backwards: "forwards",
+  mute: "unmute",
+  drums: "unmute",
+  only: "unmute",
+  pilot: "hands",
+  record: "unrecord",
+  scratch: "enough",
+  build: "enough",
+  fade: "enough",
+  go: "enough",
+};
+/** How a move is taken back that somebody does not want, or no longer; null where it has no end. */
+export const endOf = (move: DeckMove): DeckMove | null => {
+  const end = END_OF[move.do];
+  return end ? ({ do: end } as DeckMove) : null;
+};
+/** "Looping it" is "loop it", "muting" is "mute". */
+const DOING = /^([a-z]{2,}?)(?:([bdgmnprt])\2)?ing(?= |$)/;
+
 /** What a hand would do, where that is all that was said; else null. */
 export function moveIn(text: string, lang = "en"): DeckMove | null {
   const own = langFrom(lang);
+  const wanted = moveWanted(text, own);
+  if (wanted) return wanted;
+  for (const l of [own, ...LANGS.filter((x) => x !== own)]) {
+    const not = unwanted(text, l);
+    if (!not) continue;
+    const said = l === "en" ? ["$1$2", "$1$2e", "$1$2$2"].map((x) => not.replace(DOING, x)) : [];
+    for (const what of new Set([not, ...said])) {
+      const move = moveWanted(what, l);
+      if (move) return endOf(move);
+    }
+  }
+  return null;
+}
+function moveWanted(text: string, own: Lang): DeckMove | null {
   for (const l of [own, ...LANGS.filter((x) => x !== own)]) {
     const { line, long, at } = measured(text, l);
     const rows = rowsIn(l);
