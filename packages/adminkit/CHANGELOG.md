@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0 — 2026-12-26
+
+- **All products on one page** (`@bitbaum/adminkit/products`, `@bitbaum/adminkit/products/react`), for somebody who runs more than one. Each product answers `GET /api/admin/metrics` with `answerMetrics`: accounts, new, active, paying and income per month from its own `usageReport`, counts only, in the schema Loki already answers (`bitbaum.admin-metrics/v1`, with `users.total` added). Without the product's token the answer is "not found" and nothing is read. `readProducts` asks every product at once, and its health check; one that is down or slow is a row that says so. `Products` shows what is wrong first, the sums, then a row per product that opens its own back office. A figure nobody recorded is "not recorded", never zero, and in no sum. Before, how many people use our products could only be answered by signing in to each of them.
+
 ## 0.9.1 — 2026-12-24
 
 - **`Pack` on a phone**: a table wider than the screen scrolls inside its own section. The lender's pack made the whole page 70 pixels wider than a 390-pixel phone (found in Heidi). Print is unchanged.
