@@ -72,6 +72,14 @@ test("they go with how loud a passage is, and fewer of them play where it is sof
   assert.ok(soft.full < 0.5 && full.full === 1);
 });
 
+test("nor do they drown an ending that dies away under a pianist's hands", () => {
+  const loud = Array.from({ length: 64 }, (_, i) => (i >= 48 ? 0.1 : 0.8));
+  const plan = planUnder(null, heard({ ...hand, loud }));
+  const last = plan.parts.at(-1)!;
+  const beside = 20 * Math.log10(plan.at(last.from).loud) - last.dB;
+  assert.ok(beside < -5, `${beside} dB beside it`);
+});
+
 test("the time: a machine's, a person's, none to fall out of, and one nobody knows", () => {
   assert.equal(planUnder(null, heard()).why, "same time");
   const played = planUnder(null, heard(hand));

@@ -76,8 +76,8 @@ export type UnderPlan = {
 const BARS = 4;
 /** Under somebody who plays, the drums stand so far behind, in dB. */
 const BEHIND = -6;
-/** They follow a passage so far down and up. Beyond it a pause would be as loud as its echo. */
-const DOWN = -11;
+/** They follow a passage so far down and up. Less far down they would drown an ending. */
+const DOWN = -24;
 const UP = 4;
 
 const mean = (l: readonly number[]) => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);
