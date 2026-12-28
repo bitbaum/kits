@@ -164,6 +164,11 @@ test("alternatives: only what the product may use, by cost, and not what is ther
   assert.equal(key("google-key").typical.from.usd <= key("google-key").typical.to.usd, true);
   assert.equal(key("mistral-key").typical, undefined, "a price nobody read is not guessed");
   assert.ok(ids(here).indexOf("mistral-key") > ids(here).indexOf("google-key"));
+  const unknown = aiAccounts({ plans: [{ company: "openai", word: null, saidBy: "ChatGPT" }] });
+  assert.ok(
+    alternatives(unknown, "computer").every((o) => o.company !== "openai" || o.kind === "key"),
+    "signed in on a plan nobody named: no second one is offered",
+  );
   // A hosted app may use no plan of the person's: keys and free models are left.
   assert.ok(alternatives([], "hosted").every((o) => o.kind !== "plan"));
   assert.ok(alternatives([], "computer").some((o) => o.id === "chatgpt-plus"));
