@@ -45,7 +45,13 @@ export const siteCardSchema = z.object({
   action: z
     .object({
       label: z.string().min(1),
-      href: z.string().refine(isAllowedHref, 'a link starts with https:, mailto:, tel:, / or #'),
+      href: z
+        .string()
+        // a card has no `path`, so a page of the same site is written as its address
+        .refine(
+          (href) => href.startsWith('/') || isAllowedHref(href),
+          'a link starts with https:, mailto:, tel:, / or #',
+        ),
     })
     .optional(),
 });
