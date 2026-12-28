@@ -106,6 +106,19 @@
   color: var(--_accent);
   cursor: pointer;
 }
+/* As a flex box the summary loses the browser's own triangle. */
+.sk-guide-look summary::after {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-inline-start: 0.625rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.125rem) rotate(45deg);
+}
+.sk-guide-look[open] summary::after {
+  transform: translateY(0.125rem) rotate(225deg);
+}
 .sk-guide-look ul {
   display: grid;
   gap: 0.25rem;
