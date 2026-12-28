@@ -355,3 +355,21 @@ test("thread.after: a function of the messages gets the thread's messages; an em
   assert.ok(!html.includes("data-after"));
   assert.ok(seen.every((n) => n === 0));
 });
+
+test("single: one conversation has no New chat, no Chats button and no menu", () => {
+  const draw = (props) =>
+    renderToStaticMarkup(
+      h(ChatApp, { transport: async () => "ok", store: memoryConversationStore(), ...props }),
+    );
+  const many = draw({ railQuery: "not all" });
+  assert.match(many, /aria-label="New chat"/);
+  assert.match(many, /aria-label="Open your chats"/);
+  assert.match(many, /aria-label="More for this chat"/);
+  const one = draw({ single: true, conversationId: "room-1", railQuery: "not all" });
+  assert.doesNotMatch(one, /aria-label="New chat"/);
+  assert.doesNotMatch(one, /aria-label="Open your chats"/);
+  assert.doesNotMatch(one, /aria-label="More for this chat"/);
+  assert.doesNotMatch(one, /ck-app-rail|ck-app-drawer/);
+  // The box to write in is there all the same.
+  assert.match(one, /class="ck-input"/);
+});

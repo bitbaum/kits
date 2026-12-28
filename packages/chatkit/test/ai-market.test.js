@@ -139,3 +139,13 @@ test("money is written as the company names it", () => {
     ["$200", "$14.99", "CHF 20"],
   );
 });
+
+test("a small amount is said in cents, and never as nothing", () => {
+  assert.deepEqual([0.0001, 0.001, 0.01, 0.048, 1.27].map(smallMoney), [
+    "less than 0.1 cent",
+    "0.1 cent",
+    "1 cent",
+    "5 cents",
+    "$1.27",
+  ]);
+});

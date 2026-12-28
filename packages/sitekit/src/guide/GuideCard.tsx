@@ -7,6 +7,9 @@ import { GUIDE_WORDS, type GuideWords } from './words.js';
 /** How long to wait for a part of the page that is still loading. */
 const SPOT_PATIENCE_MS = 8000;
 
+/** From here the card stands beside the page (`guide.css`). */
+const WIDE = 1024;
+
 /**
  * Brings the part a step is about into view, once it is there. It is only
  * looked at, never changed: marking an element while React is still taking
@@ -193,6 +196,22 @@ export function GuideCard({
             <p className="sk-guide-title">{step.task}</p>
             <p className="sk-guide-text">{step.text}</p>
           </div>
+          {step.points && step.points.length > 0 && (
+            // Unfolded where there is room; on a phone the page matters more.
+            <details key={index} open={window.innerWidth >= WIDE} className="sk-guide-look">
+              <summary>{w.look}</summary>
+              <ul>
+                {step.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {step.try && (
+            <p className="sk-guide-try">
+              <strong>{w.try}</strong> {step.try}
+            </p>
+          )}
           <div className="sk-guide-actions">
             {index > 0 && (
               <button

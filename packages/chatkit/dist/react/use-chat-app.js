@@ -292,7 +292,7 @@ export function useChatApp({ store, transport, makeTitle, conversationId, onConv
         });
     };
     const push = (id, message) => setThreadsNow((t) => ({ ...t, [id]: [...(t[id] ?? []), message] }));
-    const runTurn = async (id, text, attachments, history) => {
+    const runTurn = async (id, text, attachments, history, answered = null) => {
         const temp = isTemporaryId(id);
         const controller = new AbortController();
         controllers.current.set(id, controller);
@@ -301,7 +301,24 @@ export function useChatApp({ store, transport, makeTitle, conversationId, onConv
         let soFar = {};
         let ok = false;
         let keepPartial = null;
+        // What this message has been answered with, by voices before the last.
+        let given = 0;
+        let firstWords = "";
+        // Whether the last thing this turn showed is a voice that failed.
+        let endedFailed = false;
         const asked = [...(threadsRef.current[id] ?? [])].reverse().find((m) => m.role === "user");
+        const land = (result) => {
+            const answer = typeof result === "string" ? { content: result } : result;
+            const message = { ...answer, id: newId("m"), role: "assistant" };
+            push(id, message);
+            // A voice that failed is shown and not kept, like any failed turn.
+            endedFailed = !!message.failed;
+            if (!message.failed) {
+                save(id, message);
+                given += 1;
+                firstWords ||= answer.content;
+            }
+        };
         try {
             const result = await transportRef.current({
                 conversationId: temp ? null : id,
@@ -319,18 +336,38 @@ export function useChatApp({ store, transport, makeTitle, conversationId, onConv
                 stopKeepsPartial: (keep) => {
                     keepPartial = keep;
                 },
+                answer: (one) => {
+                    if (controller.signal.aborted)
+                        return;
+                    land(one);
+                    // The next voice starts with an empty line of its own.
+                    soFar = {};
+                    setLive((l) => (id in l ? { ...l, [id]: soFar } : l));
+                },
+                retry: answered !== null,
+                answered: answered ?? [],
             });
             if (controller.signal.aborted)
                 throw new DOMException("stopped", "AbortError");
-            const answer = typeof result === "string" ? { content: result } : result;
-            const message = { ...answer, id: newId("m"), role: "assistant" };
-            push(id, message);
-            save(id, message);
-            ok = true;
-            if (asked)
+            if (result !== undefined && result !== null)
+                land(result);
+            // Nobody answered and nobody said why: a failed turn, never a silent
+            // one. A retry that finds every voice already answered adds nothing,
+            // and that is an answered message, not a failure.
+            else if (given === 0 && !endedFailed && (answered ?? []).length === 0)
+                throw new Error("the turn ended with no answer");
+            // A turn that ends on a voice that failed is a failed turn: Retry is
+            // offered, and the queue and the files wait behind it. One that failed
+            // in the middle stands in the thread and the turn is done.
+            ok = !endedFailed;
+            if (ok && asked)
                 turnFiles.current.delete(asked.id);
-            if (!temp && history.length === 0 && titleRef.current) {
-                void Promise.resolve(titleRef.current({ text, answer: answer.content }))
+            if (ok &&
+                !temp &&
+                history.length === 0 &&
+                (answered ?? []).length === 0 &&
+                titleRef.current) {
+                void Promise.resolve(titleRef.current({ text, answer: firstWords }))
                     .then((title) => (title?.trim() ? rename(id, title.trim()) : undefined))
                     .catch(() => {
                     /* the derived title stays */
@@ -349,6 +386,7 @@ export function useChatApp({ store, transport, makeTitle, conversationId, onConv
                         id: newId("m"),
                         role: "assistant",
                         content: soFar.text,
+                        ...(soFar.speaker ? { speaker: soFar.speaker } : {}),
                     };
                     push(id, message);
                     save(id, message);
@@ -447,8 +485,10 @@ export function useChatApp({ store, transport, makeTitle, conversationId, onConv
         if (!lastUser)
             return;
         setThreadsNow((t) => ({ ...t, [id]: kept }));
-        const history = kept.slice(0, kept.indexOf(lastUser));
-        void runTurn(id, lastUser.content, turnFiles.current.get(lastUser.id) ?? [], history);
+        const at = kept.indexOf(lastUser);
+        // What other voices already answered to this message stays in the
+        // thread, and the transport is told, so a group goes on from there.
+        void runTurn(id, lastUser.content, turnFiles.current.get(lastUser.id) ?? [], kept.slice(0, at), kept.slice(at + 1));
     };
     const newChat = () => {
         leaveTemporary();

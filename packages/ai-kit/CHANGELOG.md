@@ -5,7 +5,7 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
-## 1.45.0 — 2026-12-28
+## 1.46.0 — 2026-12-28
 
 - **`@bitbaum/ai-kit/market`: what a person has, what it costs, what else would do, and how to get it.** The package knew keys and prices per token; it knew nothing of the plans people pay for, the API money some plans bring along, or what is free. Now:
   - `AI_OFFERS`: free tiers, plans and keys, each with its price, the page it was read on and the day; `staleOffers` names those due to be read again;
