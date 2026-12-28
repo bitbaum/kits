@@ -537,6 +537,7 @@ export function SignInForm({
   // The link's email also carries a code when the server says so (./sign-in-code).
   const [codeSent, setCodeSent] = useState(false);
   const [signInCode, setSignInCode] = useState("");
+  const passkeyHere = usePasskeyHere();
   const [recovery, setRecovery] = useState<{
     token?: string;
     invalid?: boolean;
@@ -847,7 +848,6 @@ export function SignInForm({
   const passwordless = methods.password === false;
   // On a device that can keep no passkey the button stays, quiet and after the
   // email field: it still takes a phone or a security key.
-  const passkeyHere = usePasskeyHere();
   const passkeyLeads = passwordless && methods.passkey && passkeyHere !== false;
   const passkeyLast = passwordless && methods.passkey && passkeyHere === false;
   const passkeyButton = (className: string) => (
