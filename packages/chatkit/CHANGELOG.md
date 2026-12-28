@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.71.0 — 2026-12-28 — the AI market in every language
+
+- `AiMarketLabels.small` says a small amount in the product's language ("0,1 Rappen"); it was English in every product.
+- **A source marker written as `【F2】` is a source.** The gpt-oss models write `【F5】【F2】` or `【F2†lines 1-4】`; it stood in the answer as raw text, with no sources (seen on tlonix.com). `parseInline` and `citedIds` read both ways now, and two markers in a row move behind the full stop together.
+
 ## 0.70.0 — 2026-12-28 — what AI you have, what it costs, and what else there is
 
 - **`<AiMarket accounts offers>`**: one screen for the plans, keys, API money and balances a person has at AI companies, and for what they do not have, in the order of what it costs. It takes `aiAccounts` and `alternatives` from `@bitbaum/ai-kit/market` as they are.

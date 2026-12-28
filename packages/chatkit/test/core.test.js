@@ -586,3 +586,25 @@ test("one submit-key rule for every box: composer, multi-line field, one-line fi
   assert.equal(run({ key: "a" }, "single"), "type");
   assert.equal(run({ key: "Escape" }, "composer"), "type");
 });
+
+test("a source marker in the brackets of the gpt-oss models is a source too", () => {
+  assert.deepEqual(citedIds("In the summary【F5】【F2】, see【F2, W1】and【F7†lines 1-4】."), [
+    "F5",
+    "F2",
+    "W1",
+    "F7",
+  ]);
+  const shape = (t) => parseInline(t).map((s) => (s.kind === "cite" ? s.ids.join("+") : s.text));
+  assert.deepEqual(shape("In the summary【F5】【F2】. More."), [
+    "In the summary",
+    ".",
+    "F5",
+    "F2",
+    " More.",
+  ]);
+  assert.deepEqual(shape("In the summary [F5][F2]."), ["In the summary", ".", "F5", "F2"]);
+  assert.deepEqual(shape("【注】and 【F2 and more】 stay words"), [
+    "【注】and 【F2 and more】 stay words",
+  ]);
+  assert.deepEqual(citedIds("a list [1] and [see F2]"), []);
+});
