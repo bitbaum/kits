@@ -14,6 +14,8 @@ import {
   packHeard,
   partnerOf,
   partnersFor,
+  kinOf,
+  KIN_LEAST,
   pulseOf,
   readSay,
   saidIn,
@@ -348,7 +350,17 @@ test("partners: a nocturne is offered a beat and a ground, a beat is offered a t
   assert.deepEqual([p?.kind, p?.comes, p?.beat, p?.semitones], ["beat", "drums", "drawn", 0]);
   near(p?.rate ?? 0, 88 / 84);
   const forBeat = said(cellar);
-  assert.deepEqual(forBeat.slice(0, 2), [
+  // a piano reverie is not of a techno record's kind: it is not laid over it
+  assert.deepEqual(forBeat[0], ["step", "cellar-two"]);
+  assert.ok(!forBeat.some(([kind]) => kind === "tune"));
+  assert.ok(
+    !forBeat
+      .filter(([kind]) => kind !== "next")
+      .flat()
+      .includes("reverie"),
+  );
+  // as it was before anybody asked what kind of music a piece is
+  assert.deepEqual(said(cellar, { kin: () => 1 }).slice(0, 2), [
     ["tune", "reverie"],
     ["step", "cellar-two"],
   ]);
@@ -356,6 +368,30 @@ test("partners: a nocturne is offered a beat and a ground, a beat is offered a t
   assert.deepEqual(partnerOf(cellar, nocturne)?.comes, "after");
   // a kind that has nothing to offer is not offered
   assert.ok(!said(nocturne, { without: ["reverie"] }).some(([kind]) => kind === "ground"));
+});
+
+test("partners: what kind of music a piece is counts before whether its notes agree", () => {
+  const of = (id: string, genres: string[], instruments: string[], era = "Contemporary") =>
+    ({ ...track(id, id, cellar.sound), genres, instruments, era }) as Track;
+  const fighter = of("fighter", ["Drum & Bass", "Electronic"], ["synthesizer"]);
+  const duduk = of("duduk", ["World"], ["duduk"]);
+  const roller = of("roller", ["Drum & Bass"], ["synthesizer"]);
+  const pad = of("pad", ["Ambient", "Electronic"], ["synthesizer"]);
+  const techno = of("techno", ["Techno", "Electronic"], ["synthesizer"]);
+  const satie = of("satie", ["Classical", "Piano"], ["piano"], "Modern");
+  near(kinOf(fighter, roller), 1);
+  assert.ok(kinOf(fighter, techno) > kinOf(fighter, satie));
+  assert.ok(kinOf(fighter, pad) >= KIN_LEAST && kinOf(satie, pad) >= KIN_LEAST);
+  assert.ok(kinOf(fighter, duduk) < KIN_LEAST, String(kinOf(fighter, duduk)));
+  assert.ok(kinOf(fighter, satie) < KIN_LEAST);
+  // the same notes and the same sound: only what it is differs, and the duduk is not laid over drum and bass
+  const still = (CAT.tracks[1] as Track).sound;
+  const over = partnersFor(fighter, [{ ...duduk, sound: still }, { ...pad, sound: still }, roller]);
+  const beside = over
+    .filter((k) => k.kind !== "next")
+    .flatMap((k) => k.list.map((p) => p.track.id));
+  assert.ok(beside.includes("pad") && beside.includes("roller"), beside.join());
+  assert.ok(!beside.includes("duduk"), beside.join());
 });
 
 test("partners: somebody's own files, of which nobody knows who made them or what they are like", () => {

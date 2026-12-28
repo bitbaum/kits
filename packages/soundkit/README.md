@@ -620,6 +620,14 @@ nothing in common, and that is why they go together. `partnersFor` offers a `bea
 never three that sound alike. `partnersFor` needs only `sound` on the tracks and answers for
 the whole catalogue in milliseconds.
 
+**What kind of music a piece is** counts before whether its notes agree. `kinOf(a, b)` says how
+near two pieces are in what they are, 0–1: the kind of music most (drum and bass beside drum and
+bass 1, beside techno 0.75, beside ambient 0.45, beside a piano nocturne 0), then what plays it,
+then when it is from. Every offer beside a piece is weighed by it, and below `KIN_LEAST` nothing
+is laid over anything: a duduk is not offered over drum and bass although its notes agree. A
+beat under a still piece is the one thing that need not be of its kind, since that is what a
+beat is for. The genres are those of Klangy's catalogue; another catalogue passes its own `kin`.
+
 ## What a DJ would do, and why
 
 ```ts

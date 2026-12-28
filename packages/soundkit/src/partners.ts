@@ -44,6 +44,11 @@ export type PartnerOptions = {
   /** Speed and semitones the playing piece is played with. */
   rate?: number;
   shift?: number;
+  /**
+   * How near two pieces are in what they are, 0–1. Default `kinOf`, which knows
+   * the genres of Klangy's catalogue; another catalogue says it its own way.
+   */
+  kin?: (a: Track, b: Track) => number;
   /** How many of each kind. Default 3. */
   each?: number;
   /** 0 the best, 1 the next best… for "others". */
@@ -55,6 +60,52 @@ const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 /** How much an offer loses that sounds just like one of the last few offered. */
 const ALIKE = 0.25;
 const LATELY = 6;
+
+/** What the catalogue's genres belong to: music made with machines, written for players, or handed down. */
+const FAMILY: Record<string, "machines" | "written" | "handed"> = {
+  Electronic: "machines",
+  Techno: "machines",
+  House: "machines",
+  "Drum & Bass": "machines",
+  Dubstep: "machines",
+  IDM: "machines",
+  Classical: "written",
+  Piano: "written",
+  Choral: "written",
+  "Early music": "written",
+  Opera: "written",
+  World: "handed",
+};
+/** Too wide to say that two pieces are of one kind. */
+const WIDE = new Set(["Electronic", "Classical", "World"]);
+
+/** Below this two pieces are not of a kind: one is offered beside the other only as a turn nobody expects. */
+export const KIN_LEAST = 0.25;
+
+/**
+ * How near two pieces are in what they are, 0–1: the kind of music most, then
+ * what plays it, then when it is from. `soundDistance` is how they sound; this
+ * is what a person would call them, and why a duduk is not offered over drum
+ * and bass although its notes agree. Ambient stands between the families.
+ * Where nobody has said what one of them is (somebody's own file), how alike
+ * they sound stands in for it.
+ */
+export function kinOf(a: Track, b: Track): number {
+  const [ga, gb] = [a.genres ?? [], b.genres ?? []];
+  if (!ga.length || !gb.length) return 1 - (soundDistance(a, b) ?? 0.5);
+  const family = (g: readonly string[]) => new Set(g.map((x) => FAMILY[x]).filter(Boolean));
+  const [fa, fb] = [family(ga), family(gb)];
+  const kind = ga.some((g) => !WIDE.has(g) && gb.includes(g))
+    ? 1
+    : [...fa].some((f) => fb.has(f))
+      ? 0.75
+      : ga.includes("Ambient") || gb.includes("Ambient")
+        ? 0.45
+        : 0;
+  const plays = (a.instruments ?? []).some((i) => (b.instruments ?? []).includes(i)) ? 1 : 0;
+  const era = a.era && a.era === b.era ? 1 : 0;
+  return 0.65 * kind + 0.2 * plays + 0.15 * era;
+}
 
 /** The smallest move that lets two sets of notes agree. */
 function moved(a: readonly number[], b: readonly number[], shift: number) {
@@ -97,6 +148,9 @@ function asPartner(a: Track, t: Track, o: PartnerOptions): Partner[] {
   const liked = clamp(0.5 + 0.35 * Math.log2(Math.max(0.1, o.odds?.(t) ?? 1)));
   /** 1 as fast as it was recorded, 0 bent as far as it goes. */
   const itself = beat.is === "floats" ? 1 : 1 - Math.abs(beat.rate - 1) / 0.2;
+  const kin = o.kin?.(a, t) ?? kinOf(a, t);
+  /** What is offered beside a piece is of its kind first; a beat under a still piece is the one thing that need not be. */
+  const near = 0.5 + 0.5 * kin;
   const out: Partner[] = [];
   const put = (kind: PartnerKind, value: number, now: Comes = comes) =>
     out.push({
@@ -108,18 +162,30 @@ function asPartner(a: Track, t: Track, o: PartnerOptions): Partner[] {
       beat: beat.is,
       rate: now === "after" ? 1 : beat.rate,
     });
-  if (comes !== "after") {
-    if (there.drums && here.drums) put("step", 0.45 * itself + 0.35 * (1 - cost) + 0.2 * notes);
+  if (comes !== "after" && (kin >= KIN_LEAST || (there.drums && !here.drums))) {
+    if (there.drums && here.drums)
+      put("step", near * (0.45 * itself + 0.35 * (1 - cost) + 0.2 * notes));
     else if (there.drums) {
       // a still piece asks for a soft beat, a stirring one stands a hard one
       const soft = 1 - Math.abs((s.punch ?? 0.5) - (0.3 + 0.5 * energyOf(a)));
-      put("beat", 0.4 * itself + 0.35 * soft + 0.25 * clamp((s.drums ?? 0) / 0.5));
+      put(
+        "beat",
+        (0.8 + 0.2 * kin) * (0.4 * itself + 0.35 * soft + 0.25 * clamp((s.drums ?? 0) / 0.5)),
+      );
     } else if (here.drums || comes === "over")
-      put("tune", 0.35 * notes + 0.25 * itself + 0.2 * (s.tonal ?? 0.5) + 0.2 * (1 - cost));
-    else put("ground", 0.45 * notes + 0.3 * (1 - (s.motion ?? 0.5)) + 0.25 * (1 - cost));
+      put(
+        "tune",
+        near * (0.35 * notes + 0.25 * itself + 0.2 * (s.tonal ?? 0.5) + 0.2 * (1 - cost)),
+      );
+    else put("ground", near * (0.45 * notes + 0.3 * (1 - (s.motion ?? 0.5)) + 0.25 * (1 - cost)));
   }
-  put("next", 1 - cost, "after");
-  put("turn", 0.5 * notes + 0.5 * clamp(far / 0.6), "after");
+  put("next", (0.6 + 0.4 * kin) * (1 - cost), "after");
+  // A turn nobody expects is still one that can be followed: another kind of music that has
+  // something in common with this one, and not the piece that is furthest from it in every way.
+  if (kin >= KIN_LEAST) {
+    const bridge = 1 - Math.abs(kin - 0.45) / 0.55;
+    put("turn", 0.35 * notes + 0.3 * clamp(far / 0.6) + 0.35 * bridge, "after");
+  }
   return out;
 }
 
