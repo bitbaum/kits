@@ -47,6 +47,22 @@ export type ChatTurn = {
    *  `stopKeepsPartial` — `false` while the text so far is unchecked (Heidi's
    *  variety gate), `true` once it is. Call it any time before the turn ends. */
   stopKeepsPartial: (keep: boolean) => void;
+  /**
+   * One finished answer while the turn goes on, for a message that several
+   * voices answer (a group of bots, an agent and its reviewer): each is its
+   * own message in the thread, with its `speaker`, kept like any answer, and
+   * the live line starts again for the next voice. A voice that could not
+   * answer is `answer({ content: "", failed: true, failure, speaker })`: its
+   * failed line stands in its own name and the others go on. Resolve with the
+   * last answer, or with nothing when every answer went through here.
+   */
+  answer: (message: ChatTurnResult) => void;
+  /** True when the person pressed Retry: the same message goes again. */
+  retry: boolean;
+  /** In a retry, the answers this message already has (the voices that did
+   *  answer before one failed): a transport goes on from them, not from the
+   *  start. Empty on a first send. */
+  answered: ChatMessageData[];
 };
 
 /**
@@ -146,9 +162,11 @@ export type ChatTurnResult = string | (Omit<ChatMessageData, "id" | "role"> & { 
 
 /**
  * The product's one job: send a turn and resolve with the answer. Throw to
- * show a failed turn with Retry. Streaming is `turn.update`.
+ * show a failed turn with Retry. Streaming is `turn.update`. A message that
+ * several voices answer gives each through `turn.answer` and may resolve with
+ * nothing; a turn that ends with no answer at all is a failed turn.
  */
-export type ChatTransport = (turn: ChatTurn) => Promise<ChatTurnResult>;
+export type ChatTransport = (turn: ChatTurn) => Promise<ChatTurnResult | void>;
 
 export type ChatAppProblem = "load" | "save" | "open";
 
@@ -401,6 +419,7 @@ export function useChatApp({
     text: string,
     attachments: Attachment[],
     history: ChatMessageData[],
+    answered: ChatMessageData[] | null = null,
   ) => {
     const temp = isTemporaryId(id);
     const controller = new AbortController();
@@ -410,7 +429,24 @@ export function useChatApp({
     let soFar: LiveTurn = {};
     let ok = false;
     let keepPartial: boolean | null = null;
+    // What this message has been answered with, by voices before the last.
+    let given = 0;
+    let firstWords = "";
+    // Whether the last thing this turn showed is a voice that failed.
+    let endedFailed = false;
     const asked = [...(threadsRef.current[id] ?? [])].reverse().find((m) => m.role === "user");
+    const land = (result: ChatTurnResult) => {
+      const answer = typeof result === "string" ? { content: result } : result;
+      const message: ChatMessageData = { ...answer, id: newId("m"), role: "assistant" };
+      push(id, message);
+      // A voice that failed is shown and not kept, like any failed turn.
+      endedFailed = !!message.failed;
+      if (!message.failed) {
+        save(id, message);
+        given += 1;
+        firstWords ||= answer.content;
+      }
+    };
     try {
       const result = await transportRef.current({
         conversationId: temp ? null : id,
@@ -427,16 +463,33 @@ export function useChatApp({
         stopKeepsPartial: (keep) => {
           keepPartial = keep;
         },
+        answer: (one) => {
+          if (controller.signal.aborted) return;
+          land(one);
+          // The next voice starts with an empty line of its own.
+          soFar = {};
+          setLive((l) => (id in l ? { ...l, [id]: soFar } : l));
+        },
+        retry: answered !== null,
+        answered: answered ?? [],
       });
       if (controller.signal.aborted) throw new DOMException("stopped", "AbortError");
-      const answer = typeof result === "string" ? { content: result } : result;
-      const message: ChatMessageData = { ...answer, id: newId("m"), role: "assistant" };
-      push(id, message);
-      save(id, message);
-      ok = true;
-      if (asked) turnFiles.current.delete(asked.id);
-      if (!temp && history.length === 0 && titleRef.current) {
-        void Promise.resolve(titleRef.current({ text, answer: answer.content }))
+      if (result !== undefined && result !== null) land(result);
+      // Nobody answered and nobody said why: a failed turn, never a silent one.
+      else if (given === 0 && !endedFailed) throw new Error("the turn ended with no answer");
+      // A turn that ends on a voice that failed is a failed turn: Retry is
+      // offered, and the queue and the files wait behind it. One that failed
+      // in the middle stands in the thread and the turn is done.
+      ok = !endedFailed;
+      if (ok && asked) turnFiles.current.delete(asked.id);
+      if (
+        ok &&
+        !temp &&
+        history.length === 0 &&
+        (answered ?? []).length === 0 &&
+        titleRef.current
+      ) {
+        void Promise.resolve(titleRef.current({ text, answer: firstWords }))
           .then((title) => (title?.trim() ? rename(id, title.trim()) : undefined))
           .catch(() => {
             /* the derived title stays */
@@ -453,6 +506,7 @@ export function useChatApp({
             id: newId("m"),
             role: "assistant",
             content: soFar.text,
+            ...(soFar.speaker ? { speaker: soFar.speaker } : {}),
           };
           push(id, message);
           save(id, message);
@@ -553,8 +607,16 @@ export function useChatApp({
     const lastUser = [...kept].reverse().find((m) => m.role === "user");
     if (!lastUser) return;
     setThreadsNow((t) => ({ ...t, [id]: kept }));
-    const history = kept.slice(0, kept.indexOf(lastUser));
-    void runTurn(id, lastUser.content, turnFiles.current.get(lastUser.id) ?? [], history);
+    const at = kept.indexOf(lastUser);
+    // What other voices already answered to this message stays in the
+    // thread, and the transport is told, so a group goes on from there.
+    void runTurn(
+      id,
+      lastUser.content,
+      turnFiles.current.get(lastUser.id) ?? [],
+      kept.slice(0, at),
+      kept.slice(at + 1),
+    );
   };
 
   const newChat = () => {

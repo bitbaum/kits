@@ -25,6 +25,22 @@ export type ChatTurn = {
      *  `stopKeepsPartial` — `false` while the text so far is unchecked (Heidi's
      *  variety gate), `true` once it is. Call it any time before the turn ends. */
     stopKeepsPartial: (keep: boolean) => void;
+    /**
+     * One finished answer while the turn goes on, for a message that several
+     * voices answer (a group of bots, an agent and its reviewer): each is its
+     * own message in the thread, with its `speaker`, kept like any answer, and
+     * the live line starts again for the next voice. A voice that could not
+     * answer is `answer({ content: "", failed: true, failure, speaker })`: its
+     * failed line stands in its own name and the others go on. Resolve with the
+     * last answer, or with nothing when every answer went through here.
+     */
+    answer: (message: ChatTurnResult) => void;
+    /** True when the person pressed Retry: the same message goes again. */
+    retry: boolean;
+    /** In a retry, the answers this message already has (the voices that did
+     *  answer before one failed): a transport goes on from them, not from the
+     *  start. Empty on a first send. */
+    answered: ChatMessageData[];
 };
 /**
  * Throw this from a transport to say why a turn failed in the reader's
@@ -77,9 +93,11 @@ export type ChatTurnResult = string | (Omit<ChatMessageData, "id" | "role"> & {
 });
 /**
  * The product's one job: send a turn and resolve with the answer. Throw to
- * show a failed turn with Retry. Streaming is `turn.update`.
+ * show a failed turn with Retry. Streaming is `turn.update`. A message that
+ * several voices answer gives each through `turn.answer` and may resolve with
+ * nothing; a turn that ends with no answer at all is a failed turn.
  */
-export type ChatTransport = (turn: ChatTurn) => Promise<ChatTurnResult>;
+export type ChatTransport = (turn: ChatTurn) => Promise<ChatTurnResult | void>;
 export type ChatAppProblem = "load" | "save" | "open";
 type Queued = {
     id: string;

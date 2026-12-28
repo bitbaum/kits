@@ -215,6 +215,9 @@ export type ChatAppProps = {
     ) => ReactNode;
     /** A long answer stays at its beginning; see ChatThread. */
     readFromQuestion?: boolean;
+    /** Say who speaks above each answer; see ChatThread. Default: when more
+     *  than one speaker appears in the thread. */
+    showSpeakers?: boolean;
     /** After the last turn, inside the thread (a pending action, a picker). */
     after?: ReactNode | ((messages: readonly ChatMessageData[]) => ReactNode);
     renderers?: RichRenderers;
@@ -303,6 +306,14 @@ export type ChatAppProps = {
    *  Read the list from `onListChange`; open and start chats through the
    *  handle (`openConversation`, `newChat`). Default false. */
   hostList?: boolean;
+  /**
+   * One conversation and no others: a group, a room, a thread under a thing.
+   * `conversationId` names it and the store answers for it. There is no chat
+   * list, no New chat and no Temporary chat here, and renaming or deleting it
+   * is the product's (its own details screen), not this header's menu.
+   * Default false.
+   */
+  single?: boolean;
   /** The chat list as it changes: rows, load state, the open chat and the
    *  chats with a turn running. Called on every change, `hostList` or not. */
   onListChange?: (list: ChatListState) => void;
@@ -397,6 +408,7 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
     historySlot,
     historyEmpty,
     hostList = false,
+    single = false,
     onListChange,
   }: ChatAppProps,
   ref,
@@ -590,8 +602,10 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
   }, [expanded]);
   useViewportHeight(rootRef, fill === "viewport" || expanded);
   const railWide = useMediaQuery(railQuery);
-  // A host-drawn list: neither rail nor drawer, as if always wide.
-  const wide = hostList || railWide;
+  // A host-drawn list, or one conversation with no list at all: neither rail
+  // nor drawer, as if always wide.
+  const noList = hostList || single;
+  const wide = noList || railWide;
 
   // `app.busyIds` is a new Set every render: the effect keys on its members,
   // so a host that stores the list in state does not render forever.
@@ -663,7 +677,7 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const menu: MenuItem[] = [];
-  if (temporaryChats)
+  if (temporaryChats && !single)
     menu.push({
       label: labels.temporary,
       checked: app.temporary,
@@ -674,7 +688,7 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
       label: labels.share,
       onSelect: () => onShare({ id: app.activeId!, title, messages: app.messages }),
     });
-  if (inStored) {
+  if (inStored && !single) {
     if (app.pin)
       menu.push({
         label: current.pinned ? labels.unpin : labels.pin,
@@ -755,15 +769,17 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
           {expanded ? <IconCollapse /> : <IconExpand />}
         </button>
       )}
-      <button
-        type="button"
-        className="ck-glass ck-app-icon"
-        aria-label={labels.newChat}
-        title={labels.newChat}
-        onClick={app.newChat}
-      >
-        <IconNewChat />
-      </button>
+      {!single && (
+        <button
+          type="button"
+          className="ck-glass ck-app-icon"
+          aria-label={labels.newChat}
+          title={labels.newChat}
+          onClick={app.newChat}
+        >
+          <IconNewChat />
+        </button>
+      )}
       {menu.length > 0 && <HeaderMenu label={labels.more} items={menu} />}
     </>
   );
@@ -862,7 +878,7 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
 
   return (
     <div ref={rootRef} className={cls.join(" ")}>
-      {hostList ? null : wide ? (
+      {noList ? null : wide ? (
         <aside className="ck-app-rail">{history}</aside>
       ) : (
         <dialog
@@ -908,6 +924,7 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
           }
           renderBefore={thread?.renderBefore}
           readFromQuestion={thread?.readFromQuestion}
+          showSpeakers={thread?.showSpeakers}
           speaker={thread?.speaker}
           share={thread?.share}
           onFeedback={
