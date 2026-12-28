@@ -47,6 +47,12 @@ fi
 
 manifest() { node -p "require('./packages/$1/package.json').$2"; }
 
+# What became of each package, one line each, for the job that tells the
+# owner (scripts/publish-report.mjs): published, already (on npm), trust (npm
+# does not trust this job for it), failed (anything else). Written only when
+# the workflow names a file for it.
+note() { [ -z "${PUBLISH_RESULT:-}" ] || printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >>"$PUBLISH_RESULT"; }
+
 targets=()
 if [ -n "$NAMED" ]; then
   for folder in $NAMED; do
@@ -88,11 +94,11 @@ rc=0
 sent=()
 for t in "${targets[@]}"; do
   PKG="${t% *}"; VER="${t#* }"; DIR="packages/$PKG"
-  [[ "$PKG" =~ ^[a-z0-9][a-z0-9-]*$ ]] && [ -f "$DIR/package.json" ] || { echo "no package at $DIR"; rc=1; continue; }
+  [[ "$PKG" =~ ^[a-z0-9][a-z0-9-]*$ ]] && [ -f "$DIR/package.json" ] || { echo "no package at $DIR"; note failed "$PKG" "" "$VER"; rc=1; continue; }
   NAME=$(manifest "$PKG" name)
-  [ "$(manifest "$PKG" version)" = "$VER" ] || { echo "$DIR/package.json is not $VER"; rc=1; continue; }
-  [ "$(manifest "$PKG" 'private === true')" = false ] || { echo "$NAME is private: it is not published"; rc=1; continue; }
-  if published "$NAME" "$VER"; then echo "$NAME@$VER is already on npm"; continue; fi
+  [ "$(manifest "$PKG" version)" = "$VER" ] || { echo "$DIR/package.json is not $VER"; note failed "$PKG" "$NAME" "$VER"; rc=1; continue; }
+  [ "$(manifest "$PKG" 'private === true')" = false ] || { echo "$NAME is private: it is not published"; note failed "$PKG" "$NAME" "$VER"; rc=1; continue; }
+  if published "$NAME" "$VER"; then echo "$NAME@$VER is already on npm"; note already "$PKG" "$NAME" "$VER"; continue; fi
   if [ "$CI" = github ]; then
     # npm refuses a publish from GitHub whose package.json names another
     # repository, with an error that does not say so. Say it here, before.
@@ -100,7 +106,7 @@ for t in "${targets[@]}"; do
     case "$URL" in
       *"github.com/$GITHUB_REPOSITORY" | *"github.com/$GITHUB_REPOSITORY.git") ;;
       *) echo "$NAME: package.json \"repository\" is \"$URL\". npm publishes from here only when it names github.com/$GITHUB_REPOSITORY (with \"directory\": \"$DIR\")."
-         rc=1; continue ;;
+         note failed "$PKG" "$NAME" "$VER"; rc=1; continue ;;
     esac
   fi
   echo "=== publishing $NAME@$VER"
@@ -119,13 +125,15 @@ for t in "${targets[@]}"; do
     # Two runs for one release (its tag and its push) may both get here: the
     # one that comes second is told the version is there, which is the aim.
     if grep -q 'cannot publish over the previously published versions' /tmp/publish.log 2>/dev/null; then
-      echo "$NAME@$VER is on npm: another run published it"; continue
+      echo "$NAME@$VER is on npm: another run published it"; note already "$PKG" "$NAME" "$VER"; continue
     fi
     echo "$NAME@$VER: publish failed"
+    why=failed
     # ENEEDAUTH here is never a login problem: npm has no trust for this job on
     # this package (it still trusts the other CI, or none). Say the fix, and
     # name the script for the CI this is.
     if grep -q ENEEDAUTH /tmp/publish.log 2>/dev/null; then
+      why=trust
       echo "FIX: npm does not trust this ${CI} job for $NAME. On the laptop, in kits:"
       echo "       scripts/trust-${CI}.sh $PKG    (one security-key tap)"
       if [ "$CI" = github ]; then
@@ -135,8 +143,8 @@ for t in "${targets[@]}"; do
         echo "     then re-run this job, or push the tag $PKG-v$VER."
       fi
     fi
-    rc=1; continue; }
-  sent+=("$NAME $VER")
+    note "$why" "$PKG" "$NAME" "$VER"; rc=1; continue; }
+  sent+=("$NAME $VER $PKG")
 done
 # npm answers "being processed" first; a version shows up within minutes.
 # Waited for once, for all of them together: one after the other, four
@@ -146,10 +154,14 @@ for i in $(seq 1 30); do
   [ ${#sent[@]} -gt 0 ] || break
   still=()
   for s in "${sent[@]}"; do
-    if published "${s% *}" "${s#* }"; then echo "${s% *}@${s#* } is on npm"; else still+=("$s"); fi
+    read -r name ver pkg <<<"$s"
+    if published "$name" "$ver"; then echo "$name@$ver is on npm"; note published "$pkg" "$name" "$ver"; else still+=("$s"); fi
   done
   sent=("${still[@]}")
   [ ${#sent[@]} -eq 0 ] || sleep 10
 done
-for s in "${sent[@]}"; do echo "${s% *}@${s#* } not visible on npm after 5 min"; rc=1; done
+for s in "${sent[@]}"; do
+  read -r name ver pkg <<<"$s"
+  echo "$name@$ver not visible on npm after 5 min"; note failed "$pkg" "$name" "$ver"; rc=1
+done
 exit $rc
