@@ -135,7 +135,7 @@ export type UseChatAppOptions = {
  */
 export declare function useChatApp({ store, transport, makeTitle, conversationId, onConversationChange, rememberKey, stopKeepsPartial, failureMessage, onTemporaryEnd, restore, }: UseChatAppOptions): {
     list: ConversationSummary[];
-    listState: "error" | "loading" | "ready";
+    listState: "error" | "ready" | "loading";
     /** The list has loaded (or failed) and the reopened chat is chosen. */
     ready: boolean;
     whenReady: () => Promise<void>;
@@ -154,6 +154,7 @@ export declare function useChatApp({ store, transport, makeTitle, conversationId
     problem: ChatAppProblem | null;
     clearProblem: () => void;
     send: (text: string, attachments?: Attachment[], options?: SendOptions) => Promise<boolean>;
+    say: (role: "user" | "assistant", content: string) => Promise<void>;
     stop: () => void;
     retry: () => void;
     open: (id: string) => void;

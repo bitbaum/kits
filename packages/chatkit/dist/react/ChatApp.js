@@ -13,6 +13,8 @@ import { ChatHistory } from "./ChatHistory.js";
 import { useViewportHeight } from "./hooks.js";
 import { IconCollapse, IconExpand, IconGhost, IconMenu, IconMore, IconNewChat, IconWaveform, IconX, } from "./icons.js";
 import { VoiceMode } from "./VoiceMode.js";
+import { LiveVoice } from "./LiveVoice.js";
+import { liveVoiceSupported } from "../live-audio.js";
 import { useChatApp, } from "./use-chat-app.js";
 export const DEFAULT_CHAT_APP_LABELS = {
     chats: "Chats",
@@ -223,6 +225,16 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
         setTalking(false);
     }).current;
     const talkOptions = typeof talk === "object" ? talk : {};
+    // A live call where the product offers one and the device can hold one.
+    const [canLive, setCanLive] = useState(false);
+    useEffect(() => setCanLive(liveVoiceSupported()), []);
+    const liveTalk = (canLive && talkOptions.live) || null;
+    const liveNow = useRef(liveTalk);
+    liveNow.current = liveTalk;
+    const liveLine = useRef((line) => {
+        void appNow.current.say(line.role, line.text);
+        liveNow.current?.onLine?.(line);
+    }).current;
     // The arrival, once — StrictMode's rehearsal mount included (`taken` is
     // kept across it), and only after the list is in so nothing moves it.
     const taken = useRef(false);
@@ -404,7 +416,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
                             fill: (text) => fillBox(text),
                         })
                         : undefined, renderBefore: thread?.renderBefore, readFromQuestion: thread?.readFromQuestion, showSpeakers: thread?.showSpeakers, speaker: thread?.speaker, share: thread?.share, onFeedback: onFeedback ? (f) => onFeedback({ ...f, conversationId: app.stored }) : undefined, labels: thread?.labels, empty: empty ??
-                        (starters && starters.length > 0 ? (_jsx(ChatStarters, { starters: starters, title: startersTitle, onPick: (text) => void app.send(text) })) : (_jsx("div", { className: "ck-starters", children: startersTitle && _jsx("div", { className: "ck-starters-title", children: startersTitle }) }))), children: typeof thread?.after === "function" ? thread.after(app.messages) : thread?.after }, app.activeId ?? (app.temporary ? "temporary" : "new")) }), talk && (_jsx(VoiceMode, { open: talking, onClose: endTalk, name: name || undefined, onTurn: speakTurn, dictation: typeof composer?.voice === "object" ? composer.voice : undefined, speaker: talkOptions.speaker, labels: talkOptions.labels }))] }));
+                        (starters && starters.length > 0 ? (_jsx(ChatStarters, { starters: starters, title: startersTitle, onPick: (text) => void app.send(text) })) : (_jsx("div", { className: "ck-starters", children: startersTitle && _jsx("div", { className: "ck-starters-title", children: startersTitle }) }))), children: typeof thread?.after === "function" ? thread.after(app.messages) : thread?.after }, app.activeId ?? (app.temporary ? "temporary" : "new")) }), talk && liveTalk && (_jsx(LiveVoice, { open: talking, onClose: endTalk, name: name || undefined, connect: liveTalk.connect, onLine: liveLine, labels: liveTalk.labels })), talk && !liveTalk && (_jsx(VoiceMode, { open: talking, onClose: endTalk, name: name || undefined, onTurn: speakTurn, dictation: typeof composer?.voice === "object" ? composer.voice : undefined, speaker: talkOptions.speaker, labels: talkOptions.labels }))] }));
 });
 /** The wire shape only: a preview URL never leaves the page. */
 function stripPreview(a) {

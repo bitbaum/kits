@@ -1012,6 +1012,58 @@ in the header and every spoken turn is a turn of the open chat (give
 
 `useVoiceMode` is the loop without the screen; `voiceModeReducer` is its rules.
 
+### Live voice — a call with nothing to press
+
+Voice mode takes turns, which works over any chat and costs next to nothing.
+A live call hands the sound itself to a speech model at a provider: the
+microphone stays open, the answer starts at once, and speaking over it stops
+it. xAI and OpenAI both speak the protocol read here.
+
+Whose key pays is the product's decision, made on its server. The key never
+reaches a browser; a token that opens one call does:
+
+```ts
+// The product's route. `apiKey` is the person's own key, or the product's for a paid plan.
+import { createLiveVoiceTicket, pickLiveVoiceModel } from "@bitbaum/chatkit";
+
+const ticket = await createLiveVoiceTicket({
+  provider: "xai", // or "openai"
+  apiKey,
+  instructions: bot.instructions,
+  model: pickLiveVoiceModel("xai", idsFromTheProvidersModelList) ?? undefined,
+  language: "de",
+});
+return Response.json(ticket);
+```
+
+```tsx
+// The chat. Leave `live` out and the Talk button opens voice mode as before.
+<ChatApp
+  talk={{
+    speaker,
+    live: {
+      connect: async () => {
+        const res = await fetch("/api/voice/live", { method: "POST" });
+        if (res.status === 409) throw new LiveVoiceUnavailable("Add your own key to talk live.");
+        return res.json();
+      },
+      onLine: (line) => saveToMyServer(line), // only if your server keeps its own transcript
+    },
+  }}
+/>
+```
+
+What is said lands in the open chat and its store, in the order it was said
+(a provider reports the question after the answer has begun; the lines are
+put right). A call ends in words when there is no ticket (`LiveVoiceUnavailable`
+carries the product's own), when the microphone is refused and when the line
+drops, and the microphone is closed each time. `LiveVoice` is the screen
+alone, `useLiveVoice` the call without a screen, `createLiveVoiceReader` and
+`liveVoiceReducer` its rules; `openLiveMic` and `createLivePlayer` are the
+sound. The model at the provider has the chat's instructions and not its
+tools: what a bot can do with its connections, it does in a typed or
+turn-taking chat.
+
 ### Under every answer — Copy, Listen, Share
 
 `AnswerActions` is the row under an answer, the same in every product:
