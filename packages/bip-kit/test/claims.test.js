@@ -10,10 +10,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   checkClaims,
   developmentFromMarkdown,
+  findingLine,
   linkDevelopment,
   plainText,
   roadmapFromRegister,
   roadmapIndex,
+  wholeOccurrences,
 } from "../dist/index.js";
 import { globToRegExp, runClaimsCheck, withoutExcluded } from "../dist/node/index.js";
 import { RoadmapDocument, StatusLabel } from "../dist/react/index.js";
@@ -830,4 +832,360 @@ test("a 0.16.0 register is read as before", async () => {
   assert.deepEqual(result.findings, []);
   assert.equal(result.exit, 0);
   assert.equal(result.excluded, 0);
+});
+
+// ── 0.18.0: what the second product to adopt the check found ─────────────────
+
+const measuredOn = { where: "README, the desktop test, 60 s, two runs", date: "2026-12-19" };
+
+test("a listed number is found only as a whole figure", () => {
+  assert.deepEqual(wholeOccurrences("READ = 500; READ = 5000;", "= 500"), [5]);
+  assert.deepEqual(wholeOccurrences("165% and 1.65% and 65%", "65%"), [19]);
+  assert.deepEqual(wholeOccurrences("1,500 and 500.5 and 500. And 500", "500"), [20, 29]);
+  // An end of the phrase that is no digit ends the figure by itself.
+  assert.deepEqual(wholeOccurrences("READ = 500;", "READ = 500;"), [0]);
+  assert.deepEqual(wholeOccurrences("under 1% of one core", "under 1% of one core"), [0]);
+
+  const register = (say) => ({ measured: ["= \\d+"], numbers: [{ say, ...measuredOn }] });
+  assert.deepEqual(check(register("READ = 500"), { "a.ts": "const READ = 500;" }), []);
+  // The figure gained a digit: the old one is on no page any more, the new one is not listed.
+  const grown = check(register("READ = 500"), { "a.ts": "const READ = 5000;" });
+  assert.deepEqual(
+    grown.map((f) => [f.kind, f.say]),
+    [
+      ["number-incomplete", 'the list has the number "READ = 500", which no page says'],
+      ["number-unlisted", 'says "= 5000", a measured figure the list of numbers does not have'],
+    ],
+  );
+  // Listed with the semicolon that ends the line, as before: still right, both ways.
+  assert.deepEqual(check(register("READ = 500;"), { "a.ts": "const READ = 500;" }), []);
+  assert.deepEqual(kinds(check(register("READ = 500;"), { "a.ts": "const READ = 5000;" })), [
+    "number-incomplete",
+    "number-unlisted",
+  ]);
+  // The same for a share, and for a phrase that is listed as no measurement.
+  const share = { numbers: [{ say: "65%", ...measuredOn }] };
+  assert.deepEqual(check(share, { "a.html": "<p>65% of them</p>" }), []);
+  assert.deepEqual(kinds(check(share, { "a.html": "<p>165% of them</p>" })), [
+    "number-incomplete",
+    "number-unlisted",
+  ]);
+  const quoted = { notMeasured: { "40%": "A figure of the statistics office, linked beside it." } };
+  assert.deepEqual(check(quoted, { "a.html": "<p>40% of residents</p>" }), []);
+  assert.deepEqual(kinds(check(quoted, { "a.html": "<p>2.40% of residents</p>" })), [
+    "number-unlisted",
+  ]);
+});
+
+test("a roadmap id that a claim names is on the roadmap, whatever the claim's state", () => {
+  const preview = (roadmapId) => ({
+    claims: [{ id: "sync", state: "preview", roadmap: roadmapId, proof: { path: "src/sync.ts" } }],
+  });
+  const found = check(preview("gone"), { "a.html": "" });
+  assert.deepEqual(
+    found.map((f) => [f.kind, f.say]),
+    [["roadmap-disagrees", 'sync points at "gone", which is not on the roadmap']],
+  );
+  // A preview may point at an item that has shipped or one that has not.
+  assert.deepEqual(check(preview("phone-app"), { "a.html": "" }), []);
+  assert.deepEqual(check(preview("play"), { "a.html": "" }), []);
+  // And a product with no roadmap has no item to point at.
+  assert.deepEqual(
+    kinds(checkClaims({ register: preview("play"), roadmap: null, pages: {}, exists: () => true })),
+    ["roadmap-disagrees"],
+  );
+});
+
+test("a proof may be several files, and each has to be there", () => {
+  const register = {
+    claims: [
+      {
+        id: "plays",
+        state: "works",
+        proof: { test: ["test/a.test.ts", "test/b.test.ts"], path: ["src/player.ts"] },
+      },
+    ],
+  };
+  const there = new Set(["test/a.test.ts", "src/player.ts"]);
+  const found = checkClaims({
+    register,
+    roadmap,
+    pages: { "a.html": "" },
+    exists: (path) => there.has(path),
+  });
+  assert.deepEqual(
+    found.map((f) => [f.kind, f.file]),
+    [["proof-gone", "test/b.test.ts"]],
+  );
+  assert.deepEqual(check(register, { "a.html": "" }), []);
+  // One file as a plain string still works; an empty list shows nothing.
+  assert.deepEqual(
+    check({ claims: [{ id: "a", state: "works", proof: { test: "t.js" } }] }, { "a.html": "" }),
+    [],
+  );
+  const none = check(
+    { claims: [{ id: "a", state: "works", proof: { test: [], path: [] } }] },
+    { "a.html": "" },
+  );
+  assert.match(none[0].say, /nothing is named that shows it/);
+});
+
+test("a finding about the list itself names the list's file, and the line of the entry", () => {
+  const register = {
+    facts: { worlds: { value: 12 }, licence: { values: ["MIT", "ISC"] } },
+    claims: [
+      { id: "plays", state: "works" },
+      { id: "phone", state: "planned", say: "An app for the phone" },
+    ],
+    numbers: [{ say: "under 1% of one core", where: "", date: "soon" }],
+    exceptions: { stale: "Nothing uses this." },
+    measured: ["(unclosed"],
+  };
+  const registerText = JSON.stringify(register, null, 2);
+  const lineOfText = (needle) =>
+    registerText.slice(0, registerText.indexOf(needle)).split("\n").length;
+  const found = checkClaims({
+    register,
+    roadmap,
+    pages: { "a.html": "<p>hello</p>" },
+    exists: () => true,
+    counted: { worlds: 8 },
+    registerFile: "data/claims.json",
+    registerText,
+  });
+  assert.ok(found.length >= 9);
+  for (const f of found) assert.equal(f.file, "data/claims.json", f.say);
+  const at = (part) => found.find((f) => f.say.includes(part))?.line;
+  assert.equal(at("plays is said to work"), lineOfText('"id": "plays"'));
+  assert.equal(at("names no roadmap item"), lineOfText('"id": "phone"'));
+  assert.equal(at("no page says"), lineOfText('"id": "phone"'));
+  assert.equal(at("the repository has 8"), lineOfText('"worlds":'));
+  assert.equal(at("gives no reason why more than one"), lineOfText('"licence":'));
+  assert.equal(at("does not say where"), lineOfText('"under 1% of one core"'));
+  assert.equal(at('the exception "stale"'), lineOfText('"stale":'));
+  assert.equal(at("cannot be read"), lineOfText('"(unclosed"'));
+  assert.equal(
+    findingLine(found.find((f) => f.say.includes("names no roadmap item"))).split("  ")[0],
+    `data/claims.json:${lineOfText('"id": "phone"')}`,
+  );
+  // Without the file nothing is added: a caller that hands over only the parsed list gets what it got.
+  const bare = checkClaims({ register, roadmap, pages: { "a.html": "" }, exists: () => true });
+  assert.ok(bare.every((f) => f.file === undefined && f.line === undefined));
+  // A finding on a page keeps the page; a proof that is gone keeps its own path.
+  const paged = checkClaims({
+    register: { claims: [{ id: "plays", state: "works", proof: { path: "src/gone.ts" } }] },
+    roadmap,
+    pages: { "a.html": label("planned") },
+    exists: () => false,
+    registerFile: "claims.json",
+    registerText: "{}",
+  });
+  assert.deepEqual(
+    paged.map((f) => f.file),
+    ["src/gone.ts", "a.html"],
+  );
+});
+
+test("the command: an entry of pages that matches no file is a finding, with the list's line", () => {
+  const claims = JSON.stringify(
+    { ...TRUE_PRODUCT["claims.json"], pages: ["site/*.html", "docs/*.md", "site/gone.html"] },
+    null,
+    2,
+  );
+  const out = run(product({ ...TRUE_PRODUCT, "claims.json": claims }));
+  assert.equal(out.status, 1, out.stdout + out.stderr);
+  const line = (needle) => claims.slice(0, claims.indexOf(needle)).split("\n").length;
+  assert.ok(
+    out.stdout.includes(
+      `claims.json:${line('"docs/*.md"')}  "pages" names docs/*.md, which matches no file`,
+    ),
+    out.stdout,
+  );
+  assert.ok(out.stdout.includes('"pages" names site/gone.html, which matches no file'));
+  assert.match(out.stdout, /claims: 2 finding\(s\) in 1 file\(s\)/);
+  // What the program counted differently is said at the fact's line.
+  const stale = run(
+    product({
+      ...TRUE_PRODUCT,
+      "worlds/c.nix": "",
+      "claims.json": JSON.stringify(TRUE_PRODUCT["claims.json"], null, 2),
+    }),
+  );
+  assert.match(
+    stale.stdout,
+    /^claims\.json:\d+ {2}worlds: the list says 2, the repository has 3$/m,
+  );
+});
+
+test("a product adds its own measured patterns without copying the package's", () => {
+  const pages = { "a.ts": "const READ = 500;\n// 3 seconds at the median" };
+  const also = check({ measuredAlso: ["\\bREAD = \\d+"] }, pages);
+  assert.deepEqual(
+    also.map((f) => [f.kind, f.line, f.say.split(",")[0]]),
+    [
+      ["number-unlisted", 2, 'says "3 seconds"'],
+      ["number-unlisted", 1, 'says "READ = 500"'],
+    ],
+  );
+  // `measured` still replaces the defaults, and `measuredAlso` adds to whichever is in force.
+  assert.deepEqual(kinds(check({ measured: ["\\bREAD = \\d+"] }, pages)), ["number-unlisted"]);
+  assert.equal(
+    check({ measured: ["\\bREAD = \\d+"], measuredAlso: ["\\d+ seconds"] }, pages).length,
+    2,
+  );
+  assert.deepEqual(kinds(check({ measuredAlso: ["(unclosed"] }, { "a.ts": "" })), ["register"]);
+});
+
+test("a promise word stands in a planned claim's sentence or on a linked label, when the list asks", () => {
+  const register = {
+    promiseWords: ["coming soon", "\\bnot (?:there|open) yet\\b"],
+    claims: [
+      {
+        id: "phone",
+        state: "planned",
+        say: "An app for the phone is coming soon.",
+        roadmap: "phone-app",
+      },
+      {
+        id: "plays",
+        state: "works",
+        say: "Playing a record: coming soon no longer.",
+        proof: { path: "p" },
+      },
+    ],
+  };
+  const fine = {
+    "index.html": `<p>An app for the phone is coming soon.</p>
+<p>The phone: <a data-status="planned" data-roadmap="phone-app" href="/roadmap#step-phone-app">Coming soon</a></p>
+<p>Playing a record: coming soon no longer.</p>`,
+  };
+  // The third is a sentence of a claim that works: it is no planned claim's, so it is found.
+  assert.deepEqual(
+    check(register, fine).map((f) => [f.kind, f.file, f.line]),
+    [["promise-unlisted", "index.html", 3]],
+  );
+  const found = check(register, {
+    "index.html": `<p>An app for the phone is coming soon.</p>\n<p>Sharing is Coming Soon, and the watch is not there yet.</p>
+<p><span data-status="planned">coming soon</span> <a data-status="planned" data-roadmap="nowhere">coming soon</a></p>`,
+  }).filter((f) => f.kind === "promise-unlisted");
+  assert.deepEqual(
+    found.map((f) => [f.line, f.say.split(",")[0]]),
+    [
+      [2, 'says "Coming Soon"'],
+      [3, 'says "coming soon"'],
+      [3, 'says "coming soon"'],
+      [2, 'says "not there yet"'],
+    ],
+  );
+  assert.match(
+    found[0].say,
+    /a promise that is in no planned claim's sentence and on no label that links to a roadmap item$/,
+  );
+  // A phrase that promises nothing is listed with its reason, as for a measured figure.
+  const spared = {
+    ...register,
+    notPromises: { "Coming Soon, and": "The name of a record; nothing of ours is promised." },
+  };
+  assert.deepEqual(
+    check(spared, {
+      "index.html":
+        "<p>An app for the phone is coming soon.</p><p>We play Coming Soon, and more.</p><p>Playing a record: coming soon no longer.</p>",
+    }).length,
+    1,
+  );
+  // By language, the finding says which; without the field nothing is looked for.
+  const german = check(
+    { promiseWords: { en: ["coming soon"], de: ["kommt bald"] } },
+    { "de.html": "<p>Die App kommt bald.</p>" },
+  );
+  assert.deepEqual(
+    german.map((f) => [f.kind, f.say.split(",")[0]]),
+    [["promise-unlisted", 'says "kommt bald" (de)']],
+  );
+  assert.deepEqual(check({ claims: [] }, { "a.html": "<p>coming soon</p>" }), []);
+  assert.deepEqual(kinds(check({ promiseWords: ["(unclosed"] }, { "a.html": "" })), ["register"]);
+});
+
+test("a product's own label markup covers its promise words too", () => {
+  const register = {
+    roadmap: { "rm-phone": { state: "plan", text: "The phone" } },
+    labels: OWN_LABELS,
+    promiseWords: ["coming soon"],
+  };
+  const page = (html) =>
+    checkClaims({
+      register,
+      roadmap: roadmapFromRegister(register.roadmap, OWN_LABELS.kinds),
+      pages: { "a.html": html },
+      exists: () => true,
+    });
+  assert.deepEqual(page('<a class="st st-plan" href="mission.html#rm-phone">Coming soon</a>'), []);
+  assert.deepEqual(
+    kinds(page('<a class="st st-plan" href="mission.html#rm-phone">planned</a> and coming soon')),
+    ["promise-unlisted"],
+  );
+});
+
+test("a number may say how long it stands, and is found when it is older", () => {
+  const number = (extra) => ({
+    numbers: [{ say: "under 1% of one core", ...measuredOn, ...extra }],
+  });
+  const pages = { "a.html": "<p>under 1% of one core</p>" };
+  const on = (today, extra) => check(number(extra), pages, { today });
+  assert.deepEqual(on("2027-02-17", { maxAgeDays: 60 }), [], "60 days old is not older than 60");
+  const old = on("2027-02-18", { maxAgeDays: 60 });
+  assert.deepEqual(
+    old.map((f) => [f.kind, f.say]),
+    [
+      [
+        "number-old",
+        'the number "under 1% of one core" was measured on 2026-12-19, 61 days ago; the list lets it stand 60 days',
+      ],
+    ],
+  );
+  // Without the field a number never ages; with nonsense in it the list is at fault.
+  assert.deepEqual(on("2031-01-01", {}), []);
+  assert.deepEqual(kinds(on("2027-01-01", { maxAgeDays: "sixty" })), ["register"]);
+  assert.deepEqual(on("2026-12-19", { maxAgeDays: 0 }), []);
+});
+
+test("the command: an old number exits 1 and says how old, at its line in the list", async () => {
+  const claims = JSON.stringify(
+    {
+      pages: ["site/*.html"],
+      numbers: [
+        {
+          say: "under 1% of one core",
+          where: measuredOn.where,
+          date: "2020-01-01",
+          maxAgeDays: 30,
+        },
+      ],
+    },
+    null,
+    2,
+  );
+  const root = product({ "claims.json": claims, "site/index.html": "<p>under 1% of one core</p>" });
+  const fresh = await runClaimsCheck({ root, today: "2020-01-31" });
+  assert.equal(fresh.exit, 0);
+  const old = await runClaimsCheck({ root, today: "2020-03-01" });
+  assert.equal(old.exit, 1);
+  assert.deepEqual(
+    old.findings.map((f) => [f.kind, f.file, f.line, f.say.split(";")[0]]),
+    [
+      [
+        "number-old",
+        "claims.json",
+        7,
+        'the number "under 1% of one core" was measured on 2020-01-01, 60 days ago',
+      ],
+    ],
+  );
+  // The command itself ages against today.
+  const out = run(root);
+  assert.equal(out.status, 1, out.stdout);
+  assert.match(
+    out.stdout,
+    /^claims\.json:7 {2}the number "under 1% of one core" was measured on 2020-01-01, \d+ days ago/m,
+  );
 });

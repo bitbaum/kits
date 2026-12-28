@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.18.0 — 2026-12-28
+
+For Heidi, the second product to put the claims check into its `verify`: one
+bug, and what it still had to hold in a test of its own.
+
+- **Fixed: a listed number is found only as a whole figure.** `= 500` was
+  found in `= 5000`, so a figure that gained a digit was not caught. A phrase
+  whose end is a digit no longer runs on into another digit, nor into a point
+  or comma and a digit. A figure listed with the mark that ends it (`= 500;`)
+  is read as before. The same holds for `notMeasured`.
+- **A roadmap id that a claim names is on the roadmap, whatever the state.**
+  A `preview` claim that pointed at no item was passed over.
+- **An entry of `pages` that matches no file is a finding.** When one of
+  several matched nothing, the rest were read and nothing was said.
+- **A proof may be several files**: `proof.test` and `proof.path` take a
+  string or a list, and each file must be there.
+- **A finding about the list itself names the list's file and line**: a
+  claim, a fact, a number, an exception, a pattern. `checkClaims` takes
+  `registerFile` and `registerText` for it; `bip-claims check` passes them.
+- **`measuredAlso`**: a product's own patterns beside the defaults.
+  `measured` still replaces them.
+- **`promiseWords`** (and `notPromises`): "coming soon" may stand only in the
+  sentence of a planned or idea claim, or on a label that links to a roadmap
+  item. The finding is `promise-unlisted`. Looked for only when the list has
+  the field.
+- **`maxAgeDays` on a number**: past that many days the check says how old
+  the figure is (`number-old`). `today` on `checkClaims` and `runClaimsCheck`
+  sets the day it is aged against.
+
+A 0.17.0 `claims.json` is read as before: checked on the live lists of the
+Tlonix site and of Heidi, which both still pass. New exports:
+`wholeOccurrences`, `placeInRegister`. The README lists what the check cannot
+hold yet ("Not yet").
+
 ## 0.17.0 — 2026-12-26
 
 For the Tlonix site, the first product to put the claims check into its
