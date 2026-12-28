@@ -6,7 +6,14 @@ const guides = {
   coach: {
     problem: 'Too much to remember?',
     steps: [
-      { path: '/', spot: 'next', task: 'See who waits', text: 'The list says who waits.' },
+      {
+        path: '/',
+        spot: 'next',
+        task: 'See who waits',
+        text: 'The list says who waits.',
+        points: ['The oldest is on top'],
+        try: 'Open one.',
+      },
       { path: '/people', spot: 'person', task: 'Answer them', text: 'One press answers.' },
     ],
   },

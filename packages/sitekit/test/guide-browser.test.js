@@ -63,6 +63,9 @@ for (const width of [390, 1440]) {
     assert.deepEqual(small, []);
     await press('With sound');
     await card.getByText('See who waits').waitFor();
+    // Points stand open where there is room and wait folded on a phone.
+    assert.equal(await card.getByText('The oldest is on top').isVisible(), width > 1000);
+    await card.getByText('Open one.').waitFor();
     // The part it is about is ringed and not underneath the card.
     const spot = page.locator('[data-guide="next"]');
     await spot.waitFor();

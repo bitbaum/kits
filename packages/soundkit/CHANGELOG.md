@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.28.0 — 2026-12-28
+
+Music to fall asleep to does not wake.
+
+- New: `suddenOf(data, rate)` measures how far the sounds of a recording stand out from what
+  was there before, and how fast they come: that, more than loudness or tempo, is what wakes
+  people. Kept as `Sound.sudden`.
+- New: `restOf(track)`, 0 to 1: how well one can fall asleep to it. Sudden sounds count most,
+  then a beat, a growing loudness, a voice, much that happens, and glare. `RESTFUL` is where
+  it begins.
+- Changed: a wish for sleep (`isForSleep`) is answered by that, in the five languages. What
+  wakes is left out, the set begins with its liveliest piece and ends with its stillest, and
+  it is rather short than filled up with something that wakes. Somebody who names a composer
+  or an instrument still gets them.
+
 ## 0.27.0 — 2026-12-28
 
 What cannot sound together is no longer laid over each other.

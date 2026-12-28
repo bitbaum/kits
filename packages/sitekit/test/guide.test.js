@@ -53,6 +53,35 @@ test('every way a guide breaks is named', () => {
     assert.ok(said.includes(part), `${part}\n---\n${said}`);
 });
 
+test('points and things to try are short, few, listed on the page and never spoken', () => {
+  const rich = {
+    ...guide,
+    steps: [step({ points: ['Who waits', 'Since when'], try: 'Send it.' }), step()],
+  };
+  assert.deepEqual(guideProblems({ coach: rich }), []);
+  assert.deepEqual(
+    voiceLines({ coach: rich }),
+    voiceLines({ coach: { ...guide, steps: [step(), step()] } }),
+  );
+  assert.match(
+    renderToStaticMarkup(h(GuideSteps, { guide: rich, words: GUIDE_WORDS.en })),
+    /Since when/,
+  );
+  const said = guideProblems({
+    coach: {
+      ...guide,
+      steps: [step({ points: ['a', 'b', 'c', 'd', ''] }), step({ try: 'x'.repeat(111) })],
+    },
+  }).join('\n');
+  for (const part of ['5 points', 'a point of 0', 'a point of 111'])
+    assert.ok(said.includes(part), said);
+});
+
+test('the opening card says how long it takes', () => {
+  assert.match(GUIDE_WORDS.en.length(5), /5 steps, about a minute/);
+  assert.match(GUIDE_WORDS.de.length(9), /9 Schritte, etwa 2 Minuten/);
+});
+
 test('walking on by yourself moves the guide one step, never more', () => {
   const at = (path) => (s) => s.path === path;
   assert.equal(currentStep(guide, 0, at('/people')), 1);
