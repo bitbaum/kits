@@ -398,8 +398,25 @@ export class TurnUnanswered extends ChainExhaustedError {
     this.name = "TurnUnanswered";
     this.reason = reason;
     this.retryAt = retryAt;
+    // A turn that asked NOBODY carries no failures, and the text a `ChainExhaustedError` has for
+    // that («every provider is missing its key») is true of one case only: a server without a
+    // link. For the others it sends whoever reads the log looking for a key that is there.
+    const why = failures.length === 0 ? NOBODY_ASKED[reason] : undefined;
+    if (why) {
+      const back =
+        retryAt === null ? "" : ` The first is back at ${new Date(retryAt).toISOString()}.`;
+      this.message = `${why}${back}`;
+    }
   }
 }
+
+/** What to say in a log when a turn ended without asking any link. `failed` keeps the inherited text. */
+const NOBODY_ASKED: Partial<Record<TurnUnansweredReason, string>> = {
+  gone: "No link was asked: the model this turn was to stay with is not in the chain.",
+  crowded: "No link was asked: every link is at its limit.",
+  deferred:
+    "No link was asked: nobody waits for this call, and the links are at their limit or were just refused elsewhere.",
+};
 
 export interface RunTurnOptions<T> extends Omit<PlanTurnOptions, "now" | "busyElsewhere"> {
   /** The links that may answer, as the product arranged them. */

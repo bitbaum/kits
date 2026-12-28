@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.48.1 — 2026-12-28
+
+- **A turn that asked nobody says so in its message.** `TurnUnanswered` took the text of `ChainExhaustedError`, which for a call without failures reads «every provider is missing its key». That is true of a server without any link and of nothing else: a call that stepped back (`deferred`), found every link at its limit (`crowded`) or could not stay with its model (`gone`) was logged as a missing key, and sent whoever read the log looking for one. The message now names what happened and, when a refusal said, when the first link is back. `reason` and `retryAt` are unchanged, and they stay what code should read.
+
 ## 1.48.0 — 2026-12-28
 
 - **`ask()` remembers a failed link for its limits only, unless told otherwise.** 1.47.0 kept everything in the one memory: a link that answered empty, did not answer within `timeoutMs` or failed sat out for the next caller, the product's chat included. That is right between calls that are alike and wrong for a short check: one that asks for 40 tokens gets an empty answer from a model that thinks first, and that would bench the model for ten minutes and more for the chat, where it may be the only one good enough for a task. By default `ask` now keeps what is true whatever is asked next (the wait a rate limit named, the day's free requests being spent, an output limit a refusal named, a model that is gone), which is what a bare `complete()` with a cooldown did. `remember: "faults"` keeps the rest too, and then an answer forgives it. A product that relied on 1.47.0 says `remember: "faults"`.

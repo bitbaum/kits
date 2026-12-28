@@ -317,6 +317,11 @@ test("told to stay with a pick that is not there, the turn ends as gone and asks
     const out = await runTurn({ ...opts, memory: createTurnMemory(), attempt }).catch((e) => e);
     assert.ok(out instanceof TurnUnanswered);
     assert.equal(out.reason, "gone");
+    // Nobody was asked, and the log says why: not that a key is missing.
+    assert.equal(
+      out.message,
+      "No link was asked: the model this turn was to stay with is not in the chain.",
+    );
   }
   assert.equal(asked, 0);
 });
