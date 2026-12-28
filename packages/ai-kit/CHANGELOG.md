@@ -6,6 +6,17 @@ dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
 
+## 1.45.0 — 2026-12-28
+
+- **`@bitbaum/ai-kit/market`: what a person has, what it costs, what else would do, and how to get it.** The package knew keys and prices per token; it knew nothing of the plans people pay for, the API money some plans bring along, or what is free. Now:
+  - `AI_OFFERS`: free tiers, plans and keys, each with its price, the page it was read on and the day; `staleOffers` names those due to be read again;
+  - `reach` says from the company's own terms whether another program may use a plan (a sign-in, only the company's own tool, only programs it named, or nothing said);
+  - `aiAccounts` puts together what a person has: `claudePlanWord` and `codexPlanWord` read the plan from what the tools say about their sign-in, one word and nothing else;
+  - `readBalance` asks a company about one key where it answers (OpenRouter, DeepSeek) and gives the page where it does not;
+  - `alternatives` lists what a person does not have and the product may use, by what it costs. There is no field by which a company could stand higher;
+  - `costOfWork` prices the same work at every model with a known price; `typicalCost` says what one question costs at one company, and keys are ordered by it.
+- **Prices read again on 28 December**: OpenAI's chat models, Claude Opus and Sonnet 5.6, DeepSeek.
+
 ## 1.44.1 — 2026-12-26
 
 - **`looksLikeSilence` knows five more captions.** "Merci.", "Grazie.", "Thank you for watching." and the subtitle community's credit in German and French: what Whisper writes over silence in French and Italian. They come from Skif's own copy of this list, which Skif now drops.

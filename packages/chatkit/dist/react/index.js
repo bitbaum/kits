@@ -21,6 +21,7 @@ export { VoiceMode, DEFAULT_VOICE_MODE_LABELS } from "./VoiceMode.js";
 export { Sheet, prefersSheet } from "./Sheet.js";
 export { ChatCorner, CORNER_PANEL_QUERY } from "./ChatCorner.js";
 export { ModelSheet, ModelPicker, ModelChip, DEFAULT_MODEL_SHEET_LABELS } from "./ModelSheet.js";
+export { AiMarket, DEFAULT_AI_MARKET_LABELS, moneyWords, smallMoney } from "./AiMarket.js";
 export { ProviderAppLimit } from "./ProviderAppLimit.js";
 export { ProviderConnections } from "./ProviderConnections.js";
 export { useModelOptions, modelChoiceStore, modelChoiceFields, ModelNudge, } from "./use-model-options.js";

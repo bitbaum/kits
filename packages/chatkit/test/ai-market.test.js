@@ -1,0 +1,121 @@
+/** The screen of the AI market: what is known is shown, and nothing else. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AiMarket, moneyWords, smallMoney } from "../dist/react/index.js";
+
+const company = (id, label) => ({ id, label, pages: { balance: `https://${id}.example/balance` } });
+const offer = (o) => ({
+  company: "a",
+  kind: "plan",
+  reach: "sign-in",
+  url: "https://a.example",
+  read: "2026-12-28",
+  ...o,
+});
+const draw = (props) =>
+  renderToStaticMarkup(createElement(AiMarket, { accounts: [], offers: [], ...props }));
+
+test("a plan with its price, its API money and how to claim it", () => {
+  const html = draw({
+    accounts: [
+      {
+        company: company("anthropic", "Anthropic"),
+        plan: offer({ id: "u", name: "Claude Ultra", price: { amount: 200, currency: "USD" } }),
+        planWord: "max_20x",
+        saidBy: "Claude Code",
+        hasKey: false,
+        credits: { usd: 200, how: "Link an organisation once.", url: "https://claim.example" },
+        balance: { state: "not-told" },
+      },
+    ],
+  });
+  for (const s of [
+    "Claude Ultra",
+    "$200 a month",
+    "As Claude Code says",
+    "$200 of API money",
+    "https://claim.example",
+    "https://anthropic.example/balance",
+  ])
+    assert.ok(html.includes(s), s);
+  assert.ok(!html.includes("tells the balance to no program"), "no key, no word about its balance");
+});
+
+test("a balance that was told, one that was not, and a plan nobody knows", () => {
+  const base = { plan: null, saidBy: null, credits: null };
+  const html = draw({
+    accounts: [
+      {
+        ...base,
+        company: company("d", "D"),
+        planWord: null,
+        hasKey: true,
+        balance: { state: "told", left: [{ amount: 110.5, currency: "CNY" }], freeLeftToday: 48 },
+      },
+      {
+        ...base,
+        company: company("e", "E"),
+        planWord: null,
+        hasKey: true,
+        balance: { state: "no-answer" },
+      },
+      {
+        ...base,
+        company: company("f", "F"),
+        planWord: "team_of_ten",
+        saidBy: "F tool",
+        hasKey: false,
+        balance: { state: "not-told" },
+      },
+    ],
+  });
+  for (const s of [
+    "110.50 CNY left",
+    "48 free requests left today",
+    "did not answer just now",
+    "team_of_ten",
+  ])
+    assert.ok(html.includes(s), s);
+});
+
+test("offers keep the order they come in; an unread price is not drawn; the way to get one is on it", () => {
+  const offers = [
+    offer({ id: "1", name: "First", kind: "free", price: { amount: 0, currency: "USD" } }),
+    offer({
+      id: "2",
+      name: "Second",
+      kind: "key",
+      reach: "key",
+      price: null,
+      typical: { from: { model: "s", usd: 0.001 }, to: { model: "l", usd: 0.08 } },
+    }),
+    offer({ id: "3", name: "Third", reach: "own-tool" }),
+  ];
+  const html = draw({ offers, onSignIn() {}, onAddKey() {} });
+  assert.deepEqual(
+    [...html.matchAll(/data-offer="(\d)"/g)].map((m) => m[1]),
+    ["1", "2", "3"],
+  );
+  assert.equal(
+    html.match(/<button/g).length,
+    2,
+    "a sign-in and a key; the third only has its page",
+  );
+  assert.ok(html.includes("A question costs about 0.1 cent to 8 cents"));
+  assert.ok(html.includes("Free") && html.includes("You pay for what you use"));
+  assert.ok(!/undefined|NaN/.test(html));
+  assert.equal(
+    draw({ offers }).match(/<button/g),
+    null,
+    "without a way to do it there is no button",
+  );
+});
+
+test("money is written as the company names it", () => {
+  assert.deepEqual(
+    [moneyWords(200, "USD"), moneyWords(14.99, "USD"), moneyWords(20, "CHF")],
+    ["$200", "$14.99", "CHF 20"],
+  );
+});

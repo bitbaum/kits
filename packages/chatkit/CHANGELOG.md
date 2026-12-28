@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.69.0 — 2026-12-28 — what AI you have, what it costs, and what else there is
+
+- **`<AiMarket accounts offers>`**: one screen for the plans, keys, API money and balances a person has at AI companies, and for what they do not have, in the order of what it costs. It takes `aiAccounts` and `alternatives` from `@bitbaum/ai-kit/market` as they are.
+- `onSignIn` and `onAddKey` put the way to get an offer on the offer itself; `more` adds a product's own lines to an account, such as what is left of a plan.
+- An unread price is not drawn, an unknown plan is shown in the tool's own word, and where a company tells a balance to no program there is the link to its page.
+
 ## 0.67.1 — 2026-12-26 — the corner is narrow on a wide screen too
 
 - The chips of an answer's sources ran past the edge of the corner panel: they shrink to it now, and a source's number no longer breaks in two.

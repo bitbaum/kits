@@ -78,6 +78,14 @@ export { Sheet, prefersSheet } from "./Sheet.js";
 export { ChatCorner, CORNER_PANEL_QUERY } from "./ChatCorner.js";
 export type { ChatCornerProps } from "./ChatCorner.js";
 export { ModelSheet, ModelPicker, ModelChip, DEFAULT_MODEL_SHEET_LABELS } from "./ModelSheet.js";
+export { AiMarket, DEFAULT_AI_MARKET_LABELS, moneyWords, smallMoney } from "./AiMarket.js";
+export type {
+  AiMarketLabels,
+  AiMarketProps,
+  MarketAccount,
+  MarketBalance,
+  MarketOffer,
+} from "./AiMarket.js";
 export { ProviderAppLimit } from "./ProviderAppLimit.js";
 export type { ProviderAppLimitProps } from "./ProviderAppLimit.js";
 export { ProviderConnections } from "./ProviderConnections.js";

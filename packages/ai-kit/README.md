@@ -530,6 +530,23 @@ server cannot reach the reader's `localhost`. `ai-kit/byok` is pure, so a
 settings UI can import the list; `ai-kit/seal` (AES-256-GCM, OrangeCat's
 scheme) is for storing a signed-in reader's key at rest.
 
+#### "What AI do I have, what does it cost, and what else is there?" — `ai-kit/market`
+
+```ts
+import { aiAccounts, alternatives, readBalance } from "@bitbaum/ai-kit/market";
+
+const mine = aiAccounts({
+  plans: [{ company: "anthropic", word: "max_20x", saidBy: "Claude Code" }],
+  keys: ["openrouter"],
+  balances: { openrouter: await readBalance("openrouter", key) }, // server, or the person's own computer
+});
+const others = alternatives(mine, "hosted"); // or "computer": decides which plans may be used
+```
+
+Draw both with `<AiMarket accounts offers>` from `@bitbaum/chatkit/react`. Offers
+come in the order of what they cost; each names the page and the day it was read,
+and `staleOffers(Date.now())` lists those due to be read again.
+
 #### "Does this key work, and what can it use?" — `ai-kit/byok-probe`
 
 ```ts
