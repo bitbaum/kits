@@ -75,10 +75,15 @@ test("drawn: a person's beats are drawn smooth, and a machine's stay as they are
   assert.notEqual(e, g);
   assert.equal(evened(g), e, "worked out once");
   const uneven = (b: readonly number[]) =>
-    b.slice(2).reduce((s, x, i) => s + Math.abs(x - 2 * (b[i + 1] as number) + (b[i] as number)), 0);
+    b
+      .slice(2)
+      .reduce((s, x, i) => s + Math.abs(x - 2 * (b[i + 1] as number) + (b[i] as number)), 0);
   assert.ok(uneven(e.beats) < 0.55 * uneven(g.beats), "it stumbles less than half as much");
   for (const [i, b] of e.beats.entries())
-    assert.ok(Math.abs(b - (g.beats[i] as number)) < 0.035, "and no beat is far from where it was struck");
+    assert.ok(
+      Math.abs(b - (g.beats[i] as number)) < 0.035,
+      "and no beat is far from where it was struck",
+    );
   const m = evenGrid(120, 60);
   assert.equal(evened(m), m);
   assert.ok(keepsTime(m) && keepsTime(g) && !keepsTime({ ...g, sure: 0.4 }));

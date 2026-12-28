@@ -354,7 +354,9 @@ export function hear(
       ? Math.min(1, 0.7 + (0.3 * (pulse.even - EVEN)) / 0.5)
       : 0.55 * Math.min(1, pulse.even / EVEN),
     beats,
-    sure: machine ? 1 : surenessOf(data, rate, evened({ beats, downs: bars.downs, bpm: 60 / typical }).beats),
+    sure: machine
+      ? 1
+      : surenessOf(data, rate, evened({ beats, downs: bars.downs, bpm: 60 / typical }).beats),
     chroma,
     low,
     loud,

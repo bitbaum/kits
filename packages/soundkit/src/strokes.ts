@@ -121,7 +121,10 @@ const SAME = 0.04;
  * each say by how much; and one that is itself struck is then put on its stroke.
  * There a loop begins, and there another recording is laid over it.
  */
-export function onStrokes(beats: readonly number[], strokes: { at: number; db: number }[]): number[] {
+export function onStrokes(
+  beats: readonly number[],
+  strokes: { at: number; db: number }[],
+): number[] {
   let from = 0;
   const own = beats.map((b) => {
     while (from < strokes.length && (strokes[from] as { at: number }).at < b - NEAR) from++;

@@ -208,8 +208,7 @@ export function createDeck(o: DeckOptions): Deck {
   };
   const speed = () => (loop && drawn() ? round(loop) : rate) * (1 + bending * BEND) * dragged;
   // who hurries and lingers must not sing higher and lower with it
-  const semitones = (v = speed()) =>
-    transpose + 12 * Math.log2(keylock || drawn() ? dragged : v);
+  const semitones = (v = speed()) => transpose + 12 * Math.log2(keylock || drawn() ? dragged : v);
   function positionAt(time: number): number {
     let r = runs[0];
     for (const next of runs) if (next.at <= time) r = next;

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.26.0 — 2026-12-28
+
+A record sounds as it was recorded, and two of them keep one time.
+
+- New: `createRecord`, with `@bitbaum/soundkit/record-worklet`, plays the recordings of a
+  desk. What nobody has changed is played sample by sample; another speed or pitch comes
+  from a stretcher of its own that keeps strokes whole and chords in tune. It starts, jumps
+  and loops on the very sample, takes a recording in parts, and has the hand for scratching
+  in it. Nothing else is needed any more to play one (README, "At any speed").
+- New: somebody's playing is drawn along a beat. `deck.sync` bends each of their beats so
+  that it falls on one of the other record's; a machine's beat comes in at their tempo and
+  leads from there on. `keepsTime`, `isEven`, `evened`, `KNOWN`, and the type `Leader`.
+- New: `Heard.sure`, how surely the beats are where it strikes, and `Heard.hard`, how far
+  its strokes rise. Without `sure` a grid counts as before.
+- Fixed: the grid of some electronic pieces lay up to 35 ms late, where a bass drum is
+  loudest and not where it is struck. Beside another beat that is one stumbling over the
+  other. Beats of somebody's playing lie on their strokes now as well.
+- `desk.fit` can take a record's music out as it takes out its drums (`Made.music`).
+
 ## 0.25.0 — 2026-12-26
 
 Somebody's own files are music like any other.
