@@ -36,10 +36,15 @@ permissions:
   contents: read
   id-token: write
 
-# One publish at a time: a tag and a main push for one release must not race.
+# One run at a time for one COMMIT: a release's tag and its push to main do
+# not both build it. Not one run at a time for the repository: GitHub keeps a
+# single run waiting in a group and cancels the one that waited before it, so
+# with one group for all, a release pushed while another was publishing was
+# dropped when a third arrived (sitekit 0.16.0, 2026-12-28). Runs for
+# different commits publish side by side; the script skips what is on npm.
 # Never cancelled: a publish that is stopped half-way leaves nobody knowing.
 concurrency:
-  group: npm-publish
+  group: npm-publish-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
