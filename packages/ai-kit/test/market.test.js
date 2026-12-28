@@ -13,7 +13,7 @@ import {
   claudePlanWord,
   codexPlanWord,
   costOfWork,
-  planOf,
+  plansOf,
   priceWords,
   readBalance,
   staleOffers,
@@ -74,8 +74,8 @@ test("the plan is read as one word; whoever is signed in stays out of it", () =>
   const token = `x.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.y`;
   assert.equal(codexPlanWord(JSON.stringify({ tokens: { id_token: token } })), "plus");
   assert.equal(codexPlanWord("{}"), null);
-  assert.equal(planOf("anthropic", "MAX_20X").id, "claude-ultra");
-  assert.equal(planOf("anthropic", "max_99x"), undefined, "a new word is not forced into a plan");
+  assert.equal(ids(plansOf("anthropic", "MAX_20X")).join(), "claude-ultra");
+  assert.deepEqual(plansOf("anthropic", "max_99x"), [], "a new word is not forced into a plan");
 });
 
 test("a balance is the company's own answer, and the key goes to that company only", async () => {
@@ -138,6 +138,10 @@ test("what a person has: the plan, its API money, and who said so", () => {
   assert.equal(at("anthropic").plan.name, "Claude Ultra (Max 20x)");
   assert.equal(at("anthropic").saidBy, "Claude Code on Anna's laptop");
   assert.equal(at("anthropic").credits.usd, 200);
+  const [pro] = aiAccounts({ plans: [{ company: "openai", word: "pro", saidBy: "Codex" }] });
+  assert.equal(pro.plan, null, "three plans answer to this word: none is claimed");
+  assert.equal(pro.couldBe.length, 3);
+  assert.deepEqual([pro.credits.usd, pro.credits.atLeast], [100, true]);
   assert.equal(at("openai").credits, null, "Plus brings no API money");
   assert.deepEqual([at("cursor").plan, at("cursor").planWord], [null, "team_of_ten"]);
   assert.equal(at("deepseek").balance.state, "told");

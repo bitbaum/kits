@@ -261,12 +261,26 @@ export const AI_OFFERS: readonly AiOffer[] = [
   chatgpt("chatgpt-pro-100", "ChatGPT Pro 100", {
     price: chf(83),
     credits: 100,
-    // The tool says "pro" for all three; the first is the least that is true.
+    // The tool says "pro" for all three: which one, only the billing page knows.
     words: ["pro"],
     ...CHATGPT_REACH,
   }),
-  chatgpt("chatgpt-pro-200", "ChatGPT Pro 200", { credits: 200, ...CHATGPT_REACH }),
-  chatgpt("chatgpt-pro-500", "ChatGPT Pro 500", { credits: 500, ...CHATGPT_REACH }),
+  chatgpt("chatgpt-pro-200", "ChatGPT Pro 200", {
+    credits: 200,
+    words: ["pro"],
+    ...CHATGPT_REACH,
+  }),
+  chatgpt("chatgpt-pro-500", "ChatGPT Pro 500", {
+    credits: 500,
+    words: ["pro"],
+    ...CHATGPT_REACH,
+  }),
+  chatgpt("chatgpt-business", "ChatGPT Business", {
+    credits: 20,
+    words: ["business"],
+    reach: "not-said",
+    note: "The API money is $20 or $100 a seat, at most $500.",
+  }),
 
   grok("grok-plus", "Grok Plus", { price: usd(8), ...GROK_REACH }),
   grok("grok-premium", "Grok Premium", { price: usd(30), ...GROK_REACH }),
@@ -351,10 +365,12 @@ export function codexPlanWord(authJson: string): string | null {
   }
 }
 
-/** The offer behind a tool's word. Undefined: the word is new, and is shown as it is. */
-export function planOf(company: CompanyId, word: string): AiOffer | undefined {
+/** The offers a tool's word can mean. None: the word is new, and is shown as it is. */
+export function plansOf(company: CompanyId, word: string): AiOffer[] {
   const w = word.toLowerCase();
-  return AI_OFFERS.find((o) => o.company === company && o.kind === "plan" && o.words?.includes(w));
+  return AI_OFFERS.filter(
+    (o) => o.company === company && o.kind === "plan" && o.words?.includes(w),
+  );
 }
 
 /* ── the balance ───────────────────────────────────────────────────────── */
@@ -448,14 +464,16 @@ export interface Holdings {
 
 export interface AiAccount {
   company: AiCompany;
-  /** The plan as an offer, when its word is known. */
+  /** The plan as an offer, when its word means exactly one. */
   plan: AiOffer | null;
+  /** The plans it can be, when the word means several ("pro" at ChatGPT). */
+  couldBe: AiOffer[];
   /** The tool's own word, when there is a plan. */
   planWord: string | null;
   saidBy: string | null;
   hasKey: boolean;
   /** API money that comes with the plan. Whether it was claimed, no company tells. */
-  credits: { usd: number; how: string; url: string } | null;
+  credits: { usd: number; atLeast?: true; how: string; url: string } | null;
   balance: Balance;
 }
 
@@ -466,18 +484,26 @@ export function aiAccounts({ plans = [], keys = [], balances = {} }: Holdings): 
     const signedIn = mine.find((p) => p.word) ?? mine[0];
     const hasKey = keys.includes(company.id);
     if (!signedIn && !hasKey) return [];
-    const plan = (signedIn?.word && planOf(company.id, signedIn.word)) || null;
+    const meant = signedIn?.word ? plansOf(company.id, signedIn.word) : [];
+    const plan = meant.length === 1 ? meant[0]! : null;
+    const least = meant.length ? Math.min(...meant.map((o) => o.credits ?? 0)) : 0;
     const page = company.pages.balance;
     return [
       {
         company,
         plan,
+        couldBe: plan ? [] : meant,
         planWord: signedIn?.word ?? null,
         saidBy: signedIn?.saidBy ?? null,
         hasKey,
         credits:
-          plan?.credits && company.claim
-            ? { usd: plan.credits, how: company.claim.how, url: company.claim.url }
+          least && company.claim
+            ? {
+                usd: least,
+                ...(plan ? {} : { atLeast: true as const }),
+                how: company.claim.how,
+                url: company.claim.url,
+              }
             : null,
         balance: balances[company.id] ?? { state: "not-told", ...(page ? { page } : {}) },
       },

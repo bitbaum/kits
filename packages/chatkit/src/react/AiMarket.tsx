@@ -35,10 +35,12 @@ export type MarketAccount = {
     pages: { plan?: string; limits?: string; balance?: string; costs?: string };
   };
   plan: MarketOffer | null;
+  /** The plans it can be, when the tool's word means several. */
+  couldBe?: readonly MarketOffer[];
   planWord: string | null;
   saidBy: string | null;
   hasKey: boolean;
-  credits: { usd: number; how: string; url: string } | null;
+  credits: { usd: number; atLeast?: boolean; how: string; url: string } | null;
   balance: MarketBalance;
 };
 
@@ -69,7 +71,9 @@ export type AiMarketLabels = {
   signedIn: string;
   saidBy: (tool: string) => string;
   withKey: string;
+  oneOf: (names: string) => string;
   credits: (money: string) => string;
+  creditsAtLeast: (money: string) => string;
   claim: string;
   left: (money: string) => string;
   spent: (money: string) => string;
@@ -95,7 +99,9 @@ export const DEFAULT_AI_MARKET_LABELS: AiMarketLabels = {
   signedIn: "Signed in. The tool does not say on which plan.",
   saidBy: (tool) => `As ${tool} says`,
   withKey: "Your key is here",
+  oneOf: (names) => `One of: ${names}`,
   credits: (money) => `${money} of API money comes with it each month.`,
+  creditsAtLeast: (money) => `At least ${money} of API money comes with it each month.`,
   claim: "Claim it, or see whether you did",
   left: (money) => `${money} left`,
   spent: (money) => `${money} spent this month`,
@@ -172,7 +178,12 @@ export function AiMarket({ accounts, offers, onSignIn, onAddKey, more, labels }:
           {accounts.map((a) => (
             <li key={a.company.id} data-company={a.company.id}>
               <p className="ck-market-head">
-                <b>{a.plan?.name ?? a.planWord ?? a.company.label}</b>
+                <b>
+                  {a.plan?.name ??
+                    (a.couldBe?.length
+                      ? l.oneOf(a.couldBe.map((o) => o.name).join(", "))
+                      : (a.planWord ?? a.company.label))}
+                </b>
                 {a.plan && price(a.plan) ? <span>{price(a.plan)}</span> : null}
               </p>
               <p className="ck-market-quiet">
@@ -187,8 +198,10 @@ export function AiMarket({ accounts, offers, onSignIn, onAddKey, more, labels }:
               {more?.(a)}
               {a.credits ? (
                 <p>
-                  {l.credits(moneyWords(a.credits.usd, "USD"))} {a.credits.how}{" "}
-                  <Out href={a.credits.url}>{l.claim}</Out>
+                  {(a.credits.atLeast ? l.creditsAtLeast : l.credits)(
+                    moneyWords(a.credits.usd, "USD"),
+                  )}{" "}
+                  {a.credits.how} <Out href={a.credits.url}>{l.claim}</Out>
                 </p>
               ) : null}
               {a.hasKey ? (

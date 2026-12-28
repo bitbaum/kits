@@ -40,11 +40,14 @@ export type MarketAccount = {
         };
     };
     plan: MarketOffer | null;
+    /** The plans it can be, when the tool's word means several. */
+    couldBe?: readonly MarketOffer[];
     planWord: string | null;
     saidBy: string | null;
     hasKey: boolean;
     credits: {
         usd: number;
+        atLeast?: boolean;
         how: string;
         url: string;
     } | null;
@@ -88,7 +91,9 @@ export type AiMarketLabels = {
     signedIn: string;
     saidBy: (tool: string) => string;
     withKey: string;
+    oneOf: (names: string) => string;
     credits: (money: string) => string;
+    creditsAtLeast: (money: string) => string;
     claim: string;
     left: (money: string) => string;
     spent: (money: string) => string;

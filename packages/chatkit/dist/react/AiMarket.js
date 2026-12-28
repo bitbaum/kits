@@ -12,7 +12,9 @@ export const DEFAULT_AI_MARKET_LABELS = {
     signedIn: "Signed in. The tool does not say on which plan.",
     saidBy: (tool) => `As ${tool} says`,
     withKey: "Your key is here",
+    oneOf: (names) => `One of: ${names}`,
     credits: (money) => `${money} of API money comes with it each month.`,
+    creditsAtLeast: (money) => `At least ${money} of API money comes with it each month.`,
     claim: "Claim it, or see whether you did",
     left: (money) => `${money} left`,
     spent: (money) => `${money} spent this month`,
@@ -57,13 +59,16 @@ export function AiMarket({ accounts, offers, onSignIn, onAddKey, more, labels })
             ...(b.freeLeftToday === undefined ? [] : [l.freeLeft(b.freeLeftToday)]),
         ]
         : [b.state === "no-answer" ? l.noAnswer : l.notTold];
-    return (_jsxs("div", { className: "ck-market", children: [_jsxs("section", { "aria-label": l.yours, children: [_jsx("h2", { children: l.yours }), accounts.length === 0 ? _jsx("p", { className: "ck-market-quiet", children: l.none }) : null, _jsx("ul", { children: accounts.map((a) => (_jsxs("li", { "data-company": a.company.id, children: [_jsxs("p", { className: "ck-market-head", children: [_jsx("b", { children: a.plan?.name ?? a.planWord ?? a.company.label }), a.plan && price(a.plan) ? _jsx("span", { children: price(a.plan) }) : null] }), _jsx("p", { className: "ck-market-quiet", children: [
+    return (_jsxs("div", { className: "ck-market", children: [_jsxs("section", { "aria-label": l.yours, children: [_jsx("h2", { children: l.yours }), accounts.length === 0 ? _jsx("p", { className: "ck-market-quiet", children: l.none }) : null, _jsx("ul", { children: accounts.map((a) => (_jsxs("li", { "data-company": a.company.id, children: [_jsxs("p", { className: "ck-market-head", children: [_jsx("b", { children: a.plan?.name ??
+                                                (a.couldBe?.length
+                                                    ? l.oneOf(a.couldBe.map((o) => o.name).join(", "))
+                                                    : (a.planWord ?? a.company.label)) }), a.plan && price(a.plan) ? _jsx("span", { children: price(a.plan) }) : null] }), _jsx("p", { className: "ck-market-quiet", children: [
                                         a.plan || a.planWord ? a.company.label : null,
                                         a.saidBy ? (a.planWord ? l.saidBy(a.saidBy) : l.signedIn) : null,
                                         a.hasKey ? l.withKey : null,
                                     ]
                                         .filter(Boolean)
-                                        .join(" · ") }), more?.(a), a.credits ? (_jsxs("p", { children: [l.credits(moneyWords(a.credits.usd, "USD")), " ", a.credits.how, " ", _jsx(Out, { href: a.credits.url, children: l.claim })] })) : null, a.hasKey ? (_jsx("p", { className: a.balance.state === "told" ? undefined : "ck-market-quiet", children: balance(a.balance).join(" · ") })) : null, _jsx("p", { className: "ck-market-pages", children: ["plan", "limits", "balance", "costs"].map((k) => a.company.pages[k] ? (_jsx(Out, { href: a.company.pages[k], children: l.pages[k] }, k)) : null) })] }, a.company.id))) })] }), offers.length ? (_jsxs("section", { "aria-label": l.others, children: [_jsx("h2", { children: l.others }), _jsx("p", { className: "ck-market-quiet", children: l.othersNote }), _jsx("ul", { children: offers.map((o) => {
+                                        .join(" · ") }), more?.(a), a.credits ? (_jsxs("p", { children: [(a.credits.atLeast ? l.creditsAtLeast : l.credits)(moneyWords(a.credits.usd, "USD")), " ", a.credits.how, " ", _jsx(Out, { href: a.credits.url, children: l.claim })] })) : null, a.hasKey ? (_jsx("p", { className: a.balance.state === "told" ? undefined : "ck-market-quiet", children: balance(a.balance).join(" · ") })) : null, _jsx("p", { className: "ck-market-pages", children: ["plan", "limits", "balance", "costs"].map((k) => a.company.pages[k] ? (_jsx(Out, { href: a.company.pages[k], children: l.pages[k] }, k)) : null) })] }, a.company.id))) })] }), offers.length ? (_jsxs("section", { "aria-label": l.others, children: [_jsx("h2", { children: l.others }), _jsx("p", { className: "ck-market-quiet", children: l.othersNote }), _jsx("ul", { children: offers.map((o) => {
                             const act = o.kind === "key" && onAddKey
                                 ? { says: l.addKey, go: () => onAddKey(o.company) }
                                 : o.reach === "sign-in" && onSignIn

@@ -80,6 +80,26 @@ test("a balance that was told, one that was not, and a plan nobody knows", () =>
     assert.ok(html.includes(s), s);
 });
 
+test("a word that means several plans names them all and claims none", () => {
+  const html = draw({
+    accounts: [
+      {
+        company: company("o", "O"),
+        plan: null,
+        planWord: "pro",
+        saidBy: "Codex",
+        hasKey: false,
+        couldBe: [offer({ id: "1", name: "Pro 100" }), offer({ id: "2", name: "Pro 200" })],
+        credits: { usd: 100, atLeast: true, how: "Link it.", url: "https://claim.example" },
+        balance: { state: "not-told" },
+      },
+    ],
+  });
+  assert.ok(
+    html.includes("One of: Pro 100, Pro 200") && html.includes("At least $100 of API money"),
+  );
+});
+
 test("offers keep the order they come in; an unread price is not drawn; the way to get one is on it", () => {
   const offers = [
     offer({ id: "1", name: "First", kind: "free", price: { amount: 0, currency: "USD" } }),
