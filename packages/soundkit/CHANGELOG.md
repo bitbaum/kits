@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.35.0 — 2026-12-28
+
+**A set stays with its kind, and takes small steps.** Played by itself from a
+techno record, the DJ changed the kind of music four times in ten records and
+jolted the room three times: every fourth record was dubstep or drum and bass.
+
+- Staying with the kind of music that plays is now the rule, as long as there
+  is any of it: `keep: false` lets a set roam, and a surprise (`aim: "turns"`)
+  may always. Going back to a kind the set was in one of its last three records
+  is not a change (`crosses` stays empty).
+- A step in how awake the next record is beyond 0.15 is paid for, and so is a
+  record that would have to run more than 6% faster or slower. A set still
+  breathes, in steps of a tenth and not a fifth.
+- Measured on Klangy's 185 pieces, ten records from one techno record: 4 changes
+  of kind and 3 jolts before, 1 and 1 now; from a drum and bass record 2 and 3
+  before, 1 and 0 now.
+
 ## 0.34.0 — 2026-12-28
 
 **A DJ that has more than one idea.** There were eight ways from one record to

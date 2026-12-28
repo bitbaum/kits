@@ -61,7 +61,7 @@ test("a set breathes: up, up, a rest, and up again", () => {
 });
 
 test("it goes where the set wants to go, and offers others that go elsewhere", () => {
-  const pool = [techno("lower", 0.3), techno("same", 0.5), techno("higher", 0.66)];
+  const pool = [techno("lower", 0.38), techno("same", 0.5), techno("higher", 0.66)];
   const o = { matcher: matcher([techno("now", 0.5), ...pool]) };
   for (const [aim, id] of [
     ["lifts", "higher"],
@@ -186,4 +186,22 @@ test("a record is played with where its loudness turns, as much as was asked", (
     gaps.every((g) => g > 25),
     "never one right after the other",
   );
+});
+
+test("a set stays with its kind and takes small steps, unless it is asked to roam", () => {
+  const of = (id: string, energy: number, genre: string, bpm = 124) =>
+    track(id, energy, { ...BEAT, bpm }, { genres: ["Electronic", genre] });
+  const a = of("a", 0.5, "Techno");
+  const o = { matcher: matcher([a]), before: [of("z", 0.5, "Techno")] };
+  // the dubstep record is as awake as this one, the techno record a jolt away: it is still the techno record
+  const pool = [of("dub", 0.5, "Dubstep"), of("tech", 0.7, "Techno")];
+  assert.equal(chooseNext(a, pool, o)[0]?.track.id, "tech");
+  assert.equal(chooseNext(a, pool, { ...o, keep: false, aim: "flows" })[0]?.track.id, "dub");
+  // a jolt is paid for: of two of its kind the nearer one in how awake it is
+  const steps = [of("far", 0.9, "Techno"), of("near", 0.62, "Techno")];
+  assert.equal(chooseNext(a, steps, { ...o, aim: "lifts" })[0]?.track.id, "near");
+  // and going back to where the set was a record ago leaves nothing
+  const house = of("h", 0.5, "House");
+  const back = chooseNext(house, [of("t2", 0.5, "Techno")], { ...o, before: [a] });
+  assert.equal(back[0]?.crosses, undefined);
 });

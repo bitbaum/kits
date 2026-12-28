@@ -93,7 +93,10 @@ export type DjOptions = Omit<PartnerOptions, "cost" | "each" | "take"> & {
   aim?: DjFeel;
   /** How awake the room is to stay, 0–1 (`energyOf`): the set holds that level and does not breathe. */
   level?: number;
-  /** Stay with the kind of music that plays, as long as there is any of it. */
+  /**
+   * Stay with the kind of music that plays, as long as there is any of it. That is the rule: a set that changes its
+   * kind every third record is not one. `false` lets it go wherever it fits; a surprise (`aim: "turns"`) may always.
+   */
   keep?: boolean;
   /** 0 = by the book, 1 = anything for the fun of it. Without it 0.3. */
   play?: number;
@@ -105,7 +108,10 @@ export const PLAY = 0.3;
 /** So much more or less awake a piece has to be for that to be felt. */
 const FELT = 0.08;
 /** How much more awake the next one should be, for each of them. */
-const WANT: Record<DjFeel, number> = { lifts: 0.16, rests: -0.2, flows: 0, turns: 0 };
+const WANT: Record<DjFeel, number> = { lifts: 0.1, rests: -0.12, flows: 0, turns: 0 };
+/** A step in how awake it is beyond this is a jolt, and a record made faster or slower by more than this is heard as changed. */
+const STEP_MOST = 0.15;
+const RATE_MOST = 0.06;
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 
@@ -131,6 +137,9 @@ export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjCh
   const aim = o.aim ?? aimAfter([a, ...(o.before ?? [])]);
   const kinds = partnersFor(a, pool, { ...o, cost: o.matcher.cost, each: 12 });
   const found = new Map<string, { choice: DjChoice; value: number }>();
+  // a set is at home in the kinds of its last few records: going back to one of them leaves nothing
+  const lately = (o.before ?? []).slice(0, 3);
+  const leaves = (t: Track) => (lately.some((x) => !crossing(x, t)) ? null : crossing(a, t));
   const running = beatIn(a.sound) > 0;
   for (const { kind, list } of kinds) {
     // a beat or a ground lies under this one, it does not follow it
@@ -144,9 +153,13 @@ export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjCh
         o.level === undefined
           ? 0.9 * Math.abs(energyOf(t) - energyOf(a) - WANT[aim])
           : 1.6 * Math.abs(energyOf(t) - o.level);
+      const by = Math.abs(energyOf(t) - energyOf(a));
       const value =
         partner.suits -
-        off +
+        off -
+        // a jolt, and a record bent far out of its own speed, are paid for whatever else speaks for it
+        2 * Math.max(0, by - STEP_MOST) -
+        (together ? 1.5 * Math.max(0, Math.abs(partner.rate - 1) - RATE_MOST) : 0) +
         (feel === aim ? 0.12 : 0) +
         // who dances goes on dancing
         (running ? (together ? 0.15 : beatIn(t.sound) ? 0 : -0.15) : 0);
@@ -158,14 +171,15 @@ export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjCh
           partner,
           feel,
           because: whyNext(a, t, together, o.matcher),
-          ...(crossing(a, t) ? { crosses: crossing(a, t)! } : {}),
+          ...(leaves(t) ? { crosses: leaves(t)! } : {}),
         },
         value,
       });
     }
   }
   const all = [...found.values()].sort((x, y) => y.value - x.value);
-  const home = o.keep ? all.filter((x) => !x.choice.crosses) : [];
+  const roams = o.keep === false || aim === "turns";
+  const home = roams ? [] : all.filter((x) => !x.choice.crosses);
   const [first, ...rest] = home.length ? home : all;
   if (!first) return [];
   const out = [first.choice];
