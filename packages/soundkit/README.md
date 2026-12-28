@@ -680,7 +680,8 @@ a record apart says `cannot: ["stems"]`. `play` (0 by the book, 1 anything for t
 
 ```ts
 chooseNext(a, pool, { matcher, level: 0.6 }); // the room stays so awake: the set does not breathe
-chooseNext(a, pool, { matcher, keep: true }); // as long as there is any of this kind of music
+chooseNext(a, pool, { matcher }); // stays with this kind of music as long as there is any: that is the rule
+chooseNext(a, pool, { matcher, keep: false }); // goes wherever it fits
 plan.next.crosses; // { from: "Techno", to: "Dubstep" }: say it before it happens
 ```
 
