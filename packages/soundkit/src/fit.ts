@@ -286,6 +286,9 @@ export function fitOver(
   if (!places.length) places.push(0);
   if (o.from !== undefined) places.splice(0, places.length, -1);
 
+  /** How loud it is, and how much bass it has, where everything plays. */
+  const fullest = (l: number[]) => l.sort((x, y) => x - y)[Math.floor(l.length * 0.9)] || 1;
+  const full = { loud: fullest(mine.map((x) => x.loud)), bass: fullest(mine.map((x) => x.bass)) };
   let best = { from: 0, up: shift, rub: 1, value: -Infinity };
   for (const d of places) {
     const from = d < 0 ? (o.from as number) : Math.max(0, secondsAt(grid, d));
@@ -296,14 +299,17 @@ export function fitOver(
       loud += (s?.loud ?? 0) / span;
       bass += (s?.bass ?? 0) / span;
     }
-    // what is brought in must be there: a beat with its drums, a tune with its tune
+    // what is brought in must be there: a tune with its tune, a beat where all of it plays
     const there =
-      clamp(loud / 0.45, 0, 1) * (comes === "drums" ? 0.6 + 0.4 * clamp(bass / 0.3, 0, 1) : 1);
+      comes === "drums"
+        ? clamp((loud / full.loud + bass / full.bass) / 2, 0, 1)
+        : clamp(loud / 0.45, 0, 1);
     for (let up = -most; up <= most; up++) {
       const r = rub(from, up + shift, beat.rate);
       const value =
         notesScore(r) * 1.2 * both +
-        0.5 * there +
+        // drums are all there is of it: an opening without them brings nothing
+        (comes === "drums" ? 1.3 : 0.5) * there +
         (phrases.has(d) ? 0.12 : 0) -
         0.035 * Math.abs(up) -
         early * 0.5 * (from / b.heard.seconds);
