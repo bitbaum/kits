@@ -613,6 +613,20 @@ player.pause(20_000); // out over twenty seconds, for somebody who is nearly asl
 
 All of it in English, German, French, Spanish and Portuguese, without a model.
 
+## To fall asleep to
+
+What wakes is not how loud a sound is but how far and how fast it stands out from what was
+there before. An analysis measures that once, and a wish for sleep is answered by it:
+
+```ts
+sound.sudden = suddenOf(samples, rate); // [about once a minute, at the worst moment], in dB
+restOf(track); // 0 to 1; music to fall asleep to begins at RESTFUL
+makeSet(cat, "I can't sleep", { minutes: 45 }); // the liveliest of them first, the stillest last
+```
+
+It is an estimate: how sounds wake people was studied with noise at night, not with music.
+Whoever names a composer gets that composer.
+
 ## However it is said
 
 A list knows the sentences somebody thought of. People say "crank up the tension", "hol
