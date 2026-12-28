@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.33.0 — 2026-12-28
+
+**What kind of music a piece is counts before whether its notes agree.** A duduk
+improvisation was offered as a tune over drum and bass, because its notes agreed
+and nothing asked what it is.
+
+- `kinOf(a, b)`: how near two pieces are in what they are, 0–1: the kind of music
+  most, then what plays it, then when it is from. Ambient stands between the
+  families. Of somebody's own file, how alike they sound stands in for it.
+- `partnersFor` and `partnerOf` weigh every offer beside a piece by it, and below
+  `KIN_LEAST` a piece is not offered beside another at all. A beat under a still
+  piece is the one thing that need not be of its kind.
+- The turn nobody expects is now one that can be followed: another kind of music
+  that has something in common, not the piece furthest away in every way.
+- `PartnerOptions.kin`: another catalogue says it its own way.
+
 ## 0.32.0 — 2026-12-28
 
 Sound that does not break.
