@@ -76,6 +76,10 @@ test("the package exports its public surface through the exports map", () => {
     "safeJsonObject",
     "toolNamesFrom",
     "TEXT_TOOL_PROTOCOL_HINT",
+    // the turn, and one answer through it
+    "runTurn",
+    "planTurn",
+    "ask",
   ];
   for (const name of expected) {
     assert.ok(name in pkg, `missing export: ${name}`);

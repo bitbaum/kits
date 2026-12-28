@@ -128,6 +128,8 @@ export interface CompleteOptions {
   app?: string;
   /** What this call is for, written to the usage log (WalkOptions.feature). */
   feature?: string;
+  /** Nobody is waiting for this answer; a label in the usage log and nothing else (WalkOptions.background). */
+  background?: boolean;
   /**
    * Links to try, in order. Defaults to `usableChain(freeChain())` — every free
    * provider that has a key in `env`.

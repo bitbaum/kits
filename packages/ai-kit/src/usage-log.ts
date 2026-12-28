@@ -43,6 +43,8 @@ export interface UsageEvent {
   app: string;
   /** What the call was for, when the app said ("law-translate", "chat"). */
   feature?: string;
+  /** Nobody was waiting for the answer (`WalkOptions.background`). Absent when somebody was, or the app did not say. */
+  background?: boolean;
   provider: string;
   model: string;
   outcome: UsageOutcome;

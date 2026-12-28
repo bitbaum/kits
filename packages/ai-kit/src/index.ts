@@ -148,6 +148,8 @@ export {
   type RunTurnOptions,
   type PlanTurnOptions,
 } from "./turn.js";
+// One answer read whole, through the same owner: who asks, what for, and whether a person is waiting (./ask).
+export { ask, type AskOptions, type AskResult } from "./ask.js";
 // Paid AI is off unless a feature opts in, and capped when it does (./spend).
 export {
   isPaidProvider,

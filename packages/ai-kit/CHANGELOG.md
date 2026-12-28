@@ -5,6 +5,12 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.47.0 — 2026-12-28
+
+- **`ask()`: one answer through one door, and every call says who asks, what for and whether a person is waiting.** `complete()` was never told any of the three, so each product put its own cooldown around it and none could step back for another, on a free key all of them share. `ask` is `complete()` with `app`, `feature` and `priority` required, planned by the owner of a turn: a link that just refused, answered empty or timed out is left out by the next call, whichever part of the product makes it; a `background` call asks no link that is refusing here or in another app on the machine, and ends as `deferred`. The order of the links stays the product's own, every link is asked for the whole length, and the spend rules are the walk's. A reader's own key is asked whatever the deployment's link of the same name just did. It throws `TurnUnanswered` (a `ChainExhaustedError`) with `crowded`, `deferred` or `failed`.
+- **The usage log says which calls nobody waited for**: `background: true` on a line, from `ask`, or from the new `background` option of `complete()`, `completeStream()` and `transcribe()`, where it is a label and nothing else.
+- **`planTurn` and `runTurn` take `keepOrder`**: a link is left out or asked, never moved. `TurnMemory.served` takes `null` for an answer read whole, so a long answer does not make a link read as slow.
+
 ## 1.46.1 — 2026-12-28
 
 - **`alternatives` offers no second plan to somebody who is signed in.** With a tool that does not say on which plan it is, the company's plans were offered as if the person had none.
