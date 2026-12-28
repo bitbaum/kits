@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.16.1 — 2026-12-28
+
+- **Fix: a card's link may lead to a page of the same site.** The message said a link may start with `/`, and the rule refused it, so `/compare` on a card failed. Found by klangy, whose front page has such cards.
+
 ## 0.16.0 — 2026-12-28
 
 - **`@bitbaum/sitekit/guide`: a step can say more without talking longer.** `points` (up to four things to look at on the page; unfolded beside the page on a wide screen, folded on a phone, listed by `GuideSteps`) and `try` (something to press right now). Neither is spoken, so recordings stay as they are. `guideProblems` checks their length (`maxPoint`). The opening card says how long it really takes instead of always «a minute»; a guide that follows one case from start to end passes `maxSteps`. New words `look` and `try`: a product with its own `GuideWords` adds them. Asked for by aoz-begleitung after its first visitor found the walkthrough too brief.

@@ -35,3 +35,15 @@ test('a dangerous link is refused by the schema', () => {
     assert.equal(siteSectionSchema.safeParse(bad).success, false, href);
   }
 });
+
+test('a card leads to a page of the same site, but never runs code', () => {
+  const cards = (href) => ({
+    kind: 'cards',
+    heading: 'More',
+    cards: [{ title: 'One', body: 'Text', action: { label: 'Go', href } }],
+  });
+  for (const href of ['/compare', '/#mix', '#top', 'https://example.org'])
+    assert.ok(siteSectionSchema.safeParse(cards(href)).success, href);
+  for (const href of ['javascript:alert(1)', ' /x', 'compare', 'data:text/html,x'])
+    assert.ok(!siteSectionSchema.safeParse(cards(href)).success, href);
+});
