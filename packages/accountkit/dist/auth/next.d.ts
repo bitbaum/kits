@@ -43,6 +43,12 @@ export interface AuthRuntimeOptions {
     accountDeletion?: CreateAuthOptions["accountDeletion"];
     /** See CreateAuthOptions.githubScopes. */
     githubScopes?: CreateAuthOptions["githubScopes"];
+    /**
+     * How many people may make an account from one address in an hour. Default:
+     * 5, with everything else that sends mail. Raise it only in a product that
+     * whole teams join together (a care home on one Wi-Fi). At most 100.
+     */
+    arrivalsPerHour?: number;
     /** See CreateAuthOptions.passwords: `false` for a passwordless product. */
     passwords?: CreateAuthOptions["passwords"];
 }

@@ -1,7 +1,7 @@
 import { headers } from "next/headers.js";
 import { toNextJsHandler } from "better-auth/next-js";
 import { asc, eq } from "drizzle-orm";
-import { rateLimitAuthRequest } from "./limits.js";
+import { arrivalLimiter, rateLimitAuthRequest } from "./limits.js";
 import { authSchema } from "./schema.js";
 import {
   authStatusFor,
@@ -57,6 +57,12 @@ export interface AuthRuntimeOptions {
   accountDeletion?: CreateAuthOptions["accountDeletion"];
   /** See CreateAuthOptions.githubScopes. */
   githubScopes?: CreateAuthOptions["githubScopes"];
+  /**
+   * How many people may make an account from one address in an hour. Default:
+   * 5, with everything else that sends mail. Raise it only in a product that
+   * whole teams join together (a care home on one Wi-Fi). At most 100.
+   */
+  arrivalsPerHour?: number;
   /** See CreateAuthOptions.passwords: `false` for a passwordless product. */
   passwords?: CreateAuthOptions["passwords"];
 }
@@ -75,6 +81,11 @@ type SessionUser = { id: string; actorId: string; role?: unknown };
  * on every auth surface instead of crashing.
  */
 export function createAuthRuntime(options: AuthRuntimeOptions) {
+  // Built here, so a wrong number stops the product at start, not its first visitor.
+  const arrivals =
+    options.arrivalsPerHour === undefined
+      ? null
+      : arrivalLimiter(options.arrivalsPerHour);
   let instance: Auth | null = null;
   const getAuth = (): Auth => {
     instance ??= createAuthInstance({
@@ -209,7 +220,7 @@ export function createAuthRuntime(options: AuthRuntimeOptions) {
         { status: 503, headers: noStore },
       );
     }
-    return rateLimitAuthRequest(request);
+    return rateLimitAuthRequest(request, arrivals);
   }
 
   return {
