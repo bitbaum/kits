@@ -25,7 +25,7 @@ export interface GuideStep {
   task: string;
   /** What easily gets lost in this task without the product. */
   lost?: string;
-  /** How the product makes the task easy. Shown and spoken. */
+  /** How the product makes the task easy. */
   text: string;
 }
 
@@ -50,11 +50,16 @@ export function voiceName(id: string, step: number): string {
   return `${id}-${step + 1}`;
 }
 
+/** What the voice says: the task, then how the product helps. */
+export function spokenText(step: GuideStep): string {
+  return `${step.task}. ${step.text}`;
+}
+
 /** Every spoken line by file name. */
 export function voiceLines(guides: GuideSet): Record<string, string> {
   return Object.fromEntries(
     Object.entries(guides).flatMap(([id, guide]) =>
-      guide.steps.map((step, index) => [voiceName(id, index), step.text]),
+      guide.steps.map((step, index) => [voiceName(id, index), spokenText(step)]),
     ),
   );
 }

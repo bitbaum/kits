@@ -30,6 +30,12 @@
     width: 24rem;
   }
 }
+/* Room to scroll the last part of a page out from under the card. */
+@media (max-width: 1023px) {
+  body:has(.sk-guide) {
+    padding-bottom: var(--sk-guide-room, 60dvh);
+  }
+}
 @media print {
   .sk-guide {
     display: none;

@@ -67,10 +67,12 @@ for (const width of [390, 1440]) {
     const spot = page.locator('[data-guide="next"]');
     await spot.waitFor();
     assert.equal(await spot.evaluate((e) => getComputedStyle(e).outlineStyle), 'solid');
+    await page.waitForTimeout(100);
     const [a, b] = [await spot.boundingBox(), await card.boundingBox()];
     assert.ok(width > 1000 || a.y + a.height <= b.y, 'the card covers the part it points at');
     await press('Next');
     await card.getByText('Answer them').waitFor();
+    for (let i = 0; i < 50 && voices.length < 2; i++) await page.waitForTimeout(20);
     assert.deepEqual(voices, ['/voice/coach-1.m4a', '/voice/coach-2.m4a']);
     // Wander off, come back.
     await press('Other');
