@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { clientIp, slidingWindow, toHeaders } from "limitkit";
+import { clientIp, slidingWindow, toHeaders, } from "limitkit";
 /**
  * Rate limits for the account endpoints, the same in every product.
  *
@@ -52,6 +52,23 @@ export function authBucket(path) {
         return "credential";
     return "auth";
 }
+/** Making an account: what a room full of new people does from one address. */
+const ARRIVALS = new Set(["/sign-up/email", "/sign-in/social"]);
+/** The most a product may ask for: past it, one address is not a team. */
+export const MAX_ARRIVALS_PER_HOUR = 100;
+/**
+ * For a product that a whole team joins at once, on one Wi-Fi: new accounts
+ * from one address get a bucket of their own, `perHour` wide, instead of the
+ * five an hour of `mail`. Signing in with a password stays in `credential`,
+ * and one recipient still gets at most three mails an hour (`mailTo`).
+ */
+export function arrivalLimiter(perHour) {
+    if (!Number.isInteger(perHour) ||
+        perHour < 1 ||
+        perHour > MAX_ARRIVALS_PER_HOUR)
+        throw new Error(`accountkit: arrivalsPerHour must be a whole number from 1 to ${MAX_ARRIVALS_PER_HOUR}`);
+    return slidingWindow({ limit: perHour, windowMs: 60 * 60_000 });
+}
 export function callerKey(headers, scope) {
     return `${scope}:${clientIp(headers, { trustedProxies: 1 })}`;
 }
@@ -78,10 +95,13 @@ async function recipientOf(request) {
     }
 }
 /** Returns a Response to send INSTEAD of handling the request, or null to go on. */
-export async function rateLimitAuthRequest(request) {
+export async function rateLimitAuthRequest(request, arrivals = null) {
     const path = new URL(request.url).pathname.replace(/^\/api\/auth/, "") || "/";
     const bucket = request.method === "GET" ? "auth" : authBucket(path);
-    const byCaller = authLimits[bucket].check(callerKey(request.headers, `auth-${bucket}`));
+    const arriving = arrivals !== null && request.method !== "GET" && ARRIVALS.has(path);
+    const byCaller = arriving
+        ? arrivals.check(callerKey(request.headers, "auth-arrivals"))
+        : authLimits[bucket].check(callerKey(request.headers, `auth-${bucket}`));
     if (!byCaller.allowed)
         return tooMany(byCaller);
     if (bucket === "mail") {
