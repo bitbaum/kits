@@ -8,6 +8,8 @@ import { type ComposerProps } from "./Composer.js";
 import type { RenderLink } from "./Markdown.js";
 import type { RichRenderers } from "./renderers.js";
 import { type VoiceModeLabels } from "./VoiceMode.js";
+import { type LiveVoiceLabels } from "./LiveVoice.js";
+import type { UseLiveVoiceOptions } from "./use-live-voice.js";
 import { type ChatAppProblem, type ChatTransport, type SendOptions } from "./use-chat-app.js";
 export type ChatAppLabels = {
     chats: string;
@@ -180,6 +182,20 @@ export type ChatAppProps = {
     talk?: boolean | {
         speaker?: Speaker | null;
         labels?: Partial<VoiceModeLabels>;
+        /**
+         * A live call instead of turns (`LiveVoice`): the microphone stays
+         * open and speaking over the answer stops it. Give `connect` (it asks
+         * your server for a ticket, `createLiveVoiceTicket` there) where the
+         * person may have one; leave it out, or null, and the button opens
+         * the turn-taking voice mode as before. What is said lands in the
+         * chat and its store; `onLine` is told too, for a server that keeps
+         * its own transcript.
+         */
+        live?: (UseLiveVoiceOptions & {
+            labels?: Partial<LiveVoiceLabels>;
+            /** Under the call: whose key pays, and about how much. */
+            note?: ReactNode;
+        }) | null;
     };
     /** Product controls in the header: before the title, and before New chat. */
     headerStart?: ReactNode;

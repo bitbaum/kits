@@ -474,6 +474,44 @@ export function useChatApp({ store, transport, makeTitle, conversationId, onConv
         if (id)
             controllers.current.get(id)?.abort();
     };
+    /**
+     * A line that did not come through the transport: said in a live call,
+     * where the provider hears and answers by itself. It goes into the open
+     * chat and its store like any other line; a call in a new chat makes the
+     * chat with its first line. One at a time, so two lines landing together
+     * make one chat and keep their order.
+     */
+    const sayChain = useRef(Promise.resolve());
+    const say = (role, content) => {
+        const text = content.trim();
+        if (!text)
+            return sayChain.current;
+        sayChain.current = sayChain.current.then(async () => {
+            let id = activeRef.current;
+            if (!id) {
+                if (temporaryRef.current) {
+                    id = newId(TEMP);
+                }
+                else {
+                    try {
+                        const created = await store.create({ title: deriveTitle(text) ?? "" });
+                        id = created.id;
+                        setList((l) => [created, ...l.filter((c) => c.id !== created.id)]);
+                    }
+                    catch {
+                        setProblem("save");
+                        return;
+                    }
+                }
+                setThreadsNow((t) => ({ ...t, [id]: [] }));
+                select(id, temporaryRef.current);
+            }
+            const message = { id: newId("m"), role, content: text, spoken: true };
+            push(id, message);
+            save(id, message);
+        });
+        return sayChain.current;
+    };
     /** Retry after a failed or stopped turn: the last message goes again. */
     const retry = () => {
         const id = activeRef.current;
@@ -568,6 +606,7 @@ export function useChatApp({ store, transport, makeTitle, conversationId, onConv
         problem,
         clearProblem: () => setProblem(null),
         send,
+        say,
         stop,
         retry,
         open,

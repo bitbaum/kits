@@ -73,11 +73,23 @@ export { useVoiceMode } from "./use-voice-mode.js";
 export type { UseVoiceModeOptions, VoiceModeController } from "./use-voice-mode.js";
 export { VoiceMode, DEFAULT_VOICE_MODE_LABELS } from "./VoiceMode.js";
 export type { VoiceModeProps, VoiceModeLabels } from "./VoiceMode.js";
+export { useLiveVoice, LiveVoiceUnavailable } from "./use-live-voice.js";
+export type { UseLiveVoiceOptions, LiveVoiceController } from "./use-live-voice.js";
+export { LiveVoice, DEFAULT_LIVE_VOICE_LABELS } from "./LiveVoice.js";
+export type { LiveVoiceProps, LiveVoiceLabels } from "./LiveVoice.js";
 export type { SpeechController } from "./use-speech.js";
 export { Sheet, prefersSheet } from "./Sheet.js";
 export { ChatCorner, CORNER_PANEL_QUERY } from "./ChatCorner.js";
 export type { ChatCornerProps } from "./ChatCorner.js";
 export { ModelSheet, ModelPicker, ModelChip, DEFAULT_MODEL_SHEET_LABELS } from "./ModelSheet.js";
+export { AiMarket, DEFAULT_AI_MARKET_LABELS, moneyWords, smallMoney } from "./AiMarket.js";
+export type {
+  AiMarketLabels,
+  AiMarketProps,
+  MarketAccount,
+  MarketBalance,
+  MarketOffer,
+} from "./AiMarket.js";
 export { ProviderAppLimit } from "./ProviderAppLimit.js";
 export type { ProviderAppLimitProps } from "./ProviderAppLimit.js";
 export { ProviderConnections } from "./ProviderConnections.js";
