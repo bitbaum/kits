@@ -73,6 +73,27 @@ license. The bass uses only root and fifth, which are in a key whether it is
 major or minor. A rubato piece has no beat to follow: the groove then keeps its
 own tempo, and `tapTempo` and `restart` let a person set tempo and downbeat.
 
+### Drums that fit
+
+```ts
+const plan = planUnder(track, heard); // heard: unpackHeard(…) or hear(…)
+beat.setGroove(plan.groove, heard.bpm);
+beat.setGuide((when) => plan.at(beatAt(deck.grid(), deck.positionAt(when)), begun));
+plan.why; // "same time", "drawn", "floats" or "lost": say it to whoever listens
+```
+
+`plan.at(beat, begun)` says for each step how many of the drums play (`full`), how loud
+(`loud`), on what note the bass stands (`root`, null for none) and whether they run towards
+the next part (`fill`). Begun in the middle of a phrase, only what ticks is heard until the
+next one begins (`allIn`). Soft passages get few drums and softer ones; where a player's beats
+are not sure (`Heard.trust`) they wait; under a record that has drums they bring no bass.
+
+What stands behind it, over 185 recordings: a bass that stays on the home note is not among
+the four strongest notes of the moment in one beat of four, one that goes with the chord in
+one of twenty-five. The loudness kept for each beat tells how loud a passage of sixteen beats
+is to within 2 dB. `setFull`, `setLevel`, `setRoom` and `setDirt` are for a hand; in the
+middle of `setFull` the plan is left as it is.
+
 ## The formula of a recording, and new music by it
 
 ```ts

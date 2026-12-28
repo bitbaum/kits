@@ -10,10 +10,10 @@
  */
 import { framesOf, monoAt } from "./dsp.js";
 import { noteName } from "./keys.js";
-import { evened } from "./grid.js";
+import { evened, isEven } from "./grid.js";
 import { BANDS, bandOf, countOf, inThrees, returnsOf } from "./groups.js";
 import { EVEN, pulseOf } from "./pulse.js";
-import { hardnessOf, onStrokes, risesOf, strokesOf, surenessOf } from "./strokes.js";
+import { hardnessOf, inThirds, onStrokes, risesOf, strokesOf, surenessAlong } from "./strokes.js";
 import { packTune, unpackTune } from "./tune.js";
 
 /** A note of a tune, counted in the recording's own beats from its first; 60 is middle C. */
@@ -28,6 +28,10 @@ export type Heard = {
   beats: number[];
   /** 0 to 1: how surely they are where it strikes. From 0.8 on somebody's playing can be drawn along a machine's beat. */
   sure?: number;
+  /** The same along it: 1 or 0 for sixteen beats at a time, eight after the ones before (`surenessAlong`). */
+  trust?: number[];
+  /** Each beat is counted in threes, not in twos and fours. */
+  thirds?: boolean;
   /** Beats to a bar, and the beats that begin one. */
   metre: 3 | 4;
   downs: number[];
@@ -374,19 +378,22 @@ export function hear(
     : machine
       ? evenBars(chroma, low, loud, bass, told.metre)
       : barsOf(chroma, low, loud, counted);
+  const bpm = machine ? pulse.bpm : 60 / typical;
+  // a person's time is never taken for a machine's: 0.6 is where locking on to it begins
+  const steady = machine
+    ? Math.min(1, 0.7 + (0.3 * (pulse.even - EVEN)) / 0.5)
+    : 0.55 * Math.min(1, pulse.even / EVEN);
+  const { trust, thirds } = trustOf({ beats, downs: bars.downs, bpm, steady }, data, rate, strokes);
   return {
     seconds,
     metre: bars.metre,
     downs: bars.downs,
-    bpm: machine ? pulse.bpm : 60 / typical,
-    // a person's time is never taken for a machine's: 0.6 is where locking on to it begins
-    steady: machine
-      ? Math.min(1, 0.7 + (0.3 * (pulse.even - EVEN)) / 0.5)
-      : 0.55 * Math.min(1, pulse.even / EVEN),
+    trust,
+    ...(thirds ? { thirds } : {}),
+    bpm,
+    steady,
     beats,
-    sure: machine
-      ? 1
-      : surenessOf(data, rate, evened({ beats, downs: bars.downs, bpm: 60 / typical }).beats),
+    sure: machine ? 1 : trust.length ? trust.reduce((a, b) => a + b, 0) / trust.length : 0,
     chroma,
     low,
     loud,
@@ -397,6 +404,18 @@ export function hear(
     key: told.key ?? keyIn(chroma, low),
     phrases: phrasesOf(chroma, loud, gaps, typical, bars.metre, bars.downs),
   };
+}
+
+/** Where along a recording (one channel of it) its beats are sure, and whether each is counted in threes. */
+export function trustOf(
+  h: Pick<Heard, "beats" | "downs" | "bpm" | "steady">,
+  data: Float32Array,
+  rate: number,
+  strokes = strokesOf(risesOf(data, rate)),
+): { trust: number[]; thirds?: true } {
+  const { beats } = isEven(h) ? h : evened(h);
+  const trust = surenessAlong(data, rate, beats);
+  return { trust, ...(inThirds(strokes, beats) ? { thirds: true as const } : {}) };
 }
 
 /** The seconds the beats of a machine fall on. */
@@ -607,6 +626,9 @@ export type PackedHeard = {
   /** How surely these are its beats, and how far its strokes rise, in dB. */
   q?: number;
   h?: number;
+  /** Where along it they are surely its beats, a 1 or a 0 for every eight; and 3 where each beat is counted in threes. */
+  r?: string;
+  w?: 3;
   /** How much of the sound is notes, how hard it strikes, and the bass of each beat. */
   o?: number;
   n?: number;
@@ -640,6 +662,8 @@ export function packHeard(h: Heard): PackedHeard {
     ...(even ? { g: [Math.round(first * 1e4) / 1e4, h.beats.length] as [number, number] } : {}),
     ...(h.sure === undefined ? {} : { q: Math.round(h.sure * 100) / 100 }),
     ...(h.hard === undefined ? {} : { h: Math.round(h.hard * 10) / 10 }),
+    ...(h.trust ? { r: h.trust.join("") } : {}),
+    ...(h.thirds ? { w: 3 as const } : {}),
     o: Math.round(h.tonal * 100) / 100,
     n: Math.round(h.punch * 100) / 100,
     u: h.bass.map(digit).join(""),
@@ -666,6 +690,8 @@ export function unpackHeard(p: PackedHeard): Heard {
     metre: p.m,
     beats,
     ...(p.q === undefined ? {} : { sure: p.q }),
+    ...(p.r === undefined ? {} : { trust: Array.from(p.r, Number) }),
+    ...(p.w ? { thirds: true } : {}),
     downs: p.d.map((x) => (down += x)),
     chroma: beats.map((_, i) =>
       Array.from(p.c.slice(i * 12, i * 12 + 12), (x) => parseInt(x, 16) / 15),

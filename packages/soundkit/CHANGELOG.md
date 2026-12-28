@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.29.0 — 2026-12-28
+
+Drums that fit the recording they are laid under.
+
+- New: `planUnder(track, heard)` decides which drums, how fast, where they come in, how many
+  of them play where, how loud, and on what note their bass stands, and says why
+  (`UnderPlan.why`). `beat.setGuide` lets the drum machine ask it at every step.
+- New: `Heard.trust` says along a recording where its beats are surely known, and
+  `Heard.thirds` that each beat is counted in threes. `trustOf` measures only these again.
+- Changed: the drum machine plays the kits of `drumSounds`, one for each groove, in place of
+  bare oscillators; no two strokes in a row are alike, and soft ones are duller.
+- Changed: every groove was measured again as it leaves the page. Under a piano they
+  came out 8 dB louder than it, and are now behind it.
+- New: `setFull`, `setRoom`, `setDirt` and `setThirds` on the drum machine.
+
 ## 0.28.0 — 2026-12-28
 
 Music to fall asleep to does not wake.
