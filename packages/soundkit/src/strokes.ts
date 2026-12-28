@@ -27,6 +27,9 @@ const ONE = 0.06;
 /** The clearest strokes of a recording are as many as one in so many seconds. */
 const CLEAREST = 1.25;
 
+/** A stroke begins so much later, in seconds, than the moment its rise is steepest at by these windows. */
+export const LATE = 0.005;
+
 const middle = (l: ArrayLike<number>): number => {
   const s = Float64Array.from(l).sort();
   return s.length ? ((s[(s.length - 1) >> 1] as number) + (s[s.length >> 1] as number)) / 2 : 0;
@@ -107,6 +110,40 @@ export function hardnessOf(r: Rises): number {
     .sort((a, b) => b - a);
   const n = Math.max(1, Math.round(r.rise.length / r.fps / CLEAREST));
   return middle(all.slice(0, n));
+}
+
+/** So near to a beat, in seconds, a stroke may belong to it, and so near it is taken for it. */
+const NEAR = 0.09;
+const SAME = 0.04;
+/**
+ * Beats that were followed in somebody's playing, moved to where is struck.
+ * How far beside them the strokes lie changes slowly, so the dozen beats around
+ * each say by how much; and one that is itself struck is then put on its stroke.
+ * There a loop begins, and there another recording is laid over it.
+ */
+export function onStrokes(beats: readonly number[], strokes: { at: number; db: number }[]): number[] {
+  let from = 0;
+  const own = beats.map((b) => {
+    while (from < strokes.length && (strokes[from] as { at: number }).at < b - NEAR) from++;
+    let best: { at: number; db: number } | undefined;
+    for (let k = from; k < strokes.length; k++) {
+      const s = strokes[k] as { at: number; db: number };
+      if (s.at > b + NEAR) break;
+      if (!best || s.db > best.db) best = s;
+    }
+    return best && best.at - b;
+  });
+  const known = (l: (number | undefined)[]) => l.filter((d): d is number => d !== undefined);
+  const all = middle(known(own));
+  const out: number[] = [];
+  for (const [i, b] of beats.entries()) {
+    const around = known(own.slice(Math.max(0, i - 6), i + 7));
+    const by = around.length < 4 ? all : middle(around);
+    const d = own[i];
+    const at = b + (d !== undefined && Math.abs(d - by) < SAME ? d : by) + LATE;
+    out.push(Math.max(0, at, (out[i - 1] ?? -1) + 0.05));
+  }
+  return out;
 }
 
 /** Beats are looked at sixteen at a time, at so many places from one to the next. */

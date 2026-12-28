@@ -17,7 +17,7 @@ import type { Heard } from "./hear.js";
 /** From this much steadiness on a machine keeps the time, and another recording can be locked to it. */
 export const LOCKS = 0.6;
 /** From here on it is known where a person's beats are: so much of the recording is struck on them (`Heard.sure`). */
-export const KNOWN = 0.85;
+export const KNOWN = 0.8;
 
 export type Grid = {
   /** The seconds the beats fall on, rising. */
