@@ -11,7 +11,7 @@
 import { framesOf, monoAt } from "./dsp.js";
 import { noteName } from "./keys.js";
 import { evened } from "./grid.js";
-import { BANDS, bandOf, groupsOf, THREES, TRIPLETS } from "./groups.js";
+import { BANDS, bandOf, countOf, inThrees, returnsOf } from "./groups.js";
 import { EVEN, pulseOf } from "./pulse.js";
 import { hardnessOf, onStrokes, risesOf, strokesOf, surenessOf } from "./strokes.js";
 import { packTune, unpackTune } from "./tune.js";
@@ -311,15 +311,18 @@ export function hear(
       marks.map((f) => attack(data, rate, f / fps + late)),
       strokes,
     );
-  /** What comes round again after so many of these beats. */
-  const groups = (beats: readonly number[]) =>
-    groupsOf({ beats, downs: [0], bpm: 60, steady: 0 }, rising, (t) => (t - late) * fps);
+  /** Where it comes round again, counted in these beats. */
+  const returns = (beats: readonly number[]) =>
+    returnsOf({ beats, downs: [0], bpm: 60, steady: 0 }, rising, (t) => (t - late) * fps);
+  let curve: Float32Array | undefined;
   const byEar = (): number[] => {
     const beats = struck(follow(period));
-    // every second note of triplets was counted: one and a half times as slow it is what somebody would nod to
-    return groups(beats).triplets > TRIPLETS && period * 1.5 <= fps * 1.35
-      ? struck(follow(period * 1.5))
-      : beats;
+    curve = returns(beats);
+    const count = countOf(curve);
+    if (count === 1) return beats;
+    const others = struck(follow(period * count));
+    curve = returns(others);
+    return others;
   };
   const found = pulseOf(data, rate, rises);
   const pulse = told.bpm ? { ...found, even: 1, bpm: told.bpm, first: 0 } : found;
@@ -365,7 +368,7 @@ export function hear(
   }
 
   const metre = told.metre ?? 4;
-  const counted = told.metre ?? (!machine && groups(beats).threes > THREES ? 3 : undefined);
+  const counted = told.metre ?? (curve && inThrees(curve) ? 3 : undefined);
   const bars = told.bpm
     ? { metre, downs: beats.map((_, i) => i).filter((i) => i % metre === 0) }
     : machine

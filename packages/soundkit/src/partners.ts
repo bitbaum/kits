@@ -11,15 +11,7 @@
  * what cannot is offered for afterwards.
  */
 import type { Track } from "./catalogue.js";
-import {
-  beatsOf,
-  comesAs,
-  notesScore,
-  rubOf,
-  type BeatFit,
-  type Comes,
-  type Side,
-} from "./fit.js";
+import { beatsOf, comesAs, notesScore, rubOf, type BeatFit, type Comes, type Side } from "./fit.js";
 import { beatIn, energyOf, soundDistance } from "./sound.js";
 
 /**

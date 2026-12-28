@@ -341,7 +341,8 @@ export function fitOver(
   if (comes === "drums") {
     made[1].music = -1;
     // two beats in step: the new one's comes in as it is
-    if (!a.drums) made[1].level = level(loud[0] + CARRIES - loud[1] - left(b.drums ?? 1, 0), 0.5, 2);
+    if (!a.drums)
+      made[1].level = level(loud[0] + CARRIES - loud[1] - left(b.drums ?? 1, 0), 0.5, 2);
   } else if (comes === "over" && a.drums) {
     made[0].music = BACK;
     // who plays already is never made louder by somebody else's coming

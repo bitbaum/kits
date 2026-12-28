@@ -205,7 +205,10 @@ test("fit: in whose time two recordings are heard, and what can only come after"
 });
 
 test("fit: of a beat under a tune only the drums are heard, and the tune is left as it is", () => {
-  const f = fitOver({ heard: heard(C, PIANO), at: 0 }, { heard: heard([1, 5, 8], DRUMS), drums: 0.4 });
+  const f = fitOver(
+    { heard: heard(C, PIANO), at: 0 },
+    { heard: heard([1, 5, 8], DRUMS), drums: 0.4 },
+  );
   assert.equal(f.comes, "drums");
   assert.equal(f.beat.leads, 1);
   assert.deepEqual(f.make[0], AS_IT_IS);
@@ -213,7 +216,10 @@ test("fit: of a beat under a tune only the drums are heard, and the tune is left
   // drums alone are fainter than the recording they come from, and are lifted to carry the tune
   assert.ok(f.make[1].level > 1.2 && f.make[1].level < 1.7, `${f.make[1].level}`);
   // where the tune is soft the beat is soft as well
-  const soft = heard(C, { ...PIANO, loud: Array.from({ length: 180 }, (_, i) => (i < 60 ? 0.2 : 0.7)) });
+  const soft = heard(C, {
+    ...PIANO,
+    loud: Array.from({ length: 180 }, (_, i) => (i < 60 ? 0.2 : 0.7)),
+  });
   const g0 = fitOver({ heard: soft, at: 0 }, { heard: heard([1, 5, 8], DRUMS), drums: 0.4 });
   assert.ok(g0.make[1].level < 0.7, `${g0.make[1].level}`);
   // drums have no key to be moved to

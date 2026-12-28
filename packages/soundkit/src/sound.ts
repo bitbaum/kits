@@ -75,9 +75,8 @@ export const hasDrums = (s: Pick<Sound, "drums" | "steady"> | null | undefined):
   (s?.drums ?? 0) >= ((s?.steady ?? 0) >= LOCKS ? 0.12 : 0.35);
 
 /** So much of a recording is a beat that another one can be given: its drums, where it is known when they fall. 0 where there is none. */
-export const beatIn = (
-  s: Pick<Sound, "drums" | "steady" | "tempo"> | null | undefined,
-): number => (hasDrums(s) && ((s?.steady ?? 0) >= LOCKS || s?.tempo) ? (s?.drums ?? 0) : 0);
+export const beatIn = (s: Pick<Sound, "drums" | "steady" | "tempo"> | null | undefined): number =>
+  hasDrums(s) && ((s?.steady ?? 0) >= LOCKS || s?.tempo) ? (s?.drums ?? 0) : 0;
 
 /** The catalogue with each track's measurements on it. A track without any stays as it is. */
 export function withSound(cat: Catalogue, sounds: Sounds): Catalogue {

@@ -222,6 +222,23 @@ const CAT = [
   t("satie-gymnopedie-3", "Gymnopédie No. 3", "Erik Satie"),
   t("kora", "Kora solo", "Traditional"),
 ];
+test("a kind of music and somebody who makes it: like them, with the drums of the kind", () => {
+  for (const text of [
+    "dubstep version of the Moonlight sonata à la Burial",
+    "Moonlight sonata like Burial, dubstep",
+    "Moonlight sonata als Dubstep wie Burial",
+    "Burial dubstep Moonlight sonata",
+    "Moonlight sonata dubstep estilo Burial",
+  ]) {
+    const i = readIdea(text, CAT);
+    assert.equal(i.style, "night garage", text);
+    assert.equal(i.tracks[0]?.id, "beethoven-moonlight", text);
+    assert.match(i.left, /drums like dubstep$/, text);
+  }
+  assert.doesNotMatch(readIdea("Moonlight sonata like Burial", CAT).left, /drums/);
+  assert.equal(readIdea("Moonlight sonata like Burial, no dubstep", CAT).style, "night garage");
+});
+
 test("a sentence names a piece and a manner", () => {
   for (const [text, id, style] of [
     ["make a remix of fifth sonata a la boards of canada", "beethoven-sonata-5", "faded tape"],

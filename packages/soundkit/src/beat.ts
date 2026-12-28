@@ -301,9 +301,7 @@ export function grooveFor(t: Track | null): string {
     : ["trip hop", "hip hop", "house", "drum and bass", "breakbeat"];
   const keeps = (most: number) =>
     beat ? names.find((n) => tempoFor(GROOVES[n] as Groove, beat, most).follows) : undefined;
-  return (
-    keeps(0) ?? keeps(give) ?? ((t?.sound?.motion ?? 0) > 0.6 ? "breakbeat" : "trip hop")
-  );
+  return keeps(0) ?? keeps(give) ?? ((t?.sound?.motion ?? 0) > 0.6 ? "breakbeat" : "trip hop");
 }
 
 /**
@@ -494,8 +492,8 @@ export function createBeat(o: BeatOptions): Beat {
     setMetre(n) {
       if (n === metre) return;
       metre = n;
-      // a bar begins on the next beat
-      if (running) begin(origin + Math.ceil(((ctx.currentTime - origin) * bpm) / 60) * (60 / bpm));
+      // a bar begins on the next beat that is not planned yet
+      if (running) begin(origin + stepAt(4 * Math.ceil(next / 4), bpm));
       emit("change");
     },
     step: () => {

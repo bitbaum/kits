@@ -11,6 +11,7 @@ import {
   grooveBass,
   grooveFor,
   grooveHit,
+  inThree,
   nearestStep,
   stepAt,
   tapTempo,
@@ -99,6 +100,72 @@ test("grooves: every line is one bar or two, and of known signs", () => {
   assert.equal(grooveHit(g("house"), "kick", 20), 1);
   assert.deepEqual(grooveBass(g("drum and bass"), 0), { semitones: 0, steps: 6 });
   assert.equal(grooveBass(g("drum and bass"), 1), null);
+});
+
+test("grooves in three: the one and the last beat of a bar stay where they are", () => {
+  for (const [name, x] of Object.entries(GROOVES)) {
+    const w = inThree(x);
+    for (const [d, line] of Object.entries(w.drums)) {
+      assert.ok([12, 24].includes(line.length), `${name} ${d}: ${line.length}`);
+      const four = x.drums[d as keyof typeof x.drums] as string;
+      for (let bar = 0; bar < line.length / 12; bar++) {
+        assert.equal(line.slice(bar * 12, bar * 12 + 4), four.slice(bar * 16, bar * 16 + 4));
+        assert.equal(
+          line.slice(bar * 12 + 8, bar * 12 + 12),
+          four.slice(bar * 16 + 12, bar * 16 + 16),
+        );
+      }
+    }
+    assert.ok([12, 24].includes(w.bass.length), `${name} bass`);
+    assert.equal(w.bpm, x.bpm);
+    assert.equal(inThree(x), w, "made once");
+  }
+});
+
+test("a waltz: three beats to a bar, and a bar begins on a beat", () => {
+  const { beat, ctx, started, run } = machine();
+  beat.setGroove("trip hop");
+  beat.setBpm(60);
+  beat.setBass(false);
+  assert.equal(beat.metre(), 4);
+  beat.setMetre(3);
+  assert.deepEqual(beat.grid().downs, [0, 3]);
+  beat.start(1);
+  run(13.5);
+  // the noise of a snare and the click of a kick are both noises: the kick's tone falls from 160
+  const kicks = () => started.filter((s) => s.kind === "osc" && s.hz === 160).map((s) => s.at);
+  const ones = kicks().filter((t) => Math.abs(((t - 1) % 3) - 0) < 1e-6);
+  assert.deepEqual(ones, [1, 4, 7, 10, 13]);
+  assert.ok(beat.step() < 24);
+  // in the middle of a bar it goes on in four: every stroke still on the same beats, none of them twice
+  const n = started.length;
+  beat.setMetre(4);
+  const from = ctx.currentTime;
+  run(9);
+  const after = kicks().filter((t) => t > from + 0.1);
+  const first = after[0] as number;
+  assert.ok(Math.abs(first - Math.round(first)) < 1e-6, `${first}`);
+  assert.ok(first - from < 1.1 && after.includes(first + 4), `${after}`);
+  const strokes = started.slice(n).map((s) => `${s.kind}${s.hz}${s.at.toFixed(4)}`);
+  assert.equal(
+    new Set(strokes.filter((s) => s.startsWith("osc"))).size,
+    strokes.filter((s) => s.startsWith("osc")).length,
+  );
+});
+
+test("played by hand in three: the round is six beats long", () => {
+  const { beat, started, run } = machine();
+  beat.setMetre(3);
+  beat.setBpm(120); // a round is 3 seconds
+  beat.record(true);
+  run(2.8); // 2.75 into it: the last eighth, step 22
+  beat.hit("snare");
+  assert.equal(beat.mine().snare?.[22], 1);
+  const noises = () => started.filter((s) => s.kind === "noise").length;
+  run(2.9);
+  assert.equal(noises(), 1);
+  run(0.3);
+  assert.equal(noises(), 2, "again after three seconds");
 });
 
 test("time: swing moves every second step, and a hand finds its step again", () => {

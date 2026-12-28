@@ -1270,4 +1270,11 @@ export const STYLES: Record<string, Style> = {
 };
 export const STYLE_NAMES = Object.keys(STYLES);
 /** Whether a manner is played by hand: the tune and the harmony of a piece, and no beat under them. */
+/** Those among the names of the electronic manners who are somebody, and no kind of music. */
+export const ARTISTS: ReadonlySet<string> = new Set(
+  "boards of canada,boc,tycho,ulrich schnauss,bibio,portishead,massive attack,tricky,morcheeba,dj shadow,nujabes,j dilla,dilla,madlib,burial,four tet,jamie xx,skream,benga,digital mystikz,loefah,kode9,coki,skrillex,ltj bukem,goldie,roni size,calibre,high contrast,squarepusher,venetian snares,photek,larry heard,mr fingers,moodymann,kerri chandler,daft punk,stardust,basic channel,deepchord,rhythm and sound,monolake,wolfgang voigt,jon hopkins,bonobo,kiasmos,nils frahm,olafur arnalds,moderat,rival consoles,max cooper,aphex twin,autechre,flying lotus,arca,plaid,amon tobin,mouse on mars,kavinsky,john carpenter,m83,vangelis,hans zimmer,tangerine dream,brian eno,eno,stars of the lid,harold budd,william basinski,basinski,tim hecker".split(
+    ",",
+  ),
+);
+
 export const byHand = (style: string): boolean => STYLES[style]?.form === "played";
