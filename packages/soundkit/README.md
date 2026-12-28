@@ -613,6 +613,22 @@ they have none in common, one leaves before the other comes. The same way over i
 twice in a row. Nothing in it makes a sound: an app carries the plan out, proposes it, or
 explains it. `howOver` says how to go over to a record somebody chose.
 
+## A set for a place and an hour
+
+```ts
+const asked = nightIn("an hour-long DJ set for a techno club", "en"); // { words: "an hour for a techno club" }
+const night = planNight(catalogue, asked.words, { matcher: matcher(catalogue.tracks) });
+night.stops; // [{ track, at: 0, stays: 172 }, { track, at: 172, stays: 201, feel: "lifts", because: ["together", "notes"], way }, …]
+night.shape; // "night": it climbs, is at its height two thirds of the way, and lands softly
+```
+
+A playlist answers a wish piece by piece; a set is one thing. Its records follow a curve of how
+awake the floor should be (`NIGHT`), two beats that meet walk in one step, the tempo travels
+slowly, and each stays only as long as it has something to say. Many orders grow side by side
+and the best that fills the time is taken, so the hard changes are not left to the end. What is
+not of the kind that was asked for has `own: false`, so an app can say so. Hand its `stays` to
+`djPlan` as `stay` and the DJ keeps to it.
+
 ## One sentence for a deck
 
 ```ts

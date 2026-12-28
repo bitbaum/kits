@@ -72,7 +72,8 @@ const WANT: Record<DjFeel, number> = { lifts: 0.16, rests: -0.2, flows: 0, turns
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 
-function feelOf(a: Track, b: Track, turn = false): DjFeel {
+/** What it does to a room when `b` comes after `a`. */
+export function feelOf(a: Track, b: Track, turn = false): DjFeel {
   const by = energyOf(b) - energyOf(a);
   return by > FELT ? "lifts" : by < -FELT ? "rests" : turn ? "turns" : "flows";
 }
@@ -89,7 +90,8 @@ export function aimAfter(heard: readonly Track[]): DjFeel {
 }
 
 /** Whether two can be heard at once, both with a beat, in one step. */
-const inStep = (p: { beat: BeatFit; comes: Comes }) => p.beat === "step" && p.comes !== "after";
+export const inStep = (p: { beat: BeatFit; comes: Comes }) =>
+  p.beat === "step" && p.comes !== "after";
 
 /** What may follow `a`, the best first, and then others that go elsewhere. */
 export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjChoice[] {
@@ -114,7 +116,7 @@ export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjCh
       const known = found.get(t.id);
       if (known && known.value >= value) continue;
       found.set(t.id, {
-        choice: { track: t, partner, feel, because: whyNext(a, t, together, o) },
+        choice: { track: t, partner, feel, because: whyNext(a, t, together, o.matcher) },
         value,
       });
     }
@@ -129,8 +131,13 @@ export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjCh
 }
 
 /** The one or two strongest reasons why `b` follows `a`. */
-function whyNext(a: Track, b: Track, together: boolean, o: DjOptions): DjBecause[] {
-  const terms = Object.entries(o.matcher.terms(a, b)) as [Reason, number][];
+export function whyNext(
+  a: Track,
+  b: Track,
+  together: boolean,
+  matcher: Pick<Matcher, "terms">,
+): DjBecause[] {
+  const terms = Object.entries(matcher.terms(a, b)) as [Reason, number][];
   const good = terms.filter(([, v]) => v < 0.35).sort((x, y) => x[1] - y[1]);
   const plain = good.length ? good : terms.sort((x, y) => x[1] - y[1]).slice(0, 1);
   return [...(together ? (["together"] as const) : []), ...plain.map(([k]) => k)].slice(0, 2);
@@ -178,20 +185,23 @@ export function wayOver(
 
 /** Bars to a phrase of music with a beat. */
 const PHRASE = 8;
-/** Seconds after which a record with a beat has said what it has to say: the earliest, the usual, the latest. */
-const STAY = [80, 125, 175] as const;
+/** Seconds after which a record with a beat has said what it has to say. */
+const STAY = 125;
+/** It may go so much sooner or later, where the music gives a better place. */
+const SOONER = 0.64;
+const LATER = 1.4;
 
 const mean = (l: readonly number[]) => l.reduce((x, y) => x + y, 0) / Math.max(1, l.length);
 
 /**
  * Where to leave `t`, which came in at the second `from`. `takes`: how long the
- * way over takes, in seconds. One with a beat is left where a phrase begins,
+ * way over takes, in seconds; `stay`: how long it is to be heard. One with a beat is left where a phrase begins,
  * best where it thins out; anything else at its end.
  */
 export function leaveAt(
   t: Track,
   h: Pick<Heard, "beats" | "downs" | "metre" | "loud" | "seconds">,
-  o: { from?: number; now?: number; takes?: number; way?: DjWay } = {},
+  o: { from?: number; now?: number; takes?: number; stay?: number; way?: DjWay } = {},
 ): DjLeave {
   const takes = o.takes ?? 0;
   const end = Math.min(h.seconds, t.sound?.to ?? h.seconds);
@@ -199,16 +209,17 @@ export function leaveAt(
   if (!beatIn(t.sound) || o.way?.why === "breath" || o.way?.why === "veil")
     return { at: last, why: "ending" };
   const from = o.from ?? 0;
+  const stay = o.stay ?? STAY;
   const long = PHRASE * h.metre;
   let best: (DjLeave & { value: number }) | null = null;
   for (let i = h.downs[0] ?? 0; i < h.beats.length; i += long) {
     const at = h.beats[i] as number;
-    if (at < Math.max(from + STAY[0], (o.now ?? 0) + 4) || at > Math.min(last, from + STAY[2]))
-      continue;
+    if (at < Math.max(from + stay * SOONER, (o.now ?? 0) + 4)) continue;
+    if (at > Math.min(last, from + stay * LATER)) break;
     const was = mean(h.loud.slice(Math.max(0, i - long), i));
     const is = mean(h.loud.slice(i, i + long));
     const thins = 20 * Math.log10(Math.max(was, 0.02) / Math.max(is, 0.02));
-    const value = clamp(thins / 6) - Math.abs(at - from - STAY[1]) / 90;
+    const value = clamp(thins / 6) - Math.abs(at - from - stay) / (0.72 * stay);
     if (!best || value > best.value) best = { at, why: thins >= 2 ? "thins" : "phrase", value };
   }
   return best ? { at: best.at, why: best.why } : { at: last, why: "ending" };
@@ -227,7 +238,7 @@ export function djPlan(
   a: Track,
   heard: Heard,
   pool: readonly Track[],
-  o: DjOptions & { from?: number; now?: number },
+  o: DjOptions & { from?: number; now?: number; stay?: number },
 ): DjPlan | null {
   const [next, ...others] = chooseNext(a, pool, o);
   return next ? { next, others: others.slice(0, 2), ...howOver(a, heard, next, o) } : null;
@@ -238,7 +249,7 @@ export function howOver(
   a: Track,
   heard: Heard,
   to: { track: Track; partner: { beat: BeatFit; comes: Comes }; feel?: DjFeel },
-  o: { ways?: readonly WayOver[]; from?: number; now?: number } = {},
+  o: { ways?: readonly WayOver[]; from?: number; now?: number; stay?: number } = {},
 ): Pick<DjPlan, "way" | "leave" | "touch"> {
   const w = wayOver(a, to.track, to.partner, { ...o, feel: to.feel ?? feelOf(a, to.track) });
   const sudden = w.style === "cut" || w.style === "spin";
