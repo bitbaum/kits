@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.37.0 — 2026-12-28
+
+**A going-over waits while everything is paused.** In Klangy, pausing in the
+middle of a transition let the transition run on with nobody hearing it, and
+pressing play left both records playing on top of each other for good.
+
+- `desk.hold()`: everything stands still, and a going-over waits where it is.
+  It goes on from there by itself as soon as a record plays again
+  (`desk.release()` says so by hand).
+
 ## 0.36.0 — 2026-12-28
 
 **By the book, unless asked.** Heard in Klangy: "when the DJ is playing around

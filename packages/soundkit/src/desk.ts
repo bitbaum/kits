@@ -112,6 +112,10 @@ export type DeskOptions = {
 };
 
 export type Desk = {
+  /** Everything stands still (all of it was paused): a going-over waits where it is. */
+  hold(): void;
+  /** On again: what waited goes on from where it was. It does so by itself as soon as a record plays. */
+  release(): void;
   state(): DeskNow;
   value(control: Control): number;
   /** Anything a hand does. `set` on a hot cue puts it where the deck is. */
@@ -194,6 +198,7 @@ export function createDesk(o: DeskOptions): Desk {
   let rising: (Climb & { deck: 0 | 1; roll: number; own: boolean }) | null = null;
   const made: [Made, Made] = [{ ...AS_IT_IS }, { ...AS_IT_IS }];
   let leaving: number | null = null; // how much of `made` a going-over still leaves in force
+  let heldAt: number | null = null; // since when everything stands still, and a going-over waits
   let both = false;
   const held = [new Map<Pad, Held>(), new Map<Pad, Held>()] as const;
   let going:
@@ -599,7 +604,9 @@ export function createDesk(o: DeskOptions): Desk {
       for (const d of o.decks) d.follow();
     }
     climbOn(now);
-    if (!going) return;
+    // a record plays again: nothing stands still any more, however that came about
+    if (heldAt !== null && o.decks.some((d) => d.state().playing)) release();
+    if (!going || heldAt !== null) return;
     const g = going;
     if (g.style === "spin" && !g.spun && o.decks[g.to ? 0 : 1].state().playing) {
       g.spun = true;
@@ -679,8 +686,23 @@ export function createDesk(o: DeskOptions): Desk {
     if (over_) o.onOver?.(g.to);
   }
 
+  /** On again: what waited goes on from where it was. */
+  function release(): void {
+    if (heldAt === null) return;
+    if (going) going.t0 += o.now() - heldAt;
+    heldAt = null;
+  }
+
   all();
   return {
+    /**
+     * Everything stands still, as when all of it is paused: a going-over waits
+     * where it is, instead of running on with nobody hearing it.
+     */
+    hold() {
+      if (heldAt === null) heldAt = o.now();
+    },
+    release,
     state: () => ({
       values: { ...values },
       going: going && {
@@ -688,8 +710,8 @@ export function createDesk(o: DeskOptions): Desk {
         style: going.style,
         bars: going.bars,
         seconds: going.seconds,
-        progress: going.seconds ? clamp((o.now() - going.t0) / going.seconds, 0, 1) : 0,
-        startsIn: Math.max(0, going.t0 - o.now()),
+        progress: going.seconds ? clamp(((heldAt ?? o.now()) - going.t0) / going.seconds, 0, 1) : 0,
+        startsIn: Math.max(0, going.t0 - (heldAt ?? o.now())),
       },
       building: rising && {
         deck: rising.deck,

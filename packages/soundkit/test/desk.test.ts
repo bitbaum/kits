@@ -188,6 +188,30 @@ test("desk: what makes room lasts while both are heard, and the knobs stay as th
   assert.deepEqual([heard[0]!.low, heard[1]!.low, desk.value("a.low")], [0.5, 0, 0.5]);
 });
 
+test("desk: a going-over waits while everything stands still, and goes on from where it was", () => {
+  const { desk, decks, key, wait } = rig();
+  key("KeyA");
+  wait(1);
+  desk.go(1, { style: "fade", seconds: 8 });
+  wait(2);
+  const was = desk.state();
+  const on = decks.filter((d) => d.state().playing);
+  desk.hold();
+  on.forEach((d) => d.pause());
+  wait(30);
+  const still = desk.state();
+  assert.equal(still.going?.style, "fade", "it is still going over");
+  near(still.values.fader, was.values.fader);
+  near(still.going!.progress, was.going!.progress);
+  // nobody has to say that it goes on: a record that plays again is enough
+  on.forEach((d) => d.play());
+  wait(2);
+  near(desk.state().going!.progress, was.going!.progress + 0.25, 0.03);
+  wait(8);
+  assert.equal(desk.state().going, null);
+  assert.equal(desk.state().values.fader, 1);
+});
+
 test("desk: the bass changes places, and how long going over takes can be said in seconds", () => {
   const { desk, decks, heard, key, wait } = rig();
   const as = AS_IT_IS;
