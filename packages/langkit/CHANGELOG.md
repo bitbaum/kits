@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 — 2026-12-28
+
+- The README says who publishes a new package: GitHub, since 2026-12-28. This version is published from GitHub, signed with where it was built (provenance). No code change.
+
 ## 0.4.0 — 2026-12-25
 
 - **Portuguese**: `pt` and `pt-BR`. Klangy speaks Brazilian Portuguese and

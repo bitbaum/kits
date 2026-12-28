@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.7.1 — 2026-12-28
+
+- The package names the repository it lives in: `repository`, `homepage` and `bugs` in `package.json` lead to bitbaum/kits and this folder, where they named the repository it was moved from. This version is published from GitHub, signed with where it was built (provenance). No code change.
+
 ## 0.7.0 — 2026-12-03
 
 - `@bitbaum/paykit/credits`: prepaid credit, pay as you go. Owner, 2026-12-03: paykit "very powerful", with OpenRouter's way of charging beside the subscriptions. An append-only `CreditLedger` (entries `top_up`, `charge`, `refund`, `expire`, `adjust`, `hold`, `release`, each with an idempotency key) and `memoryLedger` for tests; pure `balanceOf`, `summarize`, `lotsOf` (FIFO lots, debt), `checkCharge` (402 below the app's floor, so a negative balance refuses even a free use, or over a spending key's limit with a daily, weekly or monthly UTC window), `keySpend`, `limitWindow`, `refundEligibility` (window, fee kept, rails that never refund), `expiryDue`, `activityOf`; `creditBook` (charge, hold then settle or release, top up, adjust, record a refund from the provider's cumulative total, expire, activity) deciding inside the store's transaction; `topUpQuote` and `feeFor` (percent read to a basis point, `min`, `max`, `fixed`, per rail, added or included, integer rounding); `parseAmount` and `minorDigits`; `autoTopUpDue` (threshold, in-flight wait, exponential backoff, a cap on failures in a row) and `recordAutoTopUp`; `CreditEvent`, `applyCreditEvent`, and `providerTopUp` / `topUpFromSettlement` for a top-up through any `PaymentProvider` (OrangeCat: priced in sats, never refundable). No amount is built in.

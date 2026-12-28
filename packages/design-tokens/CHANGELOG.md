@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.9.3 — 2026-12-28
+
+- The package names the repository it lives in: `repository`, `homepage` and `bugs` in `package.json` lead to bitbaum/kits and this folder, where they named the repository it was moved from. The README says how a release happens now, where it described the pipeline of the old repository. This version is published from GitHub, signed with where it was built (provenance). No code change.
+
 ## 1.9.2 — 2026-12-23
 
 - **`border-subtle` and `divide-subtle` are real classes.** The preset named

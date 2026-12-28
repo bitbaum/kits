@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2 — 2026-12-28
+
+- The package names the repository it lives in: `repository`, `homepage` and `bugs` in `package.json` lead to bitbaum/kits and this folder, where they named the repository it was moved from. This version is published from GitHub, signed with where it was built (provenance). No code change.
+
 ## 0.6.1 — 2026-12-25
 
 - The tint of an inserted passage and of the list of problems follows the

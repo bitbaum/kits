@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.3
+
+The package names the repository it lives in: `repository`, `homepage` and `bugs` in `package.json` lead to bitbaum/kits and this folder, where they named the repository it was moved from. This version is published from GitHub, signed with where it was built (provenance). No code change.
+
 ## 0.10.2
 
 The first release of what 0.10.1 describes: npm refused 0.10.1, so it never
