@@ -94,6 +94,32 @@
 .sk-guide-text {
   margin: 0.25rem 0 0;
 }
+.sk-guide-look {
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+}
+.sk-guide-look summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+  color: var(--_accent);
+  cursor: pointer;
+}
+.sk-guide-look ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-inline-start: 1.125rem;
+  list-style: disc;
+}
+.sk-guide-try {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--_subtle);
+  font-size: 0.9375rem;
+}
 .sk-guide-note {
   margin: 0.25rem 0 0;
   font-size: 0.875rem;
@@ -197,6 +223,12 @@
 .sk-guide-helps {
   margin-top: 1rem;
   color: var(--_text);
+}
+.sk-guide-steps .sk-guide-point {
+  display: list-item;
+  margin: 0.375rem 0 0 1.125rem;
+  font-size: 1rem;
+  list-style: disc;
 }
 .sk-guide-helps dt {
   color: var(--_accent);

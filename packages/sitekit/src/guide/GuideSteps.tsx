@@ -38,6 +38,11 @@ export function GuideSteps({
               <div className="sk-guide-helps">
                 <dt>{w.helps}</dt>
                 <dd>{step.text}</dd>
+                {step.points?.map((point) => (
+                  <dd key={point} className="sk-guide-point">
+                    {point}
+                  </dd>
+                ))}
               </div>
             </dl>
             {below?.(step, index)}

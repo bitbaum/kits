@@ -7,6 +7,10 @@ export interface GuideWords {
   task: string;
   lost: string;
   helps: string;
+  /** Over the points: «What you see here». */
+  look: string;
+  /** Before the thing to try: «Try it:» */
+  try: string;
   length: (count: number) => string;
   withSound: string;
   withoutSound: string;
@@ -21,6 +25,9 @@ export interface GuideWords {
   soundOff: string;
 }
 
+/** Listening takes about twelve seconds a step. */
+const minutes = (steps: number) => Math.max(1, Math.round(steps / 5));
+
 export const GUIDE_WORDS: Readonly<Record<'en' | 'de', GuideWords>> = {
   en: {
     title: (label) => `Walkthrough: ${label}`,
@@ -28,7 +35,10 @@ export const GUIDE_WORDS: Readonly<Record<'en' | 'de', GuideWords>> = {
     task: 'Your job',
     lost: 'What gets lost easily',
     helps: 'How it is easy here',
-    length: (count) => `${count} steps, about a minute. You can click on by yourself at any time.`,
+    look: 'What you see here',
+    try: 'Try it:',
+    length: (count) =>
+      `${count} steps, about ${minutes(count) === 1 ? 'a minute' : `${minutes(count)} minutes`}. You can click on by yourself at any time.`,
     withSound: 'With sound',
     withoutSound: 'Without sound',
     alone: 'I would rather look around',
@@ -47,8 +57,10 @@ export const GUIDE_WORDS: Readonly<Record<'en' | 'de', GuideWords>> = {
     task: 'Ihre Arbeit',
     lost: 'Was leicht verloren geht',
     helps: 'So ist es hier einfach',
+    look: 'Das sehen Sie hier',
+    try: 'Probieren Sie es aus:',
     length: (count) =>
-      `${count} Schritte, etwa eine Minute. Sie können jederzeit selbst weiterklicken.`,
+      `${count} Schritte, etwa ${minutes(count) === 1 ? 'eine Minute' : `${minutes(count)} Minuten`}. Sie können jederzeit selbst weiterklicken.`,
     withSound: 'Mit Ton',
     withoutSound: 'Ohne Ton',
     alone: 'Lieber selbst umsehen',
