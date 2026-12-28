@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/sitekit",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "A website as data: a closed union of section shapes validated at runtime, one set of React renderers, and per-field provenance so a generated site can prove it fabricated nothing.",
   "license": "MIT",
   "author": "Mao Nakamoto",
@@ -34,6 +34,8 @@
   },
   "files": [
     "dist",
+    "bin",
+    "guide.css",
     "styles.css"
   ],
   "exports": {
@@ -49,7 +51,19 @@
       "types": "./dist/health.d.ts",
       "default": "./dist/health.js"
     },
+    "./guide": {
+      "types": "./dist/guide/index.d.ts",
+      "default": "./dist/guide/index.js"
+    },
+    "./guide/react": {
+      "types": "./dist/guide/react.d.ts",
+      "default": "./dist/guide/react.js"
+    },
+    "./guide.css": "./guide.css",
     "./styles.css": "./styles.css"
+  },
+  "bin": {
+    "sitekit-guide-voice": "./bin/guide-voice.mjs"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

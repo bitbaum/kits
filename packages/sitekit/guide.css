@@ -1,0 +1,203 @@
+/* @bitbaum/sitekit/guide.css: the walkthrough card and its list on a website.
+   Every value is a variable with a plain default; a product sets its own. */
+.sk-guide,
+.sk-guide-steps {
+  --_accent: var(--sk-guide-accent, #1d4ed8);
+  --_on-accent: var(--sk-guide-on-accent, #fff);
+  --_surface: var(--sk-guide-surface, #fff);
+  --_subtle: var(--sk-guide-subtle, #f1f5f9);
+  --_text: var(--sk-guide-text, #0f172a);
+  --_muted: var(--sk-guide-muted, #52606d);
+  --_radius: var(--sk-guide-radius, 1rem);
+}
+.sk-guide {
+  position: fixed;
+  z-index: var(--sk-guide-layer, 60);
+  inset-inline: 0.75rem;
+  bottom: var(--sk-guide-bottom, calc(0.75rem + env(safe-area-inset-bottom)));
+  max-height: 70dvh;
+  overflow-y: auto;
+  padding: 0.5rem 1rem 1rem;
+  border-radius: var(--_radius);
+  background: var(--_surface);
+  color: var(--_text);
+  box-shadow: var(--sk-guide-shadow, 0 12px 40px rgb(0 0 0 / 0.22));
+}
+@media (min-width: 1024px) {
+  .sk-guide {
+    inset-inline: auto 1.5rem;
+    bottom: 1.5rem;
+    width: 24rem;
+  }
+}
+/* Room to scroll the last part of a page out from under the card. */
+@media (max-width: 1023px) {
+  body:has(.sk-guide) {
+    padding-bottom: var(--sk-guide-room, 60dvh);
+  }
+}
+@media print {
+  .sk-guide {
+    display: none;
+  }
+}
+.sk-guide-head {
+  display: flex;
+  align-items: center;
+}
+.sk-guide-progress {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--_accent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sk-guide-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--_muted);
+  cursor: pointer;
+}
+.sk-guide-icon:hover {
+  background: var(--_subtle);
+}
+.sk-guide-glyph {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sk-guide-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.sk-guide-title--big {
+  font-size: 1.125rem;
+}
+.sk-guide-text {
+  margin: 0.25rem 0 0;
+}
+.sk-guide-note {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--_muted);
+}
+.sk-guide-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.sk-guide-next {
+  margin-inline-start: auto;
+}
+.sk-guide-choice {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.sk-guide-wide {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+.sk-guide-btn {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--_accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sk-guide-btn--primary {
+  background: var(--_accent);
+  color: var(--_on-accent);
+}
+.sk-guide-btn--secondary {
+  border-color: currentColor;
+}
+.sk-guide-btn:disabled {
+  opacity: 0.6;
+}
+
+.sk-guide-steps {
+  display: grid;
+  gap: clamp(3rem, 8vw, 6rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-guide-step {
+  display: grid;
+  align-items: center;
+  gap: 1.5rem 4rem;
+}
+@media (min-width: 860px) {
+  .sk-guide-step:has(.sk-guide-picture) {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .sk-guide-step:nth-child(even) .sk-guide-picture {
+    order: -1;
+  }
+}
+.sk-guide-number {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--_accent);
+  color: var(--_on-accent);
+  font-weight: 600;
+}
+.sk-guide-step-title {
+  margin: 0.75rem 0 0;
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--_text);
+  text-wrap: balance;
+}
+.sk-guide-steps dl {
+  margin: 1rem 0 0;
+}
+.sk-guide-steps dt {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.sk-guide-steps dd {
+  margin: 0.125rem 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+.sk-guide-lost {
+  color: var(--_muted);
+}
+.sk-guide-helps {
+  margin-top: 1rem;
+  color: var(--_text);
+}
+.sk-guide-helps dt {
+  color: var(--_accent);
+}

@@ -66,14 +66,17 @@ export interface Claim {
   say?: string;
   /** For `works` and `preview`: what shows it. At least one is needed for `works`. */
   proof?: {
-    /** A test file that fails when the claim stops being true. */
-    test?: string;
-    /** A file or folder that must exist: the code path a visitor uses. */
-    path?: string;
+    /** A test file that fails when the claim stops being true, or several: each must exist. */
+    test?: string | string[];
+    /** A file or folder that must exist: the code path a visitor uses. Or several. */
+    path?: string | string[];
     /** An address that must answer (only probed with `--live`). */
     url?: string;
   };
-  /** For `planned` and `idea`: the id of its roadmap item. */
+  /**
+   * The id of its roadmap item. `planned` and `idea` need one; whatever the
+   * state, an id that is given must be on the roadmap.
+   */
   roadmap?: string;
 }
 
@@ -84,6 +87,11 @@ export interface MeasuredNumber {
   where: string;
   /** The day, `YYYY-MM-DD`. */
   date: string;
+  /**
+   * How many days the figure may stand before it is measured again. Past
+   * that, the check says how old it is. Without it a number never ages.
+   */
+  maxAgeDays?: number;
 }
 
 export interface LabelRule {
@@ -142,10 +150,22 @@ export interface ClaimsRegister {
   roadmap?: Record<string, { state: string; text?: string }>;
   /** Where the status labels are in the pages. Default: `StatusLabel`'s own markup. */
   labels?: LabelRule;
-  /** Patterns for a measured figure. Default: `DEFAULT_MEASURED`. */
+  /** Patterns for a measured figure, in place of the defaults (`DEFAULT_MEASURED`). */
   measured?: string[];
+  /** Patterns for a measured figure beside the defaults (or beside `measured`): a product's own. */
+  measuredAlso?: string[];
   /** Phrases a measured pattern catches that are no measurement, each with its reason. */
   notMeasured?: Record<string, string>;
+  /**
+   * Words that promise something not there yet ("coming soon", "kommt
+   * bald"), as patterns, or as language → patterns to say which language a
+   * finding is in. Each time a read page says one, it must stand in the
+   * sentence (`say`) of a planned or idea claim, or on a label that links to
+   * a roadmap item. Without this field nothing is looked for.
+   */
+  promiseWords?: string[] | Record<string, string[]>;
+  /** Phrases a promise pattern catches that promise nothing, each with its reason. */
+  notPromises?: Record<string, string>;
   /** A label without a roadmap link, by key, each with its reason. */
   exceptions?: Record<string, string>;
   /** The files to read, as globs from the repository's root. */
@@ -174,6 +194,8 @@ export type FindingKind =
   | "fact-differs"
   | "number-unlisted"
   | "number-incomplete"
+  | "number-old"
+  | "promise-unlisted"
   | "exception-unused"
   | "register";
 
@@ -249,13 +271,22 @@ function same(said: string, value: string | number): boolean {
  * A page without its tags, and the line of the source each character came
  * from. Whitespace is one space, so a sentence broken over lines is found.
  */
-export function plainText(source: string): { text: string; lineAt: (index: number) => number } {
+export function plainText(source: string): {
+  text: string;
+  lineAt: (index: number) => number;
+  /** Where in the source a character of the text is. */
+  offsetAt: (index: number) => number;
+} {
   let text = "";
   const lines: number[] = [];
+  const offsets: number[] = [];
+  let at = 0;
   let line = 1;
   let inTag = false;
   let space = true;
   for (const ch of source) {
+    const here = at;
+    at += ch.length;
     if (ch === "\n") line++;
     if (inTag) {
       if (ch === ">") inTag = false;
@@ -269,15 +300,62 @@ export function plainText(source: string): { text: string; lineAt: (index: numbe
       if (!space) {
         text += " ";
         lines.push(line);
+        offsets.push(here);
         space = true;
       }
       continue;
     }
     text += ch;
-    lines.push(line);
+    // One entry for each UTF-16 unit, as the text is indexed.
+    for (let unit = 0; unit < ch.length; unit++) {
+      lines.push(line);
+      offsets.push(here);
+    }
     space = false;
   }
-  return { text, lineAt: (index) => lines[Math.min(index, lines.length - 1)] ?? 1 };
+  return {
+    text,
+    lineAt: (index) => lines[Math.min(index, lines.length - 1)] ?? 1,
+    offsetAt: (index) => offsets[Math.min(index, offsets.length - 1)] ?? 0,
+  };
+}
+
+/**
+ * Where `phrase` stands in `text` as a whole figure. "= 500" is not in
+ * "= 5000", nor "65%" in "165%" or in "1.65%": an end of the phrase that is a
+ * digit may not run on into another digit, nor into a point or comma and a
+ * digit. A figure that gained a digit was still found as the old one
+ * (Heidi, 2026-12-28).
+ */
+export function wholeOccurrences(text: string, phrase: string): number[] {
+  const out: number[] = [];
+  if (!phrase) return out;
+  const head = /^\d/.test(phrase);
+  const tail = /\d$/.test(phrase);
+  for (let i = text.indexOf(phrase); i >= 0; i = text.indexOf(phrase, i + 1)) {
+    if (head && /\d[.,]?$/.test(text.slice(Math.max(0, i - 2), i))) continue;
+    const after = i + phrase.length;
+    if (tail && /^[.,]?\d/.test(text.slice(after, after + 2))) continue;
+    out.push(i);
+  }
+  return out;
+}
+
+/**
+ * Where something is in the register's own text: its file, and the line of
+ * the first of `needles` that is found there. Nothing without a file.
+ */
+export function placeInRegister(
+  file: string | undefined,
+  text: string | undefined,
+  ...needles: string[]
+): [file?: string, line?: number] {
+  if (!file) return [];
+  for (const needle of needles) {
+    const at = needle ? (text?.indexOf(needle) ?? -1) : -1;
+    if (at >= 0) return [file, text!.slice(0, at).split("\n").length];
+  }
+  return [file];
 }
 
 const lineOf = (source: string, index: number) => source.slice(0, index).split("\n").length;
@@ -394,6 +472,14 @@ export interface CheckInput {
   counted?: Record<string, string | number | null>;
   /** The text of `register.roadmapPage.file`, when it is not among `pages`. */
   roadmapPage?: string;
+  /**
+   * The register's own file name, and its text: a finding about the list
+   * itself then names that file, and the line when the entry is found in it.
+   */
+  registerFile?: string;
+  registerText?: string;
+  /** The day numbers are aged against (`maxAgeDays`), `YYYY-MM-DD`. Default: today. */
+  today?: string;
 }
 
 /** What is wrong; nothing when the pages, the roadmap and the repository agree with the register. */
@@ -404,10 +490,20 @@ export function checkClaims({
   exists,
   counted = {},
   roadmapPage,
+  registerFile,
+  registerText,
+  today,
 }: CheckInput): Finding[] {
   const found: Finding[] = [];
   const add = (kind: FindingKind, say: string, file?: string, line?: number) =>
     found.push({ kind, say, ...(file ? { file } : {}), ...(line ? { line } : {}) });
+  // Where an entry of the list is, for a finding that is about the list itself.
+  const listed = (...needles: string[]) => placeInRegister(registerFile, registerText, ...needles);
+  const quoted = (value: string) => JSON.stringify(value);
+  const keyed = (key: string) => [`${quoted(key)}:`, `${quoted(key)} :`];
+  const claimAt = (id: string) => listed(`"id": ${quoted(id)}`, `"id":${quoted(id)}`, quoted(id));
+  const several = (value: string | string[] | undefined) =>
+    value === undefined ? [] : Array.isArray(value) ? value : [value];
   const texts = Object.entries(pages).map(([file, source]) => ({
     file,
     source,
@@ -418,59 +514,70 @@ export function checkClaims({
   const seenIds = new Set<string>();
   for (const claim of register.claims ?? []) {
     const name = claim.say ? `"${claim.say}"` : claim.id;
-    if (seenIds.has(claim.id)) add("register", `the claim ${claim.id} is in the list twice`);
+    const here = claimAt(claim.id);
+    if (seenIds.has(claim.id))
+      add("register", `the claim ${claim.id} is in the list twice`, ...here);
     seenIds.add(claim.id);
     if (claim.state === "planned" || claim.state === "idea") {
       const word = claim.state === "planned" ? "planned" : "an idea";
       if (!claim.roadmap)
-        add("planned-without-roadmap", `${name} is ${word}, and names no roadmap item`);
+        add("planned-without-roadmap", `${name} is ${word}, and names no roadmap item`, ...here);
       else if (!roadmap?.[claim.roadmap])
         add(
           "planned-without-roadmap",
           `${name} is ${word} and points at "${claim.roadmap}", which is not on the roadmap`,
+          ...here,
         );
       else if (roadmap[claim.roadmap].shipped)
         add(
           "roadmap-disagrees",
           `${name} is ${word} in the list, but the roadmap says "${roadmap[claim.roadmap].title}" has shipped`,
+          ...here,
         );
     } else {
       const proof = claim.proof ?? {};
-      if (claim.state === "works" && !proof.test && !proof.path && !proof.url)
-        add("proof-gone", `${name} is said to work, and nothing is named that shows it`);
-      for (const path of [proof.test, proof.path])
-        if (path && !exists(path))
+      const files = [...several(proof.test), ...several(proof.path)].filter(Boolean);
+      if (claim.state === "works" && files.length === 0 && !proof.url)
+        add("proof-gone", `${name} is said to work, and nothing is named that shows it`, ...here);
+      for (const path of files)
+        if (!exists(path))
           add("proof-gone", `${name} is said to work; its proof, ${path}, is gone`, path);
-      if (claim.state === "works" && claim.roadmap) {
+      // An id that is given is on the roadmap, whatever the state: a preview
+      // that pointed at no item was passed over (Heidi, 2026-12-28).
+      if (claim.roadmap) {
         const item = roadmap?.[claim.roadmap];
         if (!item)
           add(
             "roadmap-disagrees",
             `${name} points at "${claim.roadmap}", which is not on the roadmap`,
+            ...here,
           );
-        else if (!item.shipped)
+        else if (claim.state === "works" && !item.shipped)
           add(
             "roadmap-disagrees",
             `${name} works in the list, but the roadmap has "${item.title}" as not shipped yet`,
+            ...here,
           );
       }
     }
     if (claim.say && !texts.some((t) => t.text.includes(claim.say!)))
-      add("claim-not-on-page", `no page says ${name} any more; the list still has it`);
+      add("claim-not-on-page", `no page says ${name} any more; the list still has it`, ...here);
   }
 
   // The facts: what a program counts, and what the pages state.
   for (const [key, fact] of Object.entries(register.facts ?? {})) {
     const values = allowedValues(fact);
     const value = values.join(" or ");
+    const here = listed(...keyed(key));
     if (values.length === 0) {
-      add("register", `${key}: the list gives it no value`);
+      add("register", `${key}: the list gives it no value`, ...here);
       continue;
     }
     if (values.length > 1 && !(fact.reason ?? "").trim())
       add(
         "register",
         `${key}: the list allows ${value}, and gives no reason why more than one is right`,
+        ...here,
       );
     if (key in counted && !values.some((v) => String(counted[key]) === String(v)))
       add(
@@ -478,6 +585,7 @@ export function checkClaims({
         counted[key] === null
           ? `${key}: the list says ${value}, and it could not be counted`
           : `${key}: the list says ${value}, the repository has ${counted[key]}`,
+        ...here,
       );
     // The pages this fact is not looked for on, each for a reason it gives.
     const spared = new Set<string>();
@@ -486,18 +594,27 @@ export function checkClaims({
       const hit = texts.filter((t) => re.test(t.file));
       for (const t of hit) spared.add(t.file);
       if (typeof reason !== "string" || !reason.trim())
-        add("register", `${key}: the list leaves out ${glob} and gives no reason`);
+        add(
+          "register",
+          `${key}: the list leaves out ${glob} and gives no reason`,
+          ...listed(...keyed(glob)),
+        );
       if (hit.length === 0)
         add(
           "exception-unused",
           `${key}: the list leaves out ${glob}, which is no page that is read`,
+          ...listed(...keyed(glob)),
         );
     }
     const read = texts.filter((t) => !spared.has(t.file));
     for (const pattern of fact.stated ?? []) {
       const re = regex(pattern, "gi");
       if (!re) {
-        add("register", `${key}: the pattern ${pattern} cannot be read`);
+        add(
+          "register",
+          `${key}: the pattern ${pattern} cannot be read`,
+          ...listed(quoted(pattern)),
+        );
         continue;
       }
       for (const t of read)
@@ -513,7 +630,11 @@ export function checkClaims({
     for (const pattern of fact.wrong ?? []) {
       const re = regex(pattern, "gi");
       if (!re) {
-        add("register", `${key}: the pattern ${pattern} cannot be read`);
+        add(
+          "register",
+          `${key}: the pattern ${pattern} cannot be read`,
+          ...listed(quoted(pattern)),
+        );
         continue;
       }
       for (const t of read)
@@ -529,25 +650,43 @@ export function checkClaims({
 
   // The numbers: a measured figure stands on a page only when the list has it.
   const numbers = register.numbers ?? [];
+  const day = today ?? new Date().toISOString().slice(0, 10);
+  // A phrase covers a place only where it stands as a whole figure.
+  const within = (text: string, phrases: string[], at: number) =>
+    phrases.some((phrase) =>
+      wholeOccurrences(text, phrase).some((i) => i <= at && at < i + phrase.length),
+    );
   for (const n of numbers) {
+    const here = listed(quoted(n.say));
+    const dated = /^\d{4}-\d{2}-\d{2}$/.test(n.date ?? "");
     if ((n.where ?? "").trim().length < 10)
-      add("number-incomplete", `the number "${n.say}" does not say where it was measured`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(n.date ?? ""))
-      add("number-incomplete", `the number "${n.say}" has no day it was measured`);
-    if (!texts.some((t) => t.text.includes(n.say)))
-      add("number-incomplete", `the list has the number "${n.say}", which no page says`);
+      add("number-incomplete", `the number "${n.say}" does not say where it was measured`, ...here);
+    if (!dated)
+      add("number-incomplete", `the number "${n.say}" has no day it was measured`, ...here);
+    if (!texts.some((t) => wholeOccurrences(t.text, n.say).length > 0))
+      add("number-incomplete", `the list has the number "${n.say}", which no page says`, ...here);
+    if (n.maxAgeDays !== undefined && dated) {
+      const age = Math.round(
+        (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${n.date}T00:00:00Z`)) / 86_400_000,
+      );
+      if (!(n.maxAgeDays >= 0) || Number.isNaN(age))
+        add("register", `the number "${n.say}": maxAgeDays is a number of days`, ...here);
+      else if (age > n.maxAgeDays)
+        add(
+          "number-old",
+          `the number "${n.say}" was measured on ${n.date}, ${age} days ago; the list lets it stand ${n.maxAgeDays} days`,
+          ...here,
+        );
+    }
   }
   const allowed = Object.keys(register.notMeasured ?? {});
-  const within = (text: string, phrases: string[], at: number) =>
-    phrases.some((phrase) => {
-      for (let i = text.indexOf(phrase); i >= 0; i = text.indexOf(phrase, i + 1))
-        if (i <= at && at < i + phrase.length) return true;
-      return false;
-    });
-  for (const pattern of register.measured ?? DEFAULT_MEASURED) {
+  for (const pattern of [
+    ...(register.measured ?? DEFAULT_MEASURED),
+    ...(register.measuredAlso ?? []),
+  ]) {
     const re = regex(pattern, "gi");
     if (!re) {
-      add("register", `the pattern ${pattern} cannot be read`);
+      add("register", `the pattern ${pattern} cannot be read`, ...listed(quoted(pattern)));
       continue;
     }
     for (const t of texts)
@@ -577,6 +716,9 @@ export function checkClaims({
   const why = rule.exception ? regex(rule.exception, "") : null;
   const ofClaim = rule.claim ? regex(rule.claim, "") : null;
   const usedExceptions = new Set<string>();
+  // Where a label that links to a roadmap item stands in a page's source:
+  // its tag and its words. A promise word there is a linked one.
+  const linkedLabels = new Map<string, [from: number, to: number][]>();
   // The exact state a label must wear: that of the claims that name its
   // roadmap item, or else the item's own, when the roadmap says it exactly.
   const claimStates = new Map<string, ClaimState>();
@@ -589,7 +731,7 @@ export function checkClaims({
   const exactAt = (id: string): Set<ClaimState> | null =>
     statesAt.get(id) ?? (roadmap?.[id]?.state ? new Set([roadmap[id].state!]) : null);
   if (!tag || !link || (rule.claim && !ofClaim))
-    add("register", "the label patterns cannot be read");
+    add("register", "the label patterns cannot be read", ...listed(...keyed("labels")));
   else
     for (const t of texts)
       for (const hit of t.source.matchAll(tag)) {
@@ -626,6 +768,14 @@ export function checkClaims({
         const to = link.exec(hit[0])?.[1];
         if (to) {
           const item = roadmap?.[to];
+          if (item) {
+            const end = hit.index + hit[0].length;
+            const words = t.source.indexOf("<", end);
+            linkedLabels.set(t.file, [
+              ...(linkedLabels.get(t.file) ?? []),
+              [hit.index, words < 0 ? t.source.length : words],
+            ]);
+          }
           const planned = state === "planned" || state === "idea";
           if (!item)
             add(
@@ -676,7 +826,45 @@ export function checkClaims({
       }
   for (const key of Object.keys(register.exceptions ?? {}))
     if (!usedExceptions.has(key))
-      add("exception-unused", `the list has the exception "${key}", which no page uses`);
+      add(
+        "exception-unused",
+        `the list has the exception "${key}", which no page uses`,
+        ...listed(...keyed(key)),
+      );
+
+  // The promise words: "coming soon" stands only where a planned claim or a
+  // linked label says what is coming. Looked for only when the list asks.
+  if (register.promiseWords) {
+    const byLanguage = Array.isArray(register.promiseWords)
+      ? { "": register.promiseWords }
+      : register.promiseWords;
+    const promised = (register.claims ?? [])
+      .filter((claim) => (claim.state === "planned" || claim.state === "idea") && claim.say)
+      .map((claim) => claim.say!);
+    const noPromise = Object.keys(register.notPromises ?? {});
+    for (const [language, patterns] of Object.entries(byLanguage))
+      for (const pattern of patterns ?? []) {
+        const re = regex(pattern, "gi");
+        if (!re) {
+          add("register", `the pattern ${pattern} cannot be read`, ...listed(quoted(pattern)));
+          continue;
+        }
+        for (const t of texts)
+          for (const hit of t.text.matchAll(re)) {
+            if (!hit[0]) continue;
+            if (within(t.text, promised, hit.index) || within(t.text, noPromise, hit.index))
+              continue;
+            const at = t.offsetAt(hit.index);
+            if (linkedLabels.get(t.file)?.some(([from, to]) => from <= at && at < to)) continue;
+            add(
+              "promise-unlisted",
+              `says "${hit[0]}"${language ? ` (${language})` : ""}, a promise that is in no planned claim's sentence and on no label that links to a roadmap item`,
+              t.file,
+              t.lineAt(hit.index),
+            );
+          }
+      }
+  }
 
   // The roadmap on an HTML page: item for item what the roadmap has, no more and no less.
   const drawn = register.roadmapPage;
@@ -686,17 +874,30 @@ export function checkClaims({
     const title = drawn.title ? regex(drawn.title, "") : null;
     const everyLine = drawn.line ? regex(drawn.line, "g") : null;
     if (!drawn.file || !ids)
-      add("register", "roadmapPage needs the page (file) and a pattern for its item ids (ids)");
+      add(
+        "register",
+        "roadmapPage needs the page (file) and a pattern for its item ids (ids)",
+        ...listed(...keyed("roadmapPage")),
+      );
     else if (drawn.title && !title)
-      add("register", `roadmapPage: the pattern ${drawn.title} cannot be read`);
+      add(
+        "register",
+        `roadmapPage: the pattern ${drawn.title} cannot be read`,
+        ...listed(quoted(drawn.title)),
+      );
     else if (drawn.line && !everyLine)
-      add("register", `roadmapPage: the pattern ${drawn.line} cannot be read`);
+      add(
+        "register",
+        `roadmapPage: the pattern ${drawn.line} cannot be read`,
+        ...listed(quoted(drawn.line)),
+      );
     else if (source === undefined)
       add("register", `the roadmap page ${drawn.file} was not read`, drawn.file);
     else if (!roadmap)
       add(
         "register",
         `${drawn.file} is named as the roadmap page, and there is no roadmap to hold it to`,
+        ...listed(...keyed("roadmapPage")),
       );
     else {
       const html = withoutComments(source);
