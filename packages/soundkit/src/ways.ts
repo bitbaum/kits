@@ -3,6 +3,11 @@
  * what it needs, what speaks for it, and what it does to whoever listens; the
  * one with the most in its favour is taken, and the others stay on offer.
  *
+ * By the book (`play` 0) only the quiet ways are gone: the basses change hands,
+ * the old one sinks away, and two clocks part in an echo. Everything that draws
+ * attention to itself has to be asked for. A transition nobody notices is a
+ * good one; one that is noticed has to be wanted.
+ *
  * Nothing here makes a sound: `desk.go` carries a way out.
  *
  *   swap    bass, 16 bars  The two basses change hands half way; two at once are mud.
@@ -68,6 +73,8 @@ export const inStep = (p: { beat: BeatFit; comes: Comes }) =>
 type Kind = {
   way: DjWay;
   needs: (c: WayCase) => boolean;
+  /** How playful a set has to be for this way to be gone at all. By the book only the quiet ways are. */
+  least?: number;
   /** What speaks for it anywhere; for a change that does this; and in this case. */
   base: number;
   feel?: Partial<Record<DjFeel, number>>;
@@ -95,11 +102,18 @@ const KINDS: readonly Kind[] = [
   {
     way: way("stems", 16, "stems"),
     needs: (c) => c.step,
+    least: 0.4,
     base: 0.5,
     feel: { flows: 0.1, turns: -0.1 },
     more: (c) => (c.two ? 0.15 : 0) + (c.rub ? 0.2 : 0) + (c.crosses ? 0.1 : 0),
   },
-  { way: way("rise", 4, "climb"), needs: (c) => c.step, base: 0.4, feel: { lifts: 0.35 } },
+  {
+    way: way("rise", 4, "climb"),
+    needs: (c) => c.step,
+    least: 0.3,
+    base: 0.4,
+    feel: { lifts: 0.35 },
+  },
   {
     way: way("filter", 8, "sink"),
     needs: (c) => c.step,
@@ -109,6 +123,7 @@ const KINDS: readonly Kind[] = [
   {
     way: way("cut", 1, "hit"),
     needs: (c) => c.step,
+    least: 0.4,
     base: 0.3,
     feel: { turns: 0.3, lifts: 0.1 },
     more: (c) => 0.15 * c.play,
@@ -116,6 +131,7 @@ const KINDS: readonly Kind[] = [
   {
     way: way("spin", 1, "throw"),
     needs: (c) => c.step,
+    least: 0.6,
     base: 0.2,
     feel: { turns: 0.45 },
     more: (c) => 0.2 * c.play + (c.crosses ? 0.15 : 0),
@@ -131,6 +147,7 @@ const KINDS: readonly Kind[] = [
   {
     way: way("brake", 1, "brake", true),
     needs: clocks,
+    least: 0.5,
     base: 0.35,
     feel: { turns: 0.2, rests: 0.1 },
     more: (c) => (c.crosses ? 0.2 : 0) + 0.2 * c.play,
@@ -153,7 +170,9 @@ export function waysOver(
   o: { lately?: readonly WayOver[]; cannot?: readonly WayOver[] } = {},
 ): WayOffer[] {
   const lately = o.lately ?? [];
-  return KINDS.filter((k) => k.needs(c) && !o.cannot?.includes(k.way.style))
+  return KINDS.filter(
+    (k) => k.needs(c) && c.play >= (k.least ?? 0) && !o.cannot?.includes(k.way.style),
+  )
     .map((k) => {
       const habit = LATELY[lately.indexOf(k.way.style)] ?? 0;
       const value = k.base + (k.feel?.[c.feel] ?? 0) + (k.more?.(c) ?? 0) - habit;

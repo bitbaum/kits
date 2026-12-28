@@ -687,6 +687,11 @@ plan.next.crosses; // { from: "Techno", to: "Dubstep" }: say it before it happen
 
 ### Playing with a record
 
+By the book (`play` 0, the rule) a record is played as it was made and a way
+over is one nobody notices. Everything below has to be asked for: `play` 0.4
+does one thing in a whole record, where the music itself asks for it, and only
+0.75 does more.
+
 ```ts
 tricksFor(heard, { from, to: plan.leave.at, play: 0.5 });
 // [{ at: 122.9, beats: 2, pad: "stutter", much: 0.6, why: "into" }, { at: 185.3, beats: 3, pad: "echo", why: "rings" }]

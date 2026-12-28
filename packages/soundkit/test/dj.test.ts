@@ -88,9 +88,9 @@ test("two clocks are never heard together, and what was composed to end may end"
 test("not the same way twice in a row", () => {
   const step = { beat: "step", comes: "drums" } as const;
   const [a, b] = [techno("a", 0.4), techno("b", 0.6)];
-  const first = wayOver(a, b, step);
-  const second = wayOver(a, b, step, { ways: [first.style] });
-  const third = wayOver(a, b, step, { ways: [second.style, first.style] });
+  const first = wayOver(a, b, step, { play: 0.5 });
+  const second = wayOver(a, b, step, { play: 0.5, ways: [first.style] });
+  const third = wayOver(a, b, step, { play: 0.5, ways: [second.style, first.style] });
   assert.equal(new Set([first.style, second.style, third.style]).size, 3);
 });
 
@@ -107,7 +107,7 @@ test("it leaves where a phrase begins and the music thins out, never too soon", 
 test("a plan has all of it, and an end where nothing can follow", () => {
   const a = techno("a", 0.4);
   const pool = [techno("b", 0.56), techno("c", 0.4)];
-  const o = { matcher: matcher([a, ...pool]), before: [techno("z", 0.6)] };
+  const o = { matcher: matcher([a, ...pool]), before: [techno("z", 0.6)], play: 0.5 };
   const plan = djPlan(a, heard(124), pool, o);
   assert.equal(plan?.next.track.id, "b");
   assert.equal(plan?.way.why, "climb");
@@ -119,13 +119,18 @@ test("two whose notes would rub change drums first and music after, and a way go
   const [a, b] = [techno("a", 0.5), techno("b", 0.5)];
   assert.equal(wayOver(a, b, { beat: "step", comes: "whole" }).why, "swap");
   const fit = { beat: "step", comes: "drums", notes: "rub" } as const;
-  const rub = waysFor(a, b, fit);
+  // by the book only the ways nobody notices are gone
+  assert.deepEqual(
+    waysFor(a, b, fit).map((x) => x.way.why),
+    ["swap", "sink"],
+  );
+  const rub = waysFor(a, b, fit, { play: 0.5 });
   assert.deepEqual([rub[0]!.way.why, rub[0]!.way.style], ["stems", "stems"]);
   assert.ok(rub.length >= 4, "the others stay on offer");
-  assert.notEqual(waysFor(a, b, fit, { ways: ["stems"] })[0]!.way.why, "stems");
+  assert.notEqual(waysFor(a, b, fit, { play: 0.5, ways: ["stems"] })[0]!.way.why, "stems");
   // a desk that cannot take records apart is not asked to
   assert.ok(
-    !waysFor(a, b, { beat: "step", comes: "drums" }, { cannot: ["stems"] }).some(
+    !waysFor(a, b, { beat: "step", comes: "drums" }, { play: 0.5, cannot: ["stems"] }).some(
       (x) => x.way.style === "stems",
     ),
   );
@@ -136,7 +141,8 @@ test("how playful a set is decides whether beats are taken in turns", () => {
   assert.equal(c.feel, "lifts");
   assert.ok(!waysOver({ ...c, play: 0.3 }).some((x) => x.way.why === "chase"));
   assert.equal(waysOver({ ...c, play: 1 })[0]!.way.why, "chase");
-  assert.equal(waysOver({ ...c, play: 0 })[0]!.way.why, "climb");
+  assert.equal(waysOver({ ...c, play: 0.3 })[0]!.way.why, "climb");
+  assert.equal(waysOver({ ...c, play: 0 })[0]!.way.why, "swap");
 });
 
 test("two clocks: it leaves in its echo, or runs down where the kind of music changes", () => {
@@ -166,26 +172,27 @@ test("a level that is held is held, and a change of kind is told and can be refu
   );
 });
 
-test("a record is played with where its loudness turns, as much as was asked", () => {
-  // louder from the beat 256 on, quieter from 384 on, and then nothing happens
-  const h = heard(124, (i) => (i >= 256 && i < 384 ? 0.9 : 0.5));
-  assert.deepEqual(tricksFor(h, { play: 0 }), []);
-  const some = tricksFor(h, { play: 0.5 });
-  const into = some.find((x) => x.why === "into");
-  const rings = some.find((x) => x.why === "rings");
-  assert.ok(into && Math.abs(into.at - (254 * 60) / 124) < 0.01 && into.pad === "stutter");
-  assert.ok(rings && Math.abs(rings.at - (383 * 60) / 124) < 0.01 && rings.pad === "echo");
+test("a record is left alone by the book, gets one thing where it asks for it, and more only when wild", () => {
+  // louder from the beat 256 on, quieter from 384 on by more, and then nothing happens
+  const h = heard(124, (i) => (i >= 256 && i < 384 ? 0.9 : i >= 384 ? 0.4 : 0.6));
+  assert.deepEqual(tricksFor(h), []);
+  assert.deepEqual(tricksFor(h, { play: 0.3 }), []);
+  const one = tricksFor(h, { play: 0.55 });
+  assert.equal(one.length, 1, "one thing in a whole record");
+  assert.deepEqual([one[0]!.why, one[0]!.pad], ["rings", "echo"]);
   assert.ok(
-    some.some((x) => x.why === "air"),
-    "sixteen bars of the same get air",
+    Math.abs(one[0]!.at - (383 * 60) / 124) < 0.01,
+    "where it gets quieter, on its last stroke",
   );
-  assert.ok(!tricksFor(h, { play: 0.2 }).some((x) => x.why === "air"));
-  assert.ok(tricksFor(h, { play: 0.5, from: 130 }).every((x) => x.at >= 138));
-  const gaps = some.slice(1).map((x, i) => x.at - some[i]!.at);
+  const wild = tricksFor(h, { play: 1 });
+  assert.ok(wild.some((x) => x.why === "into") && wild.some((x) => x.why === "air"));
+  const gaps = wild.slice(1).map((x, i) => x.at - wild[i]!.at);
   assert.ok(
     gaps.every((g) => g > 25),
-    "never one right after the other",
+    "never in two phrases that follow each other",
   );
+  // a record whose loudness never turns is left alone even then
+  assert.deepEqual(tricksFor(heard(124), { play: 0.55 }), []);
 });
 
 test("a set stays with its kind and takes small steps, unless it is asked to roam", () => {

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.36.0 — 2026-12-28
+
+**By the book, unless asked.** Heard in Klangy: "when the DJ is playing around
+with effects it is way too random and makes things worse… these should make
+sense, be deliberate, have reasons behind them, not overdo them, be done with
+taste."
+
+- `PLAY` is 0: without a word from whoever listens, nothing is done to a
+  record, and a way over is one nobody notices.
+- By the book only three ways are gone: the basses change hands, the old one
+  sinks away, and two clocks part in an echo (or melt, or end). A build-up
+  asks for `play` 0.3, a cut or drums-then-music for 0.4, a brake for 0.5, a
+  spin-back for 0.6 (`least` in `ways.ts`).
+- `tricksFor` does one thing in a whole record when a set is playful (0.4): at
+  the place where the record gets quieter by the most, its last stroke rings.
+  Only wild (0.75) is it more, and then never in two phrases that follow each
+  other. A turn of loudness has to be 3 dB, not 2.
+
 ## 0.35.0 — 2026-12-28
 
 **A set stays with its kind, and takes small steps.** Played by itself from a
