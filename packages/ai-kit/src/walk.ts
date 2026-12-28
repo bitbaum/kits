@@ -28,6 +28,7 @@ import { ChainExhaustedError, type ChainAttemptFailure } from "./attempt.js";
 import { LinkFailure, linkId } from "./complete.js";
 import { emitUsage, usageEventFor } from "./usage-log.js";
 import { freeDaySpent, learnFreeDay } from "./free-day.js";
+import { mayAsk, reservedFor, RESERVED_MODELS_ENV } from "./reserve.js";
 import { namesModel } from "./limits.js";
 import type { HealthTracker } from "./health.js";
 
@@ -132,6 +133,19 @@ export async function walkChain<T>(
     const key = env[link.provider.keyEnv]?.trim();
     if (!key) {
       failures.push({ link, message: `${linkId(link)}: no ${link.provider.keyEnv} in env` });
+      continue;
+    }
+
+    // Kept for another app on this free key (./reserve). `usableChain` already
+    // leaves such a link out; this is for the ones that reach the walk anyway:
+    // a model pinned in front of the chain (`chainFrom`), a chain built by
+    // hand. No request is made, and nothing is held against the link.
+    if (!mayAsk(link, [options.app, link.provider.envPrefix, env.AI_APP_ID], env)) {
+      const owners = reservedFor(link, env) ?? [];
+      failures.push({
+        link,
+        message: `${linkId(link)}: kept for ${owners.join(", ")} on this key (${RESERVED_MODELS_ENV})`,
+      });
       continue;
     }
 

@@ -583,6 +583,36 @@ spend below a floor left for everyone else (`stopBelow`). The default
 `BACKGROUND_POLICY` is a quarter of the day at most, never the last half; a
 class with no policy (the reader asking now) is limited by capacity alone.
 
+### Kept for the app that needs it — `AI_RESERVED_MODELS`
+
+```sh
+# in the deployment's shared env, read at call time
+AI_RESERVED_MODELS="groq/openai/gpt-oss-120b=HEIDI"
+```
+
+One free key serves every app on a machine, and Groq counts its day per
+model. Every chain starts with the same strongest model, so the app with the
+longest prompts spends that model's day for all of them. Where one app needs
+that model for work no other free model may do, and the others only ask it
+first, the deployment keeps it: no other app's `usableChain` holds the link,
+and the walk refuses it without a request when a caller hands it one anyway
+(a pinned model, a chain built by hand). The rest of their chains is as it
+was.
+
+| | |
+| --- | --- |
+| Format | `<link>=<APP>[+<APP>…]`, several separated by commas or spaces |
+| `<link>` | `provider/model` as `linkId` gives it (that vendor only), or a bare model id (wherever it is served) |
+| `<APP>` | the app's `freeChain` prefix or `AI_APP_ID`, any case; aliases as in `spend` |
+| Unset | nothing is kept, no chain changes |
+| Never bound | a reader's own key (`byok`), a paid link |
+| A typing mistake | an entry without both sides keeps nothing; a misspelt app name locks the real one out, so read `reservations()` back |
+
+It is a setting of one deployment, never a default of this package: which
+app needs which model is a fact about one shared key. It is not a share
+either: the other apps get none of the kept model, also on a day its owner
+leaves unused.
+
 ---
 
 ### Reaching a connector — `@bitbaum/ai-kit/mcp`
