@@ -23,6 +23,7 @@ export const DEFAULT_AI_MARKET_LABELS = {
     notTold: "The company tells the balance to no program.",
     pages: { plan: "Plan", limits: "What is left", balance: "Balance", costs: "What it went to" },
     question: (from, to) => from === to ? `A question costs about ${from}` : `A question costs about ${from} to ${to}`,
+    small: smallMoney,
     signIn: "Sign in",
     addKey: "Add a key",
     look: "Look at it",
@@ -74,7 +75,7 @@ export function AiMarket({ accounts, offers, onSignIn, onAddKey, more, labels })
                                 : o.reach === "sign-in" && onSignIn
                                     ? { says: l.signIn, go: () => onSignIn(o.company) }
                                     : null;
-                            return (_jsxs("li", { "data-offer": o.id, children: [_jsxs("p", { className: "ck-market-head", children: [_jsx("b", { children: o.name }), price(o) ? _jsx("span", { children: price(o) }) : null] }), o.typical ? (_jsx("p", { title: `${o.typical.from.model} – ${o.typical.to.model}`, children: l.question(smallMoney(o.typical.from.usd), smallMoney(o.typical.to.usd)) })) : null, o.credits ? _jsx("p", { children: l.credits(moneyWords(o.credits, "USD")) }) : null, o.note ? _jsx("p", { className: "ck-market-quiet", children: o.note }) : null, _jsxs("p", { className: "ck-market-pages", children: [act ? (_jsx("button", { type: "button", className: "ck-market-act", onClick: act.go, children: act.says })) : null, _jsx(Out, { href: o.url, children: l.look }), o.price ? _jsx("small", { children: l.readOn(o.read) }) : null] })] }, o.id));
+                            return (_jsxs("li", { "data-offer": o.id, children: [_jsxs("p", { className: "ck-market-head", children: [_jsx("b", { children: o.name }), price(o) ? _jsx("span", { children: price(o) }) : null] }), o.typical ? (_jsx("p", { title: `${o.typical.from.model} – ${o.typical.to.model}`, children: l.question(l.small(o.typical.from.usd), l.small(o.typical.to.usd)) })) : null, o.credits ? _jsx("p", { children: l.credits(moneyWords(o.credits, "USD")) }) : null, o.note ? _jsx("p", { className: "ck-market-quiet", children: o.note }) : null, _jsxs("p", { className: "ck-market-pages", children: [act ? (_jsx("button", { type: "button", className: "ck-market-act", onClick: act.go, children: act.says })) : null, _jsx(Out, { href: o.url, children: l.look }), o.price ? _jsx("small", { children: l.readOn(o.read) }) : null] })] }, o.id));
                         }) })] })) : null] }));
 }
 //# sourceMappingURL=AiMarket.js.map

@@ -149,3 +149,22 @@ test("a small amount is said in cents, and never as nothing", () => {
     "$1.27",
   ]);
 });
+
+test("a product in another language says small amounts its own way", () => {
+  const offers = [
+    offer({
+      id: "k",
+      name: "K",
+      kind: "key",
+      price: null,
+      typical: { from: { model: "s", usd: 0.001 }, to: { model: "l", usd: 0.08 } },
+    }),
+  ];
+  const labels = {
+    question: (a, b) => `Eine Frage kostet ${a} bis ${b}`,
+    small: (usd) => `${(usd * 100).toLocaleString("de")} Cent`,
+  };
+  const html = draw({ offers, labels });
+  assert.ok(html.includes("Eine Frage kostet 0,1 Cent bis 8 Cent"));
+  assert.ok(!html.includes("cents"));
+});
