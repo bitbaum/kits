@@ -180,13 +180,17 @@ function outOf({ rise, fps }: Rises): Float32Array {
 }
 
 /**
- * 0 to 1: how surely these are the beats of a recording (one channel of it, as
- * for `risesOf`). The share of it in which more begins on them than nearly
- * anywhere between them.
+ * How surely these are the beats of a recording (one channel of it, as for
+ * `risesOf`), along it: 1 where more begins on them than nearly anywhere between
+ * them and 0 where not, for sixteen beats at a time, eight after the ones before.
  */
-export function surenessOf(data: Float32Array, rate: number, beats: readonly number[]): number {
+export function surenessAlong(
+  data: Float32Array,
+  rate: number,
+  beats: readonly number[],
+): number[] {
   const n = beats.length - 1;
-  if (n < WINDOW) return 0;
+  if (n < WINDOW) return [];
   const r = risesOf(data, rate, LONG);
   const { fps, first } = r;
   const rise = outOf(r);
@@ -203,8 +207,7 @@ export function surenessOf(data: Float32Array, rate: number, beats: readonly num
       at[i * PLACES + u] = top;
     }
   }
-  let sure = 0;
-  let all = 0;
+  const out: number[] = [];
   const mean = new Float64Array(PLACES);
   for (let from = 0; from + WINDOW <= n; from += WINDOW / 2) {
     mean.fill(0);
@@ -213,8 +216,31 @@ export function surenessOf(data: Float32Array, rate: number, beats: readonly num
         mean[u] = (mean[u] as number) + (at[i * PLACES + u] as number) / WINDOW;
     const on = mean[0] as number;
     const more = mean.reduce((s, v) => s + (v > on ? 1 : 0), 0);
-    if (more <= 0.15 * PLACES && on - middle(mean) >= CLEAR) sure++;
-    all++;
+    out.push(more <= 0.15 * PLACES && on - middle(mean) >= CLEAR ? 1 : 0);
   }
-  return sure / all;
+  return out;
+}
+
+/** So near to a third of a beat a stroke belongs to it, in seconds and in beats. */
+const THIRD = [0.035, 0.07] as const;
+/** Is each beat counted in threes, as in a jig or a nocturne? Then more begins on its thirds than on its half and its quarters. */
+export function inThirds(strokes: { at: number; db: number }[], beats: readonly number[]): boolean {
+  let two = 0;
+  let three = 0;
+  let all = 0;
+  let i = 0;
+  for (const s of strokes) {
+    while (i < beats.length - 2 && (beats[i + 1] as number) <= s.at) i++;
+    const from = beats[i] as number;
+    const long = (beats[i + 1] as number) - from;
+    const at = (s.at - from) / long;
+    if (!(at >= 0 && at < 1)) continue;
+    const wide = Math.min(THIRD[0] / long, THIRD[1]);
+    const near = (q: number) => Math.abs(at - q) < wide;
+    all += s.db;
+    if (near(0.5)) two += s.db;
+    if (near(0.25) || near(0.75)) two += s.db / 2;
+    if (near(1 / 3) || near(2 / 3)) three += s.db;
+  }
+  return three > 0.1 * all && three > 1.25 * two;
 }
