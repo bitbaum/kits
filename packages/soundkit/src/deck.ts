@@ -55,6 +55,8 @@ const MOST = 2;
 const BEND = 0.04;
 /** A deck is brought into step only if that bends it by no more than a fifth: further, and a blend in time is the wrong way from one to the other. */
 export const SYNC_MOST = 0.2;
+/** And one whose pitch goes with its speed (no key lock) by no more than eight in a hundred, as far as a turntable's own slider goes: further, and it is another piece. */
+export const SYNC_REAL = 0.08;
 /** While it follows, how fast a deck makes up what it is off (its speed changed by this much for a whole beat), and at most. */
 const CATCH_UP = 0.12;
 const CATCH_MOST = 0.03;
@@ -149,8 +151,12 @@ export type Deck = {
   bend(direction: -1 | 0 | 1): void;
   /** Pull the record down like a hand on it: `by` times as fast, and lower by as much. 1 lets go. */
   drag(by: number): void;
-  /** As fast as the other deck and on its beats (its ones too, with `bars`). False when it cannot. */
-  sync(other: Leader, bars?: boolean): boolean;
+  /**
+   * As fast as the other deck and on its beats (its ones too, with `bars`). False when it cannot, or when it
+   * would have to run by more than `most` faster or slower: `SYNC_MOST` when left out, and `SYNC_REAL` without key
+   * lock. Without key lock nobody is drawn along beat by beat either: that takes speed and pitch apart.
+   */
+  sync(other: Leader, bars?: boolean, most?: number): boolean;
   /** Is it held to somebody's own time, or is somebody's own time held to another: drawn along beat by beat? */
   drawn(): boolean;
   /**
@@ -518,6 +524,12 @@ export function createDeck(o: DeckOptions): Deck {
       tell();
     },
     setKeylock(on) {
+      // as a real record runs, nobody is drawn along beat by beat, nor held far from the speed it was recorded at
+      if (!on && synced && (drawn() || Math.abs(rate - 1) > SYNC_REAL)) {
+        synced = false;
+        partner = null;
+        rate = 1;
+      }
       keylock = on;
       tell();
     },
@@ -554,16 +566,17 @@ export function createDeck(o: DeckOptions): Deck {
       }
       tell(p);
     },
-    sync(other, bars = false) {
+    sync(other, bars = false, most = keylock ? SYNC_MOST : SYNC_REAL) {
       const theirs = other.grid();
       const them = other.state();
       if (!grid || !theirs || !seconds || !them.loaded || !them.bpm) return false;
       const mine = evened(grid);
       const free = !isEven(grid) || !isEven(theirs);
+      if (free && !keylock) return false;
       const when = soon();
       const p = positionAt(when);
       const own = tempoAt(mine, p, free ? PHRASE : undefined);
-      const r = syncRate(own, them.bpm, SYNC_MOST);
+      const r = syncRate(own, them.bpm, most);
       if (r === null || r < SLOWEST || r > FASTEST) return false;
       const times = timesOf(own * r, them.bpm);
       const both = playing && moves(other, when);
