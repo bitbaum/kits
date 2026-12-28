@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.70.0 — 2026-12-28 — what AI you have, what it costs, and what else there is
+
+- **`<AiMarket accounts offers>`**: one screen for the plans, keys, API money and balances a person has at AI companies, and for what they do not have, in the order of what it costs. It takes `aiAccounts` and `alternatives` from `@bitbaum/ai-kit/market` as they are.
+- `onSignIn` and `onAddKey` put the way to get an offer on the offer itself; `more` adds a product's own lines to an account, such as what is left of a plan.
+- An unread price is not drawn, an unknown plan is shown in the tool's own word, and where a company tells a balance to no program there is the link to its page.
+
 ## 0.69.0 — 2026-12-28 — a live call: the microphone stays open
 
 Voice mode takes turns: speak, press, wait, listen. Other assistants let a person simply talk, and be interrupted. That takes a speech model at a provider, which costs by the minute, so it is something a product offers on a key it chooses: the person's own, or its own for a plan that pays for it.

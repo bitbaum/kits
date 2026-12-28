@@ -49,6 +49,20 @@ const xai = row("xai", XAI);
 const google = row("google", GOOGLE);
 const anthropic = row("anthropic", ANTHROPIC);
 
+const later = (
+  provider: string,
+  source: string,
+  rows: readonly (readonly [string, number, number])[],
+): ModelPrice[] =>
+  rows.map(([model, input, output]) => ({
+    provider,
+    model,
+    input,
+    output,
+    source,
+    read: "2026-12-28",
+  }));
+
 export const PRICE_LIST: readonly ModelPrice[] = [
   openai("text-embedding-3-small", 0.02, 0),
   xai("grok-4.7", 2, 6),
@@ -68,6 +82,29 @@ export const PRICE_LIST: readonly ModelPrice[] = [
   anthropic("claude-opus-5-5", 4, 20),
   anthropic("claude-sonnet-5-5", 2, 10),
   anthropic("claude-haiku-5-5", 0.1, 0.5),
+  // Read again on 28 Dec 2026, standard tier, prompts below the long-context step.
+  ...later("openai", OPENAI, [
+    ["gpt-6.3-astra", 8, 40],
+    ["gpt-6.2-astra", 8, 40],
+    ["gpt-6-astra", 10, 50],
+    ["gpt-6.2-sol", 2, 10],
+    ["gpt-6.1-sol", 2, 10],
+    ["gpt-6-sol", 2, 10],
+    ["gpt-6.1-terra", 1, 5],
+    ["gpt-6-luna", 0.1, 0.5],
+    ["gpt-5.6-sol", 5, 30],
+    ["gpt-5.6-terra", 2, 12],
+    ["gpt-5.6-luna", 0.2, 1.2],
+  ]),
+  ...later("anthropic", ANTHROPIC, [
+    ["claude-opus-5-6", 4, 20],
+    ["claude-sonnet-5-6", 2, 10],
+  ]),
+  // DeepSeek asks half of this outside its busy hours; the dearer price is the one to count on.
+  ...later("deepseek", "https://api-docs.deepseek.com/quick_start/pricing", [
+    ["deepseek-flash", 0.3, 1.2],
+    ["deepseek-v4-pro", 1.32, 3.96],
+  ]),
 ];
 
 /** The price of `model` at `provider`, matching a vendor prefix ("x-ai/grok-4.7") too. */
