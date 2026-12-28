@@ -118,7 +118,7 @@ publish() {
     case "$arg" in mode/*) echo "${arg#*=}" >"$FAKE/npm/${arg%%=*}" ;; seen/*) : >"$FAKE/npm/$arg" ;; *) env+=("$arg") ;; esac
   done
   local rc=0
-  OUT=$(cd "$REPO" && env -i PATH="$FAKE/bin:$PATH" HOME="$HOME" FAKE_NPM="$FAKE/npm" PUBLISH_PACKAGES="$folders" "${env[@]}" bash "$SCRIPT" 2>&1) || rc=$?
+  OUT=$(cd "$REPO" && env -i PATH="$FAKE/bin:$PATH" HOME="$HOME" FAKE_NPM="$FAKE/npm" PUBLISH_RESULT="$FAKE/npm/result.tsv" PUBLISH_PACKAGES="$folders" "${env[@]}" bash "$SCRIPT" 2>&1) || rc=$?
   if [ "$rc" = "$want_rc" ]; then echo "ok   $name"; else echo "FAIL $name (exit $rc, wanted $want_rc)"; echo "$OUT" | sed 's/^/     /'; fails=$((fails + 1)); fi
 }
 # check <what it is> <command...>: it must hold
@@ -127,6 +127,8 @@ said() { grep -qF -- "$1" <<<"$OUT"; }
 unsaid() { ! grep -qF -- "$1" <<<"$OUT"; }
 asked() { grep -qFx -- "$1" "$FAKE/npm/calls.log"; }
 waits() { [ "$(grep -cx sleep "$FAKE/npm/calls.log")" = "$1" ]; }
+# What the run noted for the job that tells the owner: "<state> <folder> <name> <version>".
+noted() { grep -qFx -- "$(printf '%s\t%s\t%s\t%s' $1)" "$FAKE/npm/result.tsv" 2>/dev/null; }
 ON_GITHUB=(GITHUB_ACTIONS=true GITHUB_REF_TYPE=branch GITHUB_REF_NAME=main GITHUB_REPOSITORY=test/kits)
 
 publish "GitHub publishes two packages" 0 "alpha still" "${ON_GITHUB[@]}"
@@ -135,6 +137,7 @@ check "both are seen on npm" said "@test/still@2.0.0 is on npm"
 # Each becomes visible at the third asking. One after the other that is four
 # waits; together it is two.
 check "npm is waited for once, for both together" waits 2
+check "each is noted as published" noted "published still @test/still 2.0.0"
 
 publish "GitLab publishes without provenance" 0 "" CI_COMMIT_TAG=alpha-v1.1.0
 check "as before" asked "publish @test/alpha@1.1.0 --access public --provenance=false"
@@ -142,21 +145,26 @@ check "as before" asked "publish @test/alpha@1.1.0 --access public --provenance=
 publish "a version npm has is skipped" 0 "alpha" "${ON_GITHUB[@]}" seen/@test_alpha@1.1.0
 check "and said" said "@test/alpha@1.1.0 is already on npm"
 check "nothing is sent" unsaid "=== publishing"
+check "it is noted as there already" noted "already alpha @test/alpha 1.1.0"
 
 publish "GitHub: a job npm does not trust fails the run" 1 "alpha still" "${ON_GITHUB[@]}" mode/alpha=needauth
 check "naming the script for GitHub" said "scripts/trust-github.sh alpha"
 check "and the run to start afterwards" said "gh workflow run publish.yml -R test/kits -f packages=alpha"
 check "the other package is still published" said "@test/still@2.0.0 is on npm"
+check "it is noted as a matter of trust" noted "trust alpha @test/alpha 1.1.0"
+check "and the other as published" noted "published still @test/still 2.0.0"
 
 publish "GitLab: the same failure names the other script" 1 "" CI_COMMIT_TAG=alpha-v1.1.0 mode/alpha=needauth
 check "the script for GitLab" said "scripts/trust-gitlab.sh alpha"
 
 publish "another run published it first: that is the aim, not a failure" 0 "alpha" "${ON_GITHUB[@]}" mode/alpha=duplicate
 check "and said so" said "@test/alpha@1.1.0 is on npm: another run published it"
+check "and noted as there" noted "already alpha @test/alpha 1.1.0"
 
 publish "GitHub: a package that names another repository is stopped before npm" 1 "elsewhere" "${ON_GITHUB[@]}"
 check "with what to change" said 'names github.com/test/kits (with "directory": "packages/elsewhere")'
 check "npm is not asked" unsaid "=== publishing"
+check "it is noted as failed" noted "failed elsewhere @test/elsewhere 3.0.0"
 
 publish "a private package named by hand is refused" 1 "hidden" "${ON_GITHUB[@]}"
 check "in a sentence" said "@test/hidden is private: it is not published"

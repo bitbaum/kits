@@ -94,6 +94,16 @@ Playwright's Chromium: `pnpm --dir packages/chartkit exec playwright install chr
   package is released. What a package trusted before is left in place, and
   nothing is taken away without `--only` (`scripts/trust.sh` says the rest).
   Once per computer, before any of it: `npx -y npm@12 login --auth-type=web`.
+- **When a package does not reach npm, the owner is told.** The publish run
+  keeps one issue, "A package did not reach npm", that lists each stuck
+  version with the line to run, and sends one message with one button when
+  that list changed; the issue closes by itself when everything on it is on
+  npm (`scripts/publish-report.mjs`). The issue and the message follow the
+  fleet's rules, called from there and not copied
+  (`scripts/fetch-owner-alert.sh`). No timer watches for it. The message
+  needs the org's two Telegram secrets to be shared with this repository;
+  without them the issue is still written and the job says that nobody was
+  told.
 - **By hand, still:** `scripts/release.sh listkit patch` raises the version,
   checks the package and its dependents, tags `listkit-v0.2.3` and pushes the
   tag; the tag publishes that one package. A version that a merge did not

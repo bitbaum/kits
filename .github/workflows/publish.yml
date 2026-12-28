@@ -16,6 +16,11 @@
 #
 # A version already on npm is skipped, so this and GitLab cannot publish one
 # twice. No schedule: nothing here runs unless a release asks for it.
+#
+# When a package does not reach npm, the owner is told (the `tell` job): one
+# issue, "A package did not reach npm", and one message when the list changed.
+# On 2026-12-28 three releases sat unpublished for hours behind red runs that
+# nobody reads. No timer watches for it: the run that fails tells.
 name: Publish
 
 on:
@@ -32,9 +37,10 @@ on:
         required: true
         type: string
 
+# Each job asks for what it needs. Only `publish` may ask npm for a login,
+# and only `tell` may write an issue.
 permissions:
   contents: read
-  id-token: write
 
 # One run at a time for one COMMIT: a release's tag and its push to main do
 # not both build it. Not one run at a time for the repository: GitHub keeps a
@@ -51,6 +57,13 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      # What became of each package, for `tell`: one line each, as
+      # scripts/ci-publish.sh noted it. Empty when there was nothing to publish.
+      result: ${{ steps.result.outputs.lines }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -70,4 +83,60 @@ jobs:
         env:
           PUBLISH_BEFORE: ${{ github.event.before }}
           PUBLISH_PACKAGES: ${{ inputs.packages }}
+          PUBLISH_RESULT: ${{ runner.temp }}/publish-result.tsv
         run: bash scripts/ci-publish.sh
+
+      - name: What became of each package
+        id: result
+        if: always()
+        run: |
+          {
+            echo "lines<<END_OF_RESULT"
+            cat "$RUNNER_TEMP/publish-result.tsv" 2>/dev/null || true
+            echo "END_OF_RESULT"
+          } >> "$GITHUB_OUTPUT"
+
+  # Keeps the issue "A package did not reach npm" and messages the owner when
+  # what is on it changed; closes it when everything on it is on npm. A job of
+  # its own, so that what it fetches (the fleet's way of telling the owner, at
+  # a pinned commit) never runs beside the permission that lets npm publish.
+  # Runs after a publish that failed, or that had a package to publish: a
+  # push that raised no version has nothing to say.
+  tell:
+    needs: publish
+    if: always() && (needs.publish.result == 'failure' || needs.publish.outputs.result != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      # To see whether another publish run is still under way.
+      actions: read
+    # One at a time, so two of them do not both open the issue. GitHub may
+    # drop one that waits when a third arrives; the next one then finds what
+    # that one would have said (scripts/publish-report.mjs reads main and npm,
+    # not only its own run).
+    concurrency:
+      group: npm-publish-report
+      cancel-in-progress: false
+    steps:
+      # Main as it is now, not this run's commit: a version that main has
+      # moved past is not stuck, and a re-run of an old run must not say so.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: The fleet's way of telling the owner, at its pinned commit
+        run: bash scripts/fetch-owner-alert.sh "$RUNNER_TEMP/owner-alert.mjs"
+
+      # Without the two Telegram secrets the issue is still written, and this
+      # step fails with "nobody was told: the Telegram secrets are missing".
+      - name: Record what is stuck, and tell the owner when it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PUBLISH_RESULT_LINES: ${{ needs.publish.outputs.result }}
+          PUBLISH_OUTCOME: ${{ needs.publish.result }}
+          OWNER_ALERT: ${{ runner.temp }}/owner-alert.mjs
+        run: node scripts/publish-report.mjs
