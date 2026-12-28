@@ -36,8 +36,24 @@
  *    as `deferred`: the next free answer belongs to somebody who is waiting.
  *    The log says which calls nobody waited for.
  *  - The MEMORY is the process's one (`sharedTurnMemory`), shared with every
- *    chat turn: a link that just refused, answered empty or timed out is left
- *    out by the next call, whichever part of the product makes it.
+ *    chat turn: a link that just refused is left out by the next call,
+ *    whichever part of the product makes it.
+ *
+ * ── WHAT A FAILED LINK IS REMEMBERED FOR ─────────────────────────────────────
+ *
+ * Its LIMITS, always: they are true whoever asks next and whatever they ask.
+ * Its FAULTS (an empty answer, one that did not come in `timeoutMs`, an error)
+ * only when the caller says `remember: "faults"`. A fault may be about the
+ * call. A check that asks for 40 tokens gets an empty answer from a model that
+ * thinks first, and a short `timeoutMs` runs out on an answer that was on its
+ * way. Kept in the one memory, such a fault benches the link for ten minutes
+ * and more, for the product's chat as well, and where one model is the only
+ * one good enough for a task (Heidi: the only one that may correct Zurich
+ * German) the chat then answers without it. So the default is what a bare
+ * `complete()` with a cooldown did, and a product moved here changes nothing
+ * for its visitors. `faults` is for a product whose calls are alike, where
+ * what one call met fits the next: there it spares everybody the wait on a
+ * link that hangs.
  *
  * ── WHAT STAYS AS `complete()` HAS IT ────────────────────────────────────────
  *
@@ -87,6 +103,21 @@ export interface AskOptions extends Omit<
   chain?: readonly Link[];
   /** Default: this process's (`sharedTurnMemory`). Hand one in where no process keeps it. */
   memory?: TurnMemory;
+  /**
+   * What a link that failed this call is remembered for by the next one.
+   *
+   * `"limits"` (the default): only what is true whatever is asked next. The
+   * wait a rate limit named, the day's free requests being spent, an output
+   * limit a refusal named, a model that is gone.
+   *
+   * `"faults"`: also an empty answer, an answer that did not come within
+   * `timeoutMs`, and an error; the link then sits out for a while, and an
+   * answer forgives it. Right where a product's calls are alike. Wrong where a
+   * short check with a small `maxTokens` shares the memory with a chat: it
+   * would keep the chat from its best model for something that was about the
+   * check.
+   */
+  remember?: "limits" | "faults";
   now?: () => number;
 }
 
@@ -111,6 +142,7 @@ export async function ask(options: AskOptions): Promise<AskResult> {
     memory: given,
     now: clock,
     chain: arranged,
+    remember = "limits",
     providers,
     model,
     ...call
@@ -160,12 +192,18 @@ export async function ask(options: AskOptions): Promise<AskResult> {
       background,
       onLinkFailure: (link, error) => {
         // The caller left, or its own clock ran out: nothing to hold against the link.
-        if (!call.signal?.aborted) skipped.push({ link, kind: memory.failed(link, error) });
+        if (!call.signal?.aborted) {
+          const kind =
+            remember === "faults" ? memory.failed(link, error) : memory.limited(link, error);
+          skipped.push({ link, kind });
+        }
         call.onLinkFailure?.(link, error);
       },
     });
-    // A reader's own key that served says nothing about the deployment's link, as in `failed`.
-    if (!answer.link.provider.byok) memory.served(answer.link, null);
+    // Whoever keeps faults also forgives them: the link just served. A call that keeps limits only
+    // leaves the bench to those who set it (a chat turn). And a reader's own key that served says
+    // nothing about the deployment's link, as in `failed`.
+    if (remember === "faults" && !answer.link.provider.byok) memory.served(answer.link, null);
     return { ...answer, skipped };
   } catch (error) {
     if (!(error instanceof ChainExhaustedError) || error instanceof TurnUnanswered) throw error;

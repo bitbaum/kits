@@ -150,8 +150,17 @@ memory):
   in another on the same machine, and ends at once as `deferred`. The log marks
   the calls nobody waited for (`background: true`).
 - **One memory per process**, shared with every chat turn: a link that just
-  refused, answered empty or timed out is left out by the next call, whichever
-  part of the product makes it.
+  refused is left out by the next call, whichever part of the product makes
+  it.
+- **A failed link is remembered for its limits**, which are true whatever is
+  asked next: the wait a rate limit named, the day's free requests being
+  spent, an output limit a refusal named, a model that is gone. With
+  `remember: "faults"` also for an empty answer, one that did not come within
+  `timeoutMs`, and an error; the link then sits out for a while, which spares
+  everybody the wait on a link that hangs. Say it where a product's calls are
+  alike. Leave it out where a short check with a small `maxTokens` shares the
+  memory with a chat: one empty answer to the check would keep the chat from
+  its best model for ten minutes and more.
 
 What stays as `complete()` has it: the order of the links is the product's own
 (a chain arranged by quality is not sorted again by speed), every link is asked

@@ -120,13 +120,92 @@ test("a link that refused is left out by the next call, until the wait it named 
   assert.deepEqual(calls, ["big", "small", "small", "big", "small"], "asked again once it is back");
 });
 
-test("a link that answered empty sits out too, and a long answer does not make a link read as slow", async () => {
+test("by default only a link's limits are kept: one that answered empty or failed is asked again by the next call", async () => {
+  const c = clock();
+  const m = createTurnMemory({ now: c.now });
+  const calls = [];
+  const table = { big: ok(""), small: ok("from small") };
+  const fetchImpl = fakeFetch(table, calls);
+  const once = () =>
+    ask({ ...said, chain: [big, small], memory: m, now: c.now, messages: question, fetchImpl });
+
+  // The answer still says what happened to the link, so the caller can report it.
+  const first = await once();
+  assert.deepEqual(
+    first.skipped.map((s) => [s.link.model, s.kind]),
+    [["big", "empty"]],
+  );
+  assert.equal(m.benchedUntil(big), 0, "an empty answer to this call is not held against the link");
+  c.add(1000);
+  table.big = err(500, "boom");
+  await once();
+  assert.equal(m.benchedUntil(big), 0, "nor is an error");
+  c.add(1000);
+  await once();
+  assert.deepEqual(calls, ["big", "small", "big", "small", "big", "small"]);
+});
+
+test("a limit is kept whatever the call remembers: the day's free requests being spent", async () => {
+  const c = clock();
+  const m = createTurnMemory({ now: c.now });
+  const free = {
+    provider: { ...openrouter, models: ["thinker:free"] },
+    model: "thinker:free",
+  };
+  const calls = [];
+  const fetchImpl = fakeFetch(
+    {
+      "thinker:free": err(429, "Rate limit exceeded: free-models-per-day. Add credits to go on."),
+      small: ok("from small"),
+    },
+    calls,
+  );
+  const once = () =>
+    ask({ ...said, chain: [free, small], memory: m, now: c.now, messages: question, fetchImpl });
+
+  await once();
+  assert.equal(m.freeDaySpent(free), true);
+  c.add(60 * 60_000);
+  await once();
+  assert.deepEqual(
+    calls,
+    ["thinker:free", "small", "small"],
+    "not asked again that day: there even a refusal costs a request",
+  );
+});
+
+test("a call that keeps limits only forgives no bench either: that is for whoever set it", async () => {
+  const c = clock();
+  const m = createTurnMemory({ now: c.now });
+  // A chat turn got an empty answer from the link and benched it.
+  m.failed(big, new Error("200 with empty content: the model produced no output"));
+  const until = m.benchedUntil(big);
+  assert.ok(until > c.now());
+  const fetchImpl = fakeFetch({ big: ok("from big") });
+  const base = { ...said, chain: [big], memory: m, now: c.now, messages: question, fetchImpl };
+
+  // Nothing else is left to ask, so somebody waiting is still given the link, and it answers.
+  assert.equal((await ask(base)).text, "from big");
+  assert.equal(m.benchedUntil(big), until);
+  assert.equal((await ask({ ...base, remember: "faults" })).text, "from big");
+  assert.equal(m.benchedUntil(big), 0, "whoever keeps faults also forgives them");
+});
+
+test('with remember: "faults" a link that answered empty sits out, and a long answer does not make a link read as slow', async () => {
   const c = clock();
   const m = createTurnMemory({ now: c.now });
   const calls = [];
   const fetchImpl = fakeFetch({ big: ok(""), small: ok("from small") }, calls);
   const once = () =>
-    ask({ ...said, chain: [big, small], memory: m, now: c.now, messages: question, fetchImpl });
+    ask({
+      ...said,
+      remember: "faults",
+      chain: [big, small],
+      memory: m,
+      now: c.now,
+      messages: question,
+      fetchImpl,
+    });
 
   const first = await once();
   assert.deepEqual(
