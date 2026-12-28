@@ -10,7 +10,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bitbaum/writingkit.git"
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/writingkit"
   },
   "exports": {
     ".": {
@@ -60,9 +61,9 @@
     "typescript": "^6.0.3",
     "@bitbaum/chartkit": "workspace:^"
   },
-  "homepage": "https://github.com/bitbaum/writingkit#readme",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/writingkit#readme",
   "bugs": {
-    "url": "https://github.com/bitbaum/writingkit/issues"
+    "url": "https://github.com/bitbaum/kits/issues"
   },
   "peerDependencies": {
     "@bitbaum/chatkit": "^0.23.0",
