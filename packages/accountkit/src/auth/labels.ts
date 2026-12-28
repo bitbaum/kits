@@ -140,6 +140,10 @@ export interface AuthLabels {
     cancelled: string;
     exists: string;
     unsupported: string;
+    /** In place of `passkeysLede` where the device itself can keep none. */
+    elsewhere?: string;
+    /** The button there: a phone or a security key. */
+    other?: string;
   };
   /** A person's picture (PictureField). Optional; English when absent. */
   picture?: {
@@ -210,6 +214,14 @@ export interface AuthLabels {
     setUp: string;
     leave: string;
     signOut: string;
+    /** Ending the sessions on other devices. Optional; English when absent. */
+    devices?: string;
+    devicesLede?: string;
+    signOutOthers?: string;
+    othersSignedOut?: string;
+    /** Adding a provider that was refused. Optional; English when absent. */
+    linkTaken?: string;
+    linkFailed?: string;
     deleteConfirm: string;
     deleteWord: string;
     delete: string;
@@ -296,6 +308,9 @@ export const DEFAULT_AUTH_LABELS: AuthLabels = {
       "No passkey was added: the window was closed, or it ran out of time. If this computer has no fingerprint reader, choose your phone in that window and scan the code with it.",
     exists: "This device already has a passkey for this account.",
     unsupported: "This browser cannot make passkeys. Another one can.",
+    elsewhere:
+      "This computer cannot keep a passkey itself. Open this page on your phone and add one there, or use a security key.",
+    other: "Use a phone or a security key",
   },
   picture: {
     choose: "Choose a picture",
@@ -383,6 +398,14 @@ export const DEFAULT_AUTH_LABELS: AuthLabels = {
     setUp: "Set up",
     leave: "Sign out or leave",
     signOut: "Sign out",
+    devices: "Other devices",
+    devicesLede:
+      "Signed in somewhere you no longer use? This ends every session except this one.",
+    signOutOthers: "Sign out everywhere else",
+    othersSignedOut: "Done. Only this device is signed in.",
+    linkTaken:
+      "That was not added: it already signs in to another account here. Sign out, sign in with it, and delete that account first if you no longer need it.",
+    linkFailed: "That was not added. Nothing was changed; you can try again.",
     deleteConfirm: "To delete your account and everything in it, type {word}",
     deleteWord: "delete",
     delete: "Delete my account",

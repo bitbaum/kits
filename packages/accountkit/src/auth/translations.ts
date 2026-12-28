@@ -100,6 +100,9 @@ const de = {
     cancel: "Jetzt nicht",
   },
   passkey: {
+    elsewhere:
+      "Dieser Computer kann selbst keinen Passkey aufbewahren. Öffnen Sie diese Seite auf Ihrem Telefon und fügen Sie dort einen hinzu, oder nehmen Sie einen Sicherheitsschlüssel.",
+    other: "Telefon oder Sicherheitsschlüssel verwenden",
     name: "{browser} auf {system}",
     added: "Passkey hinzugefügt.",
     cancelled:
@@ -157,6 +160,15 @@ const de = {
     INVALID_PASSWORD: "Dieses Passwort stimmt nicht.",
   },
   account: {
+    devices: "Andere Geräte",
+    devicesLede:
+      "Noch irgendwo angemeldet, wo Sie es nicht mehr brauchen? Das beendet jede Sitzung ausser dieser.",
+    signOutOthers: "Überall sonst abmelden",
+    othersSignedOut: "Erledigt. Nur dieses Gerät ist angemeldet.",
+    linkTaken:
+      "Nicht hinzugefügt: Damit meldet sich hier schon ein anderes Konto an. Melden Sie sich ab, damit wieder an, und löschen Sie zuerst jenes Konto, wenn Sie es nicht mehr brauchen.",
+    linkFailed:
+      "Nicht hinzugefügt. Es wurde nichts geändert; Sie können es noch einmal versuchen.",
     profile: "Profil",
     noEmail:
       "keine — fügen Sie eine Anmeldung mit Passwort hinzu, um E-Mail zu nutzen",
@@ -260,6 +272,8 @@ const deInformal: AuthLabels = {
   },
   passkey: {
     ...de.passkey,
+    elsewhere:
+      "Dieser Computer kann selbst keinen Passkey aufbewahren. Öffne diese Seite auf deinem Telefon und füge dort einen hinzu, oder nimm einen Sicherheitsschlüssel.",
     cancelled:
       "Es wurde kein Passkey hinzugefügt: Das Fenster wurde geschlossen oder die Zeit lief ab. Hat dieser Computer keinen Fingerabdruckleser, wähle in jenem Fenster dein Telefon und scanne damit den Code.",
   },
@@ -295,6 +309,12 @@ const deInformal: AuthLabels = {
   },
   account: {
     ...de.account,
+    devicesLede:
+      "Noch irgendwo angemeldet, wo du es nicht mehr brauchst? Das beendet jede Sitzung ausser dieser.",
+    linkTaken:
+      "Nicht hinzugefügt: Damit meldet sich hier schon ein anderes Konto an. Melde dich ab, damit wieder an, und lösche zuerst jenes Konto, wenn du es nicht mehr brauchst.",
+    linkFailed:
+      "Nicht hinzugefügt. Es wurde nichts geändert; du kannst es noch einmal versuchen.",
     noEmail:
       "keine — füge eine Anmeldung mit Passwort hinzu, um E-Mail zu nutzen",
     twoFactorOn:
@@ -397,6 +417,9 @@ const fr: AuthLabels = {
     cancel: "Pas maintenant",
   },
   passkey: {
+    elsewhere:
+      "Cet ordinateur ne peut pas garder lui-même une clé d'accès. Ouvrez cette page sur votre téléphone et ajoutez-en une là, ou utilisez une clé de sécurité.",
+    other: "Utiliser un téléphone ou une clé de sécurité",
     name: "{browser} sur {system}",
     added: "Clé d’accès ajoutée.",
     cancelled:
@@ -453,6 +476,14 @@ const fr: AuthLabels = {
     INVALID_PASSWORD: "Ce mot de passe n'est pas bon.",
   },
   account: {
+    devices: "Autres appareils",
+    devicesLede:
+      "Encore connecté quelque part où vous n'en avez plus besoin ? Ceci met fin à toutes les sessions sauf celle-ci.",
+    signOutOthers: "Se déconnecter partout ailleurs",
+    othersSignedOut: "C'est fait. Seul cet appareil est connecté.",
+    linkTaken:
+      "Rien n'a été ajouté : ce moyen ouvre déjà un autre compte ici. Déconnectez-vous, connectez-vous avec lui, et supprimez d'abord ce compte si vous n'en avez plus besoin.",
+    linkFailed: "Rien n'a été ajouté ni changé ; vous pouvez réessayer.",
     profile: "Profil",
     noEmail:
       "aucun — ajoutez une connexion par mot de passe pour utiliser l'e-mail",
@@ -585,6 +616,9 @@ const it: AuthLabels = {
     cancel: "Non ora",
   },
   passkey: {
+    elsewhere:
+      "Questo computer non può conservare una passkey. Apra questa pagina sul telefono e la aggiunga lì, oppure usi una chiave di sicurezza.",
+    other: "Usa un telefono o una chiave di sicurezza",
     name: "{browser} su {system}",
     added: "Passkey aggiunta.",
     cancelled:
@@ -640,6 +674,14 @@ const it: AuthLabels = {
     INVALID_PASSWORD: "Questa password non è corretta.",
   },
   account: {
+    devices: "Altri dispositivi",
+    devicesLede:
+      "Ancora connesso dove non serve più? Questo chiude ogni sessione tranne questa.",
+    signOutOthers: "Esci da tutti gli altri",
+    othersSignedOut: "Fatto. Solo questo dispositivo è connesso.",
+    linkTaken:
+      "Non è stato aggiunto: apre già un altro account qui. Esca, acceda con quello ed elimini prima quell'account se non serve più.",
+    linkFailed: "Non è stato aggiunto. Nulla è cambiato; può riprovare.",
     profile: "Profilo",
     noEmail: "nessuna — aggiungi un accesso con password per usare l'e-mail",
     unverified: "non ancora confermato",
@@ -775,6 +817,9 @@ const rm: AuthLabels = {
     cancel: "Betg ussa",
   },
   passkey: {
+    elsewhere:
+      "Quest computer na po betg tegnair sez ina passkey. Avri questa pagina sin il telefonin ed agiuntai là ina, u duvrai ina clav da segirezza.",
+    other: "Duvrar in telefonin u ina clav da segirezza",
     name: "{browser} sin {system}",
     added: "Passkey agiuntada.",
     cancelled:
@@ -830,6 +875,15 @@ const rm: AuthLabels = {
     INVALID_PASSWORD: "Quest pled-clav n'è betg correct.",
   },
   account: {
+    devices: "Auters apparats",
+    devicesLede:
+      "Anc annunzià insanua nua che Vus na duvrais betg pli? Quai finescha mintga sesida danor questa.",
+    signOutOthers: "Sortir dapertut auter",
+    othersSignedOut: "Fatg. Mo quest apparat è annunzià.",
+    linkTaken:
+      "Betg agiuntà: quai avra gia in auter conto qua. Sortì, s'annunziai cun quel e stizzai l'emprim quel conto, sch'i na dovra betg pli.",
+    linkFailed:
+      "Betg agiuntà. Nagut è midà; Vus pudais empruvar anc ina giada.",
     profile: "Profil",
     noEmail: "nagina — agiuntai in'annunzia cun pled-clav per utilisar e-mail",
     unverified: "anc betg confermà",
@@ -961,6 +1015,9 @@ const ru: AuthLabels = {
     cancel: "Не сейчас",
   },
   passkey: {
+    elsewhere:
+      "Этот компьютер сам не может хранить ключ доступа. Откройте эту страницу на телефоне и добавьте ключ там или используйте аппаратный ключ безопасности.",
+    other: "Телефон или ключ безопасности",
     name: "{browser} на {system}",
     added: "Ключ доступа добавлен.",
     cancelled:
@@ -1014,6 +1071,15 @@ const ru: AuthLabels = {
     INVALID_PASSWORD: "Пароль неверный.",
   },
   account: {
+    devices: "Другие устройства",
+    devicesLede:
+      "Вход остался там, где он больше не нужен? Здесь можно завершить все сеансы, кроме этого.",
+    signOutOthers: "Выйти на всех остальных",
+    othersSignedOut: "Готово. Вход выполнен только на этом устройстве.",
+    linkTaken:
+      "Не добавлено: этим способом здесь уже входят в другой аккаунт. Выйдите, войдите с ним и сначала удалите тот аккаунт, если он больше не нужен.",
+    linkFailed:
+      "Не добавлено. Ничего не изменилось; можно попробовать ещё раз.",
     profile: "Профиль",
     noEmail: "нет — добавьте вход по паролю, чтобы использовать e-mail",
     unverified: "ещё не подтверждён",
@@ -1137,6 +1203,9 @@ const es: AuthLabels = {
     cancel: "Ahora no",
   },
   passkey: {
+    elsewhere:
+      "Este ordenador no puede guardar una passkey. Abra esta página en su teléfono y añádala allí, o use una llave de seguridad.",
+    other: "Usar un teléfono o una llave de seguridad",
     name: "{browser} en {system}",
     added: "Passkey añadida.",
     cancelled:
@@ -1204,6 +1273,15 @@ const es: AuthLabels = {
       "Su contraseña se ha cambiado. Inicie sesión con la nueva contraseña.",
   },
   account: {
+    devices: "Otros dispositivos",
+    devicesLede:
+      "¿Sigue con la sesión abierta donde ya no la necesita? Esto cierra todas las sesiones menos esta.",
+    signOutOthers: "Cerrar sesión en los demás",
+    othersSignedOut: "Hecho. Solo este dispositivo tiene la sesión abierta.",
+    linkTaken:
+      "No se ha añadido: ya abre otra cuenta aquí. Cierre la sesión, entre con ese acceso y elimine antes esa cuenta si ya no la necesita.",
+    linkFailed:
+      "No se ha añadido. No ha cambiado nada; puede intentarlo de nuevo.",
     profile: "Perfil",
     noEmail: "ninguno: añada un acceso con contraseña para usar el correo",
     unverified: "aún sin confirmar",
@@ -1334,6 +1412,9 @@ const pt: AuthLabels = {
     cancel: "Agora não",
   },
   passkey: {
+    elsewhere:
+      "Este computador não consegue guardar uma chave de acesso. Abra esta página no celular e adicione uma lá, ou use uma chave de segurança.",
+    other: "Usar um celular ou uma chave de segurança",
     name: "{browser} no {system}",
     added: "Chave de acesso adicionada.",
     cancelled:
@@ -1386,6 +1467,14 @@ const pt: AuthLabels = {
     INVALID_PASSWORD: "Essa senha não está certa.",
   },
   account: {
+    devices: "Outros dispositivos",
+    devicesLede:
+      "Ainda conectado onde não precisa mais? Isto encerra todas as sessões, menos esta.",
+    signOutOthers: "Sair em todos os outros",
+    othersSignedOut: "Pronto. Só este dispositivo está conectado.",
+    linkTaken:
+      "Não foi adicionado: já abre outra conta aqui. Saia, entre com ele e exclua antes aquela conta, se não precisar mais dela.",
+    linkFailed: "Não foi adicionado. Nada mudou; você pode tentar de novo.",
     profile: "Perfil",
     noEmail: "nenhum: adicione um acesso com senha para usar o e-mail",
     unverified: "ainda não confirmado",
