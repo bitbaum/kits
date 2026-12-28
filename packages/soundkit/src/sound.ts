@@ -48,6 +48,8 @@ export type Sound = {
   punch?: number;
   /** How far its strokes rise, in dB: under 7 nothing in it can be heard falling out of time (`Heard.hard`). */
   hard?: number;
+  /** How far its sounds stand out from what was before, in dB: about once a minute, and at the worst moment (`suddenOf`). */
+  sudden?: [minute: number, worst: number];
   /** 0–1: how much bass it has. */
   low?: number;
   /** 0–1: how much of it is drums (`drumShare`); `hasDrums` says whether that is enough to take them out. */
