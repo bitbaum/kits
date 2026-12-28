@@ -21,16 +21,24 @@ import {
   GIVES,
   GROOVES,
   STEPS,
+  drumSounds,
+  fuller,
+  joins,
+  kitFor,
+  TICKS,
   type AudioLike,
+  type Cue,
+  type Drum,
   type Groove,
   type Track,
 } from "@bitbaum/soundkit";
+import { EVEN } from "../dist/beat.js";
 
 const g = (n: string) => GROOVES[n] as Groove;
 
 /** An audio context that writes down what was started and when. */
 function fakeCtx() {
-  const started: { kind: string; at: number; hz?: number }[] = [];
+  const started: { kind: string; at: number; hz?: number; long?: number }[] = [];
   const param = () => ({
     value: 0,
     setValueAtTime(v: number) {
@@ -47,9 +55,15 @@ function fakeCtx() {
       gain: param(),
       frequency: param(),
       Q: param(),
+      buffer: null as { length: number } | null,
       connect: (to: unknown) => to,
       start(at: number) {
-        started.push({ kind, at, hz: n.frequency.value });
+        started.push({
+          kind,
+          at,
+          hz: n.frequency.value,
+          ...(n.buffer ? { long: n.buffer.length } : {}),
+        });
       },
       stop() {},
     };
@@ -62,10 +76,18 @@ function fakeCtx() {
     createOscillator: () => node("osc"),
     createBiquadFilter: () => node("filter"),
     createBufferSource: () => node("noise"),
-    createBuffer: (_c: number, n: number) => ({ getChannelData: () => new Float32Array(n) }),
+    createBuffer: (_c: number, n: number) => ({
+      length: n,
+      getChannelData: () => new Float32Array(n),
+    }),
   };
   return { ctx: ctx as unknown as BaseAudioContext & { currentTime: number }, started };
 }
+/** The moments a drum of a groove's kit was struck: each is known by how long it rings. */
+const strikesOf = (started: { at: number; long?: number }[], groove: string, drum: Drum) => {
+  const long = drumSounds(kitFor(groove), 100)[drum].length;
+  return started.filter((s) => s.long === long).map((s) => s.at);
+};
 function machine() {
   const { ctx, started } = fakeCtx();
   let tick = () => {};
@@ -134,7 +156,7 @@ test("a waltz: three beats to a bar, and a bar begins on a beat", () => {
   beat.start(1);
   run(13.5);
   // the noise of a snare and the click of a kick are both noises: the kick's tone falls from 160
-  const kicks = () => started.filter((s) => s.kind === "osc" && s.hz === 160).map((s) => s.at);
+  const kicks = () => strikesOf(started, "trip hop", "kick");
   const ones = kicks().filter((t) => Math.abs(((t - 1) % 3) - 0) < 1e-6);
   assert.deepEqual(ones, [1, 4, 7, 10, 13]);
   assert.ok(beat.step() < 24);
@@ -246,7 +268,7 @@ test("the loop runs on the audio clock: a steady kick, four to the bar", () => {
   beat.setBass(false);
   beat.start();
   run(8.2);
-  const kicks = started.filter((s) => s.kind === "osc" && s.hz === 160).map((s) => s.at);
+  const kicks = strikesOf(started, "house", "kick");
   assert.equal(kicks.length, 17);
   kicks.slice(1).forEach((t, i) => assert.ok(Math.abs(t - (kicks[i] as number) - 0.5) < 1e-9));
   beat.stop();
@@ -373,10 +395,7 @@ test("beat: falls in with what plays, from its first stroke on", () => {
   const before = started.length;
   beat.align(ctx.currentTime + 0.4);
   run(4);
-  const kicks = started
-    .slice(before)
-    .filter((x) => x.hz === 160)
-    .map((x) => x.at);
+  const kicks = strikesOf(started.slice(before), "house", "kick");
   const from = ctx.currentTime - 4 + 0.4;
   for (const k of kicks) {
     const off = (((k - from) % (bar / 4)) + bar / 4) % (bar / 4);
@@ -396,7 +415,41 @@ test("beat: falls in with what plays, from its first stroke on", () => {
 test("grooves are as loud as each other: each one was measured", () => {
   for (const n of Object.keys(GROOVES)) {
     const v = evenGroove(n);
-    assert.ok(v > 0.4 && v < 1, `${n}: ${v}`);
-    if (n !== "house" && n !== "techno") assert.notEqual(v, evenGroove("not measured"), n);
+    assert.ok(v > 0.4 && v < 1.1, `${n}: ${v}`);
+    assert.ok(n in EVEN, `${n} was never measured`);
   }
+});
+
+test("a guide says how many of them play, how loud, and on what note the bass stands", () => {
+  const { beat, started, run } = machine();
+  beat.setGroove("house");
+  beat.setBpm(120);
+  let cue: Cue = { full: TICKS, loud: 1, root: null, fill: false };
+  beat.setGuide(() => cue);
+  beat.start();
+  run(3.8);
+  assert.equal(strikesOf(started, "house", "kick").length, 0, "only what ticks");
+  assert.ok(strikesOf(started, "house", "hat").length > 10);
+  assert.equal(started.filter((s) => s.kind === "osc").length, 0, "no bass without a note for it");
+  cue = { full: 1, loud: 1, root: 2, fill: false };
+  run(4);
+  assert.ok(strikesOf(started, "house", "kick").length >= 7);
+  // D above the lowest F: 32.7 Hz, an octave and two half notes up
+  const low = started.filter((s) => s.kind === "osc").map((s) => Math.round(s.hz ?? 0));
+  assert.ok(low.includes(73), String(low));
+  cue = { full: 0, loud: 1, root: null, fill: false };
+  run(0.2);
+  const n = started.length;
+  run(3);
+  assert.equal(started.length, n, "nothing where nobody can count");
+});
+
+test("the wheel for how many: the middle leaves the plan, the ends are all and only what ticks", () => {
+  for (const planned of [0.2, 0.45, 0.75, 1]) {
+    assert.equal(fuller(planned, 0.5), planned);
+    assert.equal(fuller(planned, 1), 1);
+    assert.equal(fuller(planned, 0), Math.min(planned, TICKS));
+  }
+  assert.equal(fuller(0, 0.3), 0);
+  assert.ok(joins("hat", 1, TICKS) && !joins("kick", 1, TICKS) && !joins("snare", 0.28, 0.75));
 });

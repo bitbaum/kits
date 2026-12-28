@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/ai-kit",
-  "version": "1.45.0",
+  "version": "1.46.1",
   "license": "MIT",
   "author": "Mao Nakamoto",
   "homepage": "https://github.com/bitbaum/kits/tree/main/packages/ai-kit#readme",
@@ -103,6 +103,10 @@
     "./choice": {
       "types": "./dist/choice.d.ts",
       "default": "./dist/choice.js"
+    },
+    "./market": {
+      "types": "./dist/market.d.ts",
+      "default": "./dist/market.js"
     },
     "./plan-keys": {
       "types": "./dist/plan-keys.d.ts",

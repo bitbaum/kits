@@ -4,6 +4,32 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.48.0 — 2026-12-28
+
+- New: `@bitbaum/accountkit/pairing` and `/pairing/server`, adding a computer
+  to an account by a short code. Loki and Tlonix each had this on their own;
+  it is Loki's, with one addition: an address that opens the page with the
+  code and the computer's name filled in, so nobody types either. Rows, routes
+  and keys stay the product's.
+
+## 0.47.0 — 2026-12-28
+
+- Fixed: adding a way to sign in that was refused (most often because that
+  provider already signs in to another account of the same product) ended on
+  the server's bare error page. It now comes back to the account page, which
+  says what happened (`linkTaken`, `linkFailed`).
+- Changed: on a device that can keep no passkey itself (most Linux computers),
+  "Add a passkey" opened a window that people could only close. The page now
+  says so, and the button there reads "Use a phone or a security key" and goes
+  straight to those. On the sign-in screen the passkey no longer leads there;
+  the email link does.
+- New: "Other devices" on `AccountPanel`, with "Sign out everywhere else"
+  (better-auth's `revokeOtherSessions`).
+- New: `sections` on `AccountPanel`, for settings spread over several pages,
+  and `linking={false}`, for a product where nobody adds a second provider:
+  "Ways to sign in" then only says how a person signs in.
+- The new words are in every language the package has.
+
 ## 0.46.0 — 2026-12-28
 
 - New: `arrivalsPerHour` on `createAuthRuntime`, for a product that a whole

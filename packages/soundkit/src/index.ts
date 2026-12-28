@@ -122,8 +122,21 @@ export {
   type Drum,
   type Groove,
   evenGroove,
+  kitFor,
+  fuller,
+  joins,
+  TICKS,
   BEAT_LEVEL,
 } from "./beat.js";
+export {
+  planUnder,
+  rootsOf,
+  trustIn,
+  type Cue,
+  type Part as UnderPart,
+  type UnderPlan,
+  type UnderWhy,
+} from "./under.js";
 export { folded } from "./letters.js";
 export {
   readTouch,
@@ -265,7 +278,7 @@ export {
 } from "./measure.js";
 export { ofMine, type OfMine } from "./mine.js";
 export { nameOfFile, readTags, type ReadBytes, type Tags } from "./tags.js";
-export { clearKey, hear, keyOf, keysOf, type Heard, type TuneNote } from "./hear.js";
+export { clearKey, hear, keyOf, keysOf, trustOf, type Heard, type TuneNote } from "./hear.js";
 export { tuneOf, packTune, unpackTune } from "./tune.js";
 export { pulseOf, EVEN, type Pulse } from "./pulse.js";
 export {
@@ -515,3 +528,32 @@ export {
   type Building,
   type WayOver,
 } from "./desk.js";
+export {
+  aimAfter,
+  chooseNext,
+  djPlan,
+  howOver,
+  leaveAt,
+  touchFor,
+  wayOver,
+  type DjBecause,
+  type DjChoice,
+  type DjFeel,
+  type DjLeave,
+  type DjOptions,
+  type DjPlan,
+  type DjTouch,
+  type DjWay,
+  type DjWayWhy,
+} from "./dj.js";
+export {
+  NIGHT,
+  nightIn,
+  planNight,
+  type Night,
+  type NightBrief,
+  type NightOptions,
+  type NightShape,
+  type NightStop,
+} from "./night.js";
+export { isQuestion, isYes, plainlyPut, whoMixes, type WhoMixes } from "./talk.js";

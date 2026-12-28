@@ -15,7 +15,8 @@
  *    1440px one. A label that scaled with the plot shrank to nothing on a
  *    phone (Substrata's first chart).
  *  - No label is set under 0.75rem (12px): the fleet's floor.
- *  - Long labels truncate with an ellipsis and carry the full text in
+ *  - A bar's label takes two lines before it is cut. Other long labels
+ *    truncate with an ellipsis and carry the full text in
  *    `title`; bar labels have a least column; timeline events that would
  *    collide take a second lane. The audit (src/audit.ts) measures all three.
  *  - Light and dark both by token: nothing here is a literal colour except
@@ -601,6 +602,18 @@
   font-size: 0.875rem;
   line-height: 1.5rem;
   align-self: center;
+}
+/* A ranked bar's name wraps onto a second line before anything is cut: on a
+   phone the column holds about fifteen letters, and `title` cannot be read
+   there. A race keeps one line, because its rows are placed by height. */
+.ck-bars .ck-bar-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  line-height: 1.25;
 }
 .ck-bar-row-hi .ck-bar-label {
   font-weight: 600;

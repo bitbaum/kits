@@ -2,7 +2,11 @@
 
 ## 0.10.3
 
-The package names the repository it lives in: `repository`, `homepage` and `bugs` in `package.json` lead to bitbaum/kits and this folder, where they named the repository it was moved from. This version is published from GitHub, signed with where it was built (provenance). No code change.
+A `BarChart`'s label wraps onto a second line instead of ending in "…". On a
+phone the label column holds about fifteen letters, so "Road accidents with
+people hurt" read "Road accidents wi…", and the full name was only in `title`,
+which a finger cannot reach. Found on Skif's page about Zürich. Nothing to
+change in an app.
 
 ## 0.10.2
 

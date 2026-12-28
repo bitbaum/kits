@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.31.0 — 2026-12-28
+
+A whole set for a place and an hour, and what somebody says to a DJ.
+
+- New: `planNight(catalogue, words, { matcher, minutes, shape })` plans "an hour-long DJ set
+  for a techno club": which records, in which order, how long each stays, how one goes into
+  the next and why. Its shape is one of `opens`, `peaks`, `closes` and `night`. `nightIn`
+  tells whether a sentence asks for a set, in five languages.
+- New: `whoMixes` ("you do it", "let me mix"), `isYes`, `isQuestion`, and `plainlyPut`, which
+  takes the courtesy off a wish ("could you play …, please?").
+- New words for places: a bunker, a rooftop, a beach bar, a gallery, a sound system, and
+  a few clubs everybody knows.
+- `leaveAt` takes `stay`: how long a record is to be heard.
+
+## 0.30.0 — 2026-12-28
+
+The head of a DJ, and its reasons.
+
+- New: `djPlan(track, heard, pool, { matcher, before })` decides what comes next, where to
+  leave the record that plays, how to go over and which effect to use on the way, and gives
+  the reason for each of them, and what it does to whoever listens (`lifts`, `rests`,
+  `flows`, `turns`).
+- New: its parts by themselves: `aimAfter` (where a set wants to go after what was heard),
+  `chooseNext`, `wayOver`, `leaveAt`, `touchFor`, and `howOver` for a record somebody chose.
+
+## 0.29.0 — 2026-12-28
+
+Drums that fit the recording they are laid under.
+
+- New: `planUnder(track, heard)` decides which drums, how fast, where they come in, how many
+  of them play where, how loud, and on what note their bass stands, and says why
+  (`UnderPlan.why`). `beat.setGuide` lets the drum machine ask it at every step.
+- New: `Heard.trust` says along a recording where its beats are surely known, and
+  `Heard.thirds` that each beat is counted in threes. `trustOf` measures only these again.
+- Changed: the drum machine plays the kits of `drumSounds`, one for each groove, in place of
+  bare oscillators; no two strokes in a row are alike, and soft ones are duller.
+- Changed: every groove was measured again as it leaves the page. Under a piano they
+  came out 8 dB louder than it, and are now behind it.
+- New: `setFull`, `setRoom`, `setDirt` and `setThirds` on the drum machine.
+
 ## 0.28.0 — 2026-12-28
 
 Music to fall asleep to does not wake.

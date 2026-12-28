@@ -135,6 +135,10 @@ export interface AuthLabels {
         cancelled: string;
         exists: string;
         unsupported: string;
+        /** In place of `passkeysLede` where the device itself can keep none. */
+        elsewhere?: string;
+        /** The button there: a phone or a security key. */
+        other?: string;
     };
     /** A person's picture (PictureField). Optional; English when absent. */
     picture?: {
@@ -205,6 +209,14 @@ export interface AuthLabels {
         setUp: string;
         leave: string;
         signOut: string;
+        /** Ending the sessions on other devices. Optional; English when absent. */
+        devices?: string;
+        devicesLede?: string;
+        signOutOthers?: string;
+        othersSignedOut?: string;
+        /** Adding a provider that was refused. Optional; English when absent. */
+        linkTaken?: string;
+        linkFailed?: string;
         deleteConfirm: string;
         deleteWord: string;
         delete: string;

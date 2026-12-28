@@ -322,6 +322,10 @@
 .adk-form.adk-block {
   margin-top: 2.5rem;
 }
+/* An item's own button under the reply's: two buttons never touch. */
+.adk-form + p:has(> .adk-button) {
+  margin-top: 0.75rem;
+}
 /* Clear of a product's sticky header when a save comes back to the form. */
 .adk-form.adk-block,
 .adk-input {
@@ -494,4 +498,52 @@
   color: var(--adk-fg-3);
   font-size: 1rem;
   font-weight: 400;
+}
+
+/* ── The phone guide (followed while somebody is on the line) ──────────── */
+.adk-call-step {
+  margin-top: 1.5rem;
+}
+.adk-call-say {
+  margin-top: 0.5rem;
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+.adk-call-say + .adk-secondary,
+.adk-call-answers,
+.adk-call-move,
+.adk-call-you {
+  margin-top: 1rem;
+}
+.adk-call fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.adk-call-answers .adk-button {
+  text-align: start;
+}
+.adk-call .adk-button[aria-pressed='true'] {
+  border-color: var(--adk-fg);
+  background: var(--adk-raised);
+}
+.adk-call-aside {
+  margin-top: 1rem;
+}
+.adk-call-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 0.25rem 0.75rem;
+}
+.adk-call .adk-row > .adk-choice {
+  padding-inline-end: 1rem;
+}
+.adk-call-note {
+  min-height: 5rem;
+}
+
+/* ── What a customer goes through, in order ────────────────────────────── */
+.adk-path {
+  padding: 0;
+  list-style: none;
 }

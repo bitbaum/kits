@@ -43,6 +43,13 @@ jobs:
       - name: The release scripts
         run: bash scripts/ci-publish.test.sh && bash scripts/trust.test.sh
 
+      # Who is told when a package does not reach npm, against stand-ins: no
+      # message is sent. The fleet's piece is the real one, at its pinned commit.
+      - name: Telling the owner about a stuck release
+        run: |
+          bash scripts/fetch-owner-alert.sh "$RUNNER_TEMP/owner-alert.mjs"
+          OWNER_ALERT="$RUNNER_TEMP/owner-alert.mjs" node --test scripts/publish-report.test.mjs
+
       - name: Install
         run: pnpm install --frozen-lockfile
 

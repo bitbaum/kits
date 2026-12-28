@@ -56,6 +56,13 @@ const check = (ok, what) => {
   if (!ok) failures++;
 };
 
+/** Runs in the page: whether its device can keep a passkey of its own. */
+const keepsPasskeys = (yes) => {
+  if (typeof window.PublicKeyCredential === "function")
+    window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable =
+      async () => yes;
+};
+
 // CHROMIUM_PATH: a machine whose Chromium is not the one this Playwright
 // version downloads (a sandbox with a pre-installed browser) points at it.
 const browser = await chromium.launch(
@@ -1222,7 +1229,7 @@ try {
     await page.goto(`${base}?${mode}`);
     await page
       .locator("#auth-panel")
-      .getByRole("button", { name: "Sign out" })
+      .getByRole("button", { name: "Sign out", exact: true })
       .click();
     await page.waitForFunction(() => location.hash !== "");
     check(
@@ -1232,10 +1239,31 @@ try {
     await page.close();
   }
 
+  // A device that can keep no passkey is told so, and is offered what works there.
+  for (const here of [false, true]) {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+    });
+    await page.addInitScript(keepsPasskeys, here);
+    await page.goto(`${base}?panel`);
+    const panel = page.locator("#auth-panel");
+    const shown = here ? "Add a passkey" : "Use a phone or a security key";
+    const button = panel.getByRole("button", { name: shown, exact: true });
+    await button.waitFor();
+    check(
+      (await panel
+        .getByText("This computer cannot keep a passkey itself")
+        .count()) === (here ? 0 : 1),
+      `[passkey here: ${here}] the button reads "${shown}", and the words fit it`,
+    );
+    await page.close();
+  }
+
   // Signed in a while ago: "Add a passkey" asks who one is, where it was
   // pressed, and then adds it without being pressed again.
   for (const width of [390, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
+    await page.addInitScript(keepsPasskeys, true);
     await page.goto(`${base}?panel=stale`);
     const panel = page.locator("#auth-panel");
     await panel.getByRole("button", { name: "Add a passkey" }).click();

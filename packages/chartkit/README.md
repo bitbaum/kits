@@ -136,7 +136,8 @@ the app's to keep, in its URL, so a view is a link.
 - **Nothing is reachable only by pointing.** Each chart is a `<figure
   class="ck-chart">` with its caption and a visually hidden `<table>` of the
   same values; the decorative parts are `aria-hidden`, the anchors are not.
-- **No label clips or overlaps.** Long names truncate with an ellipsis and
+- **No label clips or overlaps.** A bar's name takes two lines before
+  anything is cut. Other long names truncate with an ellipsis and
   carry the full text in `title`; column periods thin out instead, so a year
   or a month is never cut; bar labels have a least column; timeline events
   that would collide take a second lane; the y gutter is as wide as its

@@ -73,6 +73,27 @@ license. The bass uses only root and fifth, which are in a key whether it is
 major or minor. A rubato piece has no beat to follow: the groove then keeps its
 own tempo, and `tapTempo` and `restart` let a person set tempo and downbeat.
 
+### Drums that fit
+
+```ts
+const plan = planUnder(track, heard); // heard: unpackHeard(…) or hear(…)
+beat.setGroove(plan.groove, heard.bpm);
+beat.setGuide((when) => plan.at(beatAt(deck.grid(), deck.positionAt(when)), begun));
+plan.why; // "same time", "drawn", "floats" or "lost": say it to whoever listens
+```
+
+`plan.at(beat, begun)` says for each step how many of the drums play (`full`), how loud
+(`loud`), on what note the bass stands (`root`, null for none) and whether they run towards
+the next part (`fill`). Begun in the middle of a phrase, only what ticks is heard until the
+next one begins (`allIn`). Soft passages get few drums and softer ones; where a player's beats
+are not sure (`Heard.trust`) they wait; under a record that has drums they bring no bass.
+
+What stands behind it, over 185 recordings: a bass that stays on the home note is not among
+the four strongest notes of the moment in one beat of four, one that goes with the chord in
+one of twenty-five. The loudness kept for each beat tells how loud a passage of sixteen beats
+is to within 2 dB. `setFull`, `setLevel`, `setRoom` and `setDirt` are for a hand; in the
+middle of `setFull` the plan is left as it is.
+
 ## The formula of a recording, and new music by it
 
 ```ts
@@ -572,6 +593,41 @@ nothing in common, and that is why they go together. `partnersFor` offers a `bea
 `ground` to lie below, a `tune` to lie over, a `step` that goes on, and what comes `next`,
 never three that sound alike. `partnersFor` needs only `sound` on the tracks and answers for
 the whole catalogue in milliseconds.
+
+## What a DJ would do, and why
+
+```ts
+const plan = djPlan(track, heard, catalogue.tracks, { matcher: matcher(catalogue.tracks), before });
+plan.next; // { track, feel: "lifts", because: ["together", "notes"] }: livelier, in one step, notes that agree
+plan.leave; // { at: 128.4, why: "thins" }: where the music thins out and has room
+plan.way; // { style: "bass", bars: 16, why: "swap" }: the basses change hands half way
+plan.touch; // an effect on the old record just before it goes, or null
+plan.others; // others that would do, each going somewhere else
+```
+
+The rules are few and stand in one file (`dj.ts`). A set breathes: after two pieces that lifted
+comes one to rest on, after a rest it goes up again, and after a while of the same somewhere
+else (`aimAfter`). A record is left where a phrase begins, best where it thins out, and what was
+composed with an ending is left to end. Two beats are heard together only in one step; where
+they have none in common, one leaves before the other comes. The same way over is not taken
+twice in a row. Nothing in it makes a sound: an app carries the plan out, proposes it, or
+explains it. `howOver` says how to go over to a record somebody chose.
+
+## A set for a place and an hour
+
+```ts
+const asked = nightIn("an hour-long DJ set for a techno club", "en"); // { words: "an hour for a techno club" }
+const night = planNight(catalogue, asked.words, { matcher: matcher(catalogue.tracks) });
+night.stops; // [{ track, at: 0, stays: 172 }, { track, at: 172, stays: 201, feel: "lifts", because: ["together", "notes"], way }, …]
+night.shape; // "night": it climbs, is at its height two thirds of the way, and lands softly
+```
+
+A playlist answers a wish piece by piece; a set is one thing. Its records follow a curve of how
+awake the floor should be (`NIGHT`), two beats that meet walk in one step, the tempo travels
+slowly, and each stays only as long as it has something to say. Many orders grow side by side
+and the best that fills the time is taken, so the hard changes are not left to the end. What is
+not of the kind that was asked for has `own: false`, so an app can say so. Hand its `stays` to
+`djPlan` as `stay` and the DJ keeps to it.
 
 ## One sentence for a deck
 

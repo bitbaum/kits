@@ -32,6 +32,8 @@ import { dayOf, numbersScreen, usageReport } from '../src/numbers/index.js';
 import { Numbers } from '../src/numbers/react/index.js';
 import { productsScreen, type ProductRow } from '../src/products/index.js';
 import { Products } from '../src/products/react/index.js';
+import type { CallGuide as Guide, PathStep } from '../src/growth/index.js';
+import { CallGuide, CustomerPath } from '../src/growth/react/index.js';
 
 const lang: Lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'de';
 const de = lang === 'de';
@@ -146,6 +148,7 @@ const items: InboxItem[] = [
       : 'We would like to try this with our new staff.\nIs that possible before Christmas?',
     replyTo: 'pflegedienstleitung.sonnenhalde@alterszentrum-oberwinterthur.example',
     draft: actions[0]!.draft!.body,
+    act: { label: de ? 'Diese Organisation öffnen' : 'Open this organisation', href: 'quality' },
     done: false,
   },
   {
@@ -233,6 +236,62 @@ function Case({ name, current, children }: { name: string; current: string; chil
 }
 
 const shared = { product, lang, base };
+
+const guide: Guide = {
+  goal: de ? 'Ein Termin von zwanzig Minuten.' : 'A meeting of twenty minutes.',
+  before: [de ? 'Ihre Seite im Browser öffnen.' : 'Open their page in the browser.'],
+  steps: [
+    {
+      id: 'right-person',
+      title: de ? 'Die richtige Person' : 'The right person',
+      say: de
+        ? 'Guten Tag, Muster vom Beispiel. Wer ist bei Ihnen für die Weiterbildung zuständig?'
+        : 'Hello, Muster from Beispiel. Who is in charge of training?',
+      answers: [
+        {
+          they: de ? 'Das bin ich' : 'That is me',
+          you: de ? 'Schön, dann bin ich richtig.' : 'Good, then I am right here.',
+        },
+        {
+          they: de ? 'Schicken Sie eine E-Mail' : 'Send an e-mail',
+          you: de ? 'Gern. An welche Adresse?' : 'Gladly. To which address?',
+          outcome: 'info',
+        },
+      ],
+    },
+    {
+      id: 'question',
+      title: de ? 'Die Frage' : 'The question',
+      say: de ? 'Wie machen Sie es heute?' : 'How do you do it today?',
+      listen: de ? 'Wer das Problem hat, und wie oft.' : 'Who has the problem, and how often.',
+    },
+  ],
+  objections: [
+    {
+      they: de ? 'Keine Zeit' : 'No time',
+      you: de ? 'Wann passt es besser?' : 'When is a better time?',
+    },
+  ],
+  never: [de ? 'Einen Preis erfinden.' : 'Make up a price.'],
+  voicemail: de ? 'Guten Tag, ich melde mich morgen.' : 'Hello, I will call again tomorrow.',
+};
+const path: PathStep[] = [
+  {
+    id: 'mail',
+    who: 'you',
+    when: de ? 'Tag 0' : 'Day 0',
+    title: de ? 'Die erste E-Mail' : 'The first e-mail',
+    mail: { subject: 'Ihr Team', body: 'Guten Tag\n\nhttps://beispiel.example/org/alterszentrum' },
+  },
+  {
+    id: 'page',
+    who: 'them',
+    when: de ? 'Am selben Tag' : 'The same day',
+    title: de ? 'Die Seite hinter dem Link' : 'The page behind the link',
+    text: de ? 'Eine Frage aus ihrem Alltag.' : 'A question from their day.',
+    link: { label: de ? 'Seite öffnen' : 'Open the page', href: base },
+  },
+];
 
 // A product growing over three months: the same every time it is opened.
 const now = new Date();
@@ -450,6 +509,18 @@ createRoot(document.getElementById('root')!).render(
     </Case>
     <Case name="numbers-empty" current="numbers">
       <Numbers report={usageReport({ people: [], use: [] }, now)} base={base} lang={lang} />
+    </Case>
+    <Case name="call-guide" current="overview">
+      <CallGuide
+        guide={guide}
+        phone={{ href: 'tel:+41000000000', label: '+41 00 000 00 00' }}
+        save={noop}
+        id="a"
+        lang={lang}
+      />
+    </Case>
+    <Case name="customer-path" current="overview">
+      <CustomerPath steps={path} lang={lang} />
     </Case>
     <Case name="money-empty" current="money">
       <Money {...shared} figures={null} ways={[]} />

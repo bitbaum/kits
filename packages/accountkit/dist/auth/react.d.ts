@@ -80,9 +80,13 @@ export interface AuthClientLike extends PasswordRecoveryClient {
     deleteUser(input: {
         password?: string;
     }): Result;
+    /** Ends every other session of this person (better-auth has it built in). */
+    revokeOtherSessions?(): Result;
     linkSocial(input: {
         provider: string;
         callbackURL?: string;
+        /** Where a refusal comes back to; without it, the server's own bare page. */
+        errorCallbackURL?: string;
         /** Extra authorize parameters, as on `signIn.social`: `idp_hint`, `ui_locales`. */
         additionalParams?: Record<string, string>;
     }): Result;
@@ -121,6 +125,7 @@ export interface AuthClientLike extends PasswordRecoveryClient {
     passkey: {
         addPasskey(input: {
             name?: string;
+            authenticatorAttachment?: "platform" | "cross-platform";
         }): Promise<{
             error?: AuthError;
         } | undefined | null>;
@@ -248,8 +253,10 @@ export declare function SignUpForm({ client, methods, labels, classes, locale, n
     /** The ways in that are not connected yet, as on SignInForm. Default true. */
     moreWays?: boolean;
 }): import("react").JSX.Element;
+/** The parts of AccountPanel, in the order they are drawn. */
+export type AccountSection = "profile" | "methods" | "passkeys" | "twoFactor" | "devices" | "leave";
 /** Everything about one's own account, and the way out of it. */
-export declare function AccountPanel({ locale, client, methods, labels, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile, picture, moreWays, signInPath, ways: knownWays, }: Common & {
+export declare function AccountPanel({ locale, client, methods, labels, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile, picture, moreWays, signInPath, ways: knownWays, sections, linking, }: Common & {
     user: {
         name: string;
         /** Null when the account has no address that can receive mail. */
@@ -298,6 +305,16 @@ export declare function AccountPanel({ locale, client, methods, labels, classes,
     moreWays?: boolean;
     /** The sign-in page, for a second factor and for a way in that leaves this page. */
     signInPath?: string;
+    /**
+     * Only these parts, for a product whose settings are several pages (a
+     * profile on one, security on another). Without it, all of them.
+     */
+    sections?: readonly AccountSection[];
+    /**
+     * False when a person cannot add another provider to their account here:
+     * "Ways to sign in" then only says how they sign in. Default true.
+     */
+    linking?: boolean;
 }): import("react").JSX.Element;
 export { DEFAULT_AUTH_LABELS, authErrorText, fill, type AuthError, type AuthLabels, };
 /**

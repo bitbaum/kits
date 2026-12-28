@@ -67,7 +67,7 @@ try {
       );
 
       const cases = await page.locator('[data-demo]').count();
-      check(cases === 19, `every screen is on the page, filled and empty (${cases}): ${where}`);
+      check(cases === 21, `every screen is on the page, filled and empty (${cases}): ${where}`);
       const langs = await page.evaluate(() => [
         ...new Set([...document.querySelectorAll('.adk, .adk-screen')].map((el) => el.lang)),
       ]);
@@ -146,6 +146,30 @@ try {
         `everything that can be pressed is at least 44px tall: ${where} ${short.slice(0, 5).join(' | ')}`,
       );
 
+      const touching = await page.evaluate(() =>
+        [...document.querySelectorAll('.adk-card')].flatMap((card) => {
+          const boxes = [...card.querySelectorAll('.adk-button')].map((el) => ({
+            label: el.textContent.trim(),
+            box: el.getBoundingClientRect(),
+          }));
+          return boxes.flatMap((a, i) =>
+            boxes
+              .slice(i + 1)
+              .filter(
+                (b) =>
+                  b.box.top - a.box.bottom < 8 &&
+                  b.box.left - a.box.right < 8 &&
+                  a.box.left - b.box.right < 8,
+              )
+              .map((b) => `${a.label} / ${b.label}`),
+          );
+        }),
+      );
+      check(
+        touching.length === 0,
+        `no two buttons in a card touch: ${where} ${touching.slice(0, 5).join(' | ')}`,
+      );
+
       const navs = await page.evaluate(() =>
         [...document.querySelectorAll('.adk-nav')].map((nav) => {
           const links = [...nav.querySelectorAll('.adk-nav-link')];
@@ -164,7 +188,7 @@ try {
           };
         }),
       );
-      check(navs.length === 16, `sixteen frames, sixteen navigations (${navs.length}): ${where}`);
+      check(navs.length === 18, `eighteen frames, eighteen navigations (${navs.length}): ${where}`);
       check(
         navs.every((n) => n.links === 8),
         `eight screens in each navigation: ${where}`,
@@ -280,6 +304,36 @@ try {
   );
   check((await copy.innerText()) === 'Kopiert', 'the button says it was copied');
   await context.close();
+
+  // The phone guide, as it is used: an answer shows the reply and chooses the
+  // result, another step forgets the answer, back returns.
+  const call = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  await call.goto(`${base}?lang=en`);
+  const guide = call.locator('[data-demo="call-guide"]');
+  const press = (name) => guide.getByRole('button', { name, exact: true }).click();
+  await press('Send an e-mail');
+  check(
+    (await guide.locator('[data-adk-reply]').innerText()).includes('To which address?') &&
+      (await guide.getByLabel('Wants an e-mail').isChecked()),
+    'an answer that ends the call shows what to say and chooses the result',
+  );
+  check(
+    (await guide.getByRole('button', { name: 'Next', exact: true }).count()) === 0,
+    'after an answer that ends the call there is no next step',
+  );
+  await press('That is me');
+  await press('Next');
+  check(
+    (await guide.locator('[data-adk-step="question"]').count()) === 1 &&
+      (await guide.locator('[data-adk-reply]').count()) === 0,
+    'the next step starts without the last answer',
+  );
+  await press('Back');
+  check(
+    (await guide.locator('[data-adk-step="right-person"]').count()) === 1,
+    'back returns to the step before',
+  );
+  await call.close();
 
   // A product with a dark back office maps --adk-* only: its charts follow.
   const night = await browser.newPage({ viewport: { width: 390, height: 800 } });
