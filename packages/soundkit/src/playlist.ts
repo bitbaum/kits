@@ -6,12 +6,14 @@ import type { Catalogue, Track } from "./catalogue.js";
 import {
   answerWish,
   closeness,
+  isForSleep,
   readWish,
   wishScore,
   type Arc,
   type Lexicon,
   type Wish,
 } from "./ask.js";
+import { RESTFUL, restOf } from "./rest.js";
 import { smoothOrder } from "./match.js";
 import { mixCost } from "./mix.js";
 import { drawSeed, seeded } from "./order.js";
@@ -51,13 +53,16 @@ export function orderSet(
     seed?: number;
     /** How badly one follows another: `matcher(tracks).cost`. Default `mixCost`. */
     cost?: (a: Track, b: Track) => number;
+    /** How awake a piece is, 0–1, for the arc. Default `energyOf`. */
+    awake?: (t: Track) => number;
   } = {},
 ): Track[] {
   const left = tracks.slice();
+  const awake = o.awake ?? energyOf;
   if (!left.length) return [];
   const seam = o.cost ?? mixCost;
   const arc = o.arc ?? "steady";
-  const e = left.map(energyOf);
+  const e = left.map(awake);
   const low = Math.min(...e);
   const high = Math.max(...e);
   const level = e.reduce((s, x) => s + x, 0) / e.length;
@@ -75,7 +80,7 @@ export function orderSet(
       if (!last && o.from && t.id !== o.from) return;
       const c =
         (last ? seam(last, t) : 0) +
-        (arc === "steady" ? 0.3 : 2) * Math.abs(energyOf(t) - want) +
+        (arc === "steady" ? 0.3 : 2) * Math.abs(awake(t) - want) +
         (last && last.composer === t.composer ? 0.35 : 0) +
         0.45 * (i / Math.max(8, left.length)) + // the better answers first, all else equal
         0.08 * seeded(seed + out.length * 131 + i * 7);
@@ -90,6 +95,7 @@ export function orderSet(
     out,
     seam,
     arc === "steady" ? undefined : (way) => low + (high - low) * arcAt(arc, way),
+    awake,
   );
 }
 
@@ -214,19 +220,25 @@ export function makeSet(
   // half as much again as is needed, so that the order has a choice, but not so much that the feeling thins out
   const pool = upTo(usable, seconds * 1.5);
   const missing = seconds - lengthOf(pool);
-  const rest = missing > 60 ? upTo(more.filter(shown), missing) : [];
+  // a set to fall asleep to is rather short than ended by something that wakes
+  const sleep = isForSleep(wish);
+  const fills = (t: Track) => shown(t) && !(sleep && (restOf(t) ?? 1) < RESTFUL);
+  const rest = missing > 60 ? upTo(more.filter(fills), missing) : [];
   // the first thing one hears is the best answer; where a set rises or falls, its beginning is what it rises from
-  const first = wish.titles?.length || !wish.arc || wish.arc === "steady" ? pool[0]?.id : undefined;
+  // to fall asleep it begins with the liveliest of them and ends with the stillest
+  const arc = wish.arc ?? (sleep ? "fall" : undefined);
+  const first = wish.titles?.length || !arc || arc === "steady" ? pool[0]?.id : undefined;
   const order = (list: readonly Track[], length: number, from?: string) =>
     orderSet(list, {
-      arc: wish.arc,
+      arc,
+      ...(sleep ? { awake: (t: Track) => 1 - (restOf(t) ?? 0.5) } : {}),
       seconds: length,
       seed: dice,
       ...(from ? { from } : {}),
       ...(o.cost ? { cost: o.cost } : {}),
     });
   // a set that rises or falls does so as a whole; any other plays first what was asked for
-  const whole = !!wish.arc && wish.arc !== "steady" && rest.length > 0;
+  const whole = !!arc && arc !== "steady" && rest.length > 0;
   const own = whole ? order([...pool, ...rest], seconds, first) : order(pool, seconds, first);
   return {
     tracks: whole || !rest.length ? own : [...own, ...order(rest, missing)],
