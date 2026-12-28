@@ -51,6 +51,7 @@
  * explicit rather than discovered by grep.
  */
 import { isPaidProvider, paidAllowed } from "./spend.js";
+import { mayAsk } from "./reserve.js";
 
 /** A vendor, its endpoint, and the free models worth trying on it, in order. */
 export type Provider = {
@@ -483,7 +484,12 @@ export function usableChain(chain: Provider[], env: Env = process.env): Link[] {
     // shared GEMINI_API_KEY was in every app's environment.
     if (isPaidProvider(provider) && !paidAllowed(provider.envPrefix ?? env.AI_APP_ID, env))
       continue;
-    for (const model of providerModels(provider, env)) out.push({ provider, model });
+    for (const model of providerModels(provider, env)) {
+      // Kept for another app on this deployment's free key (./reserve): left
+      // out like a vendor without a key, so the rest of the chain is as it was.
+      if (!mayAsk({ provider, model }, [provider.envPrefix, env.AI_APP_ID], env)) continue;
+      out.push({ provider, model });
+    }
   }
   return out;
 }

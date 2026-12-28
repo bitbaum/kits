@@ -182,6 +182,14 @@ export {
   type SpendRefusal,
   type SpendVerdict,
 } from "./spend.js";
+// A free model kept for the app that needs it, where a deployment says so (./reserve).
+export {
+  RESERVED_MODELS_ENV,
+  reservations,
+  reservedFor,
+  mayAsk,
+  type Reservation,
+} from "./reserve.js";
 
 /**
  * Vision — which links can be sent a picture, and what to do when none can.

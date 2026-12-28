@@ -42,6 +42,11 @@ test("the package exports its public surface through the exports map", () => {
     "utcDayKey",
     "DAY_SECONDS",
     "DEFAULT_BURST",
+    // reserve — a free model kept for the app that needs it
+    "RESERVED_MODELS_ENV",
+    "reservations",
+    "reservedFor",
+    "mayAsk",
     // meter
     "readQuota",
     "readingFromRefusal",

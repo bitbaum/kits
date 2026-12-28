@@ -6,6 +6,10 @@ dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
 
+## 1.45.0 — 2026-12-28
+
+- **A free model can be kept for the app that needs it: `AI_RESERVED_MODELS`.** One free key serves every app on a machine and Groq counts its day per model, so the app with the longest prompts spent the strongest model's day for all of them, and the one app that needs that model (a course whose corrections only a model above its measured floor may write) found it empty by noon. A deployment can now say whose it is, in its shared env: `AI_RESERVED_MODELS="groq/openai/gpt-oss-120b=HEIDI"`. No other app's `usableChain` then holds that link, and the walk refuses it without a request when a caller hands it one anyway (a pinned model, a chain built by hand); the rest of their chains is unchanged. A reader's own key and a paid link are never bound. Read at call time. Unset, which is the default, nothing is kept and nothing changes. New exports: `reservations`, `reservedFor`, `mayAsk`, `RESERVED_MODELS_ENV`.
+
 ## 1.44.1 — 2026-12-26
 
 - **`looksLikeSilence` knows five more captions.** "Merci.", "Grazie.", "Thank you for watching." and the subtitle community's credit in German and French: what Whisper writes over silence in French and Italian. They come from Skif's own copy of this list, which Skif now drops.
