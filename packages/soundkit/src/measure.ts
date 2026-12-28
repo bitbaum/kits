@@ -241,7 +241,7 @@ export function soundOf(h: Heard, m: Measured, scale: Scale, key = clearKey(h)):
       ? { bpm: rounded(h.bpm, 3) }
       : (h.sure ?? 0) >= KNOWN && { tempo: rounded(h.bpm, 1) }),
     steady: rounded(h.steady),
-    ...(h.metre === 3 && { metre: 3 as const }),
+    ...(h.metre === 3 && (h.steady >= LOCKS || (h.sure ?? 0) >= KNOWN) && { metre: 3 as const }),
     notes: notesOf(h).map((v) => Math.round(99 * v)),
     tonal: rounded(h.tonal),
     punch: rounded(h.punch),
