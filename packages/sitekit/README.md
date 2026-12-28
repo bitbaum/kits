@@ -288,6 +288,8 @@ export const GUIDES = {
         task: 'See who needs you first',
         lost: 'Who has waited longest, across mail and notes.',
         text: 'The start page names the one next step and why.',
+        points: ['The reason stands beside it', 'Below is what comes after'], // read, not spoken
+        try: 'Open the first one.',
       },
     ],
   },
