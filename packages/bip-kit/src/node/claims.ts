@@ -4,6 +4,7 @@ import {
   checkClaims,
   DEFAULT_LABELS,
   globToRegExp,
+  placeInRegister,
   roadmapFromRegister,
   roadmapIndex,
   type ClaimsRegister,
@@ -44,6 +45,8 @@ export interface ClaimsRunOptions {
   /** Probe `proof.url` addresses. Off by default: a check in `verify` uses no network. */
   live?: boolean;
   fetcher?: typeof fetch;
+  /** The day numbers are aged against (`maxAgeDays`), `YYYY-MM-DD`. Default: today. */
+  today?: string;
 }
 
 const SKIP = new Set(["node_modules", ".git", "dist", ".next"]);
@@ -57,12 +60,18 @@ function walk(dir: string, out: string[]): void {
   }
 }
 
-function filesFor(root: string, globs: string[]): string[] {
+/** The files the globs match, and the globs that match none. */
+function filesFor(root: string, globs: string[]): { names: string[]; unmatched: string[] } {
   const all: string[] = [];
   walk(root, all);
   const names = all.map((path) => relative(root, path).split(sep).join("/"));
-  const patterns = globs.map(globToRegExp);
-  return names.filter((name) => patterns.some((re) => re.test(name))).sort();
+  const patterns = globs.map((glob) => ({ glob, re: globToRegExp(glob) }));
+  return {
+    names: names.filter((name) => patterns.some(({ re }) => re.test(name))).sort(),
+    unmatched: patterns
+      .filter(({ re }) => !names.some((name) => re.test(name)))
+      .map(({ glob }) => glob),
+  };
 }
 
 /**
@@ -73,6 +82,8 @@ function filesFor(root: string, globs: string[]): string[] {
 export function withoutExcluded(
   names: string[],
   notPages: Record<string, string> = {},
+  /** Where an entry stands in the register, for its finding: file and line. */
+  place: (glob: string) => { file?: string; line?: number } = () => ({}),
 ): { names: string[]; excluded: string[]; findings: Finding[] } {
   const findings: Finding[] = [];
   const out = new Set<string>();
@@ -84,11 +95,13 @@ export function withoutExcluded(
       findings.push({
         kind: "register",
         say: `the list leaves out ${glob} and gives no reason`,
+        ...place(glob),
       });
     if (hit.length === 0)
       findings.push({
         kind: "exception-unused",
         say: `the list leaves out ${glob}, which is no file that "pages" names`,
+        ...place(glob),
       });
   }
   return {
@@ -140,15 +153,23 @@ export async function runClaimsCheck(options: ClaimsRunOptions = {}): Promise<Cl
   });
 
   let register: ClaimsRegister;
+  let text: string;
   try {
-    register = JSON.parse(readFileSync(join(root, file), "utf8")) as ClaimsRegister;
+    text = readFileSync(join(root, file), "utf8");
+    register = JSON.parse(text) as ClaimsRegister;
   } catch (error) {
     return blind(`${file} could not be read: ${(error as Error).message}`);
   }
+  // A finding about the list itself names the list, and the line of the entry when it is found.
+  const place = (...needles: string[]) => {
+    const [, line] = placeInRegister(file, text, ...needles);
+    return { file, ...(line ? { line } : {}) };
+  };
+  const quoted = (value: string) => JSON.stringify(value);
   if (!register.pages?.length) return blind(`${file} names no pages to read ("pages")`);
-  const matched = filesFor(root, register.pages);
+  const { names: matched, unmatched } = filesFor(root, register.pages);
   if (matched.length === 0) return blind(`no file matches ${register.pages.join(", ")}`);
-  const kept = withoutExcluded(matched, register.notPages);
+  const kept = withoutExcluded(matched, register.notPages, (glob) => place(`${quoted(glob)}:`));
   const names = kept.names;
   if (names.length === 0)
     return blind(`"notPages" leaves out every file that ${register.pages.join(", ")} matches`);
@@ -185,7 +206,14 @@ export async function runClaimsCheck(options: ClaimsRunOptions = {}): Promise<Cl
     roadmapPage = readFileSync(join(root, drawn), "utf8");
   }
 
-  const findings = [
+  const findings: Finding[] = [
+    // One of several entries that matches nothing was passed over: the rest
+    // were read, and nobody learned that a page had moved (Heidi, 2026-12-28).
+    ...unmatched.map((glob) => ({
+      kind: "register" as const,
+      say: `"pages" names ${glob}, which matches no file`,
+      ...place(quoted(glob)),
+    })),
     ...kept.findings,
     ...checkClaims({
       register,
@@ -193,6 +221,9 @@ export async function runClaimsCheck(options: ClaimsRunOptions = {}): Promise<Cl
       pages,
       exists: (path) => existsSync(join(root, path)),
       counted,
+      registerFile: file,
+      registerText: text,
+      ...(options.today ? { today: options.today } : {}),
       ...(roadmapPage === undefined ? {} : { roadmapPage }),
     }),
   ];
@@ -201,6 +232,7 @@ export async function runClaimsCheck(options: ClaimsRunOptions = {}): Promise<Cl
   for (const claim of register.claims ?? []) {
     const url = claim.proof?.url;
     if (!url || claim.state === "planned" || claim.state === "idea") continue;
+    const here = place(`"id": ${quoted(claim.id)}`, `"id":${quoted(claim.id)}`, quoted(claim.id));
     if (!options.live) {
       skippedUrls++;
       continue;
@@ -214,11 +246,13 @@ export async function runClaimsCheck(options: ClaimsRunOptions = {}): Promise<Cl
         findings.push({
           kind: "proof-gone",
           say: `${claim.say ? `"${claim.say}"` : claim.id} is said to work; ${url} answered ${response.status}`,
+          ...here,
         });
     } catch {
       findings.push({
         kind: "proof-gone",
         say: `${claim.say ? `"${claim.say}"` : claim.id} is said to work; ${url} did not answer`,
+        ...here,
       });
     }
   }
