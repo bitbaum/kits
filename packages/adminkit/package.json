@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/adminkit",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "The back office every product installs: a frame, five screens in one order (Overview, Inbox, People, Health, Money) and the contract for work that is prepared, not announced. The product passes data and functions; the package touches no database, mail or auth.",
   "license": "MIT",
   "author": "Mao Nakamoto",
@@ -80,6 +80,10 @@
     "./growth": {
       "types": "./dist/growth/index.d.ts",
       "default": "./dist/growth/index.js"
+    },
+    "./growth/react": {
+      "types": "./dist/growth/react/index.d.ts",
+      "default": "./dist/growth/react/index.js"
     },
     "./styles.css": "./styles.css"
   },
