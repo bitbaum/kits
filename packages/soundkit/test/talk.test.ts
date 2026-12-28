@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isQuestion, isYes, plainlyPut, whoMixes } from "../dist/index.js";
+import { asksDj, isQuestion, isYes, plainlyPut, whoMixes } from "../dist/index.js";
 
 test("who is to mix, in five languages", () => {
   const said = [
@@ -67,4 +67,35 @@ test("yes is yes only where it is all that is said", () => {
   ] as const)
     assert.ok(isYes(s, lang), s);
   assert.ok(!isYes("yes, but calmer", "en"));
+});
+
+test("a question about the DJ's own work is known as one, in five languages, and nothing else is", () => {
+  const asked = [
+    ["Why?", "en", "why"],
+    ["why this one?", "en", "why"],
+    ["What was that?", "en", "did"],
+    ["what are you doing", "en", "did"],
+    ["What's next?", "en", "next"],
+    ["Warum das?", "de", "why"],
+    ["Was machst du da?", "de", "did"],
+    ["Was kommt als Nächstes?", "de", "next"],
+    ["Pourquoi ?", "fr", "why"],
+    ["C'était quoi ?", "fr", "did"],
+    ["Et après ?", "fr", "next"],
+    ["¿Por qué?", "es", "why"],
+    ["¿Qué fue eso?", "es", "did"],
+    ["¿Qué viene ahora?", "es", "next"],
+    ["Por quê?", "pt-BR", "why"],
+    ["O que foi isso?", "pt-BR", "did"],
+    ["O que vem a seguir?", "pt-BR", "next"],
+    ["what was that", "de", "did"],
+  ] as const;
+  for (const [s, lang, what] of asked) assert.equal(asksDj(s, lang), what, s);
+  for (const s of [
+    "Why is a bar four beats?",
+    "what is a bar?",
+    "play something calm",
+    "why not Chopin",
+  ])
+    assert.equal(asksDj(s, "en"), null, s);
 });

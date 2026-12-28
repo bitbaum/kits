@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.34.0 — 2026-12-28
+
+**A DJ that has more than one idea.** There were eight ways from one record to
+the next, chosen by a few lines of code; a set breathed whether one wanted it to
+or not; and techno became dubstep without a word.
+
+- `ways.ts`: the ways over as one table, eleven of them. Each says what it
+  needs, what speaks for it, and for what kind of change. `waysFor` lists all
+  that can be gone, the best first; `wayOver` takes the first, as before.
+- Three new ways, which `desk.go` carries out. `stems`: the drums change hands
+  on the bar and the music half way, so there are never two drummers and never
+  two harmonies. `chase`: for two bars it is the one on this beat and the other
+  on the next. `brake`: the old record runs down like one whose power is cut,
+  and the new one begins in the silence.
+- `DjOptions.play`, 0 to 1: how much is done for the fun of it. `tricksFor`
+  says what to do to a record while it plays, and where: only at places where
+  its loudness turns, or where nothing has changed for sixteen bars.
+- `DjOptions.level` holds the room at one level; `keep` keeps to the kind of
+  music that plays. `DjChoice.crosses` and `crossing(a, b)` name a change of
+  kind, so that an app can say it before it happens.
+- `DjPlan.ways`: other ways to the same record.
+- `asksDj(text, lang)`: whether the DJ is asked about its own work ("why?",
+  "what was that?", "what comes next?"), in five languages, so that an app can
+  answer from the plan itself.
+
 ## 0.33.0 — 2026-12-28
 
 **What kind of music a piece is counts before whether its notes agree.** A duduk

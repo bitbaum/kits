@@ -13,32 +13,44 @@
  *          room. What was composed with an ending is left to end.
  *   how    Two beats that walk in step may be heard together, and only then is
  *          there a choice. Two clocks never are: one leaves before the other
- *          comes. The same way twice in a row is a habit, not an idea.
+ *          comes. The same way twice in a row is a habit, not an idea. The ways
+ *          themselves are a list in `ways.ts`.
+ *   play   A record is not only played. Where it is about to break loose it is
+ *          made to stumble into it, where it thins out its last stroke is left
+ *          ringing, and where nothing happens for long it gets air (`tricksFor`).
+ *          How much of that is for whoever listens to say.
  */
 import type { Track } from "./catalogue.js";
 import type { WayOver } from "./desk.js";
-import type { BeatFit, Comes } from "./fit.js";
+import type { BeatFit, Comes, NotesFit } from "./fit.js";
 import type { Heard } from "./hear.js";
 import type { Matcher, Reason } from "./match.js";
 import type { Pad } from "./pads.js";
-import { partnersFor, type Partner, type PartnerOptions } from "./partners.js";
+import { crossing, partnersFor, type Partner, type PartnerOptions } from "./partners.js";
 import { beatIn, energyOf } from "./sound.js";
+import { inStep, waysOver, type DjWay, type WayCase, type WayOffer } from "./ways.js";
+
+export {
+  inStep,
+  waysOver,
+  type DjWay,
+  type DjWayWhy,
+  type WayCase,
+  type WayOffer,
+} from "./ways.js";
 
 /** What a change does to whoever listens. */
 export type DjFeel = "lifts" | "rests" | "flows" | "turns";
 /** Why this one: what makes it follow well (`Reason`), or that both run in one step. */
 export type DjBecause = Reason | "together";
-export type DjChoice = { track: Track; partner: Partner; feel: DjFeel; because: DjBecause[] };
-
-/**
- * Why this way. `swap`: two basses would be mud, so they change hands. `climb`:
- * it builds up and breaks loose. `sink`: the old one goes under slowly. `hit`:
- * the new one stands there at once. `throw`: thrown back, nobody expects it.
- * `trail`: two clocks, so the old one leaves in its own echo. `veil`: nothing
- * is struck that could fall out of time. `breath`: it was composed to end.
- */
-export type DjWayWhy = "swap" | "climb" | "sink" | "hit" | "throw" | "trail" | "veil" | "breath";
-export type DjWay = { style: WayOver; bars: number; apart: boolean; why: DjWayWhy };
+export type DjChoice = {
+  track: Track;
+  partner: Partner;
+  feel: DjFeel;
+  because: DjBecause[];
+  /** It leaves one kind of music for another: worth a word before it happens. */
+  crosses?: { from: string; to: string };
+};
 
 /** Where the old one is left, in seconds of it: at its end, where it thins out, or where a phrase begins. */
 export type DjLeave = { at: number; why: "ending" | "thins" | "phrase" };
@@ -46,11 +58,27 @@ export type DjLeave = { at: number; why: "ending" | "thins" | "phrase" };
 /** An effect on the old record for so many beats before it goes: `hangs` in a hall, `trips` over a piece of itself. */
 export type DjTouch = { pad: Pad; much: number; beats: number; why: "hangs" | "trips" };
 
+/**
+ * Something done to the record that plays, at a place the music gives. `into`:
+ * it stumbles into the part that breaks loose. `rings`: its last stroke rings
+ * into the quiet that follows. `air`: nothing happened for long, so it gets air.
+ */
+export type DjTrick = {
+  /** The second of the record at which it begins, and how many beats it lasts. */
+  at: number;
+  beats: number;
+  pad: Pad;
+  much: number;
+  why: "into" | "rings" | "air";
+};
+
 export type DjPlan = {
   next: DjChoice;
   /** Others that would do, each going another way. */
   others: DjChoice[];
   way: DjWay;
+  /** Other ways to go over to the same one, the next best first. */
+  ways: DjWay[];
   leave: DjLeave;
   touch: DjTouch | null;
 };
@@ -63,7 +91,16 @@ export type DjOptions = Omit<PartnerOptions, "cost" | "each" | "take"> & {
   ways?: readonly WayOver[];
   /** Where the next one is to go; without it the set breathes (`aimAfter`). */
   aim?: DjFeel;
+  /** How awake the room is to stay, 0–1 (`energyOf`): the set holds that level and does not breathe. */
+  level?: number;
+  /** Stay with the kind of music that plays, as long as there is any of it. */
+  keep?: boolean;
+  /** 0 = by the book, 1 = anything for the fun of it. Without it 0.3. */
+  play?: number;
 };
+
+/** How playful a set is where nobody said. */
+export const PLAY = 0.3;
 
 /** So much more or less awake a piece has to be for that to be felt. */
 const FELT = 0.08;
@@ -89,10 +126,6 @@ export function aimAfter(heard: readonly Track[]): DjFeel {
   return before === "flows" ? "turns" : "lifts";
 }
 
-/** Whether two can be heard at once, both with a beat, in one step. */
-export const inStep = (p: { beat: BeatFit; comes: Comes }) =>
-  p.beat === "step" && p.comes !== "after";
-
 /** What may follow `a`, the best first, and then others that go elsewhere. */
 export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjChoice[] {
   const aim = o.aim ?? aimAfter([a, ...(o.before ?? [])]);
@@ -106,22 +139,34 @@ export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjCh
       const t = partner.track;
       const feel = feelOf(a, t, partner.kind === "turn");
       const together = inStep(partner);
-      const off = Math.abs(energyOf(t) - energyOf(a) - WANT[aim]);
+      // a level that is held counts for more than a direction the set would like to take
+      const off =
+        o.level === undefined
+          ? 0.9 * Math.abs(energyOf(t) - energyOf(a) - WANT[aim])
+          : 1.6 * Math.abs(energyOf(t) - o.level);
       const value =
         partner.suits -
-        0.9 * off +
+        off +
         (feel === aim ? 0.12 : 0) +
         // who dances goes on dancing
         (running ? (together ? 0.15 : beatIn(t.sound) ? 0 : -0.15) : 0);
       const known = found.get(t.id);
       if (known && known.value >= value) continue;
       found.set(t.id, {
-        choice: { track: t, partner, feel, because: whyNext(a, t, together, o.matcher) },
+        choice: {
+          track: t,
+          partner,
+          feel,
+          because: whyNext(a, t, together, o.matcher),
+          ...(crossing(a, t) ? { crosses: crossing(a, t)! } : {}),
+        },
         value,
       });
     }
   }
-  const [first, ...rest] = [...found.values()].sort((x, y) => y.value - x.value);
+  const all = [...found.values()].sort((x, y) => y.value - x.value);
+  const home = o.keep ? all.filter((x) => !x.choice.crosses) : [];
+  const [first, ...rest] = home.length ? home : all;
   if (!first) return [];
   const out = [first.choice];
   for (const { choice } of rest)
@@ -143,44 +188,45 @@ export function whyNext(
   return [...(together ? (["together"] as const) : []), ...plain.map(([k]) => k)].slice(0, 2);
 }
 
-const way = (style: WayOver, bars: number, why: DjWayWhy, apart = false): DjWay => ({
-  style,
-  bars,
-  apart,
-  why,
-});
-const SWAP = way("bass", 16, "swap");
-const CLIMB = way("rise", 4, "climb");
-const SINK = way("filter", 8, "sink");
-const HIT = way("cut", 1, "hit");
-const THROW = way("spin", 1, "throw");
-/** The ways two that walk in step can go, for what the change is to do; the first that was not gone lately is taken. */
-const IN_STEP: Record<DjFeel, readonly DjWay[]> = {
-  lifts: [CLIMB, SWAP, HIT],
-  rests: [SINK, SWAP],
-  flows: [SWAP, SINK],
-  turns: [THROW, HIT, CLIMB],
-};
-
 /** Does a piece end on purpose, or drift away, as most of what is made for listening today? */
 const ends = (t: Track) => t.era !== "Contemporary";
 
+/** How two fit, as far as a way over asks: a `Partner`, or what `fitOver` says. */
+type WayFit = { beat: BeatFit; comes: Comes; notes?: NotesFit };
+
+type WayAsk = {
+  feel?: DjFeel;
+  ways?: readonly WayOver[];
+  play?: number;
+  cannot?: readonly WayOver[];
+};
+
+/** What is known of `a` and `b`, which fit as `fit` says, when a way over is chosen. */
+export function wayCase(a: Track, b: Track, fit: WayFit, o: WayAsk = {}): WayCase {
+  return {
+    step: inStep(fit) && beatIn(a.sound) > 0 && beatIn(b.sound) > 0,
+    beat: beatIn(a.sound) > 0,
+    after: fit.comes === "after" || fit.beat === "apart",
+    two: fit.comes === "drums",
+    rub: fit.notes === "rub",
+    feel: o.feel ?? feelOf(a, b),
+    crosses: !!crossing(a, b),
+    ends: ends(a),
+    play: o.play ?? PLAY,
+  };
+}
+
+/** Every way from `a` to `b`, the best first: what `wayOver` takes, and what else could be done. */
+export const waysFor = (a: Track, b: Track, fit: WayFit, o: WayAsk = {}): WayOffer[] =>
+  waysOver(wayCase(a, b, fit, o), {
+    ...(o.ways ? { lately: o.ways.slice(0, 2) } : {}),
+    ...(o.cannot ? { cannot: o.cannot } : {}),
+  });
+
 /** How to go from `a` to `b`, which fit as `fit` says (`fitOver`, or a `Partner`). */
-export function wayOver(
-  a: Track,
-  b: Track,
-  fit: { beat: BeatFit; comes: Comes },
-  o: { feel?: DjFeel; ways?: readonly WayOver[] } = {},
-): DjWay {
-  const lately = (o.ways ?? []).slice(0, 2);
-  if (inStep(fit) && beatIn(a.sound) && beatIn(b.sound)) {
-    const all = IN_STEP[o.feel ?? feelOf(a, b)];
-    return all.find((w) => !lately.includes(w.style)) ?? (all[0] as DjWay);
-  }
-  if (beatIn(a.sound) && (fit.comes === "after" || fit.beat === "apart"))
-    return way("echo", 2, "trail", true);
-  if (ends(a)) return way("cut", 1, "breath", true);
-  return way("fade", 8, "veil", fit.comes === "after");
+export function wayOver(a: Track, b: Track, fit: WayFit, o: WayAsk = {}): DjWay {
+  const [best] = waysFor(a, b, fit, o);
+  return best?.way ?? { style: "fade", bars: 8, apart: fit.comes === "after", why: "veil" };
 }
 
 /** Bars to a phrase of music with a beat. */
@@ -233,6 +279,52 @@ export function touchFor(a: Track, w: DjWay): DjTouch | null {
   return null;
 }
 
+/** So many decibels louder or quieter a phrase has to be than the one before it, to be a place for something. */
+const TURNS = 2;
+
+/**
+ * What to do to a record while it plays, between the seconds `from` and `to` of
+ * it. `play`: 0 leaves it alone, 1 does something at every phrase. Nothing is
+ * done at random: every trick stands where the loudness of the music changes,
+ * or where it has not changed for sixteen bars.
+ */
+export function tricksFor(
+  h: Pick<Heard, "beats" | "downs" | "metre" | "loud" | "seconds">,
+  o: { from?: number; to?: number; play?: number } = {},
+): DjTrick[] {
+  const play = o.play ?? PLAY;
+  if (play < 0.15) return [];
+  const [from, to] = [(o.from ?? 0) + 8, (o.to ?? h.seconds) - 8];
+  const long = PHRASE * h.metre;
+  // phrases between two tricks: a record that is always being played with is not heard
+  const rest = play >= 0.75 ? 1 : play >= 0.4 ? 2 : 4;
+  const out: DjTrick[] = [];
+  let since = rest;
+  let same = 0;
+  for (let i = (h.downs[0] ?? 0) + long; i + long <= h.beats.length; i += long, since++) {
+    const at = h.beats[i] as number;
+    const was = mean(h.loud.slice(i - long, i));
+    const is = mean(h.loud.slice(i, i + long));
+    const by = 20 * Math.log10(Math.max(is, 0.02) / Math.max(was, 0.02));
+    same = Math.abs(by) < TURNS ? same + 1 : 0;
+    if (at < from || at > to || since < rest) continue;
+    const back = (n: number) => h.beats[i - n] as number;
+    const trick: DjTrick | null =
+      by >= TURNS
+        ? { at: back(2), beats: 2, pad: "stutter", much: 0.6, why: "into" }
+        : by <= -TURNS
+          ? { at: back(1), beats: 3, pad: "echo", much: 0.7, why: "rings" }
+          : same >= 2 && play >= 0.4
+            ? { at: back(h.metre), beats: h.metre, pad: "water", much: 0.5, why: "air" }
+            : null;
+    if (!trick) continue;
+    out.push(trick);
+    since = 0;
+    same = 0;
+  }
+  return out;
+}
+
 /** All of it for the record that plays. `null` where nothing can follow it. */
 export function djPlan(
   a: Track,
@@ -249,10 +341,16 @@ export function howOver(
   a: Track,
   heard: Heard,
   to: { track: Track; partner: { beat: BeatFit; comes: Comes }; feel?: DjFeel },
-  o: { ways?: readonly WayOver[]; from?: number; now?: number; stay?: number } = {},
-): Pick<DjPlan, "way" | "leave" | "touch"> {
-  const w = wayOver(a, to.track, to.partner, { ...o, feel: to.feel ?? feelOf(a, to.track) });
+  o: WayAsk & { from?: number; now?: number; stay?: number } = {},
+): Pick<DjPlan, "way" | "ways" | "leave" | "touch"> {
+  const all = waysFor(a, to.track, to.partner, { ...o, feel: to.feel ?? feelOf(a, to.track) });
+  const w = all[0]?.way ?? wayOver(a, to.track, to.partner);
   const sudden = w.style === "cut" || w.style === "spin";
   const takes = sudden ? 0 : (w.bars * heard.metre * 60) / (a.sound?.bpm || 60);
-  return { way: w, leave: leaveAt(a, heard, { ...o, takes, way: w }), touch: touchFor(a, w) };
+  return {
+    way: w,
+    ways: all.slice(1, 4).map((x) => x.way),
+    leave: leaveAt(a, heard, { ...o, takes, way: w }),
+    touch: touchFor(a, w),
+  };
 }

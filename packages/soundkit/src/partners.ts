@@ -79,6 +79,18 @@ const FAMILY: Record<string, "machines" | "written" | "handed"> = {
 /** Too wide to say that two pieces are of one kind. */
 const WIDE = new Set(["Electronic", "Classical", "World"]);
 
+/** Going from `a` to `b` leaves one kind of music for another: which ones. `null` where they share a kind. */
+export function crossing(a: Track, b: Track): { from: string; to: string } | null {
+  const [ga, gb] = [a.genres ?? [], b.genres ?? []];
+  const narrow = (g: readonly string[]) => g.find((x) => !WIDE.has(x));
+  const [na, nb] = [narrow(ga), narrow(gb)];
+  if (ga.some((g) => !WIDE.has(g) && gb.includes(g))) return null;
+  // one that is only called by a wide name belongs to whatever shares that name
+  if ((!na || !nb) && ga.some((g) => gb.includes(g))) return null;
+  const [from, to] = [na ?? ga[0], nb ?? gb[0]];
+  return from && to && from !== to ? { from, to } : null;
+}
+
 /** Below this two pieces are not of a kind: one is offered beside the other only as a turn nobody expects. */
 export const KIN_LEAST = 0.25;
 

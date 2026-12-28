@@ -307,6 +307,7 @@ export {
 } from "./fit.js";
 export {
   partnersFor,
+  crossing,
   kinOf,
   KIN_LEAST,
   partnerOf,
@@ -533,13 +534,22 @@ export {
   type WayOver,
 } from "./desk.js";
 export {
+  PLAY,
   aimAfter,
   chooseNext,
   djPlan,
   howOver,
+  inStep,
   leaveAt,
   touchFor,
+  tricksFor,
+  wayCase,
   wayOver,
+  waysFor,
+  waysOver,
+  type DjTrick,
+  type WayCase,
+  type WayOffer,
   type DjBecause,
   type DjChoice,
   type DjFeel,
@@ -560,4 +570,12 @@ export {
   type NightShape,
   type NightStop,
 } from "./night.js";
-export { isQuestion, isYes, plainlyPut, whoMixes, type WhoMixes } from "./talk.js";
+export {
+  asksDj,
+  isQuestion,
+  isYes,
+  plainlyPut,
+  whoMixes,
+  type AsksDj,
+  type WhoMixes,
+} from "./talk.js";
