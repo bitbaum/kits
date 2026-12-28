@@ -48,6 +48,9 @@ import {
   IconX,
 } from "./icons.js";
 import { VoiceMode, type VoiceModeLabels } from "./VoiceMode.js";
+import { LiveVoice, type LiveVoiceLabels } from "./LiveVoice.js";
+import type { UseLiveVoiceOptions } from "./use-live-voice.js";
+import { liveVoiceSupported } from "../live-audio.js";
 import {
   useChatApp,
   type ChatAppProblem,
@@ -261,7 +264,28 @@ export type ChatAppProps = {
    * `true` reads answers in the browser's voice; give `speaker` for a studio
    * voice and `labels` for a translated screen.
    */
-  talk?: boolean | { speaker?: Speaker | null; labels?: Partial<VoiceModeLabels> };
+  talk?:
+    | boolean
+    | {
+        speaker?: Speaker | null;
+        labels?: Partial<VoiceModeLabels>;
+        /**
+         * A live call instead of turns (`LiveVoice`): the microphone stays
+         * open and speaking over the answer stops it. Give `connect` (it asks
+         * your server for a ticket, `createLiveVoiceTicket` there) where the
+         * person may have one; leave it out, or null, and the button opens
+         * the turn-taking voice mode as before. What is said lands in the
+         * chat and its store; `onLine` is told too, for a server that keeps
+         * its own transcript.
+         */
+        live?:
+          | (UseLiveVoiceOptions & {
+              labels?: Partial<LiveVoiceLabels>;
+              /** Under the call: whose key pays, and about how much. */
+              note?: ReactNode;
+            })
+          | null;
+      };
   /** Product controls in the header: before the title, and before New chat. */
   headerStart?: ReactNode;
   headerEnd?: ReactNode;
@@ -543,6 +567,16 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
     setTalking(false);
   }).current;
   const talkOptions = typeof talk === "object" ? talk : {};
+  // A live call where the product offers one and the device can hold one.
+  const [canLive, setCanLive] = useState(false);
+  useEffect(() => setCanLive(liveVoiceSupported()), []);
+  const liveTalk = (canLive && talkOptions.live) || null;
+  const liveNow = useRef(liveTalk);
+  liveNow.current = liveTalk;
+  const liveLine = useRef((line: { role: "user" | "assistant"; text: string; cut?: boolean }) => {
+    void appNow.current.say(line.role, line.text);
+    liveNow.current?.onLine?.(line);
+  }).current;
 
   // The arrival, once — StrictMode's rehearsal mount included (`taken` is
   // kept across it), and only after the list is in so nothing moves it.
@@ -949,7 +983,19 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
           {typeof thread?.after === "function" ? thread.after(app.messages) : thread?.after}
         </ChatThread>
       </ChatScreen>
-      {talk && (
+      {talk && liveTalk && (
+        <LiveVoice
+          open={talking}
+          onClose={endTalk}
+          name={name || undefined}
+          connect={liveTalk.connect}
+          onLine={liveLine}
+          idleMs={liveTalk.idleMs}
+          note={liveTalk.note}
+          labels={liveTalk.labels}
+        />
+      )}
+      {talk && !liveTalk && (
         <VoiceMode
           open={talking}
           onClose={endTalk}
