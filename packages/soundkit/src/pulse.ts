@@ -14,6 +14,7 @@
  * each other, as was done before, gave a nocturne 0.8 and called it steady.
  */
 import { fft, framesOf } from "./dsp.js";
+import { LATE, risesOf, type Rises } from "./strokes.js";
 
 /** From here on a recording is taken to run on a machine's grid. */
 export const EVEN = 0.4;
@@ -134,7 +135,8 @@ function throughout(e: Float32Array, fps: number, hz: number): { usual: number; 
   return { usual: on[on.length >> 1] ?? 0, worst: on[Math.floor(on.length / 10)] ?? 0 };
 }
 
-export function pulseOf(x: Float32Array, rate: number): Pulse {
+/** `rises`: where it rises, if that was measured already (`risesOf`). */
+export function pulseOf(x: Float32Array, rate: number, rises?: Rises): Pulse {
   const a = attacksOf(x, rate);
   const n = a.all.length;
   const sum = a.all.reduce((p, q) => p + q, 0);
@@ -212,34 +214,61 @@ export function pulseOf(x: Float32Array, rate: number): Pulse {
     }
   }
   first += a.reach;
-  first = onset(x, rate, first, period);
+  first = onset(x, rate, first, period, rises ?? risesOf(x, rate));
   first %= period;
   return { even, bpm, first: first < seconds ? first : 0, punch };
 }
 
-/** The same grid moved by up to 45 ms to where the sound really rises, all beats asked together. */
-function onset(x: Float32Array, rate: number, first: number, period: number): number {
-  const wide = Math.round(0.012 * rate);
-  let best = first;
-  let top = -1;
-  for (let by = -0.045; by <= 0.045; by += 0.0015) {
-    let s = 0;
-    for (let t = first + by; ; t += period) {
-      const at = Math.round(t * rate);
-      if (at + wide >= x.length) break;
-      if (at < wide) continue;
-      let before = 0;
-      let after = 0;
-      for (let i = 0; i < wide; i += 2) {
-        after += (x[at + i] as number) ** 2;
-        before += (x[at - 1 - i] as number) ** 2;
+/** So far, in seconds, the grid is moved at most to where the strokes are. */
+const MOVED = 0.06;
+/**
+ * The same grid moved to where most begins, all beats asked together. The lows
+ * of a bass drum swell for a while after it was struck, and a grid that lies
+ * where they are loudest is 40 ms late: heard beside another beat, that is one
+ * stumbling over the other. So every part of the sound is asked, each for how
+ * far it rises, and then where exactly the click of it begins.
+ */
+function onset(x: Float32Array, rate: number, first: number, period: number, r: Rises): number {
+  const { rise, fps, first: from } = r;
+  const beats: number[] = [];
+  for (let t = first; t * rate < x.length; t += period) beats.push(t);
+  const best = (by: readonly number[], how: (t: number) => number) => {
+    let at = 0;
+    let top = -1;
+    for (const b of by) {
+      let s = 0;
+      for (const t of beats) s += how(t + b);
+      if (s > top) {
+        top = s;
+        at = b;
       }
-      s += Math.max(0, Math.sqrt(after) - Math.sqrt(before));
     }
-    if (s > top) {
-      top = s;
-      best = first + by;
+    return at;
+  };
+  const steps = (wide: number, step: number, at = 0) =>
+    Array.from(
+      { length: 2 * Math.round(wide / step) + 1 },
+      (_, i) => at + (i - Math.round(wide / step)) * step,
+    );
+  const near = best(steps(MOVED, 0.0025), (t) => {
+    const f = (t - from) * fps;
+    const k = Math.floor(f);
+    if (k < 0 || k + 1 >= rise.length) return 0;
+    return (rise[k] as number) * (k + 1 - f) + (rise[k + 1] as number) * (f - k);
+  });
+  // how much more happens in the few thousandths of a second after it than before
+  const wide = Math.round(0.008 * rate);
+  const exact = best(steps(0.012, 0.001, near + LATE), (t) => {
+    const at = Math.round(t * rate);
+    if (at <= wide || at + wide >= x.length) return 0;
+    let before = 0;
+    let after = 0;
+    for (let i = 0; i < wide; i++) {
+      after += ((x[at + i] as number) - (x[at + i - 1] as number)) ** 2;
+      before += ((x[at - 1 - i] as number) - (x[at - 2 - i] as number)) ** 2;
     }
-  }
-  return best < 0 ? best + period : best;
+    return Math.max(0, Math.sqrt(after) - Math.sqrt(before));
+  });
+  const at = (first + exact) % period;
+  return at < 0 ? at + period : at;
 }

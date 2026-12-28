@@ -4,14 +4,21 @@
  * It can start on a beat, jump by beats, hold a loop, come back to a cue, run a
  * little faster or slower without changing its pitch, and fall into step with
  * another deck. The sound is made by a "stretcher" (`StretchLike`): on a page
- * that is Signalsmith Stretch in an AudioWorklet, which plays a buffer at any
- * speed and pitch; in a test, a plain object. This file only decides what the
- * stretcher is told, and when.
+ * that is a record in an AudioWorklet (record-node.ts), which plays a recording
+ * at any speed and pitch; in a test, a plain object. This file only decides what
+ * the stretcher is told, and when.
+ *
+ * Two machines run in step once their speeds are equal. What a person played
+ * hurries and lingers, and laid beside a machine it falls apart within a bar. So
+ * it is drawn along: each of its next beats is told ahead, at the very speed
+ * that lets it fall on one of the other deck's (`sync`, `follow`).
  */
 import {
   barOf,
   beatAt,
+  evened,
   inLoop,
+  isEven,
   jump as jumpBy,
   loopAt,
   phaseOff,
@@ -51,6 +58,14 @@ export const SYNC_MOST = 0.2;
 /** While it follows, how fast a deck makes up what it is off (its speed changed by this much for a whole beat), and at most. */
 const CATCH_UP = 0.12;
 const CATCH_MOST = 0.03;
+/** One that is drawn along makes up what it is off by going so much faster or slower at most. */
+const PULL = 0.08;
+/** Its beats are told so many seconds ahead: a page nobody looks at is asked once a second. */
+const FAR = 2.5;
+/** What a person plays has a tempo over so many beats; over fewer it is how they shape a phrase. */
+const PHRASE = 16;
+/** So far off (in beats), and what was told is told anew. */
+const OFF = 0.02;
 
 export type DeckNow = {
   loaded: boolean;
@@ -74,6 +89,13 @@ export type DeckNow = {
   /** Jumps and cues land on beats. */
   quantize: boolean;
   synced: boolean;
+};
+
+/** What a deck can keep time with: another deck, or anything else that has beats and a place in them, like a drum machine. */
+export type Leader = {
+  grid(): Grid | null;
+  positionAt(time: number): number;
+  state(): Pick<DeckNow, "loaded" | "playing" | "bpm" | "loop">;
 };
 
 export type DeckOptions = {
@@ -128,10 +150,13 @@ export type Deck = {
   /** Pull the record down like a hand on it: `by` times as fast, and lower by as much. 1 lets go. */
   drag(by: number): void;
   /** As fast as the other deck and on its beats (its ones too, with `bars`). False when it cannot. */
-  sync(other: Deck, bars?: boolean): boolean;
+  sync(other: Leader, bars?: boolean): boolean;
+  /** Is it held to somebody's own time, or is somebody's own time held to another: drawn along beat by beat? */
+  drawn(): boolean;
   /**
    * Stay in step. Call it a few times a second while both play: the speed is
-   * nudged by a hair wherever the beats drift apart, so nothing is heard of it.
+   * nudged by a hair wherever the beats drift apart, so nothing is heard of it,
+   * and one that is drawn along is told its next beats.
    */
   follow(): void;
   /** How many beats it is off the deck it is in step with; null when it is with none. */
@@ -157,58 +182,133 @@ export function createDeck(o: DeckOptions): Deck {
   let previewing = false;
   let hot: (number | null)[] = Array.from({ length: HOT_CUES }, () => null);
   let loop: DeckNow["loop"] = null;
-  let partner: { deck: Deck; bars: boolean; times: number } | null = null;
+  let partner: { deck: Leader; bars: boolean; times: number } | null = null;
   let held: { at: number; from: number; speed: number } | null = null; // where it would be without the roll
   // A stretch of playing: where the recording is (anchor) at a moment of the clock (at), and how
-  // it runs on from there. The stretcher is told a little ahead, so there is the stretch that is
-  // heard now and, for that little while, the one that comes.
-  type Run = { at: number; anchor: number; speed: number; playing: boolean; loop: DeckNow["loop"] };
-  let run: Run = { at: 0, anchor: 0, speed: 1, playing: false, loop: null };
-  let coming: Run | null = null;
+  // it runs on from there. The stretcher is told ahead, so there is the stretch that is heard now
+  // and what comes after it; `until`: the moment at which the next one of a plan is to begin.
+  type Run = {
+    at: number;
+    anchor: number;
+    speed: number;
+    playing: boolean;
+    loop: DeckNow["loop"];
+    until?: number;
+  };
+  let runs: [Run, ...Run[]] = [{ at: 0, anchor: 0, speed: 1, playing: false, loop: null }];
 
-  const speed = () => rate * (1 + bending * BEND) * dragged;
-  const semitones = () => transpose + 12 * Math.log2(keylock ? dragged : speed());
+  /** Is one of the two a person's playing? Then its beats are brought to the other's one by one. */
+  const drawn = () => !!partner && !!grid && !(isEven(grid) && isEven(partner.deck.grid()));
+  /** Going round while it is drawn along: as long as so many of the other one's beats. */
+  const round = (l: NonNullable<DeckNow["loop"]>) => {
+    const bpm = partner?.deck.state().bpm;
+    return partner && bpm
+      ? clamp(((l.to - l.from) * bpm * partner.times) / (l.beats * 60), LEAST, MOST)
+      : rate;
+  };
+  const speed = () => (loop && drawn() ? round(loop) : rate) * (1 + bending * BEND) * dragged;
+  // who hurries and lingers must not sing higher and lower with it
+  const semitones = (v = speed()) => transpose + 12 * Math.log2(keylock || drawn() ? dragged : v);
   function positionAt(time: number): number {
-    const r = coming && time >= coming.at ? coming : run;
+    let r = runs[0];
+    for (const next of runs) if (next.at <= time) r = next;
     if (!r.playing) return r.anchor;
     const to = r.anchor + Math.max(0, time - r.at) * r.speed;
     return r.loop ? inLoop(to, r.loop) : Math.min(to, seconds);
   }
   const position = () => positionAt(o.now());
+  /** Does it still wait for the moment it is to begin at? */
+  const waits = () => !runs[0].playing && !!runs[1]?.playing;
   /** The moment at which what is told now is heard. A start still to come is waited for. */
   const soon = () => {
     const at = o.now() + (playing ? ahead : 0);
-    return coming && !run.playing && coming.playing ? Math.max(at, coming.at) : at;
+    return waits() ? Math.max(at, (runs[1] as Run).at) : at;
   };
   /** Where it will be at that moment: what a change that keeps the place must start from. */
   const there = () => positionAt(soon());
   /** What was still to come and has come. */
   const settle = () => {
-    if (!coming || o.now() < coming.at) return;
-    run = coming;
-    coming = null;
+    while (runs[1] && o.now() >= runs[1].at) runs.shift();
   };
+  /** One stretch of playing: from its moment on it counts, and nothing that was told for later. */
+  function order(r: Run) {
+    if (r.at <= o.now()) runs = [r];
+    else runs = [runs[0], ...runs.slice(1).filter((x) => x.at < r.at), r];
+    o.stretch.schedule({
+      output: r.at,
+      active: r.playing,
+      input: r.anchor,
+      rate: r.speed,
+      semitones: semitones(r.speed),
+      loopStart: r.loop ? r.loop.from : 0,
+      loopEnd: r.loop ? r.loop.to : 0,
+    });
+  }
   /** Tell the stretcher everything as it is now; it goes on from where it is, or from `from`. */
   function tell(from?: number, when?: number) {
-    const now = o.now();
     settle();
     const at = when ?? soon();
     const anchor = clamp(from ?? positionAt(at), 0, seconds);
-    const r: Run = { at, anchor, speed: speed(), playing, loop };
-    if (at <= now) {
-      run = r;
-      coming = null;
-    } else coming = r;
-    o.stretch.schedule({
-      output: at,
-      active: playing,
-      input: anchor,
-      rate: speed(),
-      semitones: semitones(),
-      loopStart: loop ? loop.from : 0,
-      loopEnd: loop ? loop.to : 0,
-    });
+    order({ at, anchor, speed: speed(), playing, loop });
+    draw();
     o.onChange?.();
+  }
+
+  /** How many of its beats it is off the deck it keeps time with, at a moment of the clock: above 0 it is behind. */
+  function offAt(time: number): number | null {
+    const theirs = partner?.deck.grid();
+    if (!partner || !theirs || !grid) return null;
+    return phaseOff(
+      { grid: evened(theirs), seconds: partner.deck.positionAt(time) },
+      { grid: evened(grid), seconds: positionAt(time) },
+      false,
+      partner.times,
+    );
+  }
+  /** Does the other one move at that moment, or does it still wait? */
+  const moves = (other: Leader, time: number) =>
+    other.state().playing && other.positionAt(time + 0.02) !== other.positionAt(time);
+  /**
+   * Drawn along: the next beats are told ahead, each to fall on one of the other
+   * deck's. What is off is made up over the next few, too gently to be heard.
+   */
+  function draw() {
+    const theirs = partner?.deck.grid();
+    if (!partner || !grid || !theirs || !playing || loop || bending || dragged !== 1) return;
+    if (!drawn()) return;
+    const { deck: them, times } = partner;
+    const mine = evened(grid);
+    const their = evened(theirs);
+    const first = soon();
+    if (!moves(them, first)) return;
+    /** Seconds from `time` until the other one has gone so many beats on. */
+    const until = (time: number, beats: number): number => {
+      const { bpm, loop: rounds } = them.state();
+      if (isEven(theirs) || rounds) return (beats * 60) / bpm;
+      const from = them.positionAt(time);
+      const pace = (them.positionAt(time + 0.02) - from) / 0.02;
+      return (secondsAt(their, beatAt(their, from) + beats) - from) / (pace || 1);
+    };
+    const told = runs[runs.length - 1]?.until ?? 0;
+    // what was told holds, unless something has been moved since
+    let at = told > first && Math.abs(offAt(first) ?? 0) < OFF ? told : first;
+    const place = positionAt(first);
+    const pace = (them.state().bpm * times) / tempoAt(mine, place, PHRASE);
+    if (!(pace > LEAST && pace < MOST)) return;
+    rate = pace;
+    for (let n = 0; n < 32 && at < o.now() + FAR; n++) {
+      const from = positionAt(at);
+      if (from >= seconds - 0.05) return;
+      const beat = beatAt(mine, from);
+      const to = Math.floor(beat + 1.25); // the next one that is not too near to be met
+      const way = secondsAt(mine, to) - from;
+      const even = way / until(at, (to - beat) / times);
+      const meets = way / Math.max(0.01, until(at, (to - beat - (offAt(at) ?? 0)) / times));
+      const v = clamp(clamp(meets, even * (1 - PULL), even * (1 + PULL)), LEAST, MOST);
+      const next = at + way / v;
+      order({ at, anchor: from, speed: v, playing, loop: null, until: next });
+      at = next;
+    }
   }
   /** `by` seconds on from `from`. Before the beginning there is nothing: then the same place one beat (or bar) on. */
   const within = (from: number, by: number, bars: boolean) => {
@@ -224,6 +324,7 @@ export function createDeck(o: DeckOptions): Deck {
     state() {
       const p = position();
       const beat = grid ? beatAt(grid, p) : 0;
+      const kept = drawn() && partner?.deck.state();
       return {
         loaded: seconds > 0,
         playing,
@@ -231,7 +332,12 @@ export function createDeck(o: DeckOptions): Deck {
         seconds,
         beat,
         rate,
-        bpm: grid ? tempoAt(grid, p) * speed() : 0,
+        bpm:
+          kept && kept.bpm && partner
+            ? kept.bpm * partner.times
+            : grid
+              ? tempoAt(evened(grid), p) * speed()
+              : 0,
         keylock,
         transpose,
         cue: cuePoint,
@@ -279,10 +385,10 @@ export function createDeck(o: DeckOptions): Deck {
       playing = true;
       // in step with a deck that runs: it starts on that one's beat, whenever the hand came down
       const with_ = partner?.deck.grid();
-      if (partner && with_ && grid && partner.deck.state().playing) {
+      if (partner && with_ && grid && moves(partner.deck, soon())) {
         const by = phaseShift(
-          { grid: with_, seconds: partner.deck.positionAt(soon()) },
-          { grid, seconds: from },
+          { grid: evened(with_), seconds: partner.deck.positionAt(soon()) },
+          { grid: evened(grid), seconds: from },
           partner.bars,
           partner.times,
         );
@@ -294,8 +400,7 @@ export function createDeck(o: DeckOptions): Deck {
       if (!seconds) return;
       const place = clamp(from ?? position(), 0, seconds);
       if (playing) return tell(place);
-      run = { at: o.now(), anchor: place, speed: speed(), playing: false, loop: null };
-      coming = null;
+      runs = [{ at: o.now(), anchor: place, speed: speed(), playing: false, loop: null }];
       playing = true;
       tell(place, Math.max(at, o.now() + ahead));
     },
@@ -305,7 +410,7 @@ export function createDeck(o: DeckOptions): Deck {
       previewing = false;
       held = null;
       // one that was still waiting for its moment never begins
-      if (coming && !run.playing) coming = null;
+      if (waits()) runs = [runs[0]];
       tell();
     },
     toggle() {
@@ -407,9 +512,9 @@ export function createDeck(o: DeckOptions): Deck {
       tell(clamp(to, 0, seconds));
     },
     setRate(r) {
-      rate = clamp(r, LEAST, MOST);
       synced = false;
       partner = null;
+      rate = clamp(r, LEAST, MOST);
       tell();
     },
     setKeylock(on) {
@@ -437,11 +542,11 @@ export function createDeck(o: DeckOptions): Deck {
       dragged = to;
       // let go: back onto the other one's beat, wherever that is by now
       const theirs = partner?.deck.grid();
-      if (to === 1 && partner && theirs && grid && playing && partner.deck.state().playing) {
-        const when = soon();
+      const when = soon();
+      if (to === 1 && partner && theirs && grid && playing && moves(partner.deck, when)) {
         const shift = phaseShift(
-          { grid: theirs, seconds: partner.deck.positionAt(when) },
-          { grid, seconds: p },
+          { grid: evened(theirs), seconds: partner.deck.positionAt(when) },
+          { grid: evened(grid), seconds: p },
           false,
           partner.times,
         );
@@ -452,45 +557,50 @@ export function createDeck(o: DeckOptions): Deck {
     sync(other, bars = false) {
       const theirs = other.grid();
       const them = other.state();
-      if (!grid || !theirs || !seconds || !them.loaded) return false;
+      if (!grid || !theirs || !seconds || !them.loaded || !them.bpm) return false;
+      const mine = evened(grid);
+      const free = !isEven(grid) || !isEven(theirs);
       const when = soon();
       const p = positionAt(when);
-      const r = syncRate(tempoAt(grid, p), them.bpm, SYNC_MOST);
+      const own = tempoAt(mine, p, free ? PHRASE : undefined);
+      const r = syncRate(own, them.bpm, SYNC_MOST);
       if (r === null || r < SLOWEST || r > FASTEST) return false;
-      rate = r;
+      const times = timesOf(own * r, them.bpm);
+      const both = playing && moves(other, when);
       synced = true;
-      const times = timesOf(tempoAt(grid, p) * r, them.bpm);
       partner = { deck: other, bars, times };
+      // one that is to be drawn along by a deck that still waits plays on as it does, until that one begins
+      if (free && playing && !both) {
+        o.onChange?.();
+        return true;
+      }
+      rate = r;
       // only two running decks have beats to bring together; a waiting one falls in when it starts
-      const by =
-        them.playing && playing
-          ? phaseShift(
-              { grid: theirs, seconds: other.positionAt(when) },
-              { grid, seconds: p },
-              bars,
-              times,
-            )
-          : 0;
+      const by = both
+        ? phaseShift(
+            { grid: evened(theirs), seconds: other.positionAt(when) },
+            { grid: mine, seconds: p },
+            bars,
+            times,
+          )
+        : 0;
       tell(within(p, by, bars));
       return true;
     },
-    off() {
-      const theirs = partner?.deck.grid();
-      if (!partner || !theirs || !grid || !playing || !partner.deck.state().playing) return null;
-      const when = soon();
-      return phaseOff(
-        { grid: theirs, seconds: partner.deck.positionAt(when) },
-        { grid, seconds: positionAt(when) },
-        false,
-        partner.times,
-      );
-    },
+    drawn: () => drawn() && playing && moves((partner as { deck: Leader }).deck, soon()),
+    off: () => (playing && partner?.deck.state().playing ? offAt(soon()) : null),
     follow() {
       settle();
-      if (loop || bending || dragged !== 1 || !partner || !grid) return;
+      if (bending || dragged !== 1 || !partner || !grid) return;
+      if (drawn()) {
+        // going round it keeps the length of so many beats of the other one, whose tempo may have changed
+        if (loop && playing && Math.abs(speed() / runs[0].speed - 1) > 0.0008) tell();
+        return draw();
+      }
+      if (loop) return;
       const by = deck.off();
       // before it has begun there is nothing to correct
-      if (by === null || (coming && !run.playing)) return;
+      if (by === null || waits()) return;
       const them = partner.deck.state();
       const p = there();
       const own = tempoAt(grid, p);
@@ -504,9 +614,12 @@ export function createDeck(o: DeckOptions): Deck {
       tell();
     },
     unsync() {
+      const was = drawn() && playing;
       synced = false;
       partner = null;
-      o.onChange?.();
+      // it goes on at the tempo it was drawn along at, and by itself
+      if (was) tell();
+      else o.onChange?.();
     },
   };
   return deck;

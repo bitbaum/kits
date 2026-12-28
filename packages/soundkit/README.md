@@ -379,10 +379,11 @@ start on beats, loop, keep cues and fall into step, played with the keyboard, a
 pointer or any MIDI controller.
 
 ```ts
-import Stretch from "signalsmith-stretch"; // MIT; plays a buffer at any speed and pitch
 import {
   createDeck,
   createDesk,
+  createRecord,
+  RECORD_AHEAD as ahead,
   webStrip,
   gridOf,
   keyMove,
@@ -390,17 +391,19 @@ import {
   readMidi,
 } from "@bitbaum/soundkit";
 
-const nodes = [await Stretch(ctx), await Stretch(ctx)];
-const ahead = await nodes[0].latency();
+// "@bitbaum/soundkit/record-worklet", made into one file by whatever bundles the page
+await ctx.audioWorklet.addModule("/js/record-worklet.js");
+const records = [createRecord(ctx), createRecord(ctx)];
 const now = () => ctx.currentTime;
-const decks = nodes.map((stretch) => createDeck({ stretch, now, ahead }));
+const decks = records.map((stretch) => createDeck({ stretch, now, ahead }));
 const desk = createDesk({
   decks,
-  strips: nodes.map((n) => webStrip(ctx, n, ctx.destination)),
+  strips: records.map((r) => webStrip(ctx, r.node, ctx.destination)),
   now,
 });
 
-await nodes[0].addBuffers([left, right]); // the decoded recording
+records[0].layOut(left.length, left.length); // the decoded recording, in one part or in many
+records[0].lay(0, [left, right]);
 decks[0].loaded(seconds, gridOf(heard)); // `heard` from hear(): where its beats are
 
 addEventListener("keydown", (e) => {
@@ -429,6 +432,32 @@ createDesk({ ..., onRise: (climb) => (climb ? riser.start(climb) : riser.stop())
 desk.build(0); // over four bars; again, or { bars: 0 }, calls it off
 desk.go(1, { style: "rise" }); // the same, and it is the other record that drops
 ```
+
+## At any speed
+
+`createRecord` is a record on a turntable. It runs in the browser's sound thread, takes a
+recording in parts (`layOut`, `lay`), begins, jumps and loops on the very sample, and has a
+hand for scratching, turning it back and braking (`hand`). Its drums can be laid beside it
+(`addDrums`), and then they and the rest have a loudness of their own (`setLoud`).
+
+What nobody has changed is played as it was recorded, sample by sample. Speed and pitch that
+go together, as on a real turntable, are read from the recording at another step. Only where
+the two are to differ is the sound taken apart and put together again (a phase vocoder that
+keeps strokes whole; `src/stretch.ts` says how). Held chords come out 0.0 cents off, with
+everything that does not belong to them 40 dB below. On a laptop that takes 0.2 % of one
+core untouched, 2 to 4 % at another speed and 4 to 7 % at another pitch. Tones that lie very
+close together in the bass still beat a little.
+
+## In one time
+
+Two machines run in step once their speeds are equal: `deck.sync(other)`. Somebody who plays
+hurries and lingers, and no one speed can keep them on a beat. Where their beats are surely
+known (`keepsTime(grid)`: `Heard.sure` from 0.8 on) they are drawn along, each beat at the
+speed that lets it fall on one of the other's. A machine never bends: beside somebody's
+playing a beat comes in at the tempo they have there, and from then on it leads.
+
+`Heard.hard` says how hard a recording strikes. Under 7 dB, as in a choir, nothing in it can
+be heard falling out of time. `evened(grid)` is somebody's time with the stumbles smoothed.
 
 ## The drums apart
 

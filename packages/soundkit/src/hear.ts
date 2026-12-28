@@ -10,7 +10,9 @@
  */
 import { framesOf, monoAt } from "./dsp.js";
 import { noteName } from "./keys.js";
+import { evened } from "./grid.js";
 import { EVEN, pulseOf } from "./pulse.js";
+import { hardnessOf, onStrokes, risesOf, strokesOf, surenessOf } from "./strokes.js";
 import { packTune, unpackTune } from "./tune.js";
 
 /** A note of a tune, counted in the recording's own beats from its first; 60 is middle C. */
@@ -23,6 +25,8 @@ export type Heard = {
   steady: number;
   /** The seconds the beats fall on. */
   beats: number[];
+  /** 0 to 1: how surely they are where it strikes. From 0.8 on somebody's playing can be drawn along a machine's beat. */
+  sure?: number;
   /** Beats to a bar, and the beats that begin one. */
   metre: 3 | 4;
   downs: number[];
@@ -38,6 +42,8 @@ export type Heard = {
   tonal: number;
   /** 0 to 1: how hard it strikes, from a held chord to drums. */
   punch: number;
+  /** How far its clearest strokes rise, in dB: 5 for a choir, 10 for a piano, over 20 for drums. Under 7 nothing in it can fall out of time. */
+  hard?: number;
   key: { root: number; minor: boolean };
   /** The best places to take, best first: beats from–to. */
   phrases: { from: number; beats: number; score: number }[];
@@ -284,8 +290,12 @@ export function hear(
   marks.reverse();
   // a frame shows an onset when it comes in at its far end
   const late = 0.8 * (size / rate);
-  const byEar = marks.map((f) => attack(data, rate, f / fps + late));
-  const found = pulseOf(data, rate);
+  const rises = risesOf(data, rate);
+  const byEar = onStrokes(
+    marks.map((f) => attack(data, rate, f / fps + late)),
+    strokesOf(rises),
+  );
+  const found = pulseOf(data, rate, rises);
   const pulse = told.bpm ? { ...found, even: 1, bpm: told.bpm, first: 0 } : found;
   const machine = pulse.even >= EVEN;
   const beats = machine ? gridFrom(pulse.first, pulse.bpm, seconds) : byEar;
@@ -344,12 +354,16 @@ export function hear(
       ? Math.min(1, 0.7 + (0.3 * (pulse.even - EVEN)) / 0.5)
       : 0.55 * Math.min(1, pulse.even / EVEN),
     beats,
+    sure: machine
+      ? 1
+      : surenessOf(data, rate, evened({ beats, downs: bars.downs, bpm: 60 / typical }).beats),
     chroma,
     low,
     loud,
     bass,
     tonal: Math.min(1, inNotes / inAll),
     punch: pulse.punch,
+    hard: hardnessOf(rises),
     key: told.key ?? keyIn(chroma, low),
     phrases: phrasesOf(chroma, loud, gaps, typical, bars.metre, bars.downs),
   };
@@ -560,6 +574,9 @@ export type PackedHeard = {
   at: number[];
   /** The grid of a machine: the second of its first beat, and how many beats there are; `b` is exact then. */
   g?: [number, number];
+  /** How surely these are its beats, and how far its strokes rise, in dB. */
+  q?: number;
+  h?: number;
   /** How much of the sound is notes, how hard it strikes, and the bass of each beat. */
   o?: number;
   n?: number;
@@ -591,6 +608,8 @@ export function packHeard(h: Heard): PackedHeard {
           return by;
         }),
     ...(even ? { g: [Math.round(first * 1e4) / 1e4, h.beats.length] as [number, number] } : {}),
+    ...(h.sure === undefined ? {} : { q: Math.round(h.sure * 100) / 100 }),
+    ...(h.hard === undefined ? {} : { h: Math.round(h.hard * 10) / 10 }),
     o: Math.round(h.tonal * 100) / 100,
     n: Math.round(h.punch * 100) / 100,
     u: h.bass.map(digit).join(""),
@@ -616,6 +635,7 @@ export function unpackHeard(p: PackedHeard): Heard {
     steady: p.t,
     metre: p.m,
     beats,
+    ...(p.q === undefined ? {} : { sure: p.q }),
     downs: p.d.map((x) => (down += x)),
     chroma: beats.map((_, i) =>
       Array.from(p.c.slice(i * 12, i * 12 + 12), (x) => parseInt(x, 16) / 15),
@@ -626,6 +646,7 @@ export function unpackHeard(p: PackedHeard): Heard {
     bass: p.u ? Array.from(p.u, (x) => parseInt(x, 16) / 15) : beats.map(() => 0.3),
     tonal: p.o ?? 0.7,
     punch: p.n ?? 0.5,
+    ...(p.h === undefined ? {} : { hard: p.h }),
     key: { root: parseInt(p.k, 10), minor: p.k.endsWith("m") },
     phrases: p.p.map(([from, beats, score]) => ({ from, beats, score })),
     ...(p.a ? { tune: unpackTune(p.a) } : {}),
