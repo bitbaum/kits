@@ -350,7 +350,13 @@ export function tricksFor(
       same = 0;
     }
   }
-  const plain = ({ by: _by, phrase: _phrase, ...x }: (typeof found)[number]): DjTrick => x;
+  const plain = (x: (typeof found)[number]): DjTrick => ({
+    at: x.at,
+    beats: x.beats,
+    pad: x.pad,
+    much: x.much,
+    why: x.why,
+  });
   if (!wild) {
     // the one place that asks for it most
     const [best] = found.sort((x, y) => x.by - y.by);
