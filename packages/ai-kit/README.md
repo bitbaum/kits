@@ -21,7 +21,7 @@ On 2026-08-26 that stopped being hypothetical. Groq retired its entire
 `llama-3.x` family. Every app in this fleet that had picked a model by hand went
 down at the same moment — five repos, three of them serving live traffic — and
 the one app that had adopted the fallback chain was unaffected. One of the broken
-ones reported *"AI assistant not configured, please set GROQ_API_KEY"* on a
+ones reported _"AI assistant not configured, please set GROQ_API_KEY"_ on a
 deployment whose key was perfectly valid, so the first hour of the investigation
 went into checking a credential that was never the problem.
 
@@ -43,10 +43,10 @@ So the four decisions ship together now. Adding AI is one install.
 ### Which model — a list, never a pin
 
 ```ts
-import { freeChain, usableChain, chainFrom } from '@bitbaum/ai-kit';
+import { freeChain, usableChain, chainFrom } from "@bitbaum/ai-kit";
 
-const providers = freeChain('MYAPP');               // groq → openrouter
-const links = usableChain(providers, process.env);   // drops vendors with no key
+const providers = freeChain("MYAPP"); // groq → openrouter
+const links = usableChain(providers, process.env); // drops vendors with no key
 const chain = chainFrom(process.env.MYAPP_MODEL, links);
 ```
 
@@ -61,20 +61,20 @@ have silently lost most of the chain.
 ### Make the call — `complete()` owns the fetch
 
 ```ts
-import { complete, freeChain, usableChain, createHealthTracker } from '@bitbaum/ai-kit';
+import { complete, freeChain, usableChain, createHealthTracker } from "@bitbaum/ai-kit";
 
 export const llmHealth = createHealthTracker();
-const chain = usableChain(freeChain('MYAPP'), process.env);
+const chain = usableChain(freeChain("MYAPP"), process.env);
 
 const { text, id } = await complete({
   chain,
   health: llmHealth,
   maxTokens: 500,
-  messages: [{ role: 'user', content: 'Summarise this in one line.' }],
+  messages: [{ role: "user", content: "Summarise this in one line." }],
 });
 ```
 
-For four releases this package shipped the *decisions* and told you to keep the
+For four releases this package shipped the _decisions_ and told you to keep the
 fetch. The rule read well and it was wrong: measured 2026-09-05, this fleet ran
 **eight** hand-rolled clients, **two** of which told the three kinds of 429
 apart — while `ai-forms`, which ships a working route factory, had more than
@@ -89,14 +89,14 @@ kept getting left out of the hand-rolled ones:
   `choices[0].message.content || ''` shipped the empty string to a user;
 - a **daily** 429 marks the whole vendor dead for the walk, instead of trying
   its other models against the same exhausted org-wide budget;
-- a **size** 429 ends the walk rather than demoting to a *smaller* ceiling,
+- a **size** 429 ends the walk rather than demoting to a _smaller_ ceiling,
   which is strictly worse;
 - the vendor's response body survives into the error, so an exhausted day is
   distinguishable from a momentary burst in a log.
 
 **`maxTokens` has a floor, and it is higher than you think.** The chain leads
 with reasoning models, which spend the budget on hidden thinking before emitting
-a visible token: `groq/openai/gpt-oss-20b` answered *empty* at 16 and correctly
+a visible token: `groq/openai/gpt-oss-20b` answered _empty_ at 16 and correctly
 at 256 for the same one-word question. A mean budget makes a healthy model look
 dead.
 
@@ -106,7 +106,7 @@ there is, and it is the one a fallback chain is least able to survive: without a
 deadline `await fetch` never returns, link two is never reached, and the chain
 that exists to survive an outage becomes the thing holding the request open.
 
-Note it is *per link*, and that it is not the same thing as `signal`:
+Note it is _per link_, and that it is not the same thing as `signal`:
 
 ```ts
 // ✗ WRONG — link one spends the whole budget, links two and three inherit an
@@ -166,11 +166,11 @@ from a long answer under load and is invisible in every short test.
 ```ts
 // app/api/health/ai/route.ts — Next App Router, Hono, Deno and Bun all take
 // this shape directly.
-import { createAiHealthHandler, freeChain, usableChain } from '@bitbaum/ai-kit';
-import { llmHealth } from '@/lib/llm-health';
+import { createAiHealthHandler, freeChain, usableChain } from "@bitbaum/ai-kit";
+import { llmHealth } from "@/lib/llm-health";
 
 const handler = createAiHealthHandler({
-  chain: usableChain(freeChain('MYAPP'), process.env),
+  chain: usableChain(freeChain("MYAPP"), process.env),
   health: llmHealth,
   secret: process.env.AI_PROBE_SECRET,
 });
@@ -197,7 +197,7 @@ verifying a deploy must never require spamming somebody.
 shared with the app's actual features, so an ungated one on a health route is a
 self-inflicted outage: a monitor polling every 30s would drain the allowance and
 take the AI features down with it. So a probe runs only on `?probe=1` **and**
-with the secret, a *success* is cached for 10 minutes (returned with `cached`
+with the secret, a _success_ is cached for 10 minutes (returned with `cached`
 and its age, because a nine-minute-old success is a different claim from a fresh
 one), and a **failure is never cached** — the whole point is the truth about
 right now.
@@ -213,7 +213,7 @@ next to a single-shot caller in an app this package's `freeChain` had already
 saved from a retired model — the list existed, and nothing tried link two.
 
 ```ts
-import { tryChain, createHealthTracker } from '@bitbaum/ai-kit';
+import { tryChain, createHealthTracker } from "@bitbaum/ai-kit";
 
 const llmHealth = createHealthTracker(); // one per process; see below
 
@@ -248,9 +248,9 @@ was answering a friendly, silent, hardcoded apology. HTTP 200 is not evidence.
 ### Still there? — catch a retirement before a user does
 
 ```ts
-import { freeChain, checkCatalog, hasRot, catalogReport } from '@bitbaum/ai-kit';
+import { freeChain, checkCatalog, hasRot, catalogReport } from "@bitbaum/ai-kit";
 
-const verdicts = await checkCatalog(freeChain('MYAPP'));
+const verdicts = await checkCatalog(freeChain("MYAPP"));
 if (hasRot(verdicts)) console.warn(catalogReport(verdicts));
 ```
 
@@ -258,7 +258,7 @@ One `GET /models` per vendor. **Zero tokens**, which is what makes it
 schedulable — and "somebody is supposed to remember" is precisely what failed.
 
 Three states, not two: a catalogue that could not be read reports **unchecked**,
-never *gone*. Treating "I could not look" as "nothing is there" marks every model
+never _gone_. Treating "I could not look" as "nothing is there" marks every model
 retired and invents an outage someone then acts on.
 
 > This fleet runs it daily across every repo from
@@ -267,7 +267,7 @@ retired and invents an outage someone then acts on.
 ### Too fast? — the three kinds of 429
 
 ```ts
-import { classifyRateLimit, rateLimitMessage } from '@bitbaum/ai-kit';
+import { classifyRateLimit, rateLimitMessage } from "@bitbaum/ai-kit";
 
 classifyRateLimit(body); // 'capacity' | 'size' | 'daily'
 ```
@@ -282,7 +282,7 @@ Telling someone whose daily quota is gone to try again in 20 minutes is a lie.
 ### Who gets it — fair shares of a free tier
 
 ```ts
-import { fairShare, utcDayElapsed } from '@bitbaum/ai-kit';
+import { fairShare, utcDayElapsed } from "@bitbaum/ai-kit";
 ```
 
 A free tier grants roughly 100k tokens **per day for an entire org**, and one
@@ -291,7 +291,7 @@ first enthusiastic user spends it before lunch and everyone after them meets a
 wall, including the person trying the product for the first time, who concludes
 it is broken and never comes back.
 
-Shares are `capacity / active users`, recomputed per request, where *active*
+Shares are `capacity / active users`, recomputed per request, where _active_
 means users who actually drew today — one user on a quiet day correctly gets
 everything. The allowance unlocks gradually through the day, with a **one-turn
 floor** so nobody's first question of the morning is refused.
@@ -303,9 +303,9 @@ is room.
 ### Filling forms — from prose, then by talking to it
 
 ```ts
-import { runFormAssist } from '@bitbaum/ai-kit/forms';
-import { useAiForm } from '@bitbaum/ai-kit/react';
-import { createFormAssistHandler } from '@bitbaum/ai-kit/server';
+import { runFormAssist } from "@bitbaum/ai-kit/forms";
+import { useAiForm } from "@bitbaum/ai-kit/react";
+import { createFormAssistHandler } from "@bitbaum/ai-kit/server";
 ```
 
 Re-exported from [`ai-forms`](https://github.com/bitbaum/ai-forms), which
@@ -315,7 +315,7 @@ system.
 
 **Note the subpath.** Form filling is at `@bitbaum/ai-kit/forms`, not at the root. For one
 release it was both, and the first app to adopt the merged package paid for it:
-`ai-forms` is ESM-only, so importing the *chain* from the root dragged the forms
+`ai-forms` is ESM-only, so importing the _chain_ from the root dragged the forms
 package in behind it and the app's Jest run — which executes CJS — died inside a
 module it never asked for. One install is still the whole promise; the exports
 map is what keeps it, while letting a server that only wants a provider chain
@@ -373,7 +373,11 @@ key the chain then has nothing left. Two backends need no key and no account:
 ```ts
 import { webSearch, withKeylessFallback } from "@bitbaum/ai-kit/web";
 
-const found = await webSearch(q, { limit: 6, lang: "en" }, { providers: withKeylessFallback(process.env) });
+const found = await webSearch(
+  q,
+  { limit: 6, lang: "en" },
+  { providers: withKeylessFallback(process.env) },
+);
 ```
 
 `gdeltProvider()` searches the GDELT Project's DOC 2.0 API (worldwide news, a
@@ -405,9 +409,7 @@ import {
 const observed = currentVerdict(await store.get(key)); // "native" | "text" | "none" | "unobserved"
 const plan = planToolAttempt({ observed }); // what to put on the wire
 
-const res = await fetch(endpoint, {
-  /* … tools attached when plan.sendTools … */
-});
+const res = await fetch(endpoint, {/* … tools attached when plan.sendTools … */});
 const seen = classifyToolAttempt({ status: res.status, parsed, bodyText, textProtocolFound });
 if (seen.record) await store.put(makeRecord({ ...key, verdict: seen.verdict, via: "live" }));
 ```
@@ -429,8 +431,8 @@ first message, at no extra cost and with no release from us. Nothing here
 spends a separate request, which matters most when the key is the user's.
 
 **A positive is cheap; a negative is expensive and sticky.** One `tool_calls`
-response proves capability outright. A 400 proves nothing *unless the vendor
-says it is about tools* — a context-length overflow, a content filter or a bad
+response proves capability outright. A 400 proves nothing _unless the vendor
+says it is about tools_ — a context-length overflow, a content filter or a bad
 parameter must be recorded as nothing at all, because writing one down as "no
 tools" cripples a capable model until the record expires and nothing in the
 product explains why. Hence `record: false`: the right response to an
@@ -482,8 +484,8 @@ await complete({
 
 **Three verdicts, and the third is the one that matters.** `visionModels` on a
 provider names the ids that read images; an id in `models` but not there is
-**`"no"`**; an id in *neither* — an env override, a private deployment, a model
-a user brought — is **`"unknown"`**, and unknown is *tried*, never refused.
+**`"no"`**; an id in _neither_ — an env override, a private deployment, a model
+a user brought — is **`"unknown"`**, and unknown is _tried_, never refused.
 Reading silence as a denial is how the strongest model a user can bring becomes
 the one your agent can do least with.
 
@@ -515,7 +517,7 @@ looked at.
 import { BYOK_VENDORS, isByokConfig, byokChain } from "@bitbaum/ai-kit/byok";
 import { sealSecret, openSecret } from "@bitbaum/ai-kit/seal"; // server only
 
-if (!isByokConfig(body.byok)) return bad();          // vendor id from a closed list
+if (!isByokConfig(body.byok)) return bad(); // vendor id from a closed list
 const { chain, env, extraHeaders } = byokChain(body.byok, { url, title });
 completeStream({ chain, env, extraHeaders, messages, tools });
 ```
@@ -589,12 +591,17 @@ chain is tried, so a stale memory is never the reason nothing answered.
 ### Readers first — `classBudget`
 
 ```ts
-const d = classBudget({ dayCapacityTokens, spent: { interactive, background }, cls: "background",
-                        costTokens, policy: { background: BACKGROUND_POLICY } });
+const d = classBudget({
+  dayCapacityTokens,
+  spent: { interactive, background },
+  cls: "background",
+  costTokens,
+  policy: { background: BACKGROUND_POLICY },
+});
 if (!d.allowed) stop(d.reason); // "class-cap" | "reserved" | "no-capacity"
 ```
 
-`fairShare` splits a day between users; this splits it between *kinds* of
+`fairShare` splits a day between users; this splits it between _kinds_ of
 spender on the same keys. A class may cap its total (`maxShare`) and refuse to
 spend below a floor left for everyone else (`stopBelow`). The default
 `BACKGROUND_POLICY` is a quarter of the day at most, never the last half; a
@@ -616,13 +623,13 @@ and the walk refuses it without a request when a caller hands it one anyway
 (a pinned model, a chain built by hand). The rest of their chains is as it
 was.
 
-| | |
-| --- | --- |
-| Format | `<link>=<APP>[+<APP>…]`, several separated by commas or spaces |
-| `<link>` | `provider/model` as `linkId` gives it (that vendor only), or a bare model id (wherever it is served) |
-| `<APP>` | the app's `freeChain` prefix or `AI_APP_ID`, any case; aliases as in `spend` |
-| Unset | nothing is kept, no chain changes |
-| Never bound | a reader's own key (`byok`), a paid link |
+|                  |                                                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Format           | `<link>=<APP>[+<APP>…]`, several separated by commas or spaces                                                       |
+| `<link>`         | `provider/model` as `linkId` gives it (that vendor only), or a bare model id (wherever it is served)                 |
+| `<APP>`          | the app's `freeChain` prefix or `AI_APP_ID`, any case; aliases as in `spend`                                         |
+| Unset            | nothing is kept, no chain changes                                                                                    |
+| Never bound      | a reader's own key (`byok`), a paid link                                                                             |
 | A typing mistake | an entry without both sides keeps nothing; a misspelt app name locks the real one out, so read `reservations()` back |
 
 It is a setting of one deployment, never a default of this package: which
@@ -635,13 +642,13 @@ leaves unused.
 ### Reaching a connector — `@bitbaum/ai-kit/mcp`
 
 ```ts
-import { McpClient, toolDefinitionsFrom } from '@bitbaum/ai-kit/mcp';
+import { McpClient, toolDefinitionsFrom } from "@bitbaum/ai-kit/mcp";
 
-const loki = new McpClient({ url: 'https://loki.orangecat.ch/api/mcp', token });
-const tools = await loki.listTools();                 // as the server lists them
-const defs = toolDefinitionsFrom(tools);              // the shape complete() takes
-const out = await loki.callTool('ask_loki', { message: 'What did my fleet do today?' });
-out.text;                                             // the text parts, joined
+const loki = new McpClient({ url: "https://loki.orangecat.ch/api/mcp", token });
+const tools = await loki.listTools(); // as the server lists them
+const defs = toolDefinitionsFrom(tools); // the shape complete() takes
+const out = await loki.callTool("ask_loki", { message: "What did my fleet do today?" });
+out.text; // the text parts, joined
 ```
 
 Streamable HTTP, a bearer token the caller already holds, the handshake once
@@ -660,7 +667,7 @@ accurately and then protected it: the conventions differed because nothing had
 ever offered to own them.
 
 **Model values.** Which ids are free, which are billed, and which your account
-may use are properties of *your* deployment. Centralise the rule, assert it
+may use are properties of _your_ deployment. Centralise the rule, assert it
 locally.
 
 ---
@@ -698,8 +705,7 @@ name is the caller's `app`, the provider's env prefix, or `AI_APP_ID`.
 **Google is not in the chain; it bills.** `freeChain()` used to put Google's
 Gemini API second, on `GEMINI_API_KEY`, as a "free per-project tier". The key
 was fleet-wide and the project had billing, so every app on the box fell
-through to Google whenever Groq's pool was spent: about $567 on 10-11 Nov
-2026. The default chain is free providers only: Groq, then OpenRouter `:free`
+through to Google whenever Groq's pool was spent: about $567 on 10-11 Nov 2026. The default chain is free providers only: Groq, then OpenRouter `:free`
 (with `openrouter/free` last).
 
 A provider is **paid** when it says so (`paid: true`) or is one of the vendors
@@ -708,14 +714,14 @@ host or key name (`GEMINI_API_KEY`, `GOOGLE_API_KEY`, `XAI_API_KEY`,
 `GROK_API_KEY`, `GROK_DEPLOYMENT_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`,
 also with an app prefix). A reader's own key (`byok`) is never paid by us.
 
-| Rule | Env | Default |
-| --- | --- | --- |
-| Kill switch: no paid call at all | `AI_PAID_DISABLED` | **on when unset**; only `0`/`false`/`off`/`no` turns it off |
-| An app opts in | `AI_PAID_OK` or `{PREFIX}_AI_PAID_OK` | off |
-| Fleet daily paid cap (UTC day) | `AI_FLEET_DAILY_PAID_CALLS` / `_INPUT_TOKENS` / `_OUTPUT_TOKENS` | 90 / 120,000 / 60,000 |
-| An app's daily paid cap | `{PREFIX}_DAILY_PAID_CALLS` / `_INPUT_TOKENS` / `_OUTPUT_TOKENS` | its row (`APP_DAILY_PAID`); an unknown app 1 / 800 / 400, never unlimited |
-| xAI, once opted in | `{PREFIX}_DAILY_XAI_CALLS` / `_INPUT_TOKENS` / `_OUTPUT_TOKENS` | 0 until opted in, then 2 / 2,000 / 1,000, from fleet headroom |
-| Free calls loop guard | `AI_APP_DAILY_FREE_CALLS` or `{PREFIX}_DAILY_FREE_CALLS` | 5,000 |
+| Rule                             | Env                                                              | Default                                                                   |
+| -------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Kill switch: no paid call at all | `AI_PAID_DISABLED`                                               | **on when unset**; only `0`/`false`/`off`/`no` turns it off               |
+| An app opts in                   | `AI_PAID_OK` or `{PREFIX}_AI_PAID_OK`                            | off                                                                       |
+| Fleet daily paid cap (UTC day)   | `AI_FLEET_DAILY_PAID_CALLS` / `_INPUT_TOKENS` / `_OUTPUT_TOKENS` | 90 / 120,000 / 60,000                                                     |
+| An app's daily paid cap          | `{PREFIX}_DAILY_PAID_CALLS` / `_INPUT_TOKENS` / `_OUTPUT_TOKENS` | its row (`APP_DAILY_PAID`); an unknown app 1 / 800 / 400, never unlimited |
+| xAI, once opted in               | `{PREFIX}_DAILY_XAI_CALLS` / `_INPUT_TOKENS` / `_OUTPUT_TOKENS`  | 0 until opted in, then 2 / 2,000 / 1,000, from fleet headroom             |
+| Free calls loop guard            | `AI_APP_DAILY_FREE_CALLS` or `{PREFIX}_DAILY_FREE_CALLS`         | 5,000                                                                     |
 
 Both the app's cap and the fleet's must have room. When a cap is reached, or
 paid is off, the call is not made: it is logged, and `complete()` throws
@@ -743,11 +749,11 @@ mistakes have been made here, in opposite directions, and both shipped.
 
 ## Related
 
-| Package | For |
-|---|---|
-| [`ai-forms`](https://github.com/bitbaum/ai-forms) | Form filling on its own, without the model layer |
-| [`threadkit`](https://github.com/bitbaum/threadkit) | Messages between people, and who may see them |
-| [`limitkit`](https://github.com/bitbaum/limitkit) | Stopping someone doing something too often |
+| Package                                             | For                                              |
+| --------------------------------------------------- | ------------------------------------------------ |
+| [`ai-forms`](https://github.com/bitbaum/ai-forms)   | Form filling on its own, without the model layer |
+| [`threadkit`](https://github.com/bitbaum/threadkit) | Messages between people, and who may see them    |
+| [`limitkit`](https://github.com/bitbaum/limitkit)   | Stopping someone doing something too often       |
 
 `threadkit` and `limitkit` are **not** merged in here, on purpose: neither has
 anything to do with AI. An app that throttles its login form should not install a
@@ -783,7 +789,7 @@ shows a full tank during a total outage.
 Three things this will not do, each deliberate:
 
 - **It never invents a reading.** A vendor that sends no headers produces none.
-  Absent is a third state next to known and empty — render it as *unknown*,
+  Absent is a third state next to known and empty — render it as _unknown_,
   because drawing it full repeats the bug above and drawing it empty invents an
   outage.
 - **It never guesses a window.** `x-ratelimit-remaining-requests` counts a day at
@@ -800,29 +806,37 @@ get wrong.
 ## Showing a person their budget — what the numbers mean
 
 `answersRemaining` says how much is left. A usage screen also owes the reader
-what that *means*, and every app in this fleet ended up writing the same half
+what that _means_, and every app in this fleet ended up writing the same half
 twice: Loki's Settings → AI and OrangeCat's `/settings/usage` grew it
 separately in October 2026, with the same rules and slightly different
 sentences. It lives here now, so the next app starts with it.
 
 ```ts
 import {
-  paceForecast, paceLine, weekSummary, refillsIn,
-  admissionsLeft, historyWindowLine, countOf,
-  type UsageAction, utcResetExplanation,
-} from '@bitbaum/ai-kit';
+  paceForecast,
+  paceLine,
+  weekSummary,
+  refillsIn,
+  admissionsLeft,
+  historyWindowLine,
+  countOf,
+  type UsageAction,
+  utcResetExplanation,
+} from "@bitbaum/ai-kit";
 
-const format = (n: number) => formatNumber(n);  // your app's formatter
+const format = (n: number) => formatNumber(n); // your app's formatter
 
 paceLine(paceForecast({ used: 5, limit: 10, now }), {
-  subject: 'your 10 messages', plural: true, then: ', then Cat waits until midnight UTC',
+  subject: "your 10 messages",
+  plural: true,
+  then: ", then Cat waits until midnight UTC",
 });
 // → "At today's pace your 10 messages run out around 12:00 UTC, then Cat waits until midnight UTC."
 
-weekSummary(lastSevenDays, todaysLimit);   // { total, activeDays, cappedDays } or null
-refillsIn(resetAt, Date.now());            // "in 4 hours" / "in under a minute" / null
+weekSummary(lastSevenDays, todaysLimit); // { total, activeDays, cappedDays } or null
+refillsIn(resetAt, Date.now()); // "in 4 hours" / "in under a minute" / null
 admissionsLeft(remainingTokens, gateEstimate, measuredPerAnswer);
-historyWindowLine({ assistant: 'Cat', items: 20, unit: 'message', memory: 'Memory', format });
+historyWindowLine({ assistant: "Cat", items: 20, unit: "message", memory: "Memory", format });
 ```
 
 The rules these keep, and that a screen built on them should keep too:
@@ -832,7 +846,7 @@ The rules these keep, and that a screen built on them should keep too:
   bare "Upgrade" is a guess.
 - **Absent is not zero.** `weekSummary` returns `null` for an empty or
   unreadable week; draw nothing rather than "0". Seven rows ending today are
-  the *last 7 days*, not "this week".
+  the _last 7 days_, not "this week".
 - **Claim only what you can back.** `utcResetExplanation()` says what the
   counter does and gives no reason for it, because "the providers refill at
   midnight" is false of Groq.
@@ -855,7 +869,7 @@ milestone.**
 
 While it was `0.x`, every consumer was frozen at whatever minor it first
 installed, and nobody chose that. A caret range on a pre-1.0 version does not
-cross a minor — `^0.13.0` resolves to *at least 0.13.0 and below 0.14.0* —
+cross a minor — `^0.13.0` resolves to _at least 0.13.0 and below 0.14.0_ —
 because semver treats a `0.x` minor as a breaking change. So eleven repos sat on
 five different versions of this package, spanning `0.6.2` to `0.15.0`, while the
 registry served `0.16.0` to none of them.
@@ -875,7 +889,7 @@ From here:
   they are meant to be read before merging.
 - **Patch releases fix behaviour** without changing the surface.
 
-The upgrade *to* 1.0.0 is the one exception, and it is a real one: a repo coming
+The upgrade _to_ 1.0.0 is the one exception, and it is a real one: a repo coming
 from `0.6.x` crosses ten minors of a package that was permitted to break at each
 of them. Run your own suite. Afterwards, the point is that you will not have to
 again.
@@ -887,7 +901,7 @@ and a free catalogue rotates faster than that. Anything on that clock does not
 belong in a release, because shipping it means a version bump per rot and one
 upgrade per consumer to deliver a fact that was true yesterday.
 
-So this package ships the *logic* — how to discover a catalogue, how to walk a
+So this package ships the _logic_ — how to discover a catalogue, how to walk a
 chain, how to read a refusal — and keeps the perishable data in the environment
 and in live catalogue fetches. That is what makes being a version behind
 uninteresting, which is a better property than being always current.
@@ -949,24 +963,24 @@ npx @bitbaum/ai-kit eval --app causius --out /workspace/model-eval/causius \
   --pair free:sonnet --pair sonnet:opus
 ```
 
-| Flag | Meaning |
-| --- | --- |
-| `--app <app>` | The app. Its key file is `/etc/bitbaum/eval/<app>.env`; its budget is `<out>/spend.json`. |
-| `--tasks <file>` | The task set (JSONL). Default `<out>/tasks.jsonl`. |
-| `--out <dir>` | Where results go. Default: the folder of `--tasks` (the task set's own folder). |
-| `--target <file>#<export>` | The app's adapter (below). Without it, each task is sent as one call (direct mode). |
-| `--pair a:b` | Run both arms on every task that allows them, blind A/B. Repeatable. `free`, `sonnet` (`claude-sonnet`), `opus` (`claude-opus`). |
-| `--model m` | A one-arm run. |
-| `--backstops on\|off` | Passed to the adapter as `ctx.backstops` (default on). An `off` pass writes under `<out>/nobackstops/`. |
-| `--max-tokens n` | Default max_tokens when neither the call nor the task gives one (4096). |
-| `--min-claude-tokens n` | The least max_tokens a Claude arm sends (default 2048). |
-| `--effort low\|medium\|high` | `output_config.effort` for the Claude arms (default medium; tasks capped below `--min-claude-tokens` get low). |
-| `--only id,id` | Only these tasks. |
-| `--env-file path` | `KEY=VALUE` provider keys for the free arm. Never evaluated, never echoed. |
-| `--key-file path` | Instead of `/etc/bitbaum/eval/<app>.env`. |
-| `--cap-usd n` | Lower the cap for this run. It can never be raised above $22. |
-| `--force` | Run arms again that already have output (otherwise they are skipped, so nothing is paid twice). |
-| `--dry-run` | Load the tasks and the adapter, print the plan and the worst case, call nothing. |
+| Flag                         | Meaning                                                                                                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `--app <app>`                | The app. Its key file is `/etc/bitbaum/eval/<app>.env`; its budget is `<out>/spend.json`.                                        |
+| `--tasks <file>`             | The task set (JSONL). Default `<out>/tasks.jsonl`.                                                                               |
+| `--out <dir>`                | Where results go. Default: the folder of `--tasks` (the task set's own folder).                                                  |
+| `--target <file>#<export>`   | The app's adapter (below). Without it, each task is sent as one call (direct mode).                                              |
+| `--pair a:b`                 | Run both arms on every task that allows them, blind A/B. Repeatable. `free`, `sonnet` (`claude-sonnet`), `opus` (`claude-opus`). |
+| `--model m`                  | A one-arm run.                                                                                                                   |
+| `--backstops on\|off`        | Passed to the adapter as `ctx.backstops` (default on). An `off` pass writes under `<out>/nobackstops/`.                          |
+| `--max-tokens n`             | Default max_tokens when neither the call nor the task gives one (4096).                                                          |
+| `--min-claude-tokens n`      | The least max_tokens a Claude arm sends (default 2048).                                                                          |
+| `--effort low\|medium\|high` | `output_config.effort` for the Claude arms (default medium; tasks capped below `--min-claude-tokens` get low).                   |
+| `--only id,id`               | Only these tasks.                                                                                                                |
+| `--env-file path`            | `KEY=VALUE` provider keys for the free arm. Never evaluated, never echoed.                                                       |
+| `--key-file path`            | Instead of `/etc/bitbaum/eval/<app>.env`.                                                                                        |
+| `--cap-usd n`                | Lower the cap for this run. It can never be raised above $22.                                                                    |
+| `--force`                    | Run arms again that already have output (otherwise they are skipped, so nothing is paid twice).                                  |
+| `--dry-run`                  | Load the tasks and the adapter, print the plan and the worst case, call nothing.                                                 |
 
 Exit codes: 0 ok, 2 usage, 3 budget refused (the run stops cleanly), 4 some task
 failed (the run goes on and records it).
@@ -977,20 +991,20 @@ One JSON object per line. Only `id` is required (`[A-Za-z0-9._-]+`, unique).
 Every other field is handed to the adapter untouched as `task`: unknown fields
 are never stripped or validated. The runner itself reads only these:
 
-| Field | Used for |
-| --- | --- |
-| `id` | The record's `task_id`; the folder name when there is no `folder`/`task_dir`. |
-| `folder`, `task_dir` (basename) | The task's existing folder under the set. |
-| `models` / `model_tiers` | Arms the task takes (`free`, `sonnet`, `opus`, or the full names). An arm not listed is not run for it. |
-| `opus` | `true` (or `"opus"` in `models`) lets the task take an Opus pair. Others are reported as not run for that pair, not as errors. |
-| `maxTokens`, `max_tokens`, `limits.max_output_tokens` | max_tokens when a call does not give one. |
-| `limits.max_cost_usd` | A per-task, per-arm cap: a call whose worst case would pass it is refused before sending, recorded as `task_cap`; the run goes on. The lower of it and the app cap wins. |
-| `limits.max_rounds` | `ctx.toolLoop`'s default round limit. |
-| `timeoutMs` | Per call on the free arm. (Claude arms keep a long timeout: a timed-out paid call is counted at its worst case.) |
-| `temperature` | Sent on the free arm; never sent to Claude (the models reject it), recorded as `temperature_ignored`. |
-| `now`, `clock`, `runner.clock`, `input.now`, `inputs.now` | The task's fixed clock (below). |
-| `tools` | Scripted tool results for `ctx.replayTool` (below). |
-| direct mode: `messages`, `messages_file`, `prompt` + `system`, `input.question` / `input.message` | The one call sent when there is no adapter, first match wins. `messages_file` is relative to the task folder, else to the set. |
+| Field                                                                                             | Used for                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                                                                                              | The record's `task_id`; the folder name when there is no `folder`/`task_dir`.                                                                                            |
+| `folder`, `task_dir` (basename)                                                                   | The task's existing folder under the set.                                                                                                                                |
+| `models` / `model_tiers`                                                                          | Arms the task takes (`free`, `sonnet`, `opus`, or the full names). An arm not listed is not run for it.                                                                  |
+| `opus`                                                                                            | `true` (or `"opus"` in `models`) lets the task take an Opus pair. Others are reported as not run for that pair, not as errors.                                           |
+| `maxTokens`, `max_tokens`, `limits.max_output_tokens`                                             | max_tokens when a call does not give one.                                                                                                                                |
+| `limits.max_cost_usd`                                                                             | A per-task, per-arm cap: a call whose worst case would pass it is refused before sending, recorded as `task_cap`; the run goes on. The lower of it and the app cap wins. |
+| `limits.max_rounds`                                                                               | `ctx.toolLoop`'s default round limit.                                                                                                                                    |
+| `timeoutMs`                                                                                       | Per call on the free arm. (Claude arms keep a long timeout: a timed-out paid call is counted at its worst case.)                                                         |
+| `temperature`                                                                                     | Sent on the free arm; never sent to Claude (the models reject it), recorded as `temperature_ignored`.                                                                    |
+| `now`, `clock`, `runner.clock`, `input.now`, `inputs.now`                                         | The task's fixed clock (below).                                                                                                                                          |
+| `tools`                                                                                           | Scripted tool results for `ctx.replayTool` (below).                                                                                                                      |
+| direct mode: `messages`, `messages_file`, `prompt` + `system`, `input.question` / `input.message` | The one call sent when there is no adapter, first match wins. `messages_file` is relative to the task folder, else to the set.                                           |
 
 ### The adapter
 
@@ -1056,8 +1070,16 @@ Examples, one per shape in the December task sets (app imports abbreviated):
 ```js
 // OrangeCat oc-article-media: two calls in sequence through ctx.complete.
 export async function run(task, ctx) {
-  const plan = await ctx.complete({ label: "media_plan", messages: buildPlan(task.input), maxTokens: 900 });
-  const queries = await ctx.complete({ label: "image_queries", messages: buildQueries(plan.text), maxTokens: 400 });
+  const plan = await ctx.complete({
+    label: "media_plan",
+    messages: buildPlan(task.input),
+    maxTokens: 900,
+  });
+  const queries = await ctx.complete({
+    label: "image_queries",
+    messages: buildQueries(plan.text),
+    maxTokens: 400,
+  });
   return { output: queries.text, parts: { media_plan: plan.text, image_queries: queries.text } };
 }
 
@@ -1073,7 +1095,10 @@ export async function run(task, ctx) {
 // Causius matter_turn: the app's loop, scripted tools, the task's clock, backstops switch.
 export async function run(task, ctx) {
   const turn = await ctx.shim(() =>
-    matterTurn(task.input, { executeTool: (name, args) => ctx.replayTool(name, args), checks: ctx.backstops }),
+    matterTurn(task.input, {
+      executeTool: (name, args) => ctx.replayTool(name, args),
+      checks: ctx.backstops,
+    }),
   );
   return { answer: turn.text }; // tool_calls come from replayTool
 }
@@ -1101,7 +1126,11 @@ export async function run(task, ctx) {
 
 // Solon, fixture mode: the provisions in the task are the retrieval.
 export async function run(task, ctx) {
-  const messages = buildAnswerMessages(task.inputs.question, task.inputs.fixture_provisions, task.locale);
+  const messages = buildAnswerMessages(
+    task.inputs.question,
+    task.inputs.fixture_provisions,
+    task.locale,
+  );
   return (await ctx.complete({ messages })).text;
 }
 ```
