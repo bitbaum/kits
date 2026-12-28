@@ -4,13 +4,14 @@
   "description": "A list as a query: a closed set of facet kinds, a URL codec that copies rather than rebuilds, a comparator that puts missing values last, and page arithmetic that cannot produce a negative offset. No markup, no React, no HTTP client.",
   "license": "MIT",
   "author": "Cato",
-  "homepage": "https://github.com/bitbaum/listkit#readme",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/listkit#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bitbaum/listkit.git"
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/listkit"
   },
   "bugs": {
-    "url": "https://github.com/bitbaum/listkit/issues"
+    "url": "https://github.com/bitbaum/kits/issues"
   },
   "keywords": [
     "filter",

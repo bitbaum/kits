@@ -1,0 +1,68 @@
+# Publishes to npm, from GitHub (owner, 28 Dec 2026: "we are open source and
+# GitHub unblocked us"). It was GitLab's job while Actions was off for the
+# org; .gitlab-ci.yml stays until every package trusts this workflow.
+#
+#   a push to main that touches a package.json  → every package whose version
+#                                                 the push changed
+#   a tag `<folder>-v<version>`                 → that package (scripts/release.sh)
+#   a run by hand, naming folders               → those packages, at the version
+#                                                 they have now
+#
+# What to publish, and how: scripts/ci-publish.sh, the same script GitLab runs.
+# No npm token and no secret: npm trusts this file for each package
+# (`id-token: write` is what lets npm see which workflow is asking), and the
+# owner gives that trust once per package with scripts/trust-github.sh.
+# The file's NAME is what npm trusts: renaming it breaks every release.
+#
+# A version already on npm is skipped, so this and GitLab cannot publish one
+# twice. No schedule: nothing here runs unless a release asks for it.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/*/package.json"
+    tags:
+      - "*-v*.*.*"
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: "Package folders to publish at their current version, space separated (bip-kit sitekit)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+# One publish at a time: a tag and a main push for one release must not race.
+# Never cancelled: a publish that is stopped half-way leaves nobody knowing.
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # ci-publish.sh reads each package.json as it was before the push.
+          fetch-depth: 0
+
+      # No `version:` input: package.json `packageManager` is the one source.
+      - uses: pnpm/action-setup@v4
+
+      # No `registry-url`: it writes a token line into .npmrc, and there is no
+      # token. No cache: a job that publishes starts from the lockfile alone.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Publish
+        env:
+          PUBLISH_BEFORE: ${{ github.event.before }}
+          PUBLISH_PACKAGES: ${{ inputs.packages }}
+        run: bash scripts/ci-publish.sh

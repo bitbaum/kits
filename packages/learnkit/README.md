@@ -4,10 +4,10 @@ The learning engines of Heidi, free of any one language and of any one
 product's question types. Pure functions: no markup, no storage, no model
 call.
 
-**Not on npm yet.** The package is `private` until its name is agreed and npm
-trusts this repository's GitLab job for it (`scripts/trust-gitlab.sh learnkit`,
-one sign-in with the security key). Then: remove `"private": true`, and the
-next merge to main publishes 0.1.0.
+**Not on npm yet.** The package is `private` until its name is agreed. Then:
+remove `"private": true`, and the owner runs `scripts/trust-github.sh learnkit`
+at the root of this repository (one sign-in with the security key), which
+publishes 0.1.0 and lets the GitHub workflow publish every version after it.
 
 ## What is in 0.1.0
 

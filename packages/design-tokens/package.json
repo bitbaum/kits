@@ -13,7 +13,8 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bitbaum/design-tokens.git"
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/design-tokens"
   },
   "files": [
     "tokens.css",

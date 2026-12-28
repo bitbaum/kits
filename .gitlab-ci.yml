@@ -1,15 +1,23 @@
-# Publishes to npm, from GitLab.com because npm's trusted publishing (npm hands
-# CI a login for one publish, so no npm token is stored anywhere) accepts only
-# GitHub Actions, GitLab.com shared runners and CircleCI cloud. GitHub Actions
-# has been off for the bitbaum org since 2026-11-15 and Gitea's runners are
-# self-hosted, which npm refuses. The code stays on GitHub; Gitea mirrors it and
-# pushes main on to this project after every merge.
+# THE FALLBACK, since 2026-12-28. Packages are published from GitHub now
+# (.github/workflows/publish.yml; owner: "we are open source and GitHub
+# unblocked us"). This job stays for the packages that still trust it: npm
+# trusts a CI job package by package, and the owner moves each one with
+# scripts/trust-github.sh. It RETIRES, with the GitLab mirror, once every
+# package trusts the GitHub workflow: delete this file then.
+#
+# Both run the same scripts/ci-publish.sh, and a version already on npm is
+# skipped, so the two cannot publish one twice: this job starts some twenty
+# minutes after GitHub's (the mirror), and finds a moved package's version
+# already there.
+#
+# Why it was here: npm's trusted publishing (npm hands CI a login for one
+# publish, so no npm token is stored anywhere) accepts only GitHub Actions,
+# GitLab.com shared runners and CircleCI cloud, and GitHub Actions was off for
+# the bitbaum org from 2026-11-15 to 2026-12. Gitea mirrors the code and pushes
+# main on to this project after every merge.
 #
 #   push to main               → every package whose version the push changed
 #   tag `<folder>-v<version>`  → that package (scripts/release.sh)
-#
-# What to publish: scripts/ci-publish.sh. Each package trusts this file once:
-# scripts/trust-gitlab.sh.
 
 workflow:
   rules:

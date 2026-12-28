@@ -1,24 +1,62 @@
 #!/usr/bin/env bash
-# GitLab CI: publish to npm what this pipeline is for (.gitlab-ci.yml).
+# Publish to npm what this CI run is for. One script for both CIs that may
+# publish a package: GitHub Actions (.github/workflows/publish.yml), where
+# releases come from since 2026-12-28, and GitLab CI (.gitlab-ci.yml), which
+# stays until every package trusts the GitHub workflow.
 #
 #   a tag `<folder>-v<version>`  → that one package (scripts/release.sh's way)
 #   a push to main               → every package whose package.json version
-#                                  changed in the push (Gitea mirrors GitHub's
-#                                  main here after each merge)
+#                                  changed in the push
+#   a run by hand, GitHub only   → the folders it names, each at the version
+#                                  its package.json has now (a release whose
+#                                  publish failed, or one whose trust has
+#                                  just moved)
 #
 # A version already on npm is skipped, so a tag and a main push for the same
-# release cannot publish twice. An unchanged version is never published from
-# main: an old release that failed (bip-kit 0.11.0) is not re-fired by an
-# unrelated merge; it gets its tag, or a new version.
+# release cannot publish twice, and neither can the two CIs. An unchanged
+# version is never published from main: an old release that failed (bip-kit
+# 0.11.0) is not re-fired by an unrelated merge; it gets its tag, a run by
+# hand, or a new version.
+#
+# No npm token anywhere: npm trusts the job itself (trusted publishing), one
+# package at a time (scripts/trust-github.sh, scripts/trust-gitlab.sh).
 set -euo pipefail
 
 published() { [ -n "$(npm view "$1@$2" version 2>/dev/null)" ]; }
 
-targets=()
-if [ -n "${CI_COMMIT_TAG:-}" ]; then
-  targets+=("${CI_COMMIT_TAG%-v*} ${CI_COMMIT_TAG##*-v}")
+# Which CI this is, and its own words for the three things read here.
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+  CI=github
+  TAG=""
+  [ "${GITHUB_REF_TYPE:-}" = tag ] && TAG="${GITHUB_REF_NAME:-}"
+  # publish.yml hands these over: the push event's `before`, and the folders
+  # typed into a run by hand.
+  BEFORE="${PUBLISH_BEFORE:-}"
+  NAMED="${PUBLISH_PACKAGES:-}"
+  # The repository field names GitHub, so npm can sign where a version was built.
+  PROVENANCE=(--provenance)
 else
+  CI=gitlab
+  TAG="${CI_COMMIT_TAG:-}"
   BEFORE="${CI_COMMIT_BEFORE_SHA:-}"
+  NAMED=""
+  # Off: npm rejects it while package.json `repository` names GitHub, not the
+  # GitLab project. The env var does not turn it off; the flag does.
+  PROVENANCE=(--provenance=false)
+fi
+
+manifest() { node -p "require('./packages/$1/package.json').$2"; }
+
+targets=()
+if [ -n "$NAMED" ]; then
+  for folder in $NAMED; do
+    [[ "$folder" =~ ^[a-z0-9][a-z0-9-]*$ ]] && [ -f "packages/$folder/package.json" ] || {
+      echo "no package at packages/$folder"; exit 1; }
+    targets+=("$folder $(manifest "$folder" version)")
+  done
+elif [ -n "$TAG" ]; then
+  targets+=("${TAG%-v*} ${TAG##*-v}")
+else
   if [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
     echo "no previous commit for this push (new branch?) — publishing nothing"; exit 0
   fi
@@ -35,8 +73,12 @@ else
   done
 fi
 [ ${#targets[@]} -gt 0 ] || { echo "no package version changed — nothing to publish"; exit 0; }
-# CI_PUBLISH_DRY=1: say what would be published, publish nothing (a local check).
-[ -z "${CI_PUBLISH_DRY:-}" ] || { printf "would publish %s\n" "${targets[@]}"; exit 0; }
+# CI_PUBLISH_DRY=1: say what would be published, publish nothing (a local
+# check, and scripts/ci-publish.test.sh).
+if [ -n "${CI_PUBLISH_DRY:-}" ]; then
+  for t in "${targets[@]}"; do echo "would publish $t ($CI, ${PROVENANCE[*]})"; done
+  exit 0
+fi
 
 # Trusted publishing needs npm >= 11.5.1; pin the major, take its latest.
 npm install -g npm@11 >/dev/null && npm --version
@@ -46,9 +88,20 @@ rc=0
 for t in "${targets[@]}"; do
   PKG="${t% *}"; VER="${t#* }"; DIR="packages/$PKG"
   [[ "$PKG" =~ ^[a-z0-9][a-z0-9-]*$ ]] && [ -f "$DIR/package.json" ] || { echo "no package at $DIR"; rc=1; continue; }
-  NAME=$(node -p "require('./$DIR/package.json').name")
-  [ "$(node -p "require('./$DIR/package.json').version")" = "$VER" ] || { echo "$DIR/package.json is not $VER"; rc=1; continue; }
+  NAME=$(manifest "$PKG" name)
+  [ "$(manifest "$PKG" version)" = "$VER" ] || { echo "$DIR/package.json is not $VER"; rc=1; continue; }
+  [ "$(manifest "$PKG" 'private === true')" = false ] || { echo "$NAME is private: it is not published"; rc=1; continue; }
   if published "$NAME" "$VER"; then echo "$NAME@$VER is already on npm"; continue; fi
+  if [ "$CI" = github ]; then
+    # npm refuses a publish from GitHub whose package.json names another
+    # repository, with an error that does not say so. Say it here, before.
+    URL=$(node -p "(r => (typeof r === 'string' ? r : (r && r.url) || ''))(require('./$DIR/package.json').repository)")
+    case "$URL" in
+      *"github.com/$GITHUB_REPOSITORY" | *"github.com/$GITHUB_REPOSITORY.git") ;;
+      *) echo "$NAME: package.json \"repository\" is \"$URL\". npm publishes from here only when it names github.com/$GITHUB_REPOSITORY (with \"directory\": \"$DIR\")."
+         rc=1; continue ;;
+    esac
+  fi
   echo "=== publishing $NAME@$VER"
   (
     set -e
@@ -60,17 +113,21 @@ for t in "${targets[@]}"; do
     # pnpm pack writes the real versions in for `workspace:^`; npm publishes the
     # tarball, because npm is what speaks trusted publishing.
     rm -rf /tmp/pkg && mkdir -p /tmp/pkg && (cd "$DIR" && pnpm pack --pack-destination /tmp/pkg)
-    # Provenance off: npm rejects it while package.json `repository` names
-    # GitHub, not this GitLab project. The env var does not turn it off; the flag does.
-    npm publish /tmp/pkg/*.tgz --access public --provenance=false 2>&1 | tee /tmp/publish.log
+    npm publish /tmp/pkg/*.tgz --access public "${PROVENANCE[@]}" 2>&1 | tee /tmp/publish.log
   ) || {
     echo "$NAME@$VER: publish failed"
     # ENEEDAUTH here is never a login problem: npm has no trust for this job on
-    # this package (it still trusts its old GitHub workflow, or none). Say the fix.
+    # this package (it still trusts the other CI, or none). Say the fix, and
+    # name the script for the CI this is.
     if grep -q ENEEDAUTH /tmp/publish.log 2>/dev/null; then
-      echo "FIX: npm does not trust this GitLab job for $NAME. On the laptop, in kits:"
-      echo "       scripts/trust-gitlab.sh $PKG    (one security-key tap; revokes the old trust)"
-      echo "     then re-run this job, or push the tag $PKG-v$VER."
+      echo "FIX: npm does not trust this ${CI} job for $NAME. On the laptop, in kits:"
+      echo "       scripts/trust-${CI}.sh $PKG    (one security-key tap)"
+      if [ "$CI" = github ]; then
+        echo "     then: gh workflow run publish.yml -R $GITHUB_REPOSITORY -f packages=$PKG"
+        echo "     Until then .gitlab-ci.yml still publishes it, while $NAME trusts that job."
+      else
+        echo "     then re-run this job, or push the tag $PKG-v$VER."
+      fi
     fi
     rc=1; continue; }
   # npm answers "being processed" first; the version shows up within minutes.
