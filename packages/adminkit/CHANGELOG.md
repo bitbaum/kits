@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 — 2026-12-28
+
+- **Selling by phone** (`@bitbaum/adminkit/growth`, `@bitbaum/adminkit/growth/react`), for whoever builds the product and has to bring it to people. `CallGuide` is followed while somebody is on the line: one thing to say at a time, what they may answer as buttons with the reply under it, the objections and the voicemail one press away, and at the end what came of the call, already chosen when an answer ended it. The product writes the guide; `guideProblems` is for its test (an open slot, a step longer than somebody listens, an answer that leads nowhere).
+- **Who to call today**: `callList` (promised call-backs, tries again, a mail without an answer, a first call), `callProposal` (what an outcome does to the log) and `callWeek`. Moved here from Heidi, unchanged in behaviour.
+- **What the customer sees**: `CustomerPath` lists every mail as it is sent and every page they open, in order, with who acts. Before, the person selling had to find out by being a customer.
+
 ## 0.10.1 — 2026-12-28
 
 - **Inbox**: an item's own button (`act`) no longer touches "Send the reply" above it (found in Skif). The browser check measures the space between buttons.
