@@ -53,9 +53,13 @@ const answers = (page) =>
     })),
   );
 const idle = (page) =>
-  page.waitForFunction(() => !document.querySelector(".ck-app [aria-label='Stop']"), null, {
-    timeout: 8000,
-  });
+  page.waitForFunction(
+    () => !document.querySelector(".ck-app [aria-label='Stop generating']"),
+    null,
+    {
+      timeout: 8000,
+    },
+  );
 /** Send, then wait for the line that ends the turn: never a guessed pause. */
 async function say(page, text, last) {
   await page.locator(".ck-app textarea").fill(text);
@@ -154,6 +158,26 @@ try {
           .join() === "Ada,Ben,Cy" &&
         got.filter((a) => a.text === "Ada says: ben fails").length === 1,
       `${name}: the failed line is gone, the missing voices answered, nobody answered twice`,
+    );
+
+    // The only voice asked has answered, then the round hangs and is stopped.
+    await page.locator(".ck-app textarea").fill("only ada");
+    await page.keyboard.press("Enter");
+    await page.getByText("Ada says: only ada").waitFor({ timeout: 8000 });
+    await page.getByRole("button", { name: "Stop generating" }).click();
+    await page.getByText("Stopped. Send it again to retry.").waitFor({ timeout: 5000 });
+    await page.getByRole("button", { name: "Try again" }).last().click();
+    await page.waitForFunction(() => window.__groupTurns.at(-1).retry === true);
+    await idle(page);
+    await page.waitForTimeout(200);
+    got = await answers(page);
+    seen = await turns(page);
+    check(
+      seen.at(-1).answered.join() === "Ada" &&
+        got.at(-1).text === "Ada says: only ada" &&
+        !got.at(-1).failed &&
+        got.filter((a) => a.text === "Ada says: only ada").length === 1,
+      `${name}: a retry that finds everyone already answered adds nothing and fails nothing`,
     );
 
     await say(page, "nobody", "That did not go through.");

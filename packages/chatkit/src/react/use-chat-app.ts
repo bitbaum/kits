@@ -475,8 +475,11 @@ export function useChatApp({
       });
       if (controller.signal.aborted) throw new DOMException("stopped", "AbortError");
       if (result !== undefined && result !== null) land(result);
-      // Nobody answered and nobody said why: a failed turn, never a silent one.
-      else if (given === 0 && !endedFailed) throw new Error("the turn ended with no answer");
+      // Nobody answered and nobody said why: a failed turn, never a silent
+      // one. A retry that finds every voice already answered adds nothing,
+      // and that is an answered message, not a failure.
+      else if (given === 0 && !endedFailed && (answered ?? []).length === 0)
+        throw new Error("the turn ended with no answer");
       // A turn that ends on a voice that failed is a failed turn: Retry is
       // offered, and the queue and the files wait behind it. One that failed
       // in the middle stands in the thread and the turn is done.

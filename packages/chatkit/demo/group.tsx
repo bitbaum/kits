@@ -22,7 +22,15 @@ const seen: Seen[] = [];
  * only the ones who have not answered); "nobody" ends the turn with no answer;
  * "plain" answers the old way, with one returned string.
  */
-const transport: ChatTransport = async ({ text, update, answer, retry, answered, history }) => {
+const transport: ChatTransport = async ({
+  text,
+  update,
+  answer,
+  retry,
+  answered,
+  history,
+  signal,
+}) => {
   seen.push({
     text,
     retry,
@@ -31,8 +39,14 @@ const transport: ChatTransport = async ({ text, update, answer, retry, answered,
   });
   if (text.includes("plain")) return `One voice: ${text}`;
   if (text.includes("nobody")) return;
+  // Stopped after the only voice asked had answered: a retry finds nothing to add.
+  if (text.includes("only ada") && retry) return;
   const has = new Set(answered.map((m) => m.speaker?.id));
-  const order = text.includes("ben fails") && !retry ? [VOICES[0], VOICES[1]] : VOICES;
+  const order = text.includes("only ada")
+    ? [VOICES[0]]
+    : text.includes("ben fails") && !retry
+      ? [VOICES[0], VOICES[1]]
+      : VOICES;
   for (const voice of order.filter((v) => !has.has(v.id))) {
     update({ speaker: voice, status: `${voice.name} is writing` });
     await wait(60);
@@ -48,6 +62,12 @@ const transport: ChatTransport = async ({ text, update, answer, retry, answered,
       continue;
     }
     answer({ content: `${voice.name} says: ${text}`, speaker: voice });
+  }
+  // The round hangs after its last voice, as a dropped connection would leave it.
+  if (text.includes("only ada")) {
+    await new Promise<void>((_, reject) =>
+      signal.addEventListener("abort", () => reject(new DOMException("stopped", "AbortError"))),
+    );
   }
 };
 
