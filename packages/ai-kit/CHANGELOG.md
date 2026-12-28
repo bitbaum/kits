@@ -5,7 +5,6 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
-
 ## 1.45.0 — 2026-12-28
 
 - **`@bitbaum/ai-kit/market`: what a person has, what it costs, what else would do, and how to get it.** The package knew keys and prices per token; it knew nothing of the plans people pay for, the API money some plans bring along, or what is free. Now:
@@ -34,7 +33,7 @@ Application adoption and deployment evidence are tracked separately.
   - `priority: "background"` never asks a link that is refusing, here or in another app on the same machine (read from the shared usage log), and ends as `deferred` without spending a request;
   - `within: "link"` keeps a person's pick from being replaced, and a pick that is not in the chain ends the turn as `gone` instead of falling open; `fatal` stops a retry after something already ran and holds nothing against the link;
   - a turn nobody answered throws `TurnUnanswered` with `crowded`, `deferred` or `failed`, and when to try again.
-  Nothing existing changes: `complete()` and `completeStream()` are asked one link at a time from inside `attempt`.
+    Nothing existing changes: `complete()` and `completeStream()` are asked one link at a time from inside `attempt`.
 
 ## 1.42.0 — 2026-12-25
 
@@ -134,18 +133,18 @@ Application adoption and deployment evidence are tracked separately.
 ### Recorded release notes
 
 #### What's Changed
-* chore(deps): bump the minor-and-patch group across 1 directory with 5 updates by @dependabot[bot] in https://github.com/bitbaum/ai-kit/pull/83
-* chore(deps-dev): bump the minor-and-patch group with 4 updates by @dependabot[bot] in https://github.com/bitbaum/ai-kit/pull/84
-* feat(usage): what the budget numbers mean, defined once (1.21.0) by @catomean in https://github.com/bitbaum/ai-kit/pull/85
-* ci(publish): a merged version bump publishes itself by @catomean in https://github.com/bitbaum/ai-kit/pull/86
-* chore(deps-dev): bump the minor-and-patch group with 3 updates by @dependabot[bot] in https://github.com/bitbaum/ai-kit/pull/87
-* ci: cut scheduled CI minutes (CI audit) by @catomean in https://github.com/bitbaum/ai-kit/pull/88
-* Fix false private-network rejection of public article hosts by @catomean in https://github.com/bitbaum/ai-kit/pull/89
-* Preserve citation destinations when reading articles by @catomean in https://github.com/bitbaum/ai-kit/pull/90
-* Keep page navigation out of article analysis context by @catomean in https://github.com/bitbaum/ai-kit/pull/91
-* chore(deps-dev): bump the minor-and-patch group with 2 updates by @dependabot[bot] in https://github.com/bitbaum/ai-kit/pull/92
-* Fix fragmented and multiline SSE parsing by @catomean in https://github.com/bitbaum/ai-kit/pull/93
-* chore: add the fleet package template files this repo is missing (git-release.yml, release.yml) by @catomean in https://github.com/bitbaum/ai-kit/pull/94
 
+- chore(deps): bump the minor-and-patch group across 1 directory with 5 updates by @dependabot[bot] in https://github.com/bitbaum/ai-kit/pull/83
+- chore(deps-dev): bump the minor-and-patch group with 4 updates by @dependabot[bot] in https://github.com/bitbaum/ai-kit/pull/84
+- feat(usage): what the budget numbers mean, defined once (1.21.0) by @catomean in https://github.com/bitbaum/ai-kit/pull/85
+- ci(publish): a merged version bump publishes itself by @catomean in https://github.com/bitbaum/ai-kit/pull/86
+- chore(deps-dev): bump the minor-and-patch group with 3 updates by @dependabot[bot] in https://github.com/bitbaum/ai-kit/pull/87
+- ci: cut scheduled CI minutes (CI audit) by @catomean in https://github.com/bitbaum/ai-kit/pull/88
+- Fix false private-network rejection of public article hosts by @catomean in https://github.com/bitbaum/ai-kit/pull/89
+- Preserve citation destinations when reading articles by @catomean in https://github.com/bitbaum/ai-kit/pull/90
+- Keep page navigation out of article analysis context by @catomean in https://github.com/bitbaum/ai-kit/pull/91
+- chore(deps-dev): bump the minor-and-patch group with 2 updates by @dependabot[bot] in https://github.com/bitbaum/ai-kit/pull/92
+- Fix fragmented and multiline SSE parsing by @catomean in https://github.com/bitbaum/ai-kit/pull/93
+- chore: add the fleet package template files this repo is missing (git-release.yml, release.yml) by @catomean in https://github.com/bitbaum/ai-kit/pull/94
 
 **Full Changelog**: https://github.com/bitbaum/ai-kit/compare/v1.20.1...v1.21.4
