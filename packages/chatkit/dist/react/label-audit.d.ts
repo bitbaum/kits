@@ -9,6 +9,7 @@ export declare const CHAT_LABEL_DEFAULTS: {
     readonly codeBlock: import("./CodeBlock.js").CodeBlockLabels;
     readonly attachMenu: import("./AttachMenu.js").AttachMenuLabels;
     readonly voiceMode: import("./VoiceMode.js").VoiceModeLabels;
+    readonly liveVoice: import("./LiveVoice.js").LiveVoiceLabels;
     readonly modelSheet: import("./ModelSheet.js").ModelSheetLabels;
 };
 export type ChatLabelPart = keyof typeof CHAT_LABEL_DEFAULTS;

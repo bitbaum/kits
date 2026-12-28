@@ -30,6 +30,7 @@ import { DEFAULT_DICTATION_FIELD_LABELS } from "./DictationField.js";
 import { DEFAULT_MODEL_SHEET_LABELS } from "./ModelSheet.js";
 import { DEFAULT_THREAD_LABELS } from "./Thread.js";
 import { DEFAULT_VOICE_MODE_LABELS } from "./VoiceMode.js";
+import { DEFAULT_LIVE_VOICE_LABELS } from "./LiveVoice.js";
 
 /** Every part of the chat that has words, and the words it says by default. */
 export const CHAT_LABEL_DEFAULTS = {
@@ -42,6 +43,7 @@ export const CHAT_LABEL_DEFAULTS = {
   codeBlock: DEFAULT_CODE_BLOCK_LABELS,
   attachMenu: DEFAULT_ATTACH_MENU_LABELS,
   voiceMode: DEFAULT_VOICE_MODE_LABELS,
+  liveVoice: DEFAULT_LIVE_VOICE_LABELS,
   modelSheet: DEFAULT_MODEL_SHEET_LABELS,
 } as const;
 

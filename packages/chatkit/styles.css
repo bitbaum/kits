@@ -3539,6 +3539,23 @@ a.ck-turn-chip:hover {
   opacity: 1;
   animation: ck-spin 1s linear infinite;
 }
+/* A live call with the microphone muted: the orb goes still and grey.
+   After the rules for each phase, which it has to win over. */
+.ck-voicemode-orb[data-muted] {
+  border-color: var(--ck-line-2);
+  background: var(--ck-bg);
+}
+.ck-voicemode-orb[data-muted] .ck-voicemode-ring {
+  animation: none;
+  opacity: 0;
+}
+/* Under a live call: whose key pays, and about how much. */
+.ck-voicemode-note {
+  margin: 0 0 0.75rem;
+  color: var(--ck-fg-3);
+  font-size: 0.875rem;
+  text-align: center;
+}
 @keyframes ck-voicemode-ring {
   from {
     transform: scale(0.85);
@@ -3575,7 +3592,8 @@ a.ck-turn-chip:hover {
 }
 .ck-voicemode-foot {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
 }
 .ck-voicemode-end,
