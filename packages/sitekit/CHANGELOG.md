@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.15.0 — 2026-12-28
+
+- **`@bitbaum/sitekit/guide`: a walkthrough any product can have.** The product brings the text (a problem and up to five steps, each a task of the reader, what gets lost in it, and how the product helps); the package brings the rest. `GuideCard` (`/guide/react`) stands beside the real product, rings the part it is about, follows a reader who walks on alone and speaks if asked to. `GuideSteps` shows the same text as a page on a website, on the server. `sitekit-guide-voice` records it once with Piper, so playing it costs nothing. `guideProblems` is for the product's test: a renamed part, a changed sentence or a sixth step fails there and not in front of a customer. Colours and sizes are `--sk-guide-*` variables in `guide.css`; buttons can be the product's own classes. English and German words are included. Taken out of aoz-begleitung, its first user. Checked in Chromium at 390 and 1440 in `test/guide-browser.test.js`.
+
 ## 0.14.0 — 2026-12-26
 
 - **`@bitbaum/sitekit/health`: what `/api/health` answers, in one place.** `summariseHealth` (healthy = the database answers and people can sign in; a product's own parts are carried through, and `off` names every part that is switched off), `buildCommit`, `probeWithin` (a product's own table probe, with a time limit) and `healthResponse` (200 or 503, never cached). The product template wrote these forty lines into every product, 26 by the fleet's count on 2026-12-26; a product keeps only its probe. No React, no DOM: safe in a route.

@@ -269,3 +269,34 @@ button on phones instead of repeating the tab bar's destinations:
 <SiteMasthead appearance="application" tabBar navItems={nav} … />
 <SiteTabBar items={nav.map((n) => ({ ...n, icon: <SiteIcon name={n.icon} /> }))} … />
 ```
+
+## A walkthrough of the product
+
+One text for the card in the product, the page on the website and the voice.
+
+```ts
+import type { GuideSet } from '@bitbaum/sitekit/guide';
+
+export const GUIDES = {
+  coach: {
+    problem: 'Fifty people, and you have to remember who waits?',
+    work: 'You answer people and follow up until there is a result.',
+    steps: [
+      {
+        path: '/',
+        spot: 'next', // <section data-guide="next">
+        task: 'See who needs you first',
+        lost: 'Who has waited longest, across mail and notes.',
+        text: 'The start page names the one next step and why.',
+      },
+    ],
+  },
+} satisfies GuideSet;
+```
+
+- In the product: `<GuideCard guides offer label isHere go voice words end />` from
+  `@bitbaum/sitekit/guide/react` plus `@bitbaum/sitekit/guide.css`. `isHere` says
+  whether a step's page is open, `go` opens it; both are the product's router.
+- On the website: `<GuideSteps guide words picture />`.
+- The voice: `MODEL=voice.onnx sitekit-guide-voice src/guides.ts public/voice`.
+- In a test: `expect(guideProblems(GUIDES, { marked, spoken })).toEqual([])`.
