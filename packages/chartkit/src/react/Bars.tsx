@@ -40,9 +40,6 @@ export interface BarChartProps {
   labels?: { row?: string; value?: string; share?: string; note?: string; estimated?: string };
 }
 
-/** Labels longer than this get an ellipsis and carry the full text in `title`. */
-const LABEL_MAX = 28;
-
 /**
  * Horizontal ranked bars: label left, bar, value right. Rows are ranked —
  * largest first, no number last — whatever order they arrive in; a chart
@@ -124,7 +121,7 @@ export function BarChart({
               className="ck-bar-label"
               title={r.note ? `${r.label}: ${r.note}` : r.label}
             >
-              {truncate(r.label, LABEL_MAX)}
+              {r.label}
             </MaybeLink>
             <span className="ck-bar-track">
               {r.value !== null && max > 0 && (
