@@ -4,13 +4,14 @@
   "description": "Headless multi-participant message threads. Permission is participation, unread is per-person, and an AI can be a participant subject to the same visibility rules as everyone else.",
   "license": "MIT",
   "author": "Mao Nakamoto",
-  "homepage": "https://github.com/bitbaum/threadkit#readme",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/threadkit#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bitbaum/threadkit.git"
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/threadkit"
   },
   "bugs": {
-    "url": "https://github.com/bitbaum/threadkit/issues"
+    "url": "https://github.com/bitbaum/kits/issues"
   },
   "keywords": [
     "messaging",

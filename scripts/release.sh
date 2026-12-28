@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Release ONE package from this repo: raise its version, check it and every
-# package that uses it, commit, tag, push. The tag reaching GitLab.com is what
-# publishes it to npm (.gitlab-ci.yml) — no npm login on this machine.
+# package that uses it, commit, tag, push. The tag reaching GitHub is what
+# publishes it to npm (.github/workflows/publish.yml) — no npm login on this
+# machine.
 #
 #   scripts/release.sh <package-folder> <patch|minor|major|x.y.z>
 #   scripts/release.sh --pending      # list packages whose version is not on npm yet
 #
 # Replaces the 7 release workflows each old package repo carried. Run it from
-# a clean main. Needs a `gitlab` remote (the GitLab.com project that
-# publishes): `git remote add gitlab git@gitlab.com:bitbaum/kits.git`.
+# a clean main. With a `gitlab` remote the tag goes there too, for a package
+# that still trusts the GitLab job (.gitlab-ci.yml, the fallback).
 #
 # pnpm publish turns `workspace:^` into the real version range, so apps get
 # ordinary semver dependencies.
@@ -33,8 +34,6 @@ DIR="packages/$PKG"
 [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "release from main" >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "working tree is not clean" >&2; exit 1; }
 
-git remote get-url gitlab >/dev/null 2>&1 || { echo "no 'gitlab' remote — see the top of this file" >&2; exit 1; }
-
 NAME=$(node -p "require('./$DIR/package.json').name")
 ( cd "$DIR" && npm version "$BUMP" --no-git-tag-version >/dev/null )
 VER=$(node -p "require('./$DIR/package.json').version")
@@ -49,5 +48,5 @@ git add "$DIR/package.json" pnpm-lock.yaml
 git commit --quiet -m "release($PKG): $VER"
 git tag "$PKG-v$VER"
 git push --quiet origin main "$PKG-v$VER"
-git push --quiet gitlab main "$PKG-v$VER"
-echo "tagged $NAME@$VER — GitLab publishes it to npm in about a minute"
+if git remote get-url gitlab >/dev/null 2>&1; then git push --quiet gitlab main "$PKG-v$VER"; fi
+echo "tagged $NAME@$VER — GitHub publishes it to npm in a few minutes (gh run list -R bitbaum/kits --workflow publish.yml)"

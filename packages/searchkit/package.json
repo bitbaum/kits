@@ -5,7 +5,8 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bitbaum/searchkit.git"
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/searchkit"
   },
   "type": "module",
   "main": "./dist/index.js",
@@ -40,9 +41,9 @@
     "test": "node --test test/*.test.ts",
     "verify": "npm run type-check && npm run build && npm test"
   },
-  "homepage": "https://github.com/bitbaum/searchkit#readme",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/searchkit#readme",
   "bugs": {
-    "url": "https://github.com/bitbaum/searchkit/issues"
+    "url": "https://github.com/bitbaum/kits/issues"
   },
   "packageManager": "pnpm@11.25.0",
   "devDependencies": {

@@ -4,13 +4,14 @@
   "description": "The fleet's one email layer: Resend over raw fetch by default, or the app's own mail server over SMTP, one HTML layout with dark mode and a plain-text twin, signed one-click unsubscribe, honest never-throwing results, sandbox/placeholder guards, and the shared-sender convention encoded once.",
   "license": "MIT",
   "author": "Mao Nakamoto",
-  "homepage": "https://github.com/bitbaum/mail-kit#readme",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/mail-kit#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bitbaum/mail-kit.git"
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/mail-kit"
   },
   "bugs": {
-    "url": "https://github.com/bitbaum/mail-kit/issues"
+    "url": "https://github.com/bitbaum/kits/issues"
   },
   "keywords": [
     "email",
