@@ -5,6 +5,7 @@ import { mountMessengerFixture } from "./messenger.js";
 import { mountVoiceFixture } from "./voice.js";
 import { mountModelFixture } from "./model.js";
 import { mountCornerFixture } from "./corner.js";
+import { mountGroupFixture } from "./group.js";
 import { mountStatesFixture } from "./states.js";
 // The visual check: every part of the chat on one page, in light and dark.
 // `pnpm run demo` builds demo/dist/; open demo/index.html. Screenshot it at
@@ -422,3 +423,4 @@ mountVoiceFixture();
 mountModelFixture();
 mountStatesFixture();
 mountCornerFixture();
+mountGroupFixture();

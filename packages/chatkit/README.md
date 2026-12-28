@@ -166,8 +166,38 @@ What it owns, so no product writes it again:
 
 **The transport** is the product's one job: `(turn) => Promise<answer>`.
 `turn` is `{ conversationId, temporary, text, attachments, history, signal,
-update }`; call `update({ text, status, steps })` as the answer streams (the
+update, answer, retry, answered }`; call `update({ text, status, steps })` as the answer streams (the
 whole text each time); throw for a failed turn.
+
+**Several voices answer one message** (a group of bots, an agent and its
+reviewer): give each finished answer through `turn.answer`, with its
+`speaker`, and resolve with nothing. Each is its own message in the thread,
+kept like any answer; the line that is being written starts again for the
+next voice.
+
+```tsx
+transport={async ({ text, update, answer, retry, answered }) => {
+  const has = new Set(answered.map((m) => m.speaker?.id));
+  for (const bot of members.filter((b) => !has.has(b.id))) {
+    update({ speaker: bot, status: `${bot.name} is writing` });
+    try {
+      answer({ content: await ask(bot, text), speaker: bot });
+    } catch {
+      answer({ content: "", failed: true, failure: { message: `${bot.name} could not answer.` }, speaker: bot });
+    }
+  }
+}}
+```
+
+A voice that fails says so under its own name and the others go on. When the
+turn ends on a failed voice, the thread offers "Try again": the transport is
+called once more with `retry: true` and `answered`, the answers this message
+already has, so a group goes on from there and nobody answers twice. A turn
+that ends with no answer at all is a failed turn. `single` is for the chat
+that has one conversation and no others (the group itself): no chat list, no
+New chat, no Temporary chat, and no rename or delete in the header (those are
+the product's). `demo/group.html` shows it; `test/browser-group.mjs` drives
+it at 390 and 1440 px.
 
 **The store** is an adapter — six methods, and `pin(id, pinned)` where a pin
 can be kept (without it the list offers none), `ConversationStore`:
