@@ -83,6 +83,7 @@ case "$1" in
   view)
     key="${2//\//_}"
     [ -f "$S/seen/$key" ] && { echo "${2##*@}"; exit 0; }
+    [ -f "$S/slow" ] && exit 0
     if [ -f "$S/sent/$key" ]; then
       echo x >>"$S/sent/$key"
       [ "$(wc -l <"$S/sent/$key")" -ge 3 ] && mv "$S/sent/$key" "$S/seen/$key" && echo "${2##*@}"
@@ -115,7 +116,7 @@ publish() {
   rm -rf "$FAKE/npm"; mkdir -p "$FAKE/npm/seen" "$FAKE/npm/sent" "$FAKE/npm/mode"; : >"$FAKE/npm/calls.log"
   local env=()
   for arg in "$@"; do
-    case "$arg" in mode/*) echo "${arg#*=}" >"$FAKE/npm/${arg%%=*}" ;; seen/*) : >"$FAKE/npm/$arg" ;; *) env+=("$arg") ;; esac
+    case "$arg" in mode/*) echo "${arg#*=}" >"$FAKE/npm/${arg%%=*}" ;; seen/*) : >"$FAKE/npm/$arg" ;; slow) : >"$FAKE/npm/slow" ;; *) env+=("$arg") ;; esac
   done
   local rc=0
   OUT=$(cd "$REPO" && env -i PATH="$FAKE/bin:$PATH" HOME="$HOME" FAKE_NPM="$FAKE/npm" PUBLISH_RESULT="$FAKE/npm/result.tsv" PUBLISH_PACKAGES="$folders" "${env[@]}" bash "$SCRIPT" 2>&1) || rc=$?
@@ -156,6 +157,11 @@ check "and the other as published" noted "published still @test/still 2.0.0"
 
 publish "GitLab: the same failure names the other script" 1 "" CI_COMMIT_TAG=alpha-v1.1.0 mode/alpha=needauth
 check "the script for GitLab" said "scripts/trust-gitlab.sh alpha"
+
+publish "npm took it and does not show it within ten minutes: the run is red" 1 "alpha" "${ON_GITHUB[@]}" slow
+check "and says which" said "@test/alpha@1.1.0 not visible on npm after 10 min"
+check "it waited sixty times" waits 60
+check "it is noted as sent, not as failed" noted "sent alpha @test/alpha 1.1.0"
 
 publish "another run published it first: that is the aim, not a failure" 0 "alpha" "${ON_GITHUB[@]}" mode/alpha=duplicate
 check "and said so" said "@test/alpha@1.1.0 is on npm: another run published it"

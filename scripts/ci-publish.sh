@@ -49,8 +49,9 @@ manifest() { node -p "require('./packages/$1/package.json').$2"; }
 
 # What became of each package, one line each, for the job that tells the
 # owner (scripts/publish-report.mjs): published, already (on npm), trust (npm
-# does not trust this job for it), failed (anything else). Written only when
-# the workflow names a file for it.
+# does not trust this job for it), sent (npm took it and does not show it
+# yet), failed (anything else). Written only when the workflow names a file
+# for it.
 note() { [ -z "${PUBLISH_RESULT:-}" ] || printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >>"$PUBLISH_RESULT"; }
 
 targets=()
@@ -149,8 +150,9 @@ done
 # npm answers "being processed" first; a version shows up within minutes.
 # Waited for once, for all of them together: one after the other, four
 # packages kept a run busy for 17 minutes, and the release pushed meanwhile
-# waited behind it (2026-12-28).
-for i in $(seq 1 30); do
+# waited behind it (2026-12-28). Ten minutes: five were not enough for
+# chatkit 0.71.0 the same day, which was there a little later.
+for i in $(seq 1 60); do
   [ ${#sent[@]} -gt 0 ] || break
   still=()
   for s in "${sent[@]}"; do
@@ -162,6 +164,8 @@ for i in $(seq 1 30); do
 done
 for s in "${sent[@]}"; do
   read -r name ver pkg <<<"$s"
-  echo "$name@$ver not visible on npm after 5 min"; note failed "$pkg" "$name" "$ver"; rc=1
+  # npm took it. That it is not shown yet is not a failed publish, and is
+  # noted as its own thing: the job that tells the owner waits for it longer.
+  echo "$name@$ver not visible on npm after 10 min"; note sent "$pkg" "$name" "$ver"; rc=1
 done
 exit $rc
