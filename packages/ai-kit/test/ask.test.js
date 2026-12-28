@@ -292,6 +292,42 @@ test("every link asked is written down with who asked, what for, and whether som
   );
 });
 
+test("an error for a call that asked nobody says so, and does not send the reader looking for a key", async () => {
+  const c = clock();
+  const m = createTurnMemory({ now: c.now });
+  const refused = (link, retryAfter) =>
+    new LinkFailure(link, "429 try again", { status: 429, kind: "capacity", retryAfter });
+  m.failed(big, refused(big, 60));
+  m.failed(small, refused(small, 9));
+  const calls = [];
+  const fetchImpl = fakeFetch({ big: ok("from big"), small: ok("from small") }, calls);
+  const base = { ...said, memory: m, now: c.now, messages: question, fetchImpl };
+
+  const job = await ask({ ...base, chain: [big, small], priority: "background" }).catch((e) => e);
+  assert.equal(job.reason, "deferred");
+  assert.equal(
+    job.message,
+    "No link was asked: nobody waits for this call, and the links are at their limit or were just refused elsewhere." +
+      ` The first is back at ${new Date(c.now() + 9000).toISOString()}.`,
+  );
+  assert.deepEqual(calls, []);
+
+  // A server without any link is the one case the inherited text is true of.
+  const none = await ask({ ...base, chain: [] }).catch((e) => e);
+  assert.equal(none.reason, "failed");
+  assert.match(none.message, /every provider is missing its key/);
+
+  // And links that were asked and failed are named, as before.
+  const all = await ask({
+    ...base,
+    memory: createTurnMemory({ now: c.now }),
+    chain: [big],
+    fetchImpl: fakeFetch({ big: err(500, "boom") }),
+  }).catch((e) => e);
+  assert.equal(all.reason, "failed");
+  assert.match(all.message, /^All 1 link\(s\) failed — groq\/big: /);
+});
+
 test("when every link refuses, the error says the allowance is taken and when the first is back", async () => {
   const c = clock();
   const m = createTurnMemory({ now: c.now });
