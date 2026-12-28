@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.0.3 — 2026-12-28
+
+- The package names the repository it lives in: `repository`, `homepage` and `bugs` in `package.json` lead to bitbaum/kits and this folder, where they named the repository it was moved from. This version is published from GitHub, signed with where it was built (provenance). No code change.
+
 ## 1.0.2 — 2026-11-21
 
 - Published from GitLab to complete its trusted publishing (no npm login needed for releases from now on). No code change.

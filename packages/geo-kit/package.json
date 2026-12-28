@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/geo-kit",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Versioned, on-demand geography resources and sourced boundary assertions for web applications, and a Canvas 2D renderer for them (globe or map).",
   "author": "BitBaum",
   "homepage": "https://github.com/bitbaum/kits/tree/main/packages/geo-kit#readme",
