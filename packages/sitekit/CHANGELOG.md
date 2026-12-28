@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.16.2 — 2026-12-28
+
+- **Fix: the folded points of a walkthrough step show that they open.** On a phone `points` are folded behind one line, and that line had no arrow, so it read as a heading with nothing under it. Seen in aoz-begleitung's phone pictures.
+
 ## 0.16.1 — 2026-12-28
 
 - **Fix: a card's link may lead to a page of the same site.** The message said a link may start with `/`, and the rule refused it, so `/compare` on a card failed. Found by klangy, whose front page has such cards.
