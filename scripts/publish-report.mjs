@@ -35,6 +35,10 @@ const AUTHOR = 'github-actions[bot]'
 const REGISTRY = 'https://registry.npmjs.org'
 const WORKFLOW = 'publish.yml'
 
+// What ci-publish.sh noted for a package that did not get there, and the
+// kind of trouble that is.
+const WHY = { trust: 'trust', failed: 'other', sent: 'sent' }
+
 const idOf = (s) => (s.why === 'run' ? 'the publish run' : `${s.name}@${s.version}`)
 
 // One line of the issue for one stuck thing: what it is, and what to do.
@@ -48,6 +52,8 @@ export function line(s, repo) {
     return `${what}: npm does not trust the GitHub job for it yet. On the laptop, in kits: \`scripts/trust-github.sh ${s.folder}\`, then ${start}.`
   if (s.why === 'unpublished')
     return `${what}: no publish run is under way for it. See [the publish runs](${run}), and start one: ${start}.`
+  if (s.why === 'sent')
+    return `${what}: npm took it and does not show it. See [the run](${s.run}); if it stays missing, start another: ${start}.`
   return `${what}: the publish failed. See [the run](${s.run}).`
 }
 
@@ -97,16 +103,14 @@ export async function stuckNow({ results, outcome, before, packages, onNpm, busy
   const found = new Map()
   for (const s of before) found.set(idOf(s), s)
   for (const r of results) {
-    if (r.state !== 'trust' && r.state !== 'failed') continue
+    if (!WHY[r.state]) continue
     if (!current.has(r.name)) continue
-    const s = { folder: r.folder, name: r.name, version: r.version, why: r.state === 'trust' ? 'trust' : 'other', run: runUrl }
+    const s = { folder: r.folder, name: r.name, version: r.version, why: WHY[r.state], run: runUrl }
     found.set(idOf(s), s)
   }
   // A run that failed and named no package: the run itself is what is wrong,
   // until one goes through.
-  const named = results.some(
-    (r) => (r.state === 'trust' || r.state === 'failed') && current.has(r.name)
-  )
+  const named = results.some((r) => WHY[r.state] && current.has(r.name))
   if (outcome === 'success') found.delete('the publish run')
   else if (outcome === 'failure' && !named) found.set('the publish run', { why: 'run', run: runUrl })
 
@@ -146,6 +150,11 @@ export async function report({
   fetch = globalThis.fetch,
   now = new Date(),
   log = console.log,
+  // How long a version npm took may stay unseen before it is called stuck:
+  // this many looks, this far apart. Ten minutes more than the publish run
+  // already waited.
+  patience = 20,
+  pause = () => new Promise((resolve) => setTimeout(resolve, 30_000)),
 }) {
   const runUrl = `https://github.com/${repo}/actions/runs/${runId}`
   const token = env.GH_TOKEN ?? env.GITHUB_TOKEN
@@ -175,6 +184,17 @@ export async function report({
   const busy = runs
     ? runs.some((r) => String(r.id) !== String(runId) && r.status !== 'completed')
     : true
+  // npm took a version and did not show it within the run's ten minutes:
+  // that is npm being slow far more often than a version being lost, and a
+  // message for it would be a false alarm (chatkit 0.71.0 was there minutes
+  // after its run went red). Looked for again, for a while, before deciding.
+  for (const r of results.filter((r) => r.state === 'sent')) {
+    for (let look = 0; look < patience; look++) {
+      answers.delete(`${r.name}@${r.version}`)
+      if ((await onNpm(r.name, r.version)) === true) break
+      if (look < patience - 1) await pause()
+    }
+  }
   const issue = await alert.findAlert({ repo, title: TITLE, author: AUTHOR, env, fetch })
   const before = alert.recordedState(issue?.body)?.stuck ?? []
   const stuck = await stuckNow({ results, outcome, before, packages, onNpm, busy, runUrl })

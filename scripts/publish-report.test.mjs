@@ -73,6 +73,7 @@ const run = (w, lines, more = {}) =>
     fetch: w.fetch,
     now: NOON,
     log: (line) => w.said.push(line),
+    pause: async () => w.pause?.(),
     ...more,
   })
 const NO_TRUST = 'trust\talpha\t@test/alpha\t1.1.0'
@@ -220,6 +221,28 @@ test('a run that failed before it reached a package is told once, and cleared by
   assert.equal(w.sent.length, 1)
   await run(w, ['already\tbeta\t@test/beta\t2.0.0'])
   assert.equal(w.issues[0].state, 'closed')
+})
+
+test('npm took a version and shows it a little later: nobody is told, and no issue is opened', async () => {
+  const w = world({ npm: without('@test/alpha') })
+  let waited = 0
+  // It appears while the job waits for it, at the third look.
+  w.pause = () => {
+    if (++waited === 2) w.npm.add('@test/alpha@1.1.0')
+  }
+  const did = await run(w, ['sent\talpha\t@test/alpha\t1.1.0'], { outcome: 'failure' })
+  assert.equal(waited, 2)
+  assert.deepEqual([did.stuck.length, w.issues.length, w.sent.length], [0, 0, 0])
+})
+
+test('npm took a version and never shows it: after the wait it is stuck, and said so', async () => {
+  const w = world({ npm: without('@test/alpha') })
+  let waited = 0
+  w.pause = () => void waited++
+  await run(w, ['sent\talpha\t@test/alpha\t1.1.0'], { outcome: 'failure' })
+  assert.equal(waited, 19, 'twenty looks, nineteen waits between them')
+  assert.match(w.issues[0].body, /^- \*\*@test\/alpha 1\.1\.0\*\*: npm took it and does not show it\. See \[the run\]/m)
+  assert.equal(w.sent[0].text, 'Not on npm: @test/alpha 1.1.0. The issue says what to do.')
 })
 
 test('nothing stuck and no issue: nothing is written and nobody is told', async () => {

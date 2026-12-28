@@ -106,7 +106,9 @@ jobs:
     needs: publish
     if: always() && (needs.publish.result == 'failure' || needs.publish.outputs.result != '')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Up to ten of these minutes are waiting for a version npm took and does
+    # not show yet, before that is called stuck.
+    timeout-minutes: 20
     permissions:
       contents: read
       issues: write
