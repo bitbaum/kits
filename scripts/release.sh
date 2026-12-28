@@ -20,12 +20,9 @@ cd "$ROOT"
 published() { npm view "$1@$2" version 2>/dev/null || true; }
 
 if [ "${1:-}" = "--pending" ]; then
-  for dir in packages/*/; do
-    name=$(node -p "require('./${dir}package.json').name")
-    ver=$(node -p "require('./${dir}package.json').version")
-    [ -n "$(published "$name" "$ver")" ] || echo "$name@$ver is not on npm"
-  done
-  exit 0
+  # Read from the registry itself, all at once (scripts/trust.sh): two
+  # seconds, where asking npm about each package took about a minute.
+  exec scripts/trust.sh --to github --list
 fi
 
 PKG="${1:?package folder, e.g. listkit}"; BUMP="${2:?patch|minor|major|x.y.z}"

@@ -70,28 +70,36 @@ Playwright's Chromium: `pnpm --dir packages/chartkit exec playwright install chr
   runs the same script and publishes it some twenty minutes after the merge.
   The two cannot publish one version twice. `.gitlab-ci.yml` and the mirror
   retire once every package trusts GitHub.
-- **Moving a package is one command and one tap**, right before it releases.
-  With no argument the script takes the packages whose version is not on npm
-  yet, on one sign-in with the security key (tick "skip for 5 minutes"; once
-  per computer, before it: `npx -y npm@12 login --auth-type=web`). The second
-  line then publishes them:
+- **Moving a package is one command, one tap of the security key, and under
+  a minute**, right before it releases. With no argument the script takes the
+  packages whose version is not on npm yet. It says how many before it asks
+  for the key, asks once (tick "skip for 5 minutes"), and then makes one call
+  for each package. The second line publishes them:
 
   ```sh
   scripts/trust-github.sh
   gh workflow run publish.yml -R bitbaum/kits -f packages="bip-kit sitekit"
   ```
 
+  Everything that needs no key happens before the sign-in: which packages are
+  waiting is read from the registry in about two seconds, and npm 12 is
+  fetched once and kept (the first run on a computer spends some fifteen
+  seconds on that, before the key). The first run of this on 2026-12-28 took
+  nine minutes and asked for the key many times; that is what the order of
+  work is for. If npm asks again all the same, the run stops, says which
+  packages are done, and the same command then does only the rest.
+
   The timing matters: npm drops a new trust that has not published within 2
   days, so `scripts/trust-github.sh --all` is for a day on which every
-  package is released. What a package trusted before is left in place; if
-  npm refuses a second trust, the old one is replaced, and only for a package
-  that is about to publish (`scripts/trust.sh` says the rest).
+  package is released. What a package trusted before is left in place, and
+  nothing is taken away without `--only` (`scripts/trust.sh` says the rest).
+  Once per computer, before any of it: `npx -y npm@12 login --auth-type=web`.
 - **By hand, still:** `scripts/release.sh listkit patch` raises the version,
   checks the package and its dependents, tags `listkit-v0.2.3` and pushes the
   tag; the tag publishes that one package. A version that a merge did not
   change (one whose publish failed) needs no tag: the `gh workflow run` line
   above publishes the version a package has now. Versions not on npm yet are
-  listed by `scripts/release.sh --pending`.
+  listed by `scripts/trust-github.sh --list`, with no sign-in.
 - **The one case that always needs the owner: a brand-new package**, because
   npm trusts only a package that already exists. Avoid it: a new kit starts
   as a subpath export of the nearest existing package
