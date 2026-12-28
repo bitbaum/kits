@@ -98,7 +98,7 @@ let fallbackStore = null;
  * `store` that keeps chats (or nothing: the device then keeps them) — plus
  * its words. Everything a person sees and does is the same in every product.
  */
-export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStore, placeholder = "Ask anything", name = "", makeTitle, starters, startersTitle, empty, composer, thread, footnote, fill = "viewport", expandable = false, onExpandedChange, temporaryChats = true, onShare, conversationId, onConversationChange, rememberKey = "ck-chat:open", search, talk, headerStart, headerEnd, locale, railQuery = "(min-width: 64rem)", labels: labelOverrides, className, initialMessage, deepLinkParam, deepLinkAutoSend = false, stopKeepsPartial, failureMessage, onTemporaryEnd, chipsFor, historySlot, historyEmpty, hostList = false, onListChange, }, ref) {
+export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStore, placeholder = "Ask anything", name = "", makeTitle, starters, startersTitle, empty, composer, thread, footnote, fill = "viewport", expandable = false, onExpandedChange, temporaryChats = true, onShare, conversationId, onConversationChange, rememberKey = "ck-chat:open", search, talk, headerStart, headerEnd, locale, railQuery = "(min-width: 64rem)", labels: labelOverrides, className, initialMessage, deepLinkParam, deepLinkAutoSend = false, stopKeepsPartial, failureMessage, onTemporaryEnd, chipsFor, historySlot, historyEmpty, hostList = false, single = false, onListChange, }, ref) {
     const labels = {
         ...DEFAULT_CHAT_APP_LABELS,
         ...labelOverrides,
@@ -283,8 +283,10 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
     }, [expanded]);
     useViewportHeight(rootRef, fill === "viewport" || expanded);
     const railWide = useMediaQuery(railQuery);
-    // A host-drawn list: neither rail nor drawer, as if always wide.
-    const wide = hostList || railWide;
+    // A host-drawn list, or one conversation with no list at all: neither rail
+    // nor drawer, as if always wide.
+    const noList = hostList || single;
+    const wide = noList || railWide;
     // `app.busyIds` is a new Set every render: the effect keys on its members,
     // so a host that stores the list in state does not render forever.
     const listChange = useRef(onListChange);
@@ -336,7 +338,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
     const [renaming, setRenaming] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const menu = [];
-    if (temporaryChats)
+    if (temporaryChats && !single)
         menu.push({
             label: labels.temporary,
             checked: app.temporary,
@@ -347,7 +349,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
             label: labels.share,
             onSelect: () => onShare({ id: app.activeId, title, messages: app.messages }),
         });
-    if (inStored) {
+    if (inStored && !single) {
         if (app.pin)
             menu.push({
                 label: current.pinned ? labels.unpin : labels.pin,
@@ -365,7 +367,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
                     }, children: _jsx("input", { name: "title", defaultValue: current.title, "aria-label": labels.renameField, autoFocus: true, onBlur: (e) => e.currentTarget.form?.requestSubmit(), onKeyDown: (e) => {
                             if (e.key === "Escape")
                                 setRenaming(false);
-                        } }) })) : (_jsxs(_Fragment, { children: [_jsxs("span", { className: "ck-app-title-text", children: [app.temporary && _jsx(IconGhost, {}), _jsx("span", { className: "ck-truncate", children: title })] }), app.temporary && _jsx("span", { className: "ck-app-title-note", children: labels.temporaryNote })] })) }), headerEnd, talk && (_jsx("button", { type: "button", className: "ck-glass ck-app-icon ck-app-talk", "aria-label": labels.talk, title: labels.talk, onClick: () => setTalking(true), children: _jsx(IconWaveform, {}) })), expandable && (_jsx("button", { type: "button", className: "ck-glass ck-app-icon ck-app-expand", "aria-label": expanded ? labels.collapse : labels.expand, title: expanded ? labels.collapse : labels.expand, "aria-pressed": expanded, onClick: () => setExpanded(!expanded), children: expanded ? _jsx(IconCollapse, {}) : _jsx(IconExpand, {}) })), _jsx("button", { type: "button", className: "ck-glass ck-app-icon", "aria-label": labels.newChat, title: labels.newChat, onClick: app.newChat, children: _jsx(IconNewChat, {}) }), menu.length > 0 && _jsx(HeaderMenu, { label: labels.more, items: menu })] }));
+                        } }) })) : (_jsxs(_Fragment, { children: [_jsxs("span", { className: "ck-app-title-text", children: [app.temporary && _jsx(IconGhost, {}), _jsx("span", { className: "ck-truncate", children: title })] }), app.temporary && _jsx("span", { className: "ck-app-title-note", children: labels.temporaryNote })] })) }), headerEnd, talk && (_jsx("button", { type: "button", className: "ck-glass ck-app-icon ck-app-talk", "aria-label": labels.talk, title: labels.talk, onClick: () => setTalking(true), children: _jsx(IconWaveform, {}) })), expandable && (_jsx("button", { type: "button", className: "ck-glass ck-app-icon ck-app-expand", "aria-label": expanded ? labels.collapse : labels.expand, title: expanded ? labels.collapse : labels.expand, "aria-pressed": expanded, onClick: () => setExpanded(!expanded), children: expanded ? _jsx(IconCollapse, {}) : _jsx(IconExpand, {}) })), !single && (_jsx("button", { type: "button", className: "ck-glass ck-app-icon", "aria-label": labels.newChat, title: labels.newChat, onClick: app.newChat, children: _jsx(IconNewChat, {}) })), menu.length > 0 && _jsx(HeaderMenu, { label: labels.more, items: menu })] }));
     const above = deleting && current ? (_jsxs("div", { className: "ck-app-confirm", role: "group", "aria-label": labels.deleteAsk(title), children: [_jsx("p", { children: labels.deleteAsk(title) }), _jsxs("div", { className: "ck-history-pair", children: [_jsx("button", { type: "button", className: "ck-history-danger", onClick: () => {
                             setDeleting(false);
                             void app.remove(current.id);
@@ -392,7 +394,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
         cls.push("ck-app-wide");
     if (className)
         cls.push(className);
-    return (_jsxs("div", { ref: rootRef, className: cls.join(" "), children: [hostList ? null : wide ? (_jsx("aside", { className: "ck-app-rail", children: history })) : (_jsx("dialog", { ref: drawerRef, className: "ck-app-drawer", "aria-label": labels.chats, onClose: () => setDrawerOpen(false), onClick: (e) => {
+    return (_jsxs("div", { ref: rootRef, className: cls.join(" "), children: [noList ? null : wide ? (_jsx("aside", { className: "ck-app-rail", children: history })) : (_jsx("dialog", { ref: drawerRef, className: "ck-app-drawer", "aria-label": labels.chats, onClose: () => setDrawerOpen(false), onClick: (e) => {
                     if (e.target === e.currentTarget)
                         setDrawerOpen(false);
                 }, children: drawerOpen && _jsx("div", { className: "ck-app-drawer-panel", children: history }) })), _jsx(ChatScreen, { fill: "parent", className: "ck-app-screen", header: header, composer: dock, footnote: footnote, renderers: thread?.renderers, children: _jsx(ChatThread, { messages: app.messages, loading: app.loading, live: app.live, stopped: app.stopped, onStop: app.stop, unanswered: unanswered, onRetry: lastFailed || app.stopped || unanswered ? app.retry : undefined, onReply: (text) => void app.send(text), renderLink: thread?.renderLink, renderFooter: renderFooter
@@ -401,7 +403,7 @@ export const ChatApp = forwardRef(function ChatApp({ transport, store: givenStor
                             send: (text, options) => void app.send(text, [], options),
                             fill: (text) => fillBox(text),
                         })
-                        : undefined, renderBefore: thread?.renderBefore, readFromQuestion: thread?.readFromQuestion, speaker: thread?.speaker, share: thread?.share, onFeedback: onFeedback ? (f) => onFeedback({ ...f, conversationId: app.stored }) : undefined, labels: thread?.labels, empty: empty ??
+                        : undefined, renderBefore: thread?.renderBefore, readFromQuestion: thread?.readFromQuestion, showSpeakers: thread?.showSpeakers, speaker: thread?.speaker, share: thread?.share, onFeedback: onFeedback ? (f) => onFeedback({ ...f, conversationId: app.stored }) : undefined, labels: thread?.labels, empty: empty ??
                         (starters && starters.length > 0 ? (_jsx(ChatStarters, { starters: starters, title: startersTitle, onPick: (text) => void app.send(text) })) : (_jsx("div", { className: "ck-starters", children: startersTitle && _jsx("div", { className: "ck-starters-title", children: startersTitle }) }))), children: typeof thread?.after === "function" ? thread.after(app.messages) : thread?.after }, app.activeId ?? (app.temporary ? "temporary" : "new")) }), talk && (_jsx(VoiceMode, { open: talking, onClose: endTalk, name: name || undefined, onTurn: speakTurn, dictation: typeof composer?.voice === "object" ? composer.voice : undefined, speaker: talkOptions.speaker, labels: talkOptions.labels }))] }));
 });
 /** The wire shape only: a preview URL never leaves the page. */

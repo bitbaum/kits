@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.68.0 — 2026-12-28 — several voices answer one message
+
+A group of bots in OrangeCat could not sit on `ChatApp`: a transport resolves with one answer, and a group answers one message three times. So the group kept a chat frame of its own, without the chat list's manners, Retry, the queue or the Talk button, and every fix to `ChatApp` passed it by.
+
+- **`turn.answer(message)`**: one finished answer while the turn goes on. Each is its own message in the thread, with its `speaker`, stored like any answer; the line being written starts again for the next voice. The transport resolves with the last answer or with nothing. One returned string still is one answer: nothing changes for a chat with one voice.
+- **A voice that could not answer** is `answer({ content: "", failed: true, failure, speaker })`: its failed line stands under its own name and the others go on. A turn that ends on such a line offers "Try again"; one that ends with no answer at all is a failed turn, never silence.
+- **`turn.retry` and `turn.answered`**: on "Try again" the transport is told so, and is given the answers the message already has. A group goes on from there: nobody answers twice. A retry that finds every voice already answered adds nothing, and is not a failure.
+- **`<ChatApp single />`**: one conversation and no others. No chat list, no New chat, no Temporary chat, no rename or delete in the header (the product's own details screen has them). `conversationId` names the conversation.
+- **`thread.showSpeakers`** on `ChatApp`, passed to `ChatThread`: say who speaks also while only one voice has answered yet.
+- A half answer kept by Stop keeps the name of the voice that was writing it.
+- Checked in a real browser at 390 and 1440 px (`test/browser-group.mjs`, `demo/group.html`): three voices under their names, still there after a reload, a failed voice and its retry, a turn nobody answered, and one returned string.
+
 ## 0.67.1 — 2026-12-26 — the corner is narrow on a wide screen too
 
 - The chips of an answer's sources ran past the edge of the corner panel: they shrink to it now, and a source's number no longer breaks in two.

@@ -122,6 +122,9 @@ export type ChatAppProps = {
         }) => ReactNode;
         /** A long answer stays at its beginning; see ChatThread. */
         readFromQuestion?: boolean;
+        /** Say who speaks above each answer; see ChatThread. Default: when more
+         *  than one speaker appears in the thread. */
+        showSpeakers?: boolean;
         /** After the last turn, inside the thread (a pending action, a picker). */
         after?: ReactNode | ((messages: readonly ChatMessageData[]) => ReactNode);
         renderers?: RichRenderers;
@@ -222,6 +225,14 @@ export type ChatAppProps = {
      *  Read the list from `onListChange`; open and start chats through the
      *  handle (`openConversation`, `newChat`). Default false. */
     hostList?: boolean;
+    /**
+     * One conversation and no others: a group, a room, a thread under a thing.
+     * `conversationId` names it and the store answers for it. There is no chat
+     * list, no New chat and no Temporary chat here, and renaming or deleting it
+     * is the product's (its own details screen), not this header's menu.
+     * Default false.
+     */
+    single?: boolean;
     /** The chat list as it changes: rows, load state, the open chat and the
      *  chats with a turn running. Called on every change, `hostList` or not. */
     onListChange?: (list: ChatListState) => void;
