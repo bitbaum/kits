@@ -647,6 +647,55 @@ they have none in common, one leaves before the other comes. The same way over i
 twice in a row. Nothing in it makes a sound: an app carries the plan out, proposes it, or
 explains it. `howOver` says how to go over to a record somebody chose.
 
+### Eleven ways over, as a list
+
+```ts
+plan.ways; // other ways to the same record, the next best first
+waysFor(a, b, fit, { play: 0.8 }); // [{ way: { style: "chase", bars: 2, why: "chase" }, value: 0.83 }, …]
+```
+
+The ways stand in one table (`ways.ts`): what each needs, what speaks for it anywhere, for what
+kind of change, and in the case at hand. The one with the most in its favour is taken.
+
+| why      | on the desk     | what happens                                                        | needs                    |
+| -------- | --------------- | ------------------------------------------------------------------- | ------------------------ |
+| `swap`   | `bass`, 16 bars | the basses change hands half way                                    | one step                 |
+| `stems`  | `stems`, 16     | the drums change hands on the bar, the music half way               | one step, parts apart    |
+| `climb`  | `rise`, 4       | the old one builds up and breaks loose into the new one             | one step                 |
+| `sink`   | `filter`, 8     | the old one sinks away under the new one                            | one step                 |
+| `hit`    | `cut`           | on the one of a bar the new one stands there                        | one step                 |
+| `throw`  | `spin`          | thrown back                                                         | one step                 |
+| `chase`  | `chase`, 2      | beat for beat the one, then the other                               | one step, `play` ≥ 0.4   |
+| `trail`  | `echo`, 2       | the old one leaves in its own echo                                  | two clocks               |
+| `brake`  | `brake`, a bar  | the old one runs down like a record whose power is cut              | two clocks               |
+| `veil`   | `fade`, 8       | nothing is struck that could fall out of time                       | no beat to keep          |
+| `breath` | `cut`           | it was composed to end, and is left to                              | no beat, an ending       |
+
+`stems` is the way for two records that each have a harmony: there are never two drummers and
+never two harmonies, so notes that would rub are never heard together. A desk that cannot take
+a record apart says `cannot: ["stems"]`. `play` (0 by the book, 1 anything for the fun of it,
+0.3 where nobody said) lets the surprising ways in.
+
+### A level that is held, and a change of kind that is told
+
+```ts
+chooseNext(a, pool, { matcher, level: 0.6 }); // the room stays so awake: the set does not breathe
+chooseNext(a, pool, { matcher, keep: true }); // as long as there is any of this kind of music
+plan.next.crosses; // { from: "Techno", to: "Dubstep" }: say it before it happens
+```
+
+### Playing with a record
+
+```ts
+tricksFor(heard, { from, to: plan.leave.at, play: 0.5 });
+// [{ at: 122.9, beats: 2, pad: "stutter", much: 0.6, why: "into" }, { at: 185.3, beats: 3, pad: "echo", why: "rings" }]
+```
+
+Nothing is done at random. Where a phrase is at least 2 dB louder than the one before, the
+record stumbles into it; where it is as much quieter, its last stroke rings into the quiet;
+where nothing changed for sixteen bars, it gets air. How often is for `play` to say, and never
+two phrases in a row below 0.75.
+
 ## A set for a place and an hour
 
 ```ts

@@ -528,3 +528,59 @@ test("desk: what is done is written down while it records", () => {
   assert.deepEqual(said[1], { t: 3, control: "a.high", value: -1 });
   assert.deepEqual(asked, ["record:true", "record:false"]);
 });
+
+test("desk: stems change hands, the drums on the bar and the music half way", () => {
+  const { desk, parts, over, key, wait } = rig();
+  key("KeyA");
+  wait(4.4);
+  assert.ok(desk.go(1, { style: "stems", bars: 4 }));
+  wait(desk.state().going!.startsIn + 1);
+  // the old one's music over the new one's drums
+  assert.deepEqual(parts, [
+    { drums: 0, music: 1 },
+    { drums: 1, music: 0 },
+  ]);
+  near(desk.value("fader"), 0.5);
+  wait(4);
+  assert.equal(parts[1]!.music, 1);
+  assert.equal(parts[0]!.drums, 0);
+  assert.ok(desk.value("fader") > 0.5);
+  wait(4);
+  near(desk.value("fader"), 1);
+  assert.deepEqual(over, [1]);
+  assert.deepEqual(parts[1], { drums: 1, music: 1 });
+});
+
+test("desk: a chase takes the two beat for beat, and ends on the new one", () => {
+  const { desk, over, key, wait } = rig();
+  key("KeyA");
+  wait(4.4);
+  assert.ok(desk.go(1, { style: "chase", bars: 2 }));
+  wait(desk.state().going!.startsIn + 0.25);
+  const heardOn: number[] = [];
+  for (let k = 0; k < 8; k++) {
+    heardOn.push(desk.value("fader"));
+    wait(0.5);
+  }
+  assert.deepEqual(heardOn, [0, 1, 0, 1, 1, 0, 1, 1]);
+  near(desk.value("fader"), 1);
+  assert.deepEqual(over, [1]);
+});
+
+test("desk: a record that is braked runs down and goes quiet, and the new one begins after it", () => {
+  const { desk, decks, heard, over, key, wait } = rig();
+  key("KeyA");
+  wait(4.4);
+  assert.ok(desk.go(1, { style: "brake" }));
+  const left = desk.state().going!.startsIn;
+  assert.ok(left >= 2 && left < 4.1, `${left} s`);
+  wait(left - 1.5);
+  const full = heard[0]!.gain;
+  wait(1.35);
+  assert.ok(heard[0]!.gain < 0.3 * full, "all but gone a moment before");
+  assert.deepEqual(over, []);
+  wait(0.4);
+  assert.deepEqual(over, [1]);
+  assert.ok(!decks[0].state().playing);
+  near(desk.value("fader"), 1);
+});

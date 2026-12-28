@@ -28,6 +28,11 @@ import { createPads, PADS, TAP, type Held, type Pad, type Pads } from "./pads.js
  * must not be heard at once (`GoHow.apart`), one after the other. `spin` throws
  * the old record backwards and drops the new one on the next bar; `rise` builds
  * the old one up for a few bars, and the new one drops where it breaks loose.
+ * `stems`: the drums change hands on the bar and the music half way, so there
+ * are never two drummers and never two harmonies. `chase`: for two bars it is
+ * the one on this beat and the other on the next, until only the new one is
+ * left. `brake`: the old one runs down like a record whose power is cut, and
+ * the new one begins in the silence after it.
  */
 export const WAYS_OVER = [
   "blend",
@@ -38,6 +43,9 @@ export const WAYS_OVER = [
   "cut",
   "spin",
   "rise",
+  "stems",
+  "chase",
+  "brake",
 ] as const;
 export type WayOver = (typeof WAYS_OVER)[number];
 
@@ -167,9 +175,17 @@ export function createDesk(o: DeskOptions): Desk {
       values[`${d}.${name.slice(2)}`] = AT_REST[name.slice(2) as DeckControl] ?? 0;
   // what the going-over adds to a channel for its length; the hand's own settings stay as they are
   const over = [
-    { low: 0, filter: 0, echo: 0, hush: 0 },
-    { low: 0, filter: 0, echo: 0, hush: 0 },
+    { low: 0, filter: 0, echo: 0, hush: 0, drums: 0, music: 0 },
+    { low: 0, filter: 0, echo: 0, hush: 0, drums: 0, music: 0 },
   ];
+  /** Nothing is laid over the channels any more, and a record that was held back runs again. */
+  const lift = () => {
+    for (const x of over) x.low = x.filter = x.echo = x.hush = x.drums = x.music = 0;
+    if (braked !== null) o.decks[braked].drag(1);
+    braked = null;
+  };
+  /** The deck that a going-over holds back, to be let go when it is over. */
+  let braked: 0 | 1 | null = null;
   /** What a build-up lays over its deck. */
   const climb = [
     { filter: 0, echo: 0, hush: 0 },
@@ -185,6 +201,8 @@ export function createDesk(o: DeskOptions): Desk {
         t0: number;
         from: number;
         spun: boolean;
+        /** Seconds the old one takes to run down before the new one begins (`brake`). */
+        brake?: number;
         apart?: boolean;
       })
     | null = null;
@@ -242,8 +260,16 @@ export function createDesk(o: DeskOptions): Desk {
     // drums that were left behind come back only where this one is all but alone: two beats out of step are heard at
     // once. A harmony goes over with the fader: half way there is still only the other one's.
     const other = both ? (i ? 1 - v("fader") : v("fader")) : 0;
-    const drums = clamp(v(`${d}.drums`) + m.drums * Math.cbrt(clamp(other / 0.25, 0, 1)), 0, 1);
-    const music = clamp(v(`${d}.music`) + m.music * clamp(other / 0.5, 0, 1), 0, 1);
+    const drums = clamp(
+      v(`${d}.drums`) + m.drums * Math.cbrt(clamp(other / 0.25, 0, 1)) + over[i]!.drums,
+      0,
+      1,
+    );
+    const music = clamp(
+      v(`${d}.music`) + m.music * clamp(other / 0.5, 0, 1) + over[i]!.music,
+      0,
+      1,
+    );
     const told = loud[i]!;
     if (told.drums === drums && told.music === music) return;
     Object.assign(told, { drums, music });
@@ -280,7 +306,7 @@ export function createDesk(o: DeskOptions): Desk {
       // a hand on the fader takes it back
       going = null;
       leaving = null;
-      for (const x of over) x.low = x.filter = x.echo = x.hush = 0;
+      lift();
       calm(true);
     }
     if (name === "speed") {
@@ -500,13 +526,17 @@ export function createDesk(o: DeskOptions): Desk {
     let how2 = how.style ?? style;
     if (how2 === "blend" && how.apart) how2 = beatOf(out) ? "echo" : "fade";
     if (how2 === "blend") how2 = beatOf(into) && beatOf(out) ? "bass" : "fade";
+    // drums can only change hands, and beats only be taken in turns, where both keep a beat
+    if (how2 === "stems" && !(beatOf(into) && beatOf(out))) how2 = "fade";
+    if (how2 === "chase" && !(beatOf(into) && beatOf(out))) how2 = "cut";
     const n = how.bars ?? bars;
     const g = beatOf(out) ?? beatOf(into);
     const bpm = beatOf(out) ? leaving.bpm : beatOf(into) ? into.state().bpm : 0;
     // two that keep no beat take about as long as eight slow bars would
     const long = bpm ? (n * (g ? barOf(g) : 4) * 60) / bpm : n * 1.5;
     const up = how2 === "rise";
-    const sudden = how2 === "cut" || how2 === "spin" || up;
+    const brakes = how2 === "brake";
+    const sudden = how2 === "cut" || how2 === "spin" || up || brakes;
     const seconds = sudden || !leaving.playing ? 0 : (how.seconds ?? long);
     // one that floats builds up in the time of whatever comes
     const every =
@@ -517,11 +547,13 @@ export function createDesk(o: DeskOptions): Desk {
       ? 0
       : up
         ? climbs - (beatOf(out) ? every : 0)
-        : how2 === "spin"
-          ? 0.9
-          : sudden
-            ? 0.12
-            : 0.25;
+        : brakes
+          ? (g ? barOf(g) : 2) * every
+          : how2 === "spin"
+            ? 0.9
+            : sudden
+              ? 0.12
+              : 0.25;
     const running = into.state().playing;
     // where one of them goes before the other one comes, that one begins when it is heard, and no moment of it is lost
     const apart = !!how.apart && !sudden && how2 !== "echo";
@@ -531,7 +563,17 @@ export function createDesk(o: DeskOptions): Desk {
         ? onTheBar(out, least)
         : o.now()
       : bringIn(to, least + late, how.from) - late;
-    going = { to, style: how2, bars: n, seconds, t0, from: v("fader"), spun: false, apart };
+    going = {
+      to,
+      style: how2,
+      bars: n,
+      seconds,
+      t0,
+      from: v("fader"),
+      spun: false,
+      apart,
+      brake: brakes && leaving.playing ? Math.min(least, t0 - o.now()) : 0,
+    };
     calm(true);
     if (up && leaving.playing) rise(to ? 0 : 1, t0, every, !!beatOf(out));
     tick();
@@ -564,6 +606,14 @@ export function createDesk(o: DeskOptions): Desk {
       o.onSpin?.(g.to ? 0 : 1, Math.max(0.3, g.t0 - now));
       o.decks[g.to ? 0 : 1].pause();
     }
+    if (g.brake && now < g.t0 && o.decks[g.to ? 0 : 1].state().playing) {
+      // it runs down, lower and lower, and what is left of it goes quiet before it stands
+      const q = clamp(1 - (g.t0 - now) / g.brake, 0, 1);
+      braked = g.to ? 0 : 1;
+      o.decks[braked].drag(1 - 0.6 * q);
+      over[1 - g.to]!.hush = q < 0.5 ? 0 : ((q - 0.5) * 2) ** 2;
+      return all();
+    }
     if (now < g.t0) return void o.onChange?.();
     const p = g.seconds ? clamp((now - g.t0) / g.seconds, 0, 1) : 1;
     const into = over[g.to]!;
@@ -591,6 +641,19 @@ export function createDesk(o: DeskOptions): Desk {
       out.filter = 0.85 * (g.apart ? Math.min(1, 2 * p) : p);
       into.filter = -0.6 * (1 - p);
       values.fader = glide(p);
+    } else if (g.style === "stems") {
+      // the drums change hands on the bar and the musics half way: never two of either
+      out.drums = -1;
+      into.music = half ? 0 : -1;
+      out.low = half ? -1 : 0;
+      out.filter = half ? 0.85 * (2 * p - 1) : 0;
+      values.fader = half ? 0.5 + (g.to - 0.5) * (2 * p - 1) : 0.5;
+    } else if (g.style === "chase") {
+      // beat for beat the one, then the other; in the second bar it is nearly all the new one
+      const n = 8;
+      const k = Math.min(n - 1, Math.floor(p * n + 1e-6));
+      // wholly the one or wholly the other, wherever the slider stood before
+      values.fader = (k < n / 2 ? k % 2 === 1 : k !== n / 2 + 1) ? g.to : 1 - g.to;
     } else if (g.style === "echo") {
       // the old one is left in its own echo: it is gone at the half, and its echo rings to the end
       out.echo = Math.min(1, p * 2) * 0.8;
@@ -602,7 +665,7 @@ export function createDesk(o: DeskOptions): Desk {
     const over_ = p >= 1;
     if (over_) {
       going = null;
-      for (const x of over) x.low = x.filter = x.echo = x.hush = 0;
+      lift();
       made[0] = { ...AS_IT_IS };
       made[1] = { ...AS_IT_IS };
       leaving = null;
