@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.70.0 — 2026-12-28 — what AI you have, what it costs, and what else there is
+
+- **`<AiMarket accounts offers>`**: one screen for the plans, keys, API money and balances a person has at AI companies, and for what they do not have, in the order of what it costs. It takes `aiAccounts` and `alternatives` from `@bitbaum/ai-kit/market` as they are.
+- `onSignIn` and `onAddKey` put the way to get an offer on the offer itself; `more` adds a product's own lines to an account, such as what is left of a plan.
+- An unread price is not drawn, an unknown plan is shown in the tool's own word, and where a company tells a balance to no program there is the link to its page.
+
+## 0.69.0 — 2026-12-28 — a live call: the microphone stays open
+
+Voice mode takes turns: speak, press, wait, listen. Other assistants let a person simply talk, and be interrupted. That takes a speech model at a provider, which costs by the minute, so it is something a product offers on a key it chooses: the person's own, or its own for a plan that pays for it.
+
+- **`createLiveVoiceTicket({ provider, apiKey, instructions })`** on the product's server: trades a key for a token that opens one call and is dead two minutes later, and says how the call is set up. The key goes to the provider and nowhere else. `provider` is `"xai"` or `"openai"`; both speak the same protocol and differ only in where a setting sits and how a browser shows its token.
+- **`pickLiveVoiceModel(provider, ids)`** takes the speech model from the provider's own list for that key, so no list of other companies' model names is kept here to go stale.
+- **`<ChatApp talk={{ live: { connect } }} />`**: the Talk button opens a live call where the product offers one and the device can hold one, and voice mode otherwise. What is said lands in the open chat and its store, in the order it was said, although a provider reports the question after its answer has begun. `onLine` tells a server that keeps its own transcript.
+- **`LiveVoice`**, the screen (the same one as voice mode); **`useLiveVoice`**, the call without it; `createLiveVoiceReader` and `liveVoiceReducer`, its rules, which run in Node.
+- Speaking over the answer, or a press, silences it at once, and what still arrives of it is not played. A press while it listens mutes the microphone.
+- A call ends in words, with the microphone closed: no ticket (`LiveVoiceUnavailable` carries the product's own sentence), a refused microphone, a dropped line, a provider that will not start. A session the provider never confirms goes on after four seconds.
+- **A call is not left open.** A provider bills an open call by the minute whether or not anything is said, so a call in which nobody has spoken for three minutes ends and says so (`idleMs`). `note` puts a line under the call for whose key pays and about how much.
+- The microphone's sound is brought to 24 kHz here (a graph forced to another rate than its microphone does not start in Firefox) and sent a tenth of a second at a time; the browser's echo cancelling is on, so the voice is not heard as the person.
+- `useChatApp().say(role, text)`: a line that did not come through the transport. It is stored with `spoken: true`, so a store whose server writes the transport's turns itself, and so ignores `append`, knows which lines nothing else has saved.
+- Checked in a real browser with a real (fake-device) microphone against a played provider (`test/browser-live.mjs`, `demo/live.html`), and in Node (`test/live-voice.test.js`). **Not checked against a provider itself**: that takes a key that pays, and the first real call is the product's to make.
+
 ## 0.68.0 — 2026-12-28 — several voices answer one message
 
 A group of bots in OrangeCat could not sit on `ChatApp`: a transport resolves with one answer, and a group answers one message three times. So the group kept a chat frame of its own, without the chat list's manners, Retry, the queue or the Talk button, and every fix to `ChatApp` passed it by.

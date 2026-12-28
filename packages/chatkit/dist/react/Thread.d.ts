@@ -38,6 +38,12 @@ export type ChatMessageData = {
     versions?: readonly string[];
     /** The turn failed: shown as a failure with Retry, never as silence. */
     failed?: boolean;
+    /**
+     * Said in a live call, not sent through the transport. A store whose server
+     * writes the transport's turns itself (and so ignores `append`) saves these:
+     * nothing else has.
+     */
+    spoken?: boolean;
     /** Why THIS turn failed, kept with it: `message` is shown in its bubble
      *  (else `content`, else the `failed` label), `kind` is the product's code
      *  for the reason (a footer can link the fix). Two failures in one chat
