@@ -7,7 +7,7 @@ import type { Track } from "./catalogue.js";
 import { comparedWith, likeWhom, withoutName } from "./like.js";
 import { asCalledHere, isWork, nameWord, piecesNamed, plain, titleIn } from "./names.js";
 import { onlyParts } from "./parts.js";
-import { byHand, STYLES } from "./styles.js";
+import { ARTISTS, byHand, STYLES } from "./styles.js";
 
 const JOINS = / (?:with|and|plus|x|meets|over|mit|und|avec|et|con|y|com|e) /;
 const FILLER = new Set(
@@ -120,12 +120,18 @@ export function readIdea(
   const named = there.filter(
     ([n]) => !there.some(([m]) => m.length > n.length && ` ${m} `.includes(` ${n} `)),
   );
+  // "dubstep à la Burial": it is to sound like his, with the drums of the other
+  const wanted = named.filter(([n, k]) => !byHand(k) && !refused(s, n));
+  const manner = wanted.find(([n]) => ARTISTS.has(n) || comparedWith(s, n));
+  const kind =
+    manner && wanted.find(([n, k]) => k !== manner[1] && !ARTISTS.has(n) && !comparedWith(s, n));
+  if (kind) style = (manner as [string, string])[1];
   for (const [n, k] of named)
     if (s.includes(` ${n} `) && !refused(s, n)) {
       style ??= k;
       s = withoutName(s, n);
       // the longest won, but "deep house, no drums" is no drums as well
-      if (style === k) rest = withoutName(rest, n);
+      if (style === k || k === kind?.[1]) rest = withoutName(rest, n);
     }
   // "like Clair de lune": the way that one is written, and no piece either
   const model = title ? comparedWith(s, TITLE) : null;
@@ -149,6 +155,7 @@ export function readIdea(
     .map((w) => w.replace(/^(?:[cdjlmnst]|qu)'(?=\p{L}{2})/u, ""))
     .filter((w) => w && !FILLER.has(w))
     .map(nameWord);
+  if (kind) rest += ` , drums like ${kind[1]}`;
   const left = rest.trim().replace(/ +/g, " ");
   if (!asked.length) return { style, tracks: [], second: null, unsure: false, rest: "", left };
   // "this with that": both halves must name a piece clearly, or it is one title with a joining word in it

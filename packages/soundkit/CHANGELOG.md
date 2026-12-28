@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.27.0 — 2026-12-28
+
+What cannot sound together is no longer laid over each other.
+
+- Changed: `fitOver` says what of the new record is heard (`Fit.comes`): all of it, only its
+  drums, in front, quietly below, or `after`. Two clocks at once and two full harmonies at
+  once were noise, whatever their notes said. How loud each is comes from how loud both are
+  over the next seconds. `fitOver` takes `drums` with each record in place of `apart`.
+- Changed: `partnersFor` offers `beat`, `ground`, `tune`, `step`, `next` and `turn`, each
+  with what `comes` of it. Three that sound alike are one offer, and only what keeps time
+  is offered as a beat (`beatIn`).
+- New: `desk.go(deck, { apart: true })`: the old record has gone when the new one begins.
+- New: a deck can be synced to the drum machine: somebody's playing is drawn along its beat.
+  `tempoFor(groove, tempo, GIVES)` finds a tempo both can keep.
+- New: beats in three, for waltzes and nocturnes: `beat.setMetre(3)`, `inThree`.
+- New: "dubstep version of Für Elise à la Burial" is made like Burial, with the drums of
+  dubstep, in any order and in the five languages. One of the two was lost.
+- New: `Sound.tempo`, `Sound.hard` and `Sound.metre`: the beat of somebody's playing where
+  it is known, how hard it strikes, and whether it goes in three.
+- Fixed: where one note is as long as the next, `hear` could count every third of a piece in
+  fours or every second of triplets: Bach's first prelude at 74 instead of 55, the
+  "Moonlight" at 81 instead of 53. `returnsOf` asks where the music comes round again.
+
 ## 0.26.0 — 2026-12-28
 
 A record sounds as it was recorded, and two of them keep one time.

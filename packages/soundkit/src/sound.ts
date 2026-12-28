@@ -34,14 +34,20 @@ export type Sound = {
   leaves?: number;
   /** Beats per minute, only when there is a steady beat. */
   bpm?: number;
+  /** As fast as somebody plays it, in beats a minute: only where every beat is surely known, so that it can be drawn along another one (`Heard.sure`). */
+  tempo?: number;
   /** 0–1: from 0.6 on it runs on a machine's grid, and another recording can be locked to it (`Heard.steady`). */
   steady?: number;
+  /** Three beats to a bar; left out where it is four. */
+  metre?: 3;
   /** All of its notes as twelve strengths, C to B, each 0–99: what it fits on top of. */
   notes?: number[];
   /** 0–1: how much of it is notes; the rest is drums and noise. */
   tonal?: number;
   /** 0–1: how hard it strikes, from a held chord to drums. */
   punch?: number;
+  /** How far its strokes rise, in dB: under 7 nothing in it can be heard falling out of time (`Heard.hard`). */
+  hard?: number;
   /** 0–1: how much bass it has. */
   low?: number;
   /** 0–1: how much of it is drums (`drumShare`); `hasDrums` says whether that is enough to take them out. */
@@ -67,6 +73,10 @@ export const keyOfTrack = (
  */
 export const hasDrums = (s: Pick<Sound, "drums" | "steady"> | null | undefined): boolean =>
   (s?.drums ?? 0) >= ((s?.steady ?? 0) >= LOCKS ? 0.12 : 0.35);
+
+/** So much of a recording is a beat that another one can be given: its drums, where it is known when they fall. 0 where there is none. */
+export const beatIn = (s: Pick<Sound, "drums" | "steady" | "tempo"> | null | undefined): number =>
+  hasDrums(s) && ((s?.steady ?? 0) >= LOCKS || s?.tempo) ? (s?.drums ?? 0) : 0;
 
 /** The catalogue with each track's measurements on it. A track without any stays as it is. */
 export function withSound(cat: Catalogue, sounds: Sounds): Catalogue {

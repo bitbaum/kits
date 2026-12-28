@@ -1,28 +1,30 @@
 /**
- * Two recordings at once: do they fit, by what, and what has to change so that
- * they do.
+ * Two recordings at once: in whose time, what of each is heard, and what has to
+ * change so that they go together.
  *
  * Being alike is not the question here (`matcher` answers that one, for what
  * comes AFTER a piece). A nocturne and a slow electronic beat have nothing in
  * common, and that is why they go together: one has the tune, the other the
- * beat. Three things decide whether two recordings can sound at the same time:
+ * beat. Three things decide:
  *
- *   notes   do they rub? Measured on what really sounds, second by second, never
- *           on the names of keys. On 1200 random pairs of 161 recordings half
- *           rubbed (0.165); with one of them moved by three semitones at most
- *           the middle pair rubbed 0.085, less than a piece rubs against another
- *           part of itself (0.093). Nearly everything can be made to agree.
- *   beat    two machines run in step once their speeds are made equal. One with
- *           a beat and one without is no conflict: the free one floats over it.
- *           Two that cannot be made equal: one of them leaves its drums behind.
- *   room    two basses are mud, two voices are noise, everything else is a
- *           matter of who stands in front.
+ *   time     whatever is struck is heard falling in time or out of it. Two
+ *            machines run in step once their speeds are equal. Somebody who
+ *            plays is drawn along the other's beat, where their own beats are
+ *            surely known (`Heard.sure`). A choir or a bowed string strikes
+ *            nothing that could fall out of time (`Heard.hard`), and floats.
+ *            Everything else comes after a piece and never over it.
+ *   harmony  two whole harmonies at once are rough, whatever their keys are. On
+ *            894 pairs of recordings how rough they are had nothing to do with
+ *            how far their notes agree (rank correlation 0.04), and moving one
+ *            by up to three semitones changed it by a tenth. So one of them
+ *            stands in front, and of the other there are only the drums, or it
+ *            lies quietly below. Notes that agree are worth something on top.
+ *   voices   two at once are noise.
  *
  * `fitOver` says how they stand to each other as they are, and what to do about
- * it: move the notes, change the speed, start in another place, turn a bass
- * down. All of it can be done to a recording while it plays.
+ * it. All of it can be done to a recording while it plays.
  */
-import { gridOf, LOCKS, secondsAt, syncRate } from "./grid.js";
+import { gridOf, KNOWN, LOCKS, secondsAt, syncRate } from "./grid.js";
 import type { Heard } from "./hear.js";
 
 export { LOCKS };
@@ -32,16 +34,27 @@ export const AGREE = 0.115;
 export const RUBS = 0.24;
 /** A recording is bent by a fifth of its speed at most: further, and it is no longer itself. */
 const BEND_MOST = 0.2;
+/** Where strokes rise by less than so many dB, nothing can be heard falling out of time. */
+export const SOFT = 7;
+/** With more notes in it than this a recording has a harmony of its own, and not only drums. */
+const FULL = 0.3;
 
 export type NotesFit = "agree" | "moved" | "rub";
 /**
- * `step` both have a beat and run together. `brings` only the new one has a
- * beat, and carries the other. `floats` only the one that plays has a beat, and
- * the new one lies on top. `free` neither has one. `apart` both have one, too
- * far from each other to be made equal.
+ * `step` two machines at one speed. `drawn` one of them, or both, is somebody
+ * playing, and is drawn along the other's beat. `floats` one of them strikes
+ * nothing that could fall out of time. `apart` they cannot be brought into one
+ * time.
  */
-export type BeatFit = "step" | "brings" | "floats" | "free" | "apart";
-export type RoomFit = "clear" | "basses" | "middles" | "voices";
+export type BeatFit = "step" | "drawn" | "floats" | "apart";
+/**
+ * What of the new one is heard beside the one that plays: `whole` all of it.
+ * `drums` only its drums, until it is alone. `over` it stands in front, and the
+ * one that plays gives way: only its drums stay, or it goes on quietly. `under`
+ * it lies quietly below. `after` nothing: it comes when the other one goes.
+ */
+export type Comes = "whole" | "drums" | "over" | "under" | "after";
+export type RoomFit = "clear" | "basses" | "voices";
 
 /** What is turned on a deck so that both have room: -1 to 1 for the bands, 0 to 1 for the loudness; `drums` -1 takes its drums out, `music` -1 everything else. */
 export type Made = {
@@ -65,8 +78,11 @@ export type Fit = {
   /** 0–1: how well the two stand together as they were recorded, and with the changes. */
   before: number;
   after: number;
+  /** What of the new one is heard, and so what of the other. */
+  comes: Comes;
   notes: { is: NotesFit; semitones: number; before: number; after: number };
-  beat: { is: BeatFit; rate: number; bpm: number };
+  /** `rate` is the speed the new one is played at; `leads` whose time it is, 1 the new one's. */
+  beat: { is: BeatFit; rate: number; bpm: number; leads: 0 | 1 | null };
   room: { is: RoomFit };
   /** The second of the new recording to start from. */
   from: number;
@@ -82,6 +98,8 @@ export type PlayingNow = {
   rate?: number;
   shift?: number;
   sings?: boolean;
+  /** How much of it its drums are, where they can be taken out of it (`Sound.drums`, `hasDrums`). */
+  drums?: number;
 };
 
 export type FitOptions = {
@@ -93,8 +111,6 @@ export type FitOptions = {
   early?: number;
   /** It plays already, and is at this second when the other is at `at`: only its notes and its room are still open. */
   from?: number;
-  /** The new one's drums can be taken out (split.ts). Then two that walk in different steps can still be heard together: it leaves its drums behind until it is alone. */
-  apart?: boolean;
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -169,47 +185,74 @@ const pitched = (a: number, b: number) => clamp((a * b) / 0.5, 0.35, 1);
 /** 0–1 out of how much two recordings rub. */
 export const notesScore = (rub: number): number => clamp((0.25 - rub) / 0.17, 0, 1);
 
-const BEAT_SCORE: Record<BeatFit, number> = {
-  step: 1,
-  brings: 0.8,
-  floats: 0.8,
-  free: 0.6,
-  apart: 0.1,
-};
+/** What has to be known of a recording's time (`Heard`, or a `Sound` turned into it). */
+export type Time = { steady: number; bpm: number; sure?: number; hard?: number };
+const isKnown = (t: Time) => t.steady >= LOCKS || (t.sure ?? 0) >= KNOWN;
+/** Nothing in it is struck so that it could be heard falling out of time. */
+export const isSoft = (t: Time): boolean => t.hard !== undefined && t.hard < SOFT;
 
-/** Two steps at once, and one of them has left its drums behind. */
-const WITHOUT_DRUMS = 0.5;
-
-/** How the beats of two recordings stand to each other, and the speed that makes them equal. */
-export function beatsOf(
-  a: { steady: number; bpm: number },
-  b: { steady: number; bpm: number },
-  rate = 1,
-): { is: BeatFit; rate: number; bpm: number } {
+/** In whose time two recordings can be heard together, and the speed the second one is played at for it. */
+export function beatsOf(a: Time, b: Time, rate = 1): Fit["beat"] {
   const theirs = a.bpm * rate;
-  if (a.steady >= LOCKS && b.steady >= LOCKS) {
+  const even = [a.steady >= LOCKS, b.steady >= LOCKS] as const;
+  if (isKnown(a) && isKnown(b)) {
     const r = syncRate(b.bpm, theirs, BEND_MOST);
-    return r === null ? { is: "apart", rate: 1, bpm: b.bpm } : { is: "step", rate: r, bpm: theirs };
+    if (r !== null)
+      return {
+        is: even[0] && even[1] ? "step" : "drawn",
+        rate: r,
+        bpm: theirs,
+        // a machine leads, and of two people the one who is playing already
+        leads: even[1] && !even[0] ? 1 : 0,
+      };
   }
-  if (b.steady >= LOCKS) return { is: "brings", rate: 1, bpm: b.bpm };
-  if (a.steady >= LOCKS) return { is: "floats", rate: 1, bpm: theirs };
-  return { is: "free", rate: 1, bpm: 0 };
+  const bpm = even[0] ? theirs : even[1] ? b.bpm : 0;
+  return { is: isSoft(a) || isSoft(b) ? "floats" : "apart", rate: 1, bpm, leads: null };
 }
+
+/** One of two recordings, as far as it decides what of them is heard together. */
+export type Side = Time & { tonal: number; drums?: number | boolean; sings?: boolean };
+
+/** What of `b` is heard beside `a`, once it is known in whose time (`beatsOf`). */
+export function comesAs(a: Side, b: Side, beat: BeatFit): Comes {
+  if (beat === "apart" || (a.sings && b.sings)) return "after";
+  if (a.tonal <= FULL || b.tonal <= FULL) return "whole";
+  if (b.drums) return "drums";
+  if (a.drums) return "over";
+  // neither has drums to give: what is soft lies below what is struck
+  if (isSoft(b)) return "under";
+  return isSoft(a) ? "over" : "after";
+}
+
+/** So far a record steps back for another's tune: its drums stay as they are. */
+const BACK = -0.7;
+/** A beat is heard so much below the tune it carries, and a ground below what lies on it, in dB. */
+const CARRIES = -4;
+const BELOW = -9;
+/** Drums are short: they sound so much fainter than their share of a recording says, in dB. */
+const SHORT = -3;
+/** From here on a recording has a bass that another one's would be mud with. */
+const BASS = 0.22;
 
 /**
  * How `b` fits over `a` from the second `a.at` on: as recorded, and made to fit.
  */
 export function fitOver(
   a: PlayingNow,
-  b: { heard: Heard; sings?: boolean },
+  b: Pick<PlayingNow, "heard" | "sings" | "drums">,
   o: FitOptions = {},
 ): Fit {
-  const most = o.most ?? 3;
   const span = Math.max(4, Math.round((o.seconds ?? 16) / 2));
   const early = o.early ?? 0.5;
   const speed = a.rate ?? 1;
   const shift = a.shift ?? 0;
   const beat = beatsOf(a.heard, b.heard, speed);
+  const comes = comesAs({ ...a.heard, ...a }, { ...b.heard, ...b }, beat.is);
+  // of drums alone the notes say nothing, and who comes after comes as they are
+  const alone = comes === "drums" || comes === "after";
+  const most = alone ? 0 : (o.most ?? 3);
+  /** How much of the two harmonies is heard at once, 0 to 1. */
+  const both = alone ? 0 : comes === "over" && a.drums ? 1 + BACK : 1;
   const mine = secondsOf(b.heard);
   const theirs = secondsOf(a.heard);
   const soft = pitched(a.heard.tonal, b.heard.tonal);
@@ -255,16 +298,16 @@ export function fitOver(
     }
     // what is brought in must be there: a beat with its drums, a tune with its tune
     const there =
-      clamp(loud / 0.45, 0, 1) * (beat.is === "brings" ? 0.6 + 0.4 * clamp(bass / 0.3, 0, 1) : 1);
+      clamp(loud / 0.45, 0, 1) * (comes === "drums" ? 0.6 + 0.4 * clamp(bass / 0.3, 0, 1) : 1);
     for (let up = -most; up <= most; up++) {
       const r = rub(from, up + shift, beat.rate);
       const value =
-        notesScore(r) * 1.2 +
+        notesScore(r) * 1.2 * both +
         0.5 * there +
         (phrases.has(d) ? 0.12 : 0) -
         0.035 * Math.abs(up) -
         early * 0.5 * (from / b.heard.seconds);
-      if (value > best.value) best = { from, up: up + shift, rub: r, value };
+      if (value > best.value) best = { from, up: alone ? 0 : up + shift, rub: r, value };
     }
   }
   const asRecorded = rub(best.from, 0, 1);
@@ -279,67 +322,65 @@ export function fitOver(
   };
   const basses = [bassOf(theirs, a.at, speed), bassOf(mine, best.from, beat.rate)] as const;
   const room: RoomFit =
-    a.sings && b.sings
-      ? "voices"
-      : basses[0] > 0.22 && basses[1] > 0.22
-        ? "basses"
-        : a.heard.tonal > 0.6 && b.heard.tonal > 0.6
-          ? "middles"
-          : "clear";
+    a.sings && b.sings ? "voices" : basses[0] > BASS && basses[1] > BASS ? "basses" : "clear";
 
   const made: [Made, Made] = [{ ...AS_IT_IS }, { ...AS_IT_IS }];
-  const back = beat.is === "floats" ? 0 : 1; // the one that stands behind: the beat, else the new one
-  const behind = made[back] as Made;
-  if (beat.is === "brings" || beat.is === "floats") {
-    // the tune is in front: what lies where it lies steps back, the drums and the bass stay
-    behind.mid = best.rub > AGREE ? -0.5 : -0.25;
-    behind.level = 0.85;
-    if (room === "basses") (made[1 - back] as Made).low = -0.6;
-  } else {
-    if (room === "basses") behind.low = -1; // until it goes over
-    if (best.rub > AGREE) behind.mid = -0.35;
-    if (beat.is === "free") behind.level = 0.85;
-  }
+  // how loud each is over the next seconds, in dB against its usual loudness: a beat is as soft as the tune it carries
+  const loudOf = (list: Second[], from: number, rate: number) => {
+    const square = (l: (Second | undefined)[]) =>
+      l.reduce((s, x) => s + (x?.loud ?? 0) ** 2, 1e-6) / l.length;
+    const near = Array.from({ length: span }, (_, i) => heardAt(list, from + (i * 2 + 1) * rate));
+    return 10 * Math.log10(square(near) / square(list));
+  };
+  const loud = [loudOf(theirs, a.at, speed), loudOf(mine, best.from, beat.rate)] as const;
+  /** What is left of a record's loudness when of its music only so much is heard beside its drums. */
+  const left = (drums: number, music: number) =>
+    10 * Math.log10(drums + music * music * (1 - drums)) + SHORT;
+  const level = (dB: number, least: number, most: number) =>
+    Math.round(100 * clamp(10 ** (dB / 20), least, most)) / 100;
+  if (comes === "drums") {
+    made[1].music = -1;
+    // two beats in step: the new one's comes in as it is
+    if (!a.drums)
+      made[1].level = level(loud[0] + CARRIES - loud[1] - left(b.drums ?? 1, 0), 0.5, 2);
+  } else if (comes === "over" && a.drums) {
+    made[0].music = BACK;
+    // who plays already is never made louder by somebody else's coming
+    made[0].level = level(loud[1] + CARRIES - loud[0] - left(a.drums, 1 + BACK), 0.5, 1);
+  } else if (comes === "over") made[0].level = level(loud[1] + BELOW - loud[0], 0.15, 1);
+  else if (comes === "under") made[1].level = level(loud[0] + BELOW - loud[1], 0.15, 1);
+  // one bass at a time, and one bass drum: the new one's comes when it goes over
+  if (room === "basses" && comes !== "after" && comes !== "over")
+    made[1].low = comes === "under" ? -0.6 : comes === "drums" && !a.drums ? 0 : -1;
 
-  const without = beat.is === "apart" && !!o.apart;
-  if (without) behind.drums = -1;
-
-  const score = (r: number, b2: number, room2: number) =>
-    0.5 * notesScore(r) + 0.3 * b2 + 0.2 * room2;
   const equal = Math.abs(beat.rate - 1) < 0.004;
-  const before = score(
-    asRecorded,
-    beat.is === "step" && !equal ? 0.15 : BEAT_SCORE[beat.is],
-    room === "voices" ? 0 : room === "basses" ? 0.35 : room === "middles" ? 0.7 : 1,
-  );
-  // a middle turned down takes part of what still rubs with it
-  const afterRub = best.rub * (behind.mid < -0.3 ? 0.75 : 1);
-  const after = score(
-    afterRub,
-    beat.is === "step"
-      ? 1 - 0.8 * Math.abs(beat.rate - 1)
-      : without
-        ? WITHOUT_DRUMS
-        : BEAT_SCORE[beat.is],
-    room === "voices" ? 0 : room === "basses" ? 0.9 : room === "middles" ? 0.8 : 1,
-  );
+  const bend = Math.abs(beat.rate - 1);
+  const time = { step: 1 - 0.8 * bend, drawn: 0.95 - 0.8 * bend, floats: 0.85, apart: 0 }[beat.is];
+  const sound = 1 - both * (1 - notesScore(best.rub)) * (comes === "whole" ? 1 : 0.7);
+  const before =
+    comes === "after"
+      ? 0
+      : (0.5 * notesScore(asRecorded) + 0.5 * (beat.is === "floats" ? 0.85 : 0.15)) *
+        (beat.is === "step" && equal ? 1 : 0.8);
+  const after = comes === "after" ? 0 : Math.max(before, 0.5 * sound + 0.5 * time);
   return {
     before,
-    after: Math.max(before, after),
+    after,
+    comes,
     notes: {
       is:
-        best.rub > AGREE * 1.25
+        both && best.rub > AGREE * 1.25
           ? "rub"
-          : semitones === 0 || asRecorded <= AGREE
+          : !both || semitones === 0 || asRecorded <= AGREE
             ? "agree"
             : "moved",
       semitones,
       before: asRecorded,
-      after: afterRub,
+      after: both * best.rub,
     },
     beat,
     room: { is: room },
-    from: best.from,
+    from: comes === "after" && o.from === undefined ? 0 : best.from,
     make: made,
   };
 }
