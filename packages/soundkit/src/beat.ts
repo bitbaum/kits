@@ -2,8 +2,8 @@
  * Drums over a piece: named grooves, a bass in the piece's own key, and a loop
  * a person plays in on any keys they have.
  *
- * Every sound is made here, by oscillators and noise: no samples, so there is
- * nothing to download and nobody else's right in it. The arithmetic (when a
+ * Every sound is drawn here (kit.ts), from sines and noise: no samples, so there
+ * is nothing to download and nobody else's right in it. The arithmetic (when a
  * step falls, which step a hand meant, what tempo fits) is apart from the
  * sound, and tested; the audio clock runs the loop, not a timer, so it holds
  * its time while the page is busy or hidden.
@@ -12,6 +12,10 @@ import type { Leader } from "./deck.js";
 import { parseKey } from "./keys.js";
 import { seeded } from "./order.js";
 import type { Track } from "./catalogue.js";
+import { drumSounds } from "./kit.js";
+import { driveCurve } from "./mixer.js";
+import type { Kit } from "./project.js";
+import type { Cue } from "./under.js";
 
 export const DRUMS = ["kick", "snare", "clap", "hat", "open", "tom", "rim", "ride"] as const;
 export type Drum = (typeof DRUMS)[number];
@@ -214,6 +218,28 @@ export const GROOVES: Record<string, Groove> = {
   },
 };
 
+/** So much of the drums is only what ticks. */
+export const TICKS = 0.3;
+/** What a hand on the wheel makes of what is planned: in the middle nothing, down to only what ticks, up to all of it all the time. */
+export const fuller = (planned: number, much: number): number =>
+  much > 0.5
+    ? planned + (1 - planned) * (2 * much - 1)
+    : planned && Math.max(Math.min(planned, TICKS), planned * 2 * much);
+/** From how much on each drum plays (`Cue.full`): first what ticks, then the kick, then what answers it. */
+const JOINS: Record<Drum, number> = {
+  hat: 0.1,
+  ride: 0.1,
+  rim: 0.25,
+  kick: 0.4,
+  snare: 0.6,
+  clap: 0.6,
+  tom: 0.85,
+  open: 0.85,
+};
+/** Does a strike so loud sound when so much of the drums plays? Ghosts and other small things come last. */
+export const joins = (d: Drum, loud: number, full: number): boolean =>
+  full >= JOINS[d] + (loud < 0.5 && d !== "hat" ? 0.2 : 0);
+
 const LOUD: Record<string, number> = { x: 1, o: 0.6, "-": 0.28 };
 
 /** How loud a drum of the groove is at a step, 0–1. */
@@ -298,7 +324,7 @@ export function grooveFor(t: Track | null): string {
   // under somebody who plays goes what leaves room; a machine's record stands a full set of drums
   const names = give
     ? ["trip hop", "downtempo", "heartbeat", "electro", "house", "breakbeat"]
-    : ["trip hop", "hip hop", "house", "drum and bass", "breakbeat"];
+    : ["trip hop", "hip hop", "house", "drum and bass", "breakbeat", "electro"];
   const keeps = (most: number) =>
     beat ? names.find((n) => tempoFor(GROOVES[n] as Groove, beat, most).follows) : undefined;
   // one that beats as fast as it does, before one that beats half as often: house under house
@@ -341,21 +367,22 @@ export function tapTempo(times: readonly number[]): number | null {
 
 /** Beside a piece evened to -20 LUFS, as loud as it: every groove is evened to that at this level. */
 export const BEAT_LEVEL = 0.45;
-/** What evens each groove, in dB: measured as it leaves the page, K-weighted. */
-const EVEN: Record<string, number> = {
-  "drum and bass": -3.5,
-  jungle: -3.8,
-  breakbeat: -2.4,
-  house: -2.8,
-  techno: -2.8,
-  "hip hop": -2.4,
-  "trip hop": -1,
-  dub: -0.7,
-  heartbeat: -1.3,
-  downtempo: -6.5,
-  "two step": -3.2,
+/** What evens each groove on its kit, in dB: drums and bass as they leave the page, out of both
+ * loudspeakers, K-weighted. */
+export const EVEN: Record<string, number> = {
+  "drum and bass": -3.4,
+  jungle: -4.6,
+  breakbeat: -2.9,
+  house: -3.3,
+  techno: -3.6,
+  "hip hop": -2.5,
+  "trip hop": -2.4,
+  dub: -1.3,
+  heartbeat: -2.5,
+  downtempo: -3.3,
+  "two step": -2.4,
   jazz: -0.7,
-  dubstep: -4.4,
+  dubstep: -4.3,
   electro: -3.4,
 };
 /** How much a groove is turned to be as loud as the others; one that is not known, or only by hand, as most of them. */
@@ -400,6 +427,18 @@ export type Beat = Leader & {
   /** The bass keeps to this key. `shift`: semitones the piece is moved by its speed. */
   setKey(name: string | null, shift?: number): void;
   setLevel(v: number): void;
+  /** What tells them, step by step, how many play, how loud, and where the bass stands (`planUnder`). Null: all of them, always alike. */
+  setGuide(guide: ((when: number) => Cue | null) | null): void;
+  /** 0 to 1: how many of them play. 0.5 is as the guide has it, 0 only what ticks, 1 all of them all the time. */
+  full(): number;
+  setFull(v: number): void;
+  /** 0 to 1: a small room around them, and overdrive. */
+  room(): number;
+  setRoom(v: number): void;
+  dirt(): number;
+  setDirt(v: number): void;
+  /** Beats counted in threes: nothing sounds between them. */
+  setThirds(on: boolean): void;
   /** How far the music steps back at every kick, 0 to 1: sidechain, or pumping. 0: as far as the groove has it. Needs `duck`. */
   pump(): number;
   setPump(v: number): void;
@@ -434,6 +473,13 @@ export function createBeat(o: BeatOptions): Beat {
   even.gain.value = evenGroove(null);
   even.connect(out);
   const kit = drumKit(ctx, even);
+  let guide: ((when: number) => Cue | null) | null = null;
+  let much = 0.5;
+  let thirds = false;
+  let stood: number | null = null; // where the bass stood two beats ago
+  const amounts = { room: 0, dirt: 0 };
+  let send: GainNode | undefined;
+  let rough: WaveShaperNode | undefined;
   const ahead =
     o.ahead ??
     (() => ((globalThis as { document?: { hidden?: boolean } }).document?.hidden ? 1.5 : 0.12));
@@ -449,6 +495,7 @@ export function createBeat(o: BeatOptions): Beat {
   let swing = 0.5;
   let bass = true;
   let root = 9; // A, until a key is known
+  let shift = 0;
   let running: (() => void) | null = null;
   let recording = false;
   let origin = 0; // when step 0 of the present round falls
@@ -464,15 +511,44 @@ export function createBeat(o: BeatOptions): Beat {
   function sound(step: number, when: number) {
     const own = name ? (GROOVES[name] as Groove) : null;
     const g = own && metre === 3 ? inThree(own) : own;
+    const cue = guide?.(when) ?? null;
+    const full = fuller(cue?.full ?? 1, much);
+    const loud = cue?.loud ?? 1;
+    const between = thirds && step % 4 !== 0;
+    const lead = !!cue?.fill && !between && g;
     for (const d of DRUMS) {
       const byHand = skip.delete(`${d}${step}`) ? 0 : (mine[d]?.[step] ?? 0);
-      const v = Math.max(g ? grooveHit(g, d, step) : 0, byHand);
+      const hit = g && !between ? grooveHit(g, d, step) : 0;
+      // the last beat before more of them come in: the snare runs towards it
+      const run = lead && d === "snare" ? 0.35 + 0.15 * (step % 4) : 0;
+      const v = Math.max(joins(d, hit, full) ? hit : 0, run, byHand) * loud;
       if (!v) continue;
       kit.strike(d, when, v);
-      if (d === "kick" && (g || pump)) dip(when, Math.max(pump, g?.duck ?? 0) * v);
+      if (d === "kick" && (g || pump)) dip(when, Math.max(pump, g?.duck ?? 0) * Math.min(1, v));
     }
-    const note = g && bass ? grooveBass(g, step) : null;
-    if (note) kit.bass(root + note.semitones, when, (note.steps * 15) / bpm);
+    if (g && bass) low(g, step, when, cue, loud);
+  }
+  /** The bass. Where a guide says on what note it stands, a long note moves with the chord every two beats. */
+  function low(g: Groove, step: number, when: number, cue: Cue | null, loud: number) {
+    if (!cue) {
+      const note = grooveBass(g, step);
+      if (note) kit.bass(root + note.semitones, when, (note.steps * 15) / bpm);
+      return;
+    }
+    if (cue.root === null) return void (stood = null);
+    let from = step;
+    while (from > 0 && step - from < STEPS && g.bass[from % g.bass.length] === "_") from--;
+    const note = grooveBass(g, from);
+    const half = step % 8 === 0;
+    if (!note || from + note.steps <= step) return;
+    if (from !== step && !(half && stood !== cue.root)) return;
+    stood = cue.root;
+    // until the chord may change next
+    let end = Math.min(from + note.steps, step + 8 - (step % 8));
+    for (; end < from + note.steps; end += 8)
+      if (guide?.(when + ((end - step) * 15) / bpm)?.root !== cue.root) break;
+    const long = Math.min(end, from + note.steps) - step;
+    kit.bass(cue.root + shift + note.semitones, when, (long * 15) / bpm, loud);
   }
   function dip(when: number, depth: number) {
     if (!o.duck || !depth) return;
@@ -536,6 +612,7 @@ export function createBeat(o: BeatOptions): Beat {
     setGroove(n, piece, give) {
       if (n !== null && !GROOVES[n]) throw new Error(`no groove called ${n}`);
       name = n;
+      kit.use(kitFor(n));
       even.gain.setTargetAtTime(evenGroove(n), ctx.currentTime, 0.02);
       if (n) {
         const g = GROOVES[n] as Groove;
@@ -555,8 +632,40 @@ export function createBeat(o: BeatOptions): Beat {
       bass = on;
       emit("change");
     },
-    setKey(k, shift = 0) {
+    setKey(k, by = 0) {
+      shift = by;
       root = ((k ? parseKey(k)?.tonic : undefined) ?? 9) + shift;
+    },
+    setGuide(fn) {
+      guide = fn;
+      stood = null;
+    },
+    setThirds(on) {
+      thirds = on;
+    },
+    full: () => much,
+    setFull(v) {
+      much = Math.min(1, Math.max(0, v));
+      emit("change");
+    },
+    room: () => amounts.room,
+    setRoom(v) {
+      amounts.room = Math.min(1, Math.max(0, v));
+      if (!send && amounts.room) send = smallRoom(ctx, even, out);
+      send?.gain.setTargetAtTime(0.9 * amounts.room, ctx.currentTime, 0.02);
+      emit("change");
+    },
+    dirt: () => amounts.dirt,
+    setDirt(v) {
+      amounts.dirt = Math.min(1, Math.max(0, v));
+      if (!rough && amounts.dirt) {
+        rough = ctx.createWaveShaper();
+        rough.oversample = "2x";
+        even.disconnect(out);
+        even.connect(rough).connect(out);
+      }
+      if (rough) rough.curve = amounts.dirt ? driveCurve(amounts.dirt * 0.5) : null;
+      emit("change");
     },
     pump: () => pump,
     setPump(v) {
@@ -642,92 +751,129 @@ export function createBeat(o: BeatOptions): Beat {
   };
 }
 
-/** The sounds: oscillators and one second of noise. */
-export function drumKit(ctx: BaseAudioContext, to: AudioNode) {
-  const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-  const data = noise.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = seeded(i + 1) * 2 - 1;
+/** A room of half a second beside the drums; gives how much of them goes into it. */
+function smallRoom(ctx: BaseAudioContext, from: AudioNode, to: AudioNode): GainNode {
+  const send = ctx.createGain();
+  const room = ctx.createConvolver();
+  const n = Math.ceil(ctx.sampleRate * 0.5);
+  const b = ctx.createBuffer(2, n, ctx.sampleRate);
+  for (const c of [0, 1]) {
+    const d = b.getChannelData(c);
+    let soft = 0; // walls take the high notes first
+    for (let i = 0; i < n; i++) {
+      soft += (seeded(i * 2 + c + 1) * 2 - 1 - soft) * (0.75 - (0.6 * i) / n);
+      d[i] = soft * Math.exp((-6 * i) / n);
+    }
+  }
+  room.buffer = b;
+  send.gain.value = 0;
+  from.connect(send).connect(room).connect(to);
+  return send;
+}
 
-  /** A gain that jumps to `v` and dies away over `seconds`. */
-  function env(when: number, v: number, seconds: number): GainNode {
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0, when);
-    g.gain.linearRampToValueAtTime(v, when + 0.002);
-    g.gain.exponentialRampToValueAtTime(0.0008, when + seconds);
-    g.connect(to);
-    return g;
+/** Which kit (kit.ts) a groove is played on. */
+const KITS: Record<string, Kit> = {
+  "drum and bass": "tight",
+  jungle: "break",
+  breakbeat: "break",
+  house: "round",
+  techno: "punch",
+  "hip hop": "dust",
+  "trip hop": "dust",
+  dub: "round",
+  heartbeat: "round",
+  downtempo: "dust",
+  "two step": "wood",
+  jazz: "brush",
+  dubstep: "punch",
+  electro: "tight",
+};
+export const kitFor = (groove: string | null): Kit =>
+  (groove === null ? undefined : KITS[groove]) ?? "round";
+
+/** So many strikes of each drum are drawn, one after the other, so that no two in a row are alike. */
+const TURNS = 3;
+/** Where each stands, from left to right. */
+const STANDS: Partial<Record<Drum, number>> = {
+  hat: 0.18,
+  open: 0.18,
+  ride: -0.24,
+  rim: -0.14,
+  tom: -0.2,
+};
+type Struck = Record<Drum, AudioBuffer>;
+const drawn = new WeakMap<BaseAudioContext, Map<string, Struck>>();
+function struckOn(ctx: BaseAudioContext, kit: Kit, turn: number): Struck {
+  let all = drawn.get(ctx);
+  if (!all) drawn.set(ctx, (all = new Map()));
+  let out = all.get(kit + turn);
+  if (!out) {
+    out = Object.fromEntries(
+      Object.entries(drumSounds(kit, ctx.sampleRate, turn)).map(([d, x]) => {
+        const b = ctx.createBuffer(1, Math.max(1, x.length), ctx.sampleRate);
+        b.getChannelData(0).set(x);
+        return [d, b];
+      }),
+    ) as Struck;
+    all.set(kit + turn, out);
   }
-  function tone(
-    type: OscillatorType,
-    from: number,
-    down: number,
-    glide: number,
-    when: number,
-    v: number,
-    seconds: number,
-  ) {
-    const osc = ctx.createOscillator();
-    osc.type = type;
-    osc.frequency.setValueAtTime(from, when);
-    osc.frequency.exponentialRampToValueAtTime(down, when + glide);
-    osc.connect(env(when, v, seconds));
-    osc.start(when);
-    osc.stop(when + seconds + 0.02);
+  return out;
+}
+
+const later = (fn: () => void) => {
+  const id = setTimeout(fn, 400) as unknown as { unref?: () => void };
+  id.unref?.(); // nothing waits for it
+};
+
+/** The drums of a kit, and a bass. */
+export function drumKit(ctx: BaseAudioContext, to: AudioNode, kit: Kit = "round") {
+  let now = kit;
+  const turns: Partial<Record<Drum, number>> = {};
+  const places = new Map<Drum, AudioNode>();
+  function placeOf(d: Drum): AudioNode {
+    let at = places.get(d);
+    if (!at) {
+      const pan = STANDS[d] ? ctx.createStereoPanner?.() : undefined;
+      if (pan) {
+        pan.pan.value = STANDS[d] as number;
+        pan.connect(to);
+      }
+      places.set(d, (at = pan ?? to));
+    }
+    return at;
   }
-  function hiss(
-    kind: BiquadFilterType,
-    hz: number,
-    q: number,
-    when: number,
-    v: number,
-    seconds: number,
-  ) {
-    const src = ctx.createBufferSource();
-    src.buffer = noise;
-    const f = ctx.createBiquadFilter();
-    f.type = kind;
-    f.frequency.value = hz;
-    f.Q.value = q;
-    src.connect(f).connect(env(when, v, seconds));
-    src.start(when, (when * 7.3) % 0.4); // another part of the noise each time, so no two hits are alike
-    src.stop(when + seconds + 0.02);
-  }
-  const play: Record<Drum, (t: number, v: number) => void> = {
-    kick(t, v) {
-      tone("sine", 160, 46, 0.09, t, 0.95 * v, 0.42);
-      hiss("lowpass", 3000, 0.7, t, 0.18 * v, 0.02);
-    },
-    snare(t, v) {
-      tone("triangle", 240, 170, 0.06, t, 0.4 * v, 0.14);
-      hiss("bandpass", 3200, 0.6, t, 0.75 * v, 0.2);
-    },
-    clap(t, v) {
-      for (const d of [0, 0.011, 0.023])
-        hiss("bandpass", 1500, 1.1, t + d, 0.5 * v, d === 0.023 ? 0.2 : 0.03);
-    },
-    hat: (t, v) => hiss("highpass", 8500, 0.7, t, 0.28 * v, 0.045),
-    open: (t, v) => hiss("highpass", 7500, 0.7, t, 0.25 * v, 0.28),
-    tom: (t, v) => tone("sine", 190, 95, 0.16, t, 0.7 * v, 0.34),
-    rim(t, v) {
-      tone("triangle", 1750, 1650, 0.02, t, 0.35 * v, 0.035);
-      hiss("bandpass", 2600, 3, t, 0.3 * v, 0.03);
-    },
-    ride(t, v) {
-      hiss("bandpass", 9000, 4, t, 0.3 * v, 0.5);
-      tone("square", 5400, 5380, 0.1, t, 0.02 * v, 0.3);
-    },
-  };
   return {
-    strike: (d: Drum, when: number, v: number) => play[d](when, v),
+    /** The first strike of each drum is drawn at once, the others when there is time. */
+    use(k: Kit) {
+      now = k;
+      struckOn(ctx, k, 0);
+      for (let turn = 1; turn < TURNS; turn++) later(() => struckOn(ctx, k, turn));
+    },
+    strike(d: Drum, when: number, v: number) {
+      const turn = (turns[d] = ((turns[d] ?? -1) + 1) % TURNS);
+      const src = ctx.createBufferSource();
+      const g = ctx.createGain();
+      src.buffer = (drawn.get(ctx)?.get(now + turn) ?? struckOn(ctx, now, 0))[d];
+      g.gain.value = v;
+      if (v < 0.9) {
+        // what is struck softly is duller, not only fainter
+        const f = ctx.createBiquadFilter();
+        f.type = "lowpass";
+        f.frequency.value = Math.min(ctx.sampleRate * 0.45, 2500 + 15000 * v);
+        src.connect(f).connect(g).connect(placeOf(d));
+      } else src.connect(g).connect(placeOf(d));
+      src.start(when);
+    },
     /** A round low note, F1–E2 at the root, with a second voice an octave up so small speakers show it. */
-    bass(semitones: number, when: number, seconds: number) {
+    bass(semitones: number, when: number, seconds: number, loud = 1) {
       // a root below F would be felt more than heard: that one goes up an octave
-      const hz = 32.703 * Math.pow(2, (semitones < 5 ? semitones + 12 : semitones) / 12);
+      const n = ((semitones % 24) + 24) % 24;
+      const hz = 32.703 * Math.pow(2, (n < 5 ? n + 12 : n) / 12);
       const g = ctx.createGain();
       const end = when + seconds;
       g.gain.setValueAtTime(0, when);
-      g.gain.linearRampToValueAtTime(0.42, when + 0.012);
-      g.gain.setValueAtTime(0.42, Math.max(when + 0.012, end - 0.04));
+      g.gain.linearRampToValueAtTime(0.42 * loud, when + 0.012);
+      g.gain.setValueAtTime(0.42 * loud, Math.max(when + 0.012, end - 0.04));
       g.gain.linearRampToValueAtTime(0, end);
       const low = ctx.createBiquadFilter();
       low.type = "lowpass";
