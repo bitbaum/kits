@@ -186,6 +186,7 @@ export function smoothOrder(
   list: readonly Track[],
   cost: (a: Track, b: Track) => number,
   want?: (at: number) => number,
+  awake: (t: Track) => number = energyOf,
 ): Track[] {
   let now = list.slice();
   if (now.length < 4 || now.length > 200) return now;
@@ -195,7 +196,7 @@ export function smoothOrder(
         s +
         (i ? cost(l[i - 1] as Track, t) : 0) +
         (i && (l[i - 1] as Track).composer === t.composer ? 0.35 : 0) +
-        (want ? 1.5 * Math.abs(energyOf(t) - want(i / (l.length - 1))) : 0),
+        (want ? 1.5 * Math.abs(awake(t) - want(i / (l.length - 1))) : 0),
       0,
     );
   let best = total(now);
