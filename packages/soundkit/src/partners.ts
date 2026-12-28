@@ -6,26 +6,37 @@
  * beats and the harmony of both.
  *
  * There is not one good answer but kinds of answers, and a person knows at once
- * which they want: under a piano a beat, over a beat a tune, more of the same,
- * or something nobody expected.
+ * which they want: under a piano a beat, or a still ground, over a beat a tune.
+ * Only what can be heard together is offered for that (fit.ts: `comesAs`), and
+ * what cannot is offered for afterwards.
  */
 import type { Track } from "./catalogue.js";
-import { beatsOf, LOCKS, notesScore, rubOf, type BeatFit } from "./fit.js";
-import { energyOf, soundDistance } from "./sound.js";
+import {
+  beatsOf,
+  comesAs,
+  notesScore,
+  rubOf,
+  type BeatFit,
+  type Comes,
+  type Side,
+} from "./fit.js";
+import { beatIn, energyOf, soundDistance } from "./sound.js";
 
 /**
- * `beat` gives a beat to a piece without one. `tune` lays something without a
- * beat over one that has it. `step` goes on in the same step. `alike` sounds
- * like it. `turn` sounds like nothing before it, and its notes still agree.
+ * `beat` gives its drums to a piece that has none. `ground` lies still below
+ * it. `tune` lies over a piece that has a beat. `step` goes on in the same step,
+ * with its drums first. `next` follows well, but not at the same time. `turn`
+ * follows too, and sounds like nothing before it.
  */
-export type PartnerKind = "beat" | "tune" | "step" | "alike" | "turn";
+export type PartnerKind = "beat" | "ground" | "tune" | "step" | "next" | "turn";
 
 export type Partner = {
   track: Track;
   kind: PartnerKind;
   /** 0–1: how well it suits as this kind. */
   suits: number;
-  /** How far it would be moved, and what its beat would do. */
+  /** What of it would be heard, how far it would be moved, in whose time it would be, and how fast. */
+  comes: Comes;
   semitones: number;
   beat: BeatFit;
   rate: number;
@@ -49,6 +60,10 @@ export type PartnerOptions = {
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 
+/** How much an offer loses that sounds just like one of the last few offered. */
+const ALIKE = 0.25;
+const LATELY = 6;
+
 /** The smallest move that lets two sets of notes agree. */
 function moved(a: readonly number[], b: readonly number[], shift: number) {
   let best = { up: 0, rub: 1, value: -Infinity };
@@ -60,43 +75,59 @@ function moved(a: readonly number[], b: readonly number[], shift: number) {
   return best;
 }
 
-const locks = (t: Track) => (t.sound?.steady ?? 0) >= LOCKS;
-const pulse = (t: Track) => ({ steady: t.sound?.steady ?? 0, bpm: t.sound?.bpm ?? 0 });
+/** A piece as far as it decides what of it can be heard with another. */
+const sideOf = (t: Track): Side => {
+  const s = t.sound;
+  return {
+    steady: s?.steady ?? 0,
+    bpm: s?.bpm ?? s?.tempo ?? 0,
+    // a tempo somebody plays in is only there where every beat of it is known
+    sure: s?.tempo ? 1 : 0,
+    ...(s?.hard === undefined ? {} : { hard: s.hard }),
+    tonal: s?.tonal ?? 0.7,
+    drums: beatIn(s) > 0,
+    sings: t.vocals === true,
+  };
+};
 
-/** One piece beside another, as every kind it could be taken for. */
+/** One piece beside another, as every kind it could be taken for: what it is at the same time first. */
 function asPartner(a: Track, t: Track, o: PartnerOptions): Partner[] {
   const mine = a.sound;
   const s = t.sound;
   if (!mine?.notes || !s?.notes) return [];
+  const [here, there] = [sideOf(a), sideOf(t)];
+  const beat = beatsOf(here, there, o.rate ?? 1);
+  const comes = comesAs(here, there, beat.is);
   const { up, rub } = moved(mine.notes, s.notes, o.shift ?? 0);
   const notes = notesScore(rub) - 0.03 * Math.abs(up);
-  const beat = beatsOf(pulse(a), pulse(t), o.rate ?? 1);
   const far = soundDistance(a, t) ?? 0.5;
   const cost = o.cost?.(a, t) ?? far;
   const liked = clamp(0.5 + 0.35 * Math.log2(Math.max(0.1, o.odds?.(t) ?? 1)));
-  // two voices at once are never music
-  const voices = a.vocals && t.vocals ? 0.3 : 1;
+  /** 1 as fast as it was recorded, 0 bent as far as it goes. */
+  const itself = beat.is === "floats" ? 1 : 1 - Math.abs(beat.rate - 1) / 0.2;
   const out: Partner[] = [];
-  const put = (kind: PartnerKind, value: number) =>
+  const put = (kind: PartnerKind, value: number, now: Comes = comes) =>
     out.push({
       track: t,
       kind,
-      suits: voices * clamp(0.85 * value + 0.15 * liked),
-      semitones: up,
+      suits: clamp(0.85 * value + 0.15 * liked),
+      comes: now,
+      semitones: now === "drums" || now === "after" ? 0 : up,
       beat: beat.is,
-      rate: beat.rate,
+      rate: now === "after" ? 1 : beat.rate,
     });
-  if (beat.is === "brings") {
-    // a still piece asks for a soft beat, a stirring one stands a hard one
-    const wants = 0.3 + 0.5 * energyOf(a);
-    const soft = 1 - Math.abs((s.punch ?? 0.5) - wants);
-    put("beat", 0.55 * notes + 0.3 * soft + 0.15 * (1 - (s.tonal ?? 0.5)));
-  } else if (beat.is === "floats")
-    put("tune", 0.6 * notes + 0.25 * (s.tonal ?? 0.5) + 0.15 * (1 - cost));
-  else if (beat.is === "step")
-    put("step", 0.35 * notes + 0.35 * (1 - Math.abs(beat.rate - 1) / 0.2) + 0.3 * (1 - cost));
-  else if (beat.is === "free") put("alike", 0.35 * notes + 0.65 * (1 - cost));
-  put("turn", (beat.is === "apart" ? 0.3 : 1) * (0.6 * notes + 0.4 * clamp(far / 0.6)));
+  if (comes !== "after") {
+    if (there.drums && here.drums) put("step", 0.45 * itself + 0.35 * (1 - cost) + 0.2 * notes);
+    else if (there.drums) {
+      // a still piece asks for a soft beat, a stirring one stands a hard one
+      const soft = 1 - Math.abs((s.punch ?? 0.5) - (0.3 + 0.5 * energyOf(a)));
+      put("beat", 0.4 * itself + 0.35 * soft + 0.25 * clamp((s.drums ?? 0) / 0.5));
+    } else if (here.drums || comes === "over")
+      put("tune", 0.35 * notes + 0.25 * itself + 0.2 * (s.tonal ?? 0.5) + 0.2 * (1 - cost));
+    else put("ground", 0.45 * notes + 0.3 * (1 - (s.motion ?? 0.5)) + 0.25 * (1 - cost));
+  }
+  put("next", 1 - cost, "after");
+  put("turn", 0.5 * notes + 0.5 * clamp(far / 0.6), "after");
   return out;
 }
 
@@ -104,37 +135,60 @@ function asPartner(a: Track, t: Track, o: PartnerOptions): Partner[] {
 export const partnerOf = (a: Track, t: Track, o: PartnerOptions = {}): Partner | null =>
   asPartner(a, t, o)[0] ?? null;
 
-/** What goes beside `a`, by what it brings; the kinds in the order in which they are worth offering. */
+/**
+ * What goes with `a`, by what it brings; the kinds in the order in which they
+ * are worth offering, and none that has nothing to offer. The last is what may
+ * follow it (`next`), and the last of those is one nobody would expect (`turn`).
+ */
 export function partnersFor(
   a: Track,
   pool: readonly Track[],
   o: PartnerOptions = {},
-): { kind: PartnerKind; list: Partner[] }[] {
+): { kind: Exclude<PartnerKind, "turn">; list: Partner[] }[] {
   if (!a.sound?.notes) return [];
   const without = new Set([a.id, ...(o.without ?? [])]);
   const each = o.each ?? 3;
-  const kinds: PartnerKind[] = locks(a) ? ["tune", "step", "turn"] : ["beat", "alike", "turn"];
-  const found = new Map<PartnerKind, Partner[]>(kinds.map((k) => [k, []]));
-  for (const t of pool)
-    if (!without.has(t.id) && !(a.vocals && t.vocals))
-      for (const p of asPartner(a, t, o)) if (p.beat !== "apart") found.get(p.kind)?.push(p);
-
+  const found = new Map<PartnerKind, Partner[]>();
+  for (const t of pool) {
+    if (without.has(t.id)) continue;
+    for (const p of asPartner(a, t, o)) found.set(p.kind, [...(found.get(p.kind) ?? []), p]);
+  }
   const taken = new Set<string>();
-  return kinds.map((kind) => {
+  const best = (kind: PartnerKind, many: number, skip: number) => {
+    const left = new Set(
+      (found.get(kind) ?? []).filter(
+        (p) => kind !== "turn" || !a.composer || p.track.composer !== a.composer,
+      ),
+    );
     const list: Partner[] = [];
-    let skip = (o.take ?? 0) * each;
-    const by = new Set<string>(); // not twice the same name in one breath
-    for (const p of (found.get(kind) ?? []).sort((x, y) => y.suits - x.suits)) {
-      if (list.length === each) break;
-      // of somebody's own files it is often not known who made them: that is no name they share
-      if (taken.has(p.track.id) || (p.track.composer && by.has(p.track.composer))) continue;
-      if (kind === "turn" && a.composer && p.track.composer === a.composer) continue;
-      by.add(p.track.composer);
-      if (by.size > 12) by.clear();
-      if (skip-- > 0) continue;
-      taken.add(p.track.id);
-      list.push(p);
+    while (left.size && list.length < skip + many) {
+      let next: { p: Partner; value: number } | null = null;
+      for (const p of left) {
+        // three that sound alike are one offer, and so are three by one person
+        const lately = list.slice(-LATELY);
+        // of somebody's own files it is often not known who made them: that is no name they share
+        if (p.track.composer && lately.some((x) => x.track.composer === p.track.composer)) continue;
+        const like = lately.reduce(
+          (m, x) => Math.max(m, 1 - (soundDistance(p.track, x.track) ?? 1)),
+          0,
+        );
+        const value = p.suits - ALIKE * like;
+        if (!taken.has(p.track.id) && value > (next?.value ?? -Infinity)) next = { p, value };
+      }
+      if (!next) break;
+      left.delete(next.p);
+      list.push(next.p);
     }
-    return { kind, list };
-  });
+    const now = list.slice(skip);
+    for (const p of now) taken.add(p.track.id);
+    return now;
+  };
+  const take = o.take ?? 0;
+  const kinds = beatIn(a.sound)
+    ? (["tune", "step"] as const)
+    : (["beat", "ground", "tune"] as const);
+  const beside = kinds.map((kind) => ({ kind, list: best(kind, each, take * each) }));
+  const after = Math.max(1, each - 1);
+  const next = [...best("next", after, take * after), ...best("turn", each - after, take)];
+  return [...beside, { kind: "next" as const, list: next }].filter((k) => k.list.length);
 }

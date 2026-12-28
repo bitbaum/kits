@@ -7,6 +7,7 @@ import {
   createDeck,
   createDesk,
   EVEN,
+  beatsOf,
   fitOver,
   hear,
   LOCKS,
@@ -153,7 +154,11 @@ const heard = (notes: number[], o: Partial<Heard> & { bpm?: number } = {}): Hear
   };
 };
 const C = [0, 4, 7];
-const DRUMS = { steady: 0.95, bpm: 84, bass: Array.from({ length: 168 }, () => 0.6), punch: 0.9 };
+const DRUMS = { steady: 0.95, bpm: 84, bass: Array(168).fill(0.6), punch: 0.9, hard: 24 };
+/** Somebody plays, and every one of their beats is known; or nobody knows them; or nothing in it is struck. */
+const PIANO = { steady: 0.1, sure: 0.97, hard: 10 };
+const KORA = { steady: 0.1, sure: 0.4, hard: 24 };
+const CHOIR = { steady: 0.05, sure: 0.2, hard: 5.5 };
 
 test("fit: a semitone apart rubs, and moving one of them by that much makes them agree", () => {
   assert.equal(
@@ -163,69 +168,104 @@ test("fit: a semitone apart rubs, and moving one of them by that much makes them
     ),
     0,
   );
-  const f = fitOver({ heard: heard(C), at: 10 }, { heard: heard([1, 5, 8]) });
+  const [piano, choir] = [heard(C, PIANO), heard([1, 5, 8], CHOIR)];
+  const f = fitOver({ heard: piano, at: 10 }, { heard: choir });
+  assert.equal(f.comes, "under");
   assert.equal(f.notes.is, "moved");
   assert.equal(f.notes.semitones, -1);
   assert.ok(f.notes.before > 0.2 && f.notes.after < 0.05);
-  assert.ok(f.after > f.before + 0.2);
+  assert.ok(f.after > f.before + 0.1);
   // played a tone higher already, the other has to follow it there
-  const g = fitOver({ heard: heard(C), at: 10, shift: 2 }, { heard: heard(C) });
-  assert.equal(g.notes.semitones, 2);
-  assert.equal(fitOver({ heard: heard(C), at: 0 }, { heard: heard(C) }).notes.is, "agree");
+  const same = heard(C, CHOIR);
+  assert.equal(fitOver({ heard: piano, at: 10, shift: 2 }, { heard: same }).notes.semitones, 2);
+  assert.equal(fitOver({ heard: piano, at: 0 }, { heard: same }).notes.is, "agree");
   // it comes in early enough to be heard out
-  assert.ok(fitOver({ heard: heard(C), at: 0 }, { heard: heard(C) }).from < 52);
+  assert.ok(fitOver({ heard: piano, at: 0 }, { heard: same }).from < 52);
   // one that plays already is judged where it is
-  assert.equal(fitOver({ heard: heard(C), at: 0 }, { heard: heard(C) }, { from: 33.3 }).from, 33.3);
+  assert.equal(fitOver({ heard: piano, at: 0 }, { heard: same }, { from: 33.3 }).from, 33.3);
 });
 
-test("fit: of two beats that cannot walk in step the new one leaves its drums behind, where a page can do that", () => {
-  const slow = { ...DRUMS, bpm: 84 };
-  const other = { ...DRUMS, bpm: 120 };
-  const [a, b] = [heard(C, slow), heard(C, other)];
-  const as = fitOver({ heard: a, at: 0 }, { heard: b });
-  assert.equal(as.beat.is, "apart");
-  assert.equal(as.make[1].drums, 0);
-  const without = fitOver({ heard: a, at: 0 }, { heard: b }, { apart: true });
-  assert.deepEqual(
-    [without.beat.is, without.make[1].drums, without.make[0].drums],
-    ["apart", -1, 0],
-  );
-  assert.ok(without.after > as.after + 0.1);
-  // two in step both keep theirs
-  assert.equal(fitOver({ heard: a, at: 0 }, { heard: a }, { apart: true }).make[1].drums, 0);
+test("fit: in whose time two recordings are heard, and what can only come after", () => {
+  const is = (a: object, b: object) => {
+    const { is, leads, rate } = beatsOf({ ...heard(C, a) }, { ...heard(C, b) });
+    return [is, leads, Math.round(rate * 100) / 100];
+  };
+  assert.deepEqual(is(DRUMS, { ...DRUMS, bpm: 88 }), ["step", 0, 0.95]);
+  // a machine leads, whoever was there first; of two people the one who was
+  assert.deepEqual(is({ ...PIANO, bpm: 80 }, DRUMS), ["drawn", 1, 0.95]);
+  assert.deepEqual(is(DRUMS, { ...PIANO, bpm: 80 }), ["drawn", 0, 1.05]);
+  assert.deepEqual(is(PIANO, PIANO), ["drawn", 0, 1]);
+  // twice as fast is the same time
+  assert.deepEqual(is({ ...PIANO, bpm: 42 }, DRUMS), ["drawn", 1, 1]);
+  assert.deepEqual(is(CHOIR, DRUMS), ["floats", null, 1]);
+  assert.deepEqual(is(DRUMS, KORA), ["apart", null, 1]);
+  assert.deepEqual(is(DRUMS, { ...DRUMS, bpm: 120 }), ["apart", null, 1]);
+  // nobody has measured how hard it strikes: nothing is claimed
+  assert.equal(is(DRUMS, { steady: 0.2 })[0], "apart");
 });
 
-test("fit: a beat under a piece without one is no conflict, and makes room for it", () => {
-  const f = fitOver({ heard: heard(C), at: 0 }, { heard: heard(C, DRUMS) });
-  assert.equal(f.beat.is, "brings");
-  assert.equal(f.beat.rate, 1);
-  assert.ok(f.make[1].mid < 0 && f.make[1].low === 0, "its drums and its bass stay");
+test("fit: of a beat under a tune only the drums are heard, and the tune is left as it is", () => {
+  const f = fitOver({ heard: heard(C, PIANO), at: 0 }, { heard: heard([1, 5, 8], DRUMS), drums: 0.4 });
+  assert.equal(f.comes, "drums");
+  assert.equal(f.beat.leads, 1);
   assert.deepEqual(f.make[0], AS_IT_IS);
-  // the other way round the beat, which is there already, steps back
-  const g = fitOver({ heard: heard(C, DRUMS), at: 0 }, { heard: heard(C) });
-  assert.equal(g.beat.is, "floats");
-  assert.ok(g.make[0].mid < 0);
-  assert.equal(g.make[1].mid, 0);
+  assert.deepEqual({ ...f.make[1], level: 1 }, { ...AS_IT_IS, music: -1 });
+  // drums alone are fainter than the recording they come from, and are lifted to carry the tune
+  assert.ok(f.make[1].level > 1.2 && f.make[1].level < 1.7, `${f.make[1].level}`);
+  // where the tune is soft the beat is soft as well
+  const soft = heard(C, { ...PIANO, loud: Array.from({ length: 180 }, (_, i) => (i < 60 ? 0.2 : 0.7)) });
+  const g0 = fitOver({ heard: soft, at: 0 }, { heard: heard([1, 5, 8], DRUMS), drums: 0.4 });
+  assert.ok(g0.make[1].level < 0.7, `${g0.make[1].level}`);
+  // drums have no key to be moved to
+  assert.equal(f.notes.semitones, 0);
+  assert.equal(f.notes.is, "agree");
+  assert.ok(f.after > 0.85, `${f.after}`);
+  // the other way round the beat that is there already keeps its drums, and gives up most of the rest
+  const g = fitOver({ heard: heard(C, DRUMS), at: 0, drums: 0.4 }, { heard: heard(C, PIANO) });
+  assert.equal(g.comes, "over");
+  assert.ok(g.make[0].music < -0.5 && g.make[0].drums === 0);
+  assert.deepEqual(g.make[1], AS_IT_IS);
+  // its drums cannot be taken out of it, and it strikes: it waits
+  const h = fitOver({ heard: heard(C, PIANO), at: 0 }, { heard: heard(C, DRUMS) });
+  assert.equal(h.comes, "after");
+  assert.deepEqual([h.after, h.from, h.make[1]], [0, 0, AS_IT_IS]);
 });
 
-test("fit: two beats are made equal, and only one keeps its bass", () => {
+test("fit: two beats go in step, one bass at a time; two that cannot follow one another", () => {
   const f = fitOver(
-    { heard: heard(C, { ...DRUMS, bpm: 128, bass: Array(256).fill(0.6) }), at: 0 },
-    { heard: heard(C, { ...DRUMS, bpm: 122, bass: Array(244).fill(0.6) }) },
+    { heard: heard(C, { ...DRUMS, bpm: 128, bass: Array(256).fill(0.6) }), at: 0, drums: 0.4 },
+    { heard: heard(C, { ...DRUMS, bpm: 122, bass: Array(244).fill(0.6) }), drums: 0.4 },
   );
   assert.equal(f.beat.is, "step");
   near(f.beat.rate, 128 / 122);
   assert.equal(f.room.is, "basses");
-  assert.equal(f.make[1].low, -1);
+  assert.deepEqual(f.make[1], { ...AS_IT_IS, low: -1, music: -1 });
   assert.ok(f.before < f.after);
   const far = fitOver(
-    { heard: heard(C, { ...DRUMS, bpm: 128 }), at: 0 },
-    { heard: heard(C, { ...DRUMS, bpm: 92 }) },
+    { heard: heard(C, { ...DRUMS, bpm: 128 }), at: 0, drums: 0.4 },
+    { heard: heard(C, { ...DRUMS, bpm: 92 }), drums: 0.4 },
   );
   assert.equal(far.beat.is, "apart");
+  assert.equal(far.comes, "after");
   assert.equal(far.beat.rate, 1, "it is not bent out of shape");
-  const voices = fitOver({ heard: heard(C), at: 0, sings: true }, { heard: heard(C), sings: true });
-  assert.equal(voices.room.is, "voices");
+  // two voices are never music, however well they are in time
+  const voices = fitOver(
+    { heard: heard(C, CHOIR), at: 0, sings: true },
+    { heard: heard(C, CHOIR), sings: true },
+  );
+  assert.deepEqual([voices.room.is, voices.comes], ["voices", "after"]);
+});
+
+test("fit: with no drums to give, what is soft lies below what is struck", () => {
+  const [piano, choir] = [heard(C, PIANO), heard(C, CHOIR)];
+  const under = fitOver({ heard: piano, at: 0 }, { heard: choir });
+  assert.equal(under.comes, "under");
+  assert.ok(under.make[1].level < 0.5 && under.make[0].level === 1);
+  const over = fitOver({ heard: choir, at: 0 }, { heard: piano });
+  assert.equal(over.comes, "over");
+  assert.ok(over.make[0].level < 0.5 && over.make[1].level === 1);
+  // two tunes at once are nobody's idea of music
+  assert.equal(fitOver({ heard: piano, at: 0 }, { heard: heard(C, PIANO) }).comes, "after");
 });
 
 const sound = (notes: number[], o: object = {}) => ({
@@ -258,7 +298,7 @@ const track = (id: string, composer: string, s: object, o: Partial<Track> = {}):
     sound: s,
     ...o,
   }) as Track;
-const beaty = { steady: 0.95, bpm: 84, punch: 0.6, tonal: 0.4 };
+const beaty = { steady: 0.95, bpm: 84, punch: 0.6, tonal: 0.4, drums: 0.5, hard: 20 };
 const CAT: Catalogue = {
   moods: ["Night"],
   vibes: ["Dreamlike", "Dark"],
@@ -266,8 +306,8 @@ const CAT: Catalogue = {
   regions: ["Europe"],
   eras: ["Romantic", "Contemporary"],
   tracks: [
-    track("nocturne", "Chopin", sound(C)),
-    track("reverie", "Debussy", sound(C, { timbre: Array(12).fill(0.1) })),
+    track("nocturne", "Chopin", sound(C, { tempo: 88, hard: 10 })),
+    track("reverie", "Debussy", sound(C, { timbre: Array(12).fill(0.1), hard: 5 })),
     track("clicks", "Photophob", sound([2, 6, 9], beaty), {
       genres: ["IDM"],
       era: "Contemporary",
@@ -287,32 +327,29 @@ const CAT: Catalogue = {
 };
 const [nocturne, , clicks, cellar] = CAT.tracks as [Track, Track, Track, Track];
 
-test("partners: a nocturne is offered a beat, and a beat is offered a tune", () => {
-  const forTune = partnersFor(nocturne, CAT.tracks);
-  assert.deepEqual(
-    forTune.map((k) => k.kind),
-    ["beat", "alike", "turn"],
-  );
-  assert.equal(forTune[0]?.list.length, 3);
-  assert.ok(forTune[0]?.list.every((p) => p.beat === "brings"));
-  assert.deepEqual(
-    forTune[1]?.list.map((p) => p.track.id),
-    ["reverie"],
-  );
+test("partners: a nocturne is offered a beat and a ground, a beat is offered a tune, and what cannot be heard with it comes after", () => {
+  const said = (a: Track, o = {}) =>
+    partnersFor(a, CAT.tracks, o).map((k) => [k.kind, ...k.list.map((p) => p.track.id)]);
+  const forTune = said(nocturne);
+  // 126 beats a minute cannot be brought to 88, and 131 not either
+  assert.deepEqual(forTune.slice(0, 2), [
+    ["beat", "clicks"],
+    ["ground", "reverie"],
+  ]);
+  assert.equal(forTune[2]?.[0], "next");
+  assert.deepEqual([...(forTune[2] ?? [])].slice(1).sort(), ["cellar", "cellar-two"]);
   const p = partnerOf(nocturne, clicks);
-  assert.equal(p?.kind, "beat");
-  assert.equal(Math.abs(p?.semitones ?? 0), 2);
-  const forBeat = partnersFor(cellar, CAT.tracks);
-  assert.deepEqual(
-    forBeat.map((k) => k.kind),
-    ["tune", "step", "turn"],
-  );
-  assert.deepEqual(
-    forBeat[1]?.list.map((x) => x.track.id),
-    ["cellar-two"],
-  );
-  near(forBeat[1]?.list[0]?.rate ?? 0, 126 / 131);
-  assert.deepEqual(partnersFor(nocturne, CAT.tracks, { without: ["reverie"] })[1]?.list, []);
+  assert.deepEqual([p?.kind, p?.comes, p?.beat, p?.semitones], ["beat", "drums", "drawn", 0]);
+  near(p?.rate ?? 0, 88 / 84);
+  const forBeat = said(cellar);
+  assert.deepEqual(forBeat.slice(0, 2), [
+    ["tune", "reverie"],
+    ["step", "cellar-two"],
+  ]);
+  near(partnerOf(cellar, CAT.tracks[4] as Track)?.rate ?? 0, 126 / 131);
+  assert.deepEqual(partnerOf(cellar, nocturne)?.comes, "after");
+  // a kind that has nothing to offer is not offered
+  assert.ok(!said(nocturne, { without: ["reverie"] }).some(([kind]) => kind === "ground"));
 });
 
 test("partners: somebody's own files, of which nobody knows who made them or what they are like", () => {
@@ -322,7 +359,10 @@ test("partners: somebody's own files, of which nobody knows who made them or wha
     return t;
   };
   const own = [1, 2, 3].map((n) => file(n, { ...cellar.sound, bpm: 126 + n } as Track["sound"]));
-  const kinds = partnersFor(nocturne, [nocturne, ...own]);
+  const kinds = partnersFor({ ...nocturne, sound: { ...nocturne.sound, tempo: 126 } } as Track, [
+    nocturne,
+    ...own,
+  ]);
   // three without a name are three, and not one artist three times
   assert.equal(kinds.find((k) => k.kind === "beat")?.list.length, 3);
   // a piece that sounds the same is not further away for having no words of its own

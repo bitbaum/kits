@@ -14,6 +14,7 @@
  * Measurements, not judgements: what a piece feels like is a person's word.
  */
 import { LOCKS, notesOf } from "./fit.js";
+import { KNOWN } from "./grid.js";
 import { framesOf, monoAt, resample } from "./dsp.js";
 import { clearKey, type Heard } from "./hear.js";
 import type { Sound } from "./sound.js";
@@ -236,11 +237,15 @@ export function soundOf(h: Heard, m: Measured, scale: Scale, key = clearKey(h)):
       return rounded((v - middle) / spread, 1);
     }),
     ...(key && { key }),
-    ...(h.steady >= LOCKS && { bpm: rounded(h.bpm, 3) }),
+    ...(h.steady >= LOCKS
+      ? { bpm: rounded(h.bpm, 3) }
+      : (h.sure ?? 0) >= KNOWN && { tempo: rounded(h.bpm, 1) }),
     steady: rounded(h.steady),
+    ...(h.metre === 3 && { metre: 3 as const }),
     notes: notesOf(h).map((v) => Math.round(99 * v)),
     tonal: rounded(h.tonal),
     punch: rounded(h.punch),
+    ...(h.hard !== undefined && { hard: rounded(h.hard, 1) }),
     low: rounded(mean(h.bass)),
     ...rest,
     from,

@@ -11,6 +11,7 @@
 import { framesOf, monoAt } from "./dsp.js";
 import { noteName } from "./keys.js";
 import { evened } from "./grid.js";
+import { BANDS, bandOf, groupsOf, THREES, TRIPLETS } from "./groups.js";
 import { EVEN, pulseOf } from "./pulse.js";
 import { hardnessOf, onStrokes, risesOf, strokesOf, surenessOf } from "./strokes.js";
 import { packTune, unpackTune } from "./tune.js";
@@ -177,6 +178,10 @@ export function hear(
   const under150 = Math.floor((150 * size) / rate);
   let inNotes = 0;
   let inAll = 1e-9;
+  // how much begins in each part of the spectrum: what a figure is known by when it comes round again
+  const rising = new Float32Array(frames * BANDS);
+  const bands = Int8Array.from({ length: size / 2 }, (_, k) => bandOf((k * rate) / size));
+  const spectra = [new Float32Array(BANDS), new Float32Array(BANDS)] as const;
   const tones = Array.from({ length: frames }, () => new Float32Array(12));
   const lows = Array.from({ length: frames }, () => new Float32Array(12));
   // the peaks of the spectrum, in thirds of a semitone: an old orchestra or a gamelan is not tuned to 440
@@ -189,8 +194,12 @@ export function hear(
     let e = 0;
     const tone = fine[f] as Float32Array;
     const low = deep[f] as Float32Array;
+    const [there, was] = spectra;
+    there.fill(0);
     for (let k = 1; k < size / 2; k++) {
       const p = power[k] as number;
+      const band = bands[k] as number;
+      if (band >= 0) there[band] = (there[band] as number) + p;
       const m = Math.log(1 + 20 * Math.sqrt(p));
       now[k] = m;
       flux += Math.max(0, m - (last[k] as number));
@@ -219,6 +228,11 @@ export function hear(
     }
     onset[f] = f ? flux : 0;
     energy[f] = Math.sqrt(e);
+    for (let b = 0; b < BANDS; b++) {
+      const v = Math.log(1 + 30 * Math.sqrt(there[b] as number));
+      rising[f * BANDS + b] = f ? Math.max(0, v - (was[b] as number)) : 0;
+      was[b] = v;
+    }
     [last, now] = [now, last];
   });
   // the tuning is the third that holds most
@@ -263,42 +277,54 @@ export function hear(
       period = lag;
     }
   }
-  // the beats: each on an onset if it can be, each about a period after the last
-  const best = new Float32Array(frames);
-  const back = new Int32Array(frames).fill(-1);
-  const tight = 60;
-  for (let f = 0; f < frames; f++) {
-    let v = 0;
-    let from = -1;
-    for (let p = Math.max(0, Math.round(f - 1.8 * period)); p <= f - 0.55 * period; p++) {
-      const s = (best[p] as number) - tight * Math.log((f - p) / period) ** 2;
-      if (s > v || from < 0) {
+  /** The beats: each on an onset if it can be, each about a period after the last. */
+  const follow = (period: number): number[] => {
+    const best = new Float32Array(frames);
+    const back = new Int32Array(frames).fill(-1);
+    const tight = 60;
+    for (let f = 0; f < frames; f++) {
+      let v = 0;
+      let from = -1;
+      for (let p = Math.max(0, Math.round(f - 1.8 * period)); p <= f - 0.55 * period; p++) {
+        const s = (best[p] as number) - tight * Math.log((f - p) / period) ** 2;
         if (s > v) {
           v = s;
           from = p;
         }
       }
+      best[f] = (sharp[f] as number) + v;
+      back[f] = from;
     }
-    best[f] = (sharp[f] as number) + v;
-    back[f] = from;
-  }
-  let at = 0;
-  for (let f = Math.max(0, Math.floor(frames - period * 1.5)); f < frames; f++)
-    if ((best[f] as number) >= (best[at] as number)) at = f;
-  const marks: number[] = [];
-  for (; at >= 0; at = back[at] as number) marks.push(at);
-  marks.reverse();
+    let at = 0;
+    for (let f = Math.max(0, Math.floor(frames - period * 1.5)); f < frames; f++)
+      if ((best[f] as number) >= (best[at] as number)) at = f;
+    const marks: number[] = [];
+    for (; at >= 0; at = back[at] as number) marks.push(at);
+    return marks.reverse();
+  };
   // a frame shows an onset when it comes in at its far end
   const late = 0.8 * (size / rate);
   const rises = risesOf(data, rate);
-  const byEar = onStrokes(
-    marks.map((f) => attack(data, rate, f / fps + late)),
-    strokesOf(rises),
-  );
+  const strokes = strokesOf(rises);
+  const struck = (marks: number[]) =>
+    onStrokes(
+      marks.map((f) => attack(data, rate, f / fps + late)),
+      strokes,
+    );
+  /** What comes round again after so many of these beats. */
+  const groups = (beats: readonly number[]) =>
+    groupsOf({ beats, downs: [0], bpm: 60, steady: 0 }, rising, (t) => (t - late) * fps);
+  const byEar = (): number[] => {
+    const beats = struck(follow(period));
+    // every second note of triplets was counted: one and a half times as slow it is what somebody would nod to
+    return groups(beats).triplets > TRIPLETS && period * 1.5 <= fps * 1.35
+      ? struck(follow(period * 1.5))
+      : beats;
+  };
   const found = pulseOf(data, rate, rises);
   const pulse = told.bpm ? { ...found, even: 1, bpm: told.bpm, first: 0 } : found;
   const machine = pulse.even >= EVEN;
-  const beats = machine ? gridFrom(pulse.first, pulse.bpm, seconds) : byEar;
+  const beats = machine ? gridFrom(pulse.first, pulse.bpm, seconds) : byEar();
   if (beats.length < 2) beats.splice(0, beats.length, 0, Math.min(seconds, 0.7));
 
   const gaps = beats.slice(1).map((b, i) => b - (beats[i] as number));
@@ -339,11 +365,12 @@ export function hear(
   }
 
   const metre = told.metre ?? 4;
+  const counted = told.metre ?? (!machine && groups(beats).threes > THREES ? 3 : undefined);
   const bars = told.bpm
     ? { metre, downs: beats.map((_, i) => i).filter((i) => i % metre === 0) }
     : machine
       ? evenBars(chroma, low, loud, bass, told.metre)
-      : barsOf(chroma, low, loud, told.metre);
+      : barsOf(chroma, low, loud, counted);
   return {
     seconds,
     metre: bars.metre,

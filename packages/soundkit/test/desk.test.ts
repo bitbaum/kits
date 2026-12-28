@@ -311,6 +311,27 @@ test("desk: one leaves its drums behind while two are heard, and they can change
   assert.deepEqual([desk.value("fader"), parts[1]!.drums], [1, 1]);
 });
 
+test("desk: two that would be noise at once are heard one after the other", () => {
+  for (const style of ["blend", "fade", "filter", "echo"] as const) {
+    const { desk, decks, heard, key, wait } = rig();
+    key("KeyA");
+    wait(1);
+    desk.go(1, { style, seconds: 6, from: 20, apart: true });
+    const both: number[] = [];
+    let first: number | null = null;
+    for (let i = 0; i < 200; i++) {
+      wait(0.05);
+      const [a, b] = [heard[0]!.gain, heard[1]!.gain];
+      if (decks[1].state().playing && decks[1].state().position > 20.05 && b > 0.5)
+        first ??= decks[1].state().position;
+      both.push(Math.min(a, decks[1].state().position > 20.01 ? b : 0));
+    }
+    assert.ok(Math.max(...both) < 0.05, `${style}: ${Math.max(...both)}`);
+    assert.ok(first !== null && first < 20.2, `${style}: its first moment is heard, ${first}`);
+    assert.deepEqual([decks[0].state().playing, heard[1]!.gain > 0.9], [false, true], style);
+  }
+});
+
 test("desk: a drop comes on the bar; a hand on the fader takes a going-over back", () => {
   const { desk, key, wait } = rig();
   key("KeyA");

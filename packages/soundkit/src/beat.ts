@@ -8,6 +8,7 @@
  * sound, and tested; the audio clock runs the loop, not a timer, so it holds
  * its time while the page is busy or hidden.
  */
+import type { Leader } from "./deck.js";
 import { parseKey } from "./keys.js";
 import { seeded } from "./order.js";
 import type { Track } from "./catalogue.js";
@@ -231,6 +232,22 @@ export function grooveBass(g: Groove, step: number): { semitones: number; steps:
   return { semitones, steps };
 }
 
+const threes = new WeakMap<Groove, Groove>();
+/**
+ * A groove for a waltz: the second beat of each bar is left out, so the kick
+ * keeps the one and the snare falls on the last. Under a piece in three, one in
+ * four has its bars somewhere else every time.
+ */
+export function inThree(g: Groove): Groove {
+  let out = threes.get(g);
+  if (!out) {
+    const cut = (line: string) => [...line].filter((_, i) => i % 16 < 4 || i % 16 > 7).join("");
+    const drums = Object.entries(g.drums).map(([d, line]) => [d, cut(line)]);
+    threes.set(g, (out = { ...g, drums: Object.fromEntries(drums), bass: cut(g.bass) }));
+  }
+  return out;
+}
+
 /** Seconds from the start of the loop to a step. */
 export function stepAt(step: number, bpm: number, swing = 0.5): number {
   const sixteenth = 15 / bpm;
@@ -238,34 +255,55 @@ export function stepAt(step: number, bpm: number, swing = 0.5): number {
 }
 
 /** The step a hand meant that struck `seconds` into the loop. */
-export function nearestStep(seconds: number, bpm: number, swing = 0.5): number {
+export function nearestStep(seconds: number, bpm: number, swing = 0.5, steps = STEPS): number {
   const about = Math.floor(seconds / (15 / bpm));
   let best = about;
   for (const s of [about - 1, about + 1, about + 2])
     if (Math.abs(stepAt(s, bpm, swing) - seconds) < Math.abs(stepAt(best, bpm, swing) - seconds))
       best = s;
-  return ((best % STEPS) + STEPS) % STEPS;
+  return ((best % steps) + steps) % steps;
 }
+
+/** A piece that is drawn along by the drums is made so much faster or slower for them at most. */
+export const GIVES = 0.12;
 
 /**
  * The tempo a groove takes over a piece. When the piece has a measured beat
  * that the groove can keep (or keep at half or double speed), that; else the
- * groove's own. `follows` says which.
+ * groove's own. `follows` says which. `give`: so much faster or slower the piece
+ * may be made for it, where it is the piece that follows the drums (`GIVES`).
  */
-export function tempoFor(groove: Groove, piece?: number): { bpm: number; follows: boolean } {
+export function tempoFor(
+  groove: Groove,
+  piece?: number,
+  give = 0,
+): { bpm: number; follows: boolean } {
+  let best: { bpm: number; off: number } | null = null;
   for (const k of [1, 2, 0.5]) {
-    const bpm = (piece ?? 0) * k;
-    if (bpm >= groove.range[0] && bpm <= groove.range[1]) return { bpm, follows: true };
+    const own = (piece ?? 0) * k;
+    const bpm = Math.min(groove.range[1], Math.max(groove.range[0], own));
+    const off = own > 0 ? Math.abs(bpm / own - 1) : Infinity;
+    if (off <= give && off < (best?.off ?? Infinity)) best = { bpm, off };
   }
-  return { bpm: groove.bpm, follows: false };
+  return best ? { bpm: best.bpm, follows: true } : { bpm: groove.bpm, follows: false };
 }
+
+/** How fast a piece goes and how far it can give way: a machine not at all, somebody who plays a little. */
+const paceOf = (t: Track | null): [number | undefined, number] =>
+  t?.sound?.bpm ? [t.sound.bpm, 0] : [t?.sound?.tempo, GIVES];
 
 /** A groove for a piece when nobody named one: the first that can keep its beat, else a slow one for a still piece and a quicker one for a lively one. */
 export function grooveFor(t: Track | null): string {
-  const beat = t?.sound?.bpm;
-  const names = ["trip hop", "hip hop", "house", "drum and bass", "breakbeat"];
-  const fits = beat ? names.find((n) => tempoFor(GROOVES[n] as Groove, beat).follows) : undefined;
-  return fits ?? ((t?.sound?.motion ?? 0) > 0.6 ? "breakbeat" : "trip hop");
+  const [beat, give] = paceOf(t);
+  // under somebody who plays goes what leaves room; a machine's record stands a full set of drums
+  const names = give
+    ? ["trip hop", "downtempo", "heartbeat", "electro", "house", "breakbeat"]
+    : ["trip hop", "hip hop", "house", "drum and bass", "breakbeat"];
+  const keeps = (most: number) =>
+    beat ? names.find((n) => tempoFor(GROOVES[n] as Groove, beat, most).follows) : undefined;
+  return (
+    keeps(0) ?? keeps(give) ?? ((t?.sound?.motion ?? 0) > 0.6 ? "breakbeat" : "trip hop")
+  );
 }
 
 /**
@@ -276,9 +314,9 @@ export function grooveFor(t: Track | null): string {
 export function anotherGroove(now: string | null, t: Track | null): string {
   const best = grooveFor(t);
   if (!now) return best;
-  const bpm = t?.sound?.bpm;
+  const [bpm, give] = paceOf(t);
   const all = Object.keys(GROOVES);
-  const fits = bpm ? all.filter((g) => tempoFor(GROOVES[g] as Groove, bpm).follows) : [];
+  const fits = bpm ? all.filter((g) => tempoFor(GROOVES[g] as Groove, bpm, give).follows) : [];
   const list = fits.length > 2 ? fits : all;
   return list[(list.indexOf(now) + 1) % list.length] ?? best;
 }
@@ -311,20 +349,27 @@ export type BeatOptions = {
 
 export type BeatEvent = "change" | "step";
 
-export type Beat = {
+/**
+ * The drums keep time by themselves, so a deck can be synced to them (deck.ts):
+ * a recording of somebody who plays is then drawn along their beat.
+ */
+export type Beat = Leader & {
   playing(): boolean;
   groove(): string | null;
   bpm(): number;
   bass(): boolean;
   level(): number;
   recording(): boolean;
+  /** Beats to a bar: 4, or 3 under a waltz (`inThree`). The loop is two bars long. */
+  metre(): 3 | 4;
+  setMetre(beats: 3 | 4): void;
   /** The step sounding now, -1 when still. */
   step(): number;
   /** What the hand has played in, per drum: loudness at each step. */
   mine(): Partial<Record<Drum, readonly number[]>>;
   hasMine(): boolean;
-  /** A groove by name, or null for only what the hand plays. `piece`: the beats a minute of what plays, if it has a beat. */
-  setGroove(name: string | null, piece?: number): void;
+  /** A groove by name, or null for only what the hand plays. `piece`: the beats a minute of what plays, if it has a beat; `give` as in `tempoFor`. */
+  setGroove(name: string | null, piece?: number, give?: number): void;
   setBpm(v: number): void;
   setBass(on: boolean): void;
   /** The bass keeps to this key. `shift`: semitones the piece is moved by its speed. */
@@ -379,7 +424,9 @@ export function createBeat(o: BeatOptions): Beat {
   let running: (() => void) | null = null;
   let recording = false;
   let origin = 0; // when step 0 of the present round falls
-  let next = 0; // the step to plan next, 0–STEPS
+  let next = 0; // the step to plan next, 0 to the end of the loop
+  let metre: 3 | 4 = 4;
+  const long = () => 8 * metre; // steps in the loop
   let mine: Partial<Record<Drum, number[]>> = {};
   const past: [Drum, number, number][] = []; // drum, step, what was there before
   const skip = new Set<string>(); // just struck by hand, a moment early: not to sound twice
@@ -387,7 +434,8 @@ export function createBeat(o: BeatOptions): Beat {
   const emit = (e: BeatEvent) => listeners.forEach((fn) => fn(e));
 
   function sound(step: number, when: number) {
-    const g = name ? (GROOVES[name] as Groove) : null;
+    const own = name ? (GROOVES[name] as Groove) : null;
+    const g = own && metre === 3 ? inThree(own) : own;
     for (const d of DRUMS) {
       const byHand = skip.delete(`${d}${step}`) ? 0 : (mine[d]?.[step] ?? 0);
       const v = Math.max(g ? grooveHit(g, d, step) : 0, byHand);
@@ -413,8 +461,8 @@ export function createBeat(o: BeatOptions): Beat {
       if (when > until) break;
       sound(next, Math.max(when, ctx.currentTime));
       next++;
-      if (next === STEPS) {
-        origin += stepAt(STEPS, bpm);
+      if (next === long()) {
+        origin += stepAt(long(), bpm);
         next = 0;
       }
     }
@@ -430,29 +478,40 @@ export function createBeat(o: BeatOptions): Beat {
     const c = ctx as BaseAudioContext & { outputLatency?: number };
     return ctx.currentTime - (c.outputLatency ?? 0) - origin;
   }
-  const round = () => stepAt(STEPS, bpm);
+  const round = () => stepAt(long(), bpm);
 
   return {
+    grid: () => ({ beats: [], downs: [0, metre], bpm, steady: 1 }),
+    positionAt: (time) => time - origin,
+    state: () => ({ loaded: true, playing: !!running, bpm, loop: null }),
     playing: () => !!running,
     groove: () => name,
     bpm: () => bpm,
     bass: () => bass,
     level: () => level,
     recording: () => recording,
+    metre: () => metre,
+    setMetre(n) {
+      if (n === metre) return;
+      metre = n;
+      // a bar begins on the next beat
+      if (running) begin(origin + Math.ceil(((ctx.currentTime - origin) * bpm) / 60) * (60 / bpm));
+      emit("change");
+    },
     step: () => {
       if (!running) return -1;
       const s = ((heard() % round()) + round()) % round();
-      return Math.min(STEPS - 1, Math.floor(s / (15 / bpm)));
+      return Math.min(long() - 1, Math.floor(s / (15 / bpm)));
     },
     mine: () => mine,
     hasMine: () => Object.values(mine).some((l) => l?.some(Boolean)),
-    setGroove(n, piece) {
+    setGroove(n, piece, give) {
       if (n !== null && !GROOVES[n]) throw new Error(`no groove called ${n}`);
       name = n;
       if (n) {
         const g = GROOVES[n] as Groove;
         swing = g.swing;
-        this.setBpm(tempoFor(g, piece).bpm);
+        this.setBpm(tempoFor(g, piece, give).bpm);
       } else emit("change");
     },
     setBpm(v) {
@@ -495,7 +554,7 @@ export function createBeat(o: BeatOptions): Beat {
     },
     align(at) {
       if (!running) return;
-      const bar = stepAt(16, bpm);
+      const bar = stepAt(4 * metre, bpm);
       let off = (((at - origin) % bar) + bar) % bar;
       if (off > bar / 2) off -= bar;
       if (Math.abs(off) < 0.002) return;
@@ -503,12 +562,12 @@ export function createBeat(o: BeatOptions): Beat {
       origin += by;
       if (Math.abs(off) <= 0.06) return;
       // a leap: go on from the first step that is still to come
-      while (origin > ctx.currentTime) origin -= stepAt(STEPS, bpm);
+      while (origin > ctx.currentTime) origin -= round();
       next = 0;
       while (origin + stepAt(next, bpm, swing) < ctx.currentTime + 0.02) next++;
-      if (next >= STEPS) {
-        next -= STEPS;
-        origin += stepAt(STEPS, bpm);
+      if (next >= long()) {
+        next -= long();
+        origin += round();
       }
       skip.clear();
     },
@@ -521,7 +580,7 @@ export function createBeat(o: BeatOptions): Beat {
       if (!recording) return;
       if (!running) this.start();
       const into = heard();
-      const s = nearestStep(into, bpm, swing);
+      const s = nearestStep(into, bpm, swing, long());
       const line = (mine[drum] ??= new Array<number>(STEPS).fill(0));
       past.push([drum, s, line[s] as number]);
       line[s] = loud;

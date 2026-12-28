@@ -2,9 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createBeat,
+  createDeck,
   createMixer,
   applyTouch,
   readTouch,
+  anotherGroove,
   driveCurve,
   grooveBass,
   grooveFor,
@@ -14,6 +16,7 @@ import {
   tapTempo,
   tempoFor,
   DRUMS,
+  GIVES,
   GROOVES,
   STEPS,
   type AudioLike,
@@ -116,6 +119,56 @@ test("tempo: a piece's own beat when the groove can keep it, else the groove's",
   assert.equal(grooveFor(null), "trip hop");
   assert.equal(tapTempo([0, 0.5, 1.01, 1.5, 2]), 120);
   assert.equal(tapTempo([0, 0.5]), null);
+});
+
+test("tempo: somebody who plays gives way a little, a machine's record does not", () => {
+  assert.deepEqual(tempoFor(g("house"), 106), { bpm: 122, follows: false });
+  assert.deepEqual(tempoFor(g("house"), 106, GIVES), { bpm: 112, follows: true });
+  assert.equal(tempoFor(g("house"), 90, GIVES).follows, false, "but not as far as that");
+  // the nearest way there: a waltz at 170 is counted at half, and stays as fast as it is
+  assert.deepEqual(tempoFor(g("downtempo"), 170, GIVES), { bpm: 85, follows: true });
+  const piece = (sound: object) => ({ sound }) as unknown as Track;
+  for (let tempo = 40; tempo <= 200; tempo += 5) {
+    const t = piece({ tempo });
+    for (const name of [grooveFor(t), anotherGroove(grooveFor(t), t)])
+      assert.ok(tempoFor(g(name), tempo, GIVES).follows, `${tempo}: ${name}`);
+  }
+  assert.equal(grooveFor(piece({ bpm: 90 })), "trip hop");
+});
+
+test("a recording of somebody who plays is drawn along the drums", () => {
+  const { beat, ctx, run } = machine();
+  const beats: number[] = [];
+  for (let t = 0.4, i = 0; t < 90; i++) {
+    beats.push(t);
+    t += 0.7 * (1 + 0.1 * Math.sin(i / 3.4));
+  }
+  const deck = createDeck({ stretch: { schedule() {} }, now: () => ctx.currentTime, ahead: 0.03 });
+  const downs = beats.map((_, i) => i).filter((i) => i % 4 === 0);
+  deck.loaded(90, { beats, downs, bpm: 60 / 0.7, steady: 0.1, sure: 0.97 });
+  deck.play();
+  run(5);
+  beat.setGroove("trip hop", 60 / 0.7, GIVES);
+  beat.start(ctx.currentTime + 0.4);
+  assert.ok(deck.sync(beat, true));
+  const off = () => {
+    // the drums' quarter notes, and where the recording's beats are at that moment
+    const beatOf = (beat.positionAt(ctx.currentTime) * beat.bpm()) / 60;
+    const o = deck.state().beat - beatOf;
+    return Math.abs(o - Math.round(o));
+  };
+  let worst = 0;
+  for (let i = 0; i < 500; i++) {
+    run(0.1);
+    deck.follow();
+    // another tempo in the middle: it goes along
+    if (i === 260) beat.setBpm(80);
+    if ((i > 60 && i < 260) || i > 320) worst = Math.max(worst, off());
+  }
+  assert.ok(worst < 0.06, `${worst}`);
+  assert.ok(deck.drawn());
+  beat.stop();
+  assert.ok(!deck.drawn(), "without the drums it is left to itself");
 });
 
 test("the loop runs on the audio clock: a steady kick, four to the bar", () => {

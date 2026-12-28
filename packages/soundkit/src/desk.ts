@@ -24,9 +24,10 @@ import { createPads, PADS, TAP, type Held, type Pad, type Pads } from "./pads.js
 
 /**
  * How one goes over to the other deck. `blend` takes the best slow way there is:
- * the basses swapped when both have a beat, else a fade. `spin` throws the old
- * record backwards and drops the new one on the next bar; `rise` builds the old
- * one up for a few bars, and the new one drops where it breaks loose.
+ * the basses swapped when both have a beat, else a fade; and where the two
+ * must not be heard at once (`GoHow.apart`), one after the other. `spin` throws
+ * the old record backwards and drops the new one on the next bar; `rise` builds
+ * the old one up for a few bars, and the new one drops where it breaks loose.
  */
 export const WAYS_OVER = [
   "blend",
@@ -65,6 +66,8 @@ export type GoHow = {
   /** The second of the recording at which the new one begins. */
   from?: number;
   every?: number;
+  /** They would be noise at once (`Fit.comes` is `after`): the old one has gone when the new one begins. */
+  apart?: boolean;
 };
 
 export type DeskNow = {
@@ -164,8 +167,8 @@ export function createDesk(o: DeskOptions): Desk {
       values[`${d}.${name.slice(2)}`] = AT_REST[name.slice(2) as DeckControl] ?? 0;
   // what the going-over adds to a channel for its length; the hand's own settings stay as they are
   const over = [
-    { low: 0, filter: 0, echo: 0 },
-    { low: 0, filter: 0, echo: 0 },
+    { low: 0, filter: 0, echo: 0, hush: 0 },
+    { low: 0, filter: 0, echo: 0, hush: 0 },
   ];
   /** What a build-up lays over its deck. */
   const climb = [
@@ -178,8 +181,13 @@ export function createDesk(o: DeskOptions): Desk {
   let both = false;
   const held = [new Map<Pad, Held>(), new Map<Pad, Held>()] as const;
   let going:
-    (Omit<Going, "progress" | "startsIn"> & { t0: number; from: number; spun: boolean }) | null =
-    null;
+    | (Omit<Going, "progress" | "startsIn"> & {
+        t0: number;
+        from: number;
+        spun: boolean;
+        apart?: boolean;
+      })
+    | null = null;
   const loud = [
     { drums: 1, music: 1 },
     { drums: 1, music: 1 },
@@ -219,7 +227,8 @@ export function createDesk(o: DeskOptions): Desk {
       v(`${d}.level`) *
         (1 - (1 - m.level) * share) *
         (equalPower(v("fader"))[i] as number) *
-        (1 - up.hush),
+        (1 - up.hush) *
+        (1 - over[i]!.hush),
     );
     band("low", over[i]!.low);
     band("mid");
@@ -230,10 +239,11 @@ export function createDesk(o: DeskOptions): Desk {
     s.effect("drive", Math.max(v(`${d}.drive`), most("drive")));
     for (const x of MOTIONS) s.motion(x, v(`${d}.${x}`));
     s.listen(v(`${d}.listen`) > 0);
-    // what was left behind comes back only where this one is all but alone: two beats out of step, or two harmonies, are heard at once
-    const beside = Math.cbrt(both ? clamp((i ? 1 - v("fader") : v("fader")) / 0.25, 0, 1) : 0);
-    const drums = clamp(v(`${d}.drums`) + m.drums * beside, 0, 1);
-    const music = clamp(v(`${d}.music`) + m.music * beside, 0, 1);
+    // drums that were left behind come back only where this one is all but alone: two beats out of step are heard at
+    // once. A harmony goes over with the fader: half way there is still only the other one's.
+    const other = both ? (i ? 1 - v("fader") : v("fader")) : 0;
+    const drums = clamp(v(`${d}.drums`) + m.drums * Math.cbrt(clamp(other / 0.25, 0, 1)), 0, 1);
+    const music = clamp(v(`${d}.music`) + m.music * clamp(other / 0.5, 0, 1), 0, 1);
     const told = loud[i]!;
     if (told.drums === drums && told.music === music) return;
     Object.assign(told, { drums, music });
@@ -270,7 +280,7 @@ export function createDesk(o: DeskOptions): Desk {
       // a hand on the fader takes it back
       going = null;
       leaving = null;
-      for (const x of over) x.low = x.filter = x.echo = 0;
+      for (const x of over) x.low = x.filter = x.echo = x.hush = 0;
       calm(true);
     }
     if (name === "speed") {
@@ -488,6 +498,7 @@ export function createDesk(o: DeskOptions): Desk {
     if (!into.state().loaded) return false;
     const leaving = out.state();
     let how2 = how.style ?? style;
+    if (how2 === "blend" && how.apart) how2 = beatOf(out) ? "echo" : "fade";
     if (how2 === "blend") how2 = beatOf(into) && beatOf(out) ? "bass" : "fade";
     const n = how.bars ?? bars;
     const g = beatOf(out) ?? beatOf(into);
@@ -512,12 +523,15 @@ export function createDesk(o: DeskOptions): Desk {
             ? 0.12
             : 0.25;
     const running = into.state().playing;
+    // where one of them goes before the other one comes, that one begins when it is heard, and no moment of it is lost
+    const apart = !!how.apart && !sudden && how2 !== "echo";
+    const late = apart || how2 === "echo" ? seconds / 2 : 0;
     const t0 = running
       ? sudden && leaving.playing
         ? onTheBar(out, least)
         : o.now()
-      : bringIn(to, least, how.from);
-    going = { to, style: how2, bars: n, seconds, t0, from: v("fader"), spun: false };
+      : bringIn(to, least + late, how.from) - late;
+    going = { to, style: how2, bars: n, seconds, t0, from: v("fader"), spun: false, apart };
     calm(true);
     if (up && leaving.playing) rise(to ? 0 : 1, t0, every, !!beatOf(out));
     tick();
@@ -554,7 +568,9 @@ export function createDesk(o: DeskOptions): Desk {
     const p = g.seconds ? clamp((now - g.t0) / g.seconds, 0, 1) : 1;
     const into = over[g.to]!;
     const out = over[1 - g.to]!;
-    const glide = (x: number) => g.from + (g.to - g.from) * x;
+    // at the half one is there instead of the other: a moment early, so that its first stroke is whole
+    const half = p >= 0.5 - 0.06 / (g.seconds || 1);
+    const glide = (x: number) => (g.apart ? (half ? g.to : g.from) : g.from + (g.to - g.from) * x);
     if (g.style === "join") {
       // half way over, and there it stays: both are heard
       values.fader = g.from + (0.5 - g.from) * Math.sin((p * Math.PI) / 2);
@@ -572,20 +588,21 @@ export function createDesk(o: DeskOptions): Desk {
       out.low = p < 0.5 ? 0 : -1;
       values.fader = glide(p);
     } else if (g.style === "filter") {
-      out.filter = 0.85 * p;
+      out.filter = 0.85 * (g.apart ? Math.min(1, 2 * p) : p);
       into.filter = -0.6 * (1 - p);
       values.fader = glide(p);
     } else if (g.style === "echo") {
       // the old one is left in its own echo: it is gone at the half, and its echo rings to the end
       out.echo = Math.min(1, p * 2) * 0.8;
-      values.fader = p < 0.5 ? g.from : g.to;
+      values.fader = half ? g.to : g.from;
     } else values.fader = glide(p);
+    if (g.apart) out.hush = Math.min(1, (p / 0.45) ** 2);
     // and so do the drums that the new one had left behind
     if (p >= 0.5 && made[g.to]!.drums < 0) handDrums(g.to);
     const over_ = p >= 1;
     if (over_) {
       going = null;
-      for (const x of over) x.low = x.filter = x.echo = 0;
+      for (const x of over) x.low = x.filter = x.echo = x.hush = 0;
       made[0] = { ...AS_IT_IS };
       made[1] = { ...AS_IT_IS };
       leaving = null;
