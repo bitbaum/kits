@@ -21,6 +21,9 @@ or not; and techno became dubstep without a word.
   music that plays. `DjChoice.crosses` and `crossing(a, b)` name a change of
   kind, so that an app can say it before it happens.
 - `DjPlan.ways`: other ways to the same record.
+- `asksDj(text, lang)`: whether the DJ is asked about its own work ("why?",
+  "what was that?", "what comes next?"), in five languages, so that an app can
+  answer from the plan itself.
 
 ## 0.33.0 — 2026-12-28
 

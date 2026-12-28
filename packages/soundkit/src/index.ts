@@ -570,4 +570,12 @@ export {
   type NightShape,
   type NightStop,
 } from "./night.js";
-export { isQuestion, isYes, plainlyPut, whoMixes, type WhoMixes } from "./talk.js";
+export {
+  asksDj,
+  isQuestion,
+  isYes,
+  plainlyPut,
+  whoMixes,
+  type AsksDj,
+  type WhoMixes,
+} from "./talk.js";

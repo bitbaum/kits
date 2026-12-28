@@ -696,6 +696,10 @@ record stumbles into it; where it is as much quieter, its last stroke rings into
 where nothing changed for sixteen bars, it gets air. How often is for `play` to say, and never
 two phrases in a row below 0.75.
 
+`asksDj("what was that?", "en")` is `"did"`, `"why?"` is `"why"`, `"what comes next?"` is
+`"next"`: a question about the DJ's own work is answered from the plan and from what was done,
+not by a model that would have to guess.
+
 ## A set for a place and an hour
 
 ```ts
