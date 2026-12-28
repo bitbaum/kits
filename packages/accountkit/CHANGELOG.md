@@ -4,6 +4,15 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.46.0 — 2026-12-28
+
+- New: `arrivalsPerHour` on `createAuthRuntime`, for a product that a whole
+  team joins at once on one Wi-Fi. New accounts (an email sign-up, or starting
+  with a provider) then have a bucket of their own per address. Without it
+  nothing changes: the sixth sign-up in an hour from one address is refused.
+  Password sign-in and the three mails an hour to one recipient keep their
+  limits either way.
+
 ## 0.45.0 — 2026-12-26
 
 - Changed: on the account page, adding a way to sign in is one button for each

@@ -1,7 +1,7 @@
 import { headers } from "next/headers.js";
 import { toNextJsHandler } from "better-auth/next-js";
 import { asc, eq } from "drizzle-orm";
-import { rateLimitAuthRequest } from "./limits.js";
+import { arrivalLimiter, rateLimitAuthRequest } from "./limits.js";
 import { authSchema } from "./schema.js";
 import { authStatusFor, createAuthInstance, } from "./server.js";
 /**
@@ -16,6 +16,10 @@ import { authStatusFor, createAuthInstance, } from "./server.js";
  * on every auth surface instead of crashing.
  */
 export function createAuthRuntime(options) {
+    // Built here, so a wrong number stops the product at start, not its first visitor.
+    const arrivals = options.arrivalsPerHour === undefined
+        ? null
+        : arrivalLimiter(options.arrivalsPerHour);
     let instance = null;
     const getAuth = () => {
         instance ??= createAuthInstance({
@@ -130,7 +134,7 @@ export function createAuthRuntime(options) {
         if (!status.ready) {
             return Response.json({ error: "accounts_unavailable", reason: status.reason }, { status: 503, headers: noStore });
         }
-        return rateLimitAuthRequest(request);
+        return rateLimitAuthRequest(request, arrivals);
     }
     return {
         getAuth,
