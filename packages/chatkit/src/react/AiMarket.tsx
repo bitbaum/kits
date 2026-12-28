@@ -82,6 +82,8 @@ export type AiMarketLabels = {
   notTold: string;
   pages: { plan: string; limits: string; balance: string; costs: string };
   question: (from: string, to: string) => string;
+  /** A small amount in dollars, as people say it in this language. */
+  small: (usd: number) => string;
   signIn: string;
   addKey: string;
   look: string;
@@ -111,6 +113,7 @@ export const DEFAULT_AI_MARKET_LABELS: AiMarketLabels = {
   pages: { plan: "Plan", limits: "What is left", balance: "Balance", costs: "What it went to" },
   question: (from, to) =>
     from === to ? `A question costs about ${from}` : `A question costs about ${from} to ${to}`,
+  small: smallMoney,
   signIn: "Sign in",
   addKey: "Add a key",
   look: "Look at it",
@@ -242,7 +245,7 @@ export function AiMarket({ accounts, offers, onSignIn, onAddKey, more, labels }:
                   </p>
                   {o.typical ? (
                     <p title={`${o.typical.from.model} – ${o.typical.to.model}`}>
-                      {l.question(smallMoney(o.typical.from.usd), smallMoney(o.typical.to.usd))}
+                      {l.question(l.small(o.typical.from.usd), l.small(o.typical.to.usd))}
                     </p>
                   ) : null}
                   {o.credits ? <p>{l.credits(moneyWords(o.credits, "USD"))}</p> : null}

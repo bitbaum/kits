@@ -217,7 +217,14 @@ export function listLead(text) {
 export function isCardList(items) {
     return items.length >= 2 && items.every((it) => listLead(it.text) !== null);
 }
-const INLINE_RE = /(`[^`]+`|\\\(.+?\\\)|\$\$[^$]+\$\$|!\[[^\]]*\]\([^)\s]+\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\[[^\]]+\]\([^)\s]+\)|\[[A-Z]{1,2}\d{1,3}(?:,\s*[A-Z]{1,2}\d{1,3})*\]|https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
+/** The handles in a source marker: `[F2]`, `[F2, F5]`, and `【F2】` or `【F2†lines 1-4】`,
+ *  as the gpt-oss models write it. Null: it is no marker. */
+function handles(part) {
+    const m = /^(?:\[([^\]]+)\]|【([^】†]+)(?:†[^】]*)?】)$/.exec(part);
+    const ids = (m?.[1] ?? m?.[2])?.split(/,\s*/);
+    return ids?.every((id) => /^[A-Z]{1,2}\d{1,3}$/.test(id)) ? ids : null;
+}
+const INLINE_RE = /(`[^`]+`|\\\(.+?\\\)|\$\$[^$]+\$\$|!\[[^\]]*\]\([^)\s]+\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\[[^\]]+\]\([^)\s]+\)|\[[A-Z]{1,2}\d{1,3}(?:,\s*[A-Z]{1,2}\d{1,3})*\]|【[A-Z]{1,2}\d{1,3}(?:,\s*[A-Z]{1,2}\d{1,3})*(?:†[^】]*)?】|https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
 export function parseInline(text) {
     const out = parseInlineRaw(text);
     // A citation a model writes before the full stop (`… tools [F2].`) is
@@ -233,10 +240,16 @@ export function parseInline(text) {
             continue;
         // `contracts [F1].` — the space the model put before the handle would
         // otherwise sit before the full stop.
-        const before = i > 0 ? out[i - 1] : null;
+        // Two markers in a row (`【F5】【F2】.`) move together, or the full stop
+        // would stand between them.
+        let first = i;
+        while (first > 0 && out[first - 1].kind === "cite")
+            first--;
+        const before = first > 0 ? out[first - 1] : null;
         if (before && before.kind === "text")
             before.text = before.text.replace(/\s+$/, "");
-        out.splice(i, 2, { kind: "text", text: m[1] }, cite);
+        out.splice(i + 1, 1);
+        out.splice(first, 0, { kind: "text", text: m[1] });
         if (m[2])
             out.splice(i + 2, 0, { kind: "text", text: m[2] });
         i += 1;
@@ -248,8 +261,9 @@ function parseInlineRaw(text) {
     for (const part of text.split(INLINE_RE)) {
         if (!part)
             continue;
-        if (/^\[[A-Z]{1,2}\d{1,3}(?:,\s*[A-Z]{1,2}\d{1,3})*\]$/.test(part)) {
-            out.push({ kind: "cite", ids: part.slice(1, -1).split(/,\s*/) });
+        const ids = handles(part);
+        if (ids) {
+            out.push({ kind: "cite", ids });
         }
         else if (part.startsWith("`") && part.endsWith("`") && part.length > 1) {
             out.push({ kind: "code", text: part.slice(1, -1) });
@@ -295,8 +309,8 @@ function parseInlineRaw(text) {
 /** Every citation handle an answer uses, in order of first use. */
 export function citedIds(text) {
     const ids = [];
-    for (const m of text.matchAll(/\[([A-Z]{1,2}\d{1,3}(?:,\s*[A-Z]{1,2}\d{1,3})*)\]/g)) {
-        for (const id of (m[1] ?? "").split(/,\s*/))
+    for (const [marker] of text.matchAll(/\[[^\][]+\]|【[^】]+】/g)) {
+        for (const id of handles(marker) ?? [])
             if (!ids.includes(id))
                 ids.push(id);
     }

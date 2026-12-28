@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.46.1 — 2026-12-28
+
+- **`alternatives` offers no second plan to somebody who is signed in.** With a tool that does not say on which plan it is, the company's plans were offered as if the person had none.
+
 ## 1.46.0 — 2026-12-28
 
 - **`@bitbaum/ai-kit/market`: what a person has, what it costs, what else would do, and how to get it.** The package knew keys and prices per token; it knew nothing of the plans people pay for, the API money some plans bring along, or what is free. Now:

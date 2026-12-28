@@ -107,6 +107,8 @@ export type AiMarketLabels = {
         costs: string;
     };
     question: (from: string, to: string) => string;
+    /** A small amount in dollars, as people say it in this language. */
+    small: (usd: number) => string;
     signIn: string;
     addKey: string;
     look: string;

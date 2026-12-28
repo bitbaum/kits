@@ -568,7 +568,7 @@ export function alternatives(
       if (!mine) return true;
       if (o.kind === "key") return !mine.hasKey;
       if (o.kind === "free") return !mine.hasKey;
-      return !mine.planWord;
+      return !mine.saidBy; // signed in, even when the tool does not say on which plan
     })
     .map((offer, i) => {
       const typical = offer.kind === "key" ? typicalCost(offer.company, work) : null;
