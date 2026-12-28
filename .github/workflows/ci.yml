@@ -8,8 +8,8 @@
 #   - Playwright's Chromium: sitekit, chatkit and six other packages drive a
 #     real browser in their tests. Every package resolves playwright 1.65.0,
 #     so one browser install serves all of them.
-# No Build step: each package's own `verify` builds it. No deploy: kits
-# publishes on merge through GitLab CI, which stays as it is.
+# No Build step: each package's own `verify` builds it. No deploy: a merge
+# that raises a version is published by publish.yml.
 name: CI
 
 on:
@@ -37,6 +37,11 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+
+      # What a release run publishes, and whom npm is told to trust: both
+      # scripts on made-up packages, in seconds, with nothing reaching npm.
+      - name: The release scripts
+        run: bash scripts/ci-publish.test.sh && bash scripts/trust.test.sh
 
       - name: Install
         run: pnpm install --frozen-lockfile

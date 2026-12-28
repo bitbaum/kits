@@ -53,32 +53,50 @@ Playwright's Chromium: `pnpm --dir packages/chartkit exec playwright install chr
 ## Checks and releases
 
 - **Every change** is a pull request on GitHub (bitbaum/kits; Gitea keeps an
-  automatic copy). The forge merge check (`forge/verify`) runs the root
-  `verify` — every package's own checks — on the merge result, then merges.
+  automatic copy). GitHub checks it (`.github/workflows/ci.yml` runs
+  `verify:changed`: the packages the pull request touches and those that
+  depend on them), and a green one is merged by the merge bridge.
 - **A release is a merged version bump.** Raise the package's `version` (and
-  its CHANGELOG) in the pull request. After the merge, Gitea pushes main on to
-  GitLab.com (a push mirror of its copy), and GitLab's `.gitlab-ci.yml` +
-  `scripts/ci-publish.sh` publish every package whose version that push
-  changed, through npm's trusted publishing: no npm login or token anywhere,
-  no command to run, no laptop. GitLab is used for that one job because npm
-  accepts only GitHub Actions (off for the org since 2026-11-15), GitLab.com
-  and CircleCI as publishers. A version already on npm is skipped.
+  its CHANGELOG) in the pull request. The merge's push starts
+  `.github/workflows/publish.yml`, and `scripts/ci-publish.sh` publishes every
+  package whose version that push changed, through npm's trusted publishing:
+  no npm login or token anywhere, no command to run, no laptop. Each version
+  is signed with where it was built (provenance). A version already on npm is
+  skipped.
+- **From GitHub, since 2026-12-28; from GitLab until a package has moved.**
+  npm trusts a CI job package by package. A package publishes from GitHub
+  once the owner has run `scripts/trust-github.sh` for it; until then it
+  still trusts the GitLab job (`.gitlab-ci.yml`, fed by Gitea's mirror), which
+  runs the same script and publishes it some twenty minutes after the merge.
+  The two cannot publish one version twice. `.gitlab-ci.yml` and the mirror
+  retire once every package trusts GitHub.
+- **Moving a package is one command and one tap**, right before it releases.
+  With no argument the script takes the packages whose version is not on npm
+  yet, on one sign-in with the security key (tick "skip for 5 minutes"; once
+  per computer, before it: `npx -y npm@12 login --auth-type=web`). The second
+  line then publishes them:
+
+  ```sh
+  scripts/trust-github.sh
+  gh workflow run publish.yml -R bitbaum/kits -f packages="bip-kit sitekit"
+  ```
+
+  The timing matters: npm drops a new trust that has not published within 2
+  days, so `scripts/trust-github.sh --all` is for a day on which every
+  package is released. What a package trusted before is left in place; if
+  npm refuses a second trust, the old one is replaced, and only for a package
+  that is about to publish (`scripts/trust.sh` says the rest).
 - **By hand, still:** `scripts/release.sh listkit patch` raises the version,
   checks the package and its dependents, tags `listkit-v0.2.3` and pushes the
-  tag to GitHub and GitLab; the tag publishes that one package. Use it to
-  publish a version that a merge did not change (one whose publish failed).
-- **Every package is trusted** (2026-11-21): all 17 published from GitLab
-  once, which is what keeps a trust for good. Releasing never needs npm.
-- **The one case that needs the owner: a brand-new package**, because npm
-  trusts only a package that already exists. Avoid it: a new kit starts as a
-  subpath export of the nearest existing package (`@bitbaum/adminkit/metrics`
-  did), which releases with no sign-in, and becomes its own package only once
-  it has settled. When one is needed, it is one command and one approval:
-  `npx -y npm@12 login --auth-type=web` (once per computer), then
-  `scripts/trust-gitlab.sh <folder>`, which publishes the first version from
-  that computer if npm has never seen the package and then trusts GitLab.
-  Approve in the browser and tick "skip for 5 minutes"; a run of several
-  folders goes through on that one approval. npm keeps one trust per package:
-  the script replaces an older (GitHub) entry, and reports an existing GitLab
-  trust (npm's 409) as already done. `scripts/release.sh --pending` lists
-  versions not on npm yet.
+  tag; the tag publishes that one package. A version that a merge did not
+  change (one whose publish failed) needs no tag: the `gh workflow run` line
+  above publishes the version a package has now. Versions not on npm yet are
+  listed by `scripts/release.sh --pending`.
+- **The one case that always needs the owner: a brand-new package**, because
+  npm trusts only a package that already exists. Avoid it: a new kit starts
+  as a subpath export of the nearest existing package
+  (`@bitbaum/adminkit/metrics` did), which releases with no sign-in, and
+  becomes its own package only once it has settled. When one is needed, it is
+  the same command: `scripts/trust-github.sh <folder>` publishes the first
+  version from that computer if npm has never seen the package, and then
+  trusts the GitHub workflow.

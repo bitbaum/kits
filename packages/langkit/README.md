@@ -37,7 +37,7 @@ pnpm add @bitbaum/langkit
 
 The first version on npm is 0.2.0 (0.1.0 was merged private and never
 published). A brand-new package needs the owner's one npm sign-in before
-GitLab may publish it (root README, "The one case that does").
+GitHub may publish it (root README, "Checks and releases").
 
 ## The language list
 
