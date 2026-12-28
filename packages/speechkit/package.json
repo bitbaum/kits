@@ -4,13 +4,14 @@
   "description": "Measure how somebody spoke — pauses, rate, where they searched for a word, grammar a listener would notice — and say only what the evidence allows. Language-agnostic; no pronunciation score, on purpose.",
   "license": "MIT",
   "author": "Cato",
-  "homepage": "https://github.com/bitbaum/speechkit#readme",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/speechkit#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bitbaum/speechkit.git"
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/speechkit"
   },
   "bugs": {
-    "url": "https://github.com/bitbaum/speechkit/issues"
+    "url": "https://github.com/bitbaum/kits/issues"
   },
   "keywords": [
     "speech",

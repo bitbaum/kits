@@ -4,13 +4,14 @@
   "description": "One account for every bitbaum product: the account menu, accounts themselves (better-auth: password, magic link, passkeys, 2FA, OIDC) and Sign in with OrangeCat. Styled from @bitbaum/design-tokens.",
   "license": "MIT",
   "author": "Cato",
-  "homepage": "https://github.com/bitbaum/accountkit#readme",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/accountkit#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bitbaum/accountkit.git"
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/accountkit"
   },
   "bugs": {
-    "url": "https://github.com/bitbaum/accountkit/issues"
+    "url": "https://github.com/bitbaum/kits/issues"
   },
   "keywords": [
     "account-menu",

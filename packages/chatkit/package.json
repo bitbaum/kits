@@ -4,13 +4,14 @@
   "description": "One chat for every product: a composer with a microphone that always works, a thread that does not fight the reader, messages with copy and retry, LLM markdown, and a messenger for people and the agents among them — the fleet's chat standard as a package.",
   "license": "MIT",
   "author": "Cato",
-  "homepage": "https://github.com/bitbaum/chatkit#readme",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/chatkit#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bitbaum/chatkit.git"
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/chatkit"
   },
   "bugs": {
-    "url": "https://github.com/bitbaum/chatkit/issues"
+    "url": "https://github.com/bitbaum/kits/issues"
   },
   "keywords": [
     "chat",

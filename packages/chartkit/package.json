@@ -4,13 +4,14 @@
   "description": "One chart for every product: token-driven SVG charts that render on the server, read as a table, and never cut a label — line, ranked bars, share bars, sparkline, meter, timeline, stat tiles.",
   "license": "MIT",
   "author": "Cato",
-  "homepage": "https://github.com/bitbaum/chartkit#readme",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/chartkit#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bitbaum/chartkit.git"
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/chartkit"
   },
   "bugs": {
-    "url": "https://github.com/bitbaum/chartkit/issues"
+    "url": "https://github.com/bitbaum/kits/issues"
   },
   "keywords": [
     "chart",

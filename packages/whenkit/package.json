@@ -4,13 +4,14 @@
   "description": "Dates and times people can pick without typing: day chips, time chips, length chips, a readable date field over the native picker, and a low-friction booking request that resolves to {startsAt, endsAt} in the provider's zone.",
   "license": "MIT",
   "author": "Cato",
-  "homepage": "https://github.com/bitbaum/whenkit#readme",
+  "homepage": "https://github.com/bitbaum/kits/tree/main/packages/whenkit#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bitbaum/whenkit.git"
+    "url": "git+https://github.com/bitbaum/kits.git",
+    "directory": "packages/whenkit"
   },
   "bugs": {
-    "url": "https://github.com/bitbaum/whenkit/issues"
+    "url": "https://github.com/bitbaum/kits/issues"
   },
   "keywords": [
     "date",
