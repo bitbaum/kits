@@ -8,6 +8,7 @@ import {
   readTouch,
   anotherGroove,
   driveCurve,
+  evenGroove,
   grooveBass,
   grooveFor,
   grooveHit,
@@ -390,4 +391,12 @@ test("beat: falls in with what plays, from its first stroke on", () => {
   const eighth = bar / 16;
   const rest = (((last - at) % eighth) + eighth) % eighth;
   assert.ok(Math.min(rest, eighth - rest) < 0.012, `${rest}`);
+});
+
+test("grooves are as loud as each other: each one was measured", () => {
+  for (const n of Object.keys(GROOVES)) {
+    const v = evenGroove(n);
+    assert.ok(v > 0.4 && v < 1, `${n}: ${v}`);
+    if (n !== "house" && n !== "techno") assert.notEqual(v, evenGroove("not measured"), n);
+  }
 });

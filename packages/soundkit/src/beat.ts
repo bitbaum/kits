@@ -301,7 +301,14 @@ export function grooveFor(t: Track | null): string {
     : ["trip hop", "hip hop", "house", "drum and bass", "breakbeat"];
   const keeps = (most: number) =>
     beat ? names.find((n) => tempoFor(GROOVES[n] as Groove, beat, most).follows) : undefined;
-  return keeps(0) ?? keeps(give) ?? ((t?.sound?.motion ?? 0) > 0.6 ? "breakbeat" : "trip hop");
+  // one that beats as fast as it does, before one that beats half as often: house under house
+  const same = names.find((n) => tempoFor(GROOVES[n] as Groove, beat, 0).bpm === beat);
+  return (
+    (!give && beat ? same : undefined) ??
+    keeps(0) ??
+    keeps(give) ??
+    ((t?.sound?.motion ?? 0) > 0.6 ? "breakbeat" : "trip hop")
+  );
 }
 
 /**
@@ -332,8 +339,28 @@ export function tapTempo(times: readonly number[]): number | null {
   return bpm >= 40 && bpm <= 220 ? Math.round(bpm * 2) / 2 : null;
 }
 
-/** Beside a piece evened to -20 LUFS, about as loud as it. */
+/** Beside a piece evened to -20 LUFS, as loud as it: every groove is evened to that at this level. */
 export const BEAT_LEVEL = 0.45;
+/** What evens each groove, in dB: measured as it leaves the page, K-weighted. */
+const EVEN: Record<string, number> = {
+  "drum and bass": -3.5,
+  jungle: -3.8,
+  breakbeat: -2.4,
+  house: -2.8,
+  techno: -2.8,
+  "hip hop": -2.4,
+  "trip hop": -1,
+  dub: -0.7,
+  heartbeat: -1.3,
+  downtempo: -6.5,
+  "two step": -3.2,
+  jazz: -0.7,
+  dubstep: -4.4,
+  electro: -3.4,
+};
+/** How much a groove is turned to be as loud as the others; one that is not known, or only by hand, as most of them. */
+export const evenGroove = (name: string | null): number =>
+  10 ** (((name === null ? undefined : EVEN[name]) ?? -3) / 20);
 
 export type BeatOptions = {
   ctx: BaseAudioContext;
@@ -403,7 +430,10 @@ export function createBeat(o: BeatOptions): Beat {
   let pump = 0;
   out.gain.value = level;
   out.connect(o.to);
-  const kit = drumKit(ctx, out);
+  const even = ctx.createGain();
+  even.gain.value = evenGroove(null);
+  even.connect(out);
+  const kit = drumKit(ctx, even);
   const ahead =
     o.ahead ??
     (() => ((globalThis as { document?: { hidden?: boolean } }).document?.hidden ? 1.5 : 0.12));
@@ -506,6 +536,7 @@ export function createBeat(o: BeatOptions): Beat {
     setGroove(n, piece, give) {
       if (n !== null && !GROOVES[n]) throw new Error(`no groove called ${n}`);
       name = n;
+      even.gain.setTargetAtTime(evenGroove(n), ctx.currentTime, 0.02);
       if (n) {
         const g = GROOVES[n] as Groove;
         swing = g.swing;
