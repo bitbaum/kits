@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.32.0 — 2026-12-28
+
+Sound that does not break.
+
+- New: `soundCount(context)` reads what a browser counts about its own sound, and
+  `soundBreaks(before, now)` says whether it is breaking up: more than two in a hundred of it
+  missing. Measured on a busy laptop: two records in step with speed and pitch apart lost 8 to
+  25 in a hundred of their sound; the same two as real records run, the pitch going with the
+  speed, lost 0.1. So a page that sees breaks calls `setKeylock(false)`.
+- `deck.sync(other, bars, most)` takes how far a record may be sped up or slowed down to follow.
+  Without key lock that is `SYNC_REAL`, eight in a hundred, and nobody is drawn along beat by
+  beat: a record whose pitch goes with its speed is another piece at 15 in a hundred.
+- Fixed: a record that is to give only its drums came in whole, as it was recorded, wherever
+  its drums were not taken out yet. It is silent there now.
+
 ## 0.31.0 — 2026-12-28
 
 A whole set for a place and an hour, and what somebody says to a DJ.

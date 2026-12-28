@@ -507,6 +507,7 @@ export {
   SLOWEST,
   FASTEST,
   SYNC_MOST,
+  SYNC_REAL,
   type Deck,
   type DeckNow,
   type DeckOptions,
@@ -515,6 +516,7 @@ export {
   type StretchOrder,
 } from "./deck.js";
 export { createRecord, RECORD, RECORD_AHEAD, type RecordNode } from "./record-node.js";
+export { soundBreaks, soundCount, STEADY_LOOK, STEADY_MOST, type SoundCount } from "./steady.js";
 export type { HandNow, HandOrder } from "./record.js";
 export {
   createDesk,

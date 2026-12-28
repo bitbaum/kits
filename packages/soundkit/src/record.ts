@@ -149,17 +149,16 @@ export class RecordPlayer {
         const to = Math.min(end, (p + 1) * size);
         const drums = beat[p];
         const left = drums?.[0];
-        // not taken out yet: as it was recorded
-        if (left) {
-          const right = drums[1] ?? left;
-          const a = at - p * size;
-          for (let k = a, o = at - from; k < left.length && o < to - from; k++, o++) {
-            const x = o / count;
-            const music = was.music + (now.music - was.music) * x;
-            const more = (was.drums + (now.drums - was.drums) * x - music) / 16384;
-            L[o] = music * (L[o] as number) + more * (left[k] as number);
-            R[o] = music * (R[o] as number) + more * (right[k] as number);
-          }
+        const right = drums?.[1] ?? left;
+        const a = at - p * size;
+        // where the drums are not taken out yet, everything is as loud as the rest is to be: a record that is
+        // to give only its drums waits a moment, and never comes in whole
+        for (let k = a, o = at - from; o < to - from; k++, o++) {
+          const x = o / count;
+          const music = was.music + (now.music - was.music) * x;
+          const more = (was.drums + (now.drums - was.drums) * x - music) / 16384;
+          L[o] = music * (L[o] as number) + more * ((left?.[k] as number | undefined) ?? 0);
+          R[o] = music * (R[o] as number) + more * ((right?.[k] as number | undefined) ?? 0);
         }
         at = to;
       }

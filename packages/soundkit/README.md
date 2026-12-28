@@ -516,6 +516,32 @@ takes about 25 ms for a second of stereo on a laptop. It is good enough to mix w
 publish the drums by themselves: a hard-plucked string leaves a trace among them, and a
 long cymbal stays with the music. The bass and the voice cannot be taken out like this.
 
+## Sound that does not break
+
+The thread that makes the sound has to be done with every 128 samples within three
+thousandths of a second. Keeping the notes while the speed changes (key lock, `stretch`) is by
+far the most that is asked of it: one tenth of a processor core for a record, in bursts, where
+a record as it was recorded takes three thousandths. On a laptop with forty things to do for
+eight cores, and a browser whose sound thread is an ordinary one, this was counted by the
+browser itself (`AudioContext.playbackStats`) over 15 seconds:
+
+| Two records in step               | Breaks | Sound missing |
+| --------------------------------- | -----: | ------------: |
+| with key lock, buffer 11 ms       |    112 |          8.0% |
+| with key lock, buffer 21 ms       |    211 |         24.7% |
+| with key lock, buffer 120 ms      |      5 |          4.0% |
+| as real records run, buffer 11 ms |      1 |          0.1% |
+| one record as recorded            |      1 |          0.1% |
+
+A longer buffer does not mend it, since the thread needs more than it gets. So a page asks
+once a second (`soundCount`, `soundBreaks`) and gives key lock up where the sound breaks:
+`deck.setKeylock(false)`. A record then runs as a real one does, its pitch going with its
+speed, which costs nothing. Without key lock a deck follows another by eight in a hundred at
+most (`SYNC_REAL`) and nobody is drawn along beat by beat.
+
+What is still to do: work out key lock ahead of time in a worker, so that the sound thread
+only copies.
+
 ## Heard before all of it is here
 
 A browser decodes a file as a whole, so four minutes of music have to come over the
