@@ -1053,6 +1053,12 @@ return Response.json(ticket);
 />
 ```
 
+A provider bills an open call by the minute, whether or not anything is said
+in it. A call in which nobody has spoken for three minutes therefore ends and
+says so (`idleMs`), and `note` puts a line under the call: whose key pays, and
+about how much (`LIVE_VOICE_PROVIDERS[provider].centsPerMinute`, where the
+provider has one price a minute).
+
 What is said lands in the open chat and its store, in the order it was said
 (a provider reports the question after the answer has begun; the lines are
 put right). A call ends in words when there is no ticket (`LiveVoiceUnavailable`

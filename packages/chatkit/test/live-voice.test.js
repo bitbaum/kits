@@ -325,6 +325,8 @@ test("a call that is over stays over, and says why", () => {
     [refused.phase, refused.ended, refused.reason],
     ["off", "unavailable", "Add your own key."],
   );
+  // Silence ends a call that is on, like any other reason.
+  assert.equal(run([{ type: "problem", end: "idle" }], live).ended, "idle");
   // The reason belongs to that call only.
   assert.equal(run([{ type: "start" }], refused).reason, "");
   assert.equal(

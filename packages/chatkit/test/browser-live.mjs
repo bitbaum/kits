@@ -371,6 +371,35 @@ try {
     await context.close();
   }
 
+  // ── Nobody speaks: the call is not left open, for it costs by the minute ──
+  {
+    const { context, page, provider } = await open("idle=1500");
+    check(await becomes(page, "listening"), "a quiet call: listening");
+    check(
+      (await page.locator(".ck-voicemode-note").textContent()) ===
+        "On your own key, about 8 cents a minute.",
+      "the call says whose key pays and about how much",
+    );
+    // Something said keeps it open past the limit…
+    await wait(900);
+    provider.send({ type: "input_audio_buffer.speech_started" });
+    await wait(900);
+    check((await live(page)) === "listening", "somebody spoke: the call stays open");
+    // …and silence ends it.
+    await page.locator(".ck-voicemode-reason").waitFor({ timeout: 5000 });
+    check(
+      (await page.locator(".ck-voicemode-reason").textContent()) ===
+        "Nobody spoke for a while, so the call was ended.",
+      "nobody speaks: the call ends, and says why",
+    );
+    check(await until(() => provider.closed, 3000), "…the provider is hung up on");
+    check(
+      await until(async () => (await liveTracks(page)) === 0, 3000),
+      "…and the microphone is closed",
+    );
+    await context.close();
+  }
+
   // ── The provider refuses the session ──
   {
     const { context, page, provider } = await open("", { answerSession: false });

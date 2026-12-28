@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useReducer, useRef } from "react";
-import { LIVE_VOICE_OFF, createLiveVoiceReader, liveVoiceReducer, } from "../live-voice.js";
+import { LIVE_VOICE_IDLE_MS, LIVE_VOICE_OFF, createLiveVoiceReader, liveVoiceReducer, } from "../live-voice.js";
 import { createLivePlayer, liveVoiceSupported, openLiveMic, } from "../live-audio.js";
 /**
  * Thrown by `connect` when the product has no call to give, with words for
@@ -38,6 +38,8 @@ export function useLiveVoice(opts) {
         reader: null,
         abort: null,
         grace: null,
+        watch: null,
+        heardAt: 0,
         ready: false,
         answering: false,
         dropping: false,
@@ -46,6 +48,8 @@ export function useLiveVoice(opts) {
         const p = parts.current;
         if (p.grace)
             clearTimeout(p.grace);
+        if (p.watch)
+            clearInterval(p.watch);
         p.abort?.abort();
         p.mic?.stop();
         p.player?.close();
@@ -71,6 +75,8 @@ export function useLiveVoice(opts) {
             reader: null,
             abort: null,
             grace: null,
+            watch: null,
+            heardAt: 0,
             ready: false,
             answering: false,
             dropping: false,
@@ -106,6 +112,13 @@ export function useLiveVoice(opts) {
                 return;
             parts.current.ready = true;
             dispatch({ type: "ready" });
+            // From here the call costs. It is not left open when nobody speaks.
+            const idle = Math.max(1000, optsRef.current.idleMs ?? LIVE_VOICE_IDLE_MS);
+            parts.current.heardAt = Date.now();
+            parts.current.watch = setInterval(() => {
+                if (Date.now() - parts.current.heardAt >= idle)
+                    fail("idle");
+            }, Math.min(5000, idle / 4));
         };
         // The loudspeaker and the microphone are opened here, inside the tap.
         try {
@@ -165,6 +178,9 @@ export function useLiveVoice(opts) {
                 }
                 const now = parts.current;
                 for (const signal of now.reader?.read(message) ?? []) {
+                    // Anything said, by either side, keeps the call open.
+                    if (signal.type !== "ready" && signal.type !== "fault")
+                        now.heardAt = Date.now();
                     switch (signal.type) {
                         case "ready":
                             ready();

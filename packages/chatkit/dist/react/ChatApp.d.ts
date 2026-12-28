@@ -193,6 +193,8 @@ export type ChatAppProps = {
          */
         live?: (UseLiveVoiceOptions & {
             labels?: Partial<LiveVoiceLabels>;
+            /** Under the call: whose key pays, and about how much. */
+            note?: ReactNode;
         }) | null;
     };
     /** Product controls in the header: before the title, and before New chat. */

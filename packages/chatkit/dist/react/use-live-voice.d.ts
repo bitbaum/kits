@@ -14,6 +14,12 @@ export type UseLiveVoiceOptions = {
     connect: (signal: AbortSignal) => Promise<LiveVoiceTicket>;
     /** A finished line of the call, in the order it was spoken: for the chat. */
     onLine?: (line: LiveVoiceLine) => void;
+    /**
+     * End the call when nobody has spoken for this long (`LIVE_VOICE_IDLE_MS`,
+     * three minutes, by default). A provider bills an open call by the minute,
+     * whether or not anything is said in it.
+     */
+    idleMs?: number;
 };
 export type LiveVoiceController = {
     /** False where this device has no microphone, loudspeaker or socket. */

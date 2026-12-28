@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import {
+  LIVE_VOICE_IDLE_MS,
   LIVE_VOICE_OFF,
   createLiveVoiceReader,
   liveVoiceReducer,
@@ -37,6 +38,12 @@ export type UseLiveVoiceOptions = {
   connect: (signal: AbortSignal) => Promise<LiveVoiceTicket>;
   /** A finished line of the call, in the order it was spoken: for the chat. */
   onLine?: (line: LiveVoiceLine) => void;
+  /**
+   * End the call when nobody has spoken for this long (`LIVE_VOICE_IDLE_MS`,
+   * three minutes, by default). A provider bills an open call by the minute,
+   * whether or not anything is said in it.
+   */
+  idleMs?: number;
 };
 
 export type LiveVoiceController = {
@@ -78,6 +85,9 @@ export function useLiveVoice(opts: UseLiveVoiceOptions): LiveVoiceController {
     reader: LiveVoiceReader | null;
     abort: AbortController | null;
     grace: ReturnType<typeof setTimeout> | null;
+    watch: ReturnType<typeof setInterval> | null;
+    /** When somebody last spoke, the person or the voice. */
+    heardAt: number;
     /** The session is confirmed: sound may flow to the provider. */
     ready: boolean;
     /** An answer is under way. */
@@ -91,6 +101,8 @@ export function useLiveVoice(opts: UseLiveVoiceOptions): LiveVoiceController {
     reader: null,
     abort: null,
     grace: null,
+    watch: null,
+    heardAt: 0,
     ready: false,
     answering: false,
     dropping: false,
@@ -99,6 +111,7 @@ export function useLiveVoice(opts: UseLiveVoiceOptions): LiveVoiceController {
   const shut = useCallback(() => {
     const p = parts.current;
     if (p.grace) clearTimeout(p.grace);
+    if (p.watch) clearInterval(p.watch);
     p.abort?.abort();
     p.mic?.stop();
     p.player?.close();
@@ -122,6 +135,8 @@ export function useLiveVoice(opts: UseLiveVoiceOptions): LiveVoiceController {
       reader: null,
       abort: null,
       grace: null,
+      watch: null,
+      heardAt: 0,
       ready: false,
       answering: false,
       dropping: false,
@@ -139,7 +154,10 @@ export function useLiveVoice(opts: UseLiveVoiceOptions): LiveVoiceController {
     shut();
     dispatch({ type: "start" });
     const alive = () => mine === call.current;
-    const fail = (endedBy: "microphone" | "unavailable" | "connection", reason?: string) => {
+    const fail = (
+      endedBy: "microphone" | "unavailable" | "connection" | "idle",
+      reason?: string,
+    ) => {
       if (!alive()) return;
       call.current++;
       shut();
@@ -157,6 +175,15 @@ export function useLiveVoice(opts: UseLiveVoiceOptions): LiveVoiceController {
       if (!alive() || parts.current.ready) return;
       parts.current.ready = true;
       dispatch({ type: "ready" });
+      // From here the call costs. It is not left open when nobody speaks.
+      const idle = Math.max(1000, optsRef.current.idleMs ?? LIVE_VOICE_IDLE_MS);
+      parts.current.heardAt = Date.now();
+      parts.current.watch = setInterval(
+        () => {
+          if (Date.now() - parts.current.heardAt >= idle) fail("idle");
+        },
+        Math.min(5000, idle / 4),
+      );
     };
 
     // The loudspeaker and the microphone are opened here, inside the tap.
@@ -216,6 +243,8 @@ export function useLiveVoice(opts: UseLiveVoiceOptions): LiveVoiceController {
           }
           const now = parts.current;
           for (const signal of now.reader?.read(message) ?? []) {
+            // Anything said, by either side, keeps the call open.
+            if (signal.type !== "ready" && signal.type !== "fault") now.heardAt = Date.now();
             switch (signal.type) {
               case "ready":
                 ready();

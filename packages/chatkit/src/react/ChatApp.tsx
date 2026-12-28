@@ -278,7 +278,13 @@ export type ChatAppProps = {
          * chat and its store; `onLine` is told too, for a server that keeps
          * its own transcript.
          */
-        live?: (UseLiveVoiceOptions & { labels?: Partial<LiveVoiceLabels> }) | null;
+        live?:
+          | (UseLiveVoiceOptions & {
+              labels?: Partial<LiveVoiceLabels>;
+              /** Under the call: whose key pays, and about how much. */
+              note?: ReactNode;
+            })
+          | null;
       };
   /** Product controls in the header: before the title, and before New chat. */
   headerStart?: ReactNode;
@@ -984,6 +990,8 @@ export const ChatApp = forwardRef<ChatAppHandle, ChatAppProps>(function ChatApp(
           name={name || undefined}
           connect={liveTalk.connect}
           onLine={liveLine}
+          idleMs={liveTalk.idleMs}
+          note={liveTalk.note}
           labels={liveTalk.labels}
         />
       )}

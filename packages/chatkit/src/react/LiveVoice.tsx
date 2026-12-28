@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { LiveVoiceEnd } from "../live-voice.js";
 import { plainTextForSpeech } from "../speech.js";
 import { IconX } from "./icons.js";
@@ -40,6 +40,7 @@ export const DEFAULT_LIVE_VOICE_LABELS: LiveVoiceLabels = {
     microphone: "The microphone could not be opened. Allow it for this page and try again.",
     unavailable: "A live call is not set up here.",
     connection: "The call dropped.",
+    idle: "Nobody spoke for a while, so the call was ended.",
   },
 };
 
@@ -48,6 +49,8 @@ export type LiveVoiceProps = UseLiveVoiceOptions & {
   onClose: () => void;
   /** Who is being talked to, shown above the button. */
   name?: string;
+  /** A line under the call for its whole length: whose key pays, and about how much. */
+  note?: ReactNode;
   labels?: Partial<LiveVoiceLabels>;
 };
 
@@ -56,7 +59,7 @@ export type LiveVoiceProps = UseLiveVoiceOptions & {
  * two ways of talking look like one. Open it from a tap; closing it shuts
  * the microphone, the voice and the connection.
  */
-export function LiveVoice({ open, onClose, name, labels: given, ...opts }: LiveVoiceProps) {
+export function LiveVoice({ open, onClose, name, note, labels: given, ...opts }: LiveVoiceProps) {
   const labels = {
     ...DEFAULT_LIVE_VOICE_LABELS,
     ...given,
@@ -167,6 +170,7 @@ export function LiveVoice({ open, onClose, name, labels: given, ...opts }: LiveV
       </div>
 
       <div className="ck-voicemode-foot">
+        {note && <p className="ck-voicemode-note">{note}</p>}
         <button type="button" className="ck-voicemode-end" onClick={onClose}>
           {labels.end}
         </button>

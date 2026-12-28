@@ -291,6 +291,8 @@ export function createLiveVoiceReader() {
     };
     return { read, close };
 }
+/** A call in which nobody speaks ends after this long, unless the product says otherwise. */
+export const LIVE_VOICE_IDLE_MS = 3 * 60_000;
 export const LIVE_VOICE_OFF = {
     phase: "off",
     ended: null,

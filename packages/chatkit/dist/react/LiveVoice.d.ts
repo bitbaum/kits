@@ -1,3 +1,4 @@
+import { type ReactNode } from "react";
 import type { LiveVoiceEnd } from "../live-voice.js";
 import { type UseLiveVoiceOptions } from "./use-live-voice.js";
 export type LiveVoiceLabels = {
@@ -23,6 +24,8 @@ export type LiveVoiceProps = UseLiveVoiceOptions & {
     onClose: () => void;
     /** Who is being talked to, shown above the button. */
     name?: string;
+    /** A line under the call for its whole length: whose key pays, and about how much. */
+    note?: ReactNode;
     labels?: Partial<LiveVoiceLabels>;
 };
 /**
@@ -30,5 +33,5 @@ export type LiveVoiceProps = UseLiveVoiceOptions & {
  * two ways of talking look like one. Open it from a tap; closing it shuts
  * the microphone, the voice and the connection.
  */
-export declare function LiveVoice({ open, onClose, name, labels: given, ...opts }: LiveVoiceProps): import("react").JSX.Element;
+export declare function LiveVoice({ open, onClose, name, note, labels: given, ...opts }: LiveVoiceProps): import("react").JSX.Element;
 //# sourceMappingURL=LiveVoice.d.ts.map

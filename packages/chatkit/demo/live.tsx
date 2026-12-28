@@ -5,6 +5,7 @@
 // test plays itself. The page's URL steers the ticket:
 //   ?ticket=none   the product has no call to give, and says why
 //   ?ticket=fail   asking for a ticket fails with no words
+//   ?idle=<ms>     the call ends after this long with nobody speaking
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { liveVoiceSession, type LiveVoiceLine, type LiveVoiceTicket } from "../src/index.js";
@@ -43,7 +44,14 @@ function Fixture() {
         store={store}
         rememberKey={null}
         transport={async ({ text }) => `Typed: ${text}`}
-        talk={{ live: { connect, onLine: (line) => window.__live.lines.push(line) } }}
+        talk={{
+          live: {
+            connect,
+            onLine: (line) => window.__live.lines.push(line),
+            idleMs: q.get("idle") ? Number(q.get("idle")) : undefined,
+            note: "On your own key, about 8 cents a minute.",
+          },
+        }}
       />
     </div>
   );

@@ -427,7 +427,12 @@ export type LiveVoiceEnd =
   /** The product's server gave no ticket: no key, no money, not allowed. */
   | "unavailable"
   /** The provider would not open the call, or dropped it. */
-  | "connection";
+  | "connection"
+  /** Nobody spoke for a while. A call costs by the minute, so it is not left open. */
+  | "idle";
+
+/** A call in which nobody speaks ends after this long, unless the product says otherwise. */
+export const LIVE_VOICE_IDLE_MS = 3 * 60_000;
 
 export type LiveVoiceState = {
   phase: LiveVoicePhase;

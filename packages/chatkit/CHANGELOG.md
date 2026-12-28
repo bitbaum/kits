@@ -10,6 +10,7 @@ Voice mode takes turns: speak, press, wait, listen. Other assistants let a perso
 - **`LiveVoice`**, the screen (the same one as voice mode); **`useLiveVoice`**, the call without it; `createLiveVoiceReader` and `liveVoiceReducer`, its rules, which run in Node.
 - Speaking over the answer, or a press, silences it at once, and what still arrives of it is not played. A press while it listens mutes the microphone.
 - A call ends in words, with the microphone closed: no ticket (`LiveVoiceUnavailable` carries the product's own sentence), a refused microphone, a dropped line, a provider that will not start. A session the provider never confirms goes on after four seconds.
+- **A call is not left open.** A provider bills an open call by the minute whether or not anything is said, so a call in which nobody has spoken for three minutes ends and says so (`idleMs`). `note` puts a line under the call for whose key pays and about how much.
 - The microphone's sound is brought to 24 kHz here (a graph forced to another rate than its microphone does not start in Firefox) and sent a tenth of a second at a time; the browser's echo cancelling is on, so the voice is not heard as the person.
 - `useChatApp().say(role, text)`: a line that did not come through the transport.
 - Checked in a real browser with a real (fake-device) microphone against a played provider (`test/browser-live.mjs`, `demo/live.html`), and in Node (`test/live-voice.test.js`). **Not checked against a provider itself**: that takes a key that pays, and the first real call is the product's to make.

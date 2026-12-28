@@ -20,6 +20,7 @@ export const DEFAULT_LIVE_VOICE_LABELS = {
         microphone: "The microphone could not be opened. Allow it for this page and try again.",
         unavailable: "A live call is not set up here.",
         connection: "The call dropped.",
+        idle: "Nobody spoke for a while, so the call was ended.",
     },
 };
 /**
@@ -27,7 +28,7 @@ export const DEFAULT_LIVE_VOICE_LABELS = {
  * two ways of talking look like one. Open it from a tap; closing it shuts
  * the microphone, the voice and the connection.
  */
-export function LiveVoice({ open, onClose, name, labels: given, ...opts }) {
+export function LiveVoice({ open, onClose, name, note, labels: given, ...opts }) {
     const labels = {
         ...DEFAULT_LIVE_VOICE_LABELS,
         ...given,
@@ -74,6 +75,6 @@ export function LiveVoice({ open, onClose, name, labels: given, ...opts }) {
                                     ? labels.pressSpeaking
                                     : muted
                                         ? labels.pressMuted
-                                        : labels.pressListening, onClick: call.press, children: _jsx("span", { className: "ck-voicemode-ring", "aria-hidden": "true" }) }), _jsx("p", { className: "ck-voicemode-status", role: "status", children: status }), line && (_jsx("p", { className: "ck-voicemode-line", "data-phase": look, children: line }))] })) }), _jsx("div", { className: "ck-voicemode-foot", children: _jsx("button", { type: "button", className: "ck-voicemode-end", onClick: onClose, children: labels.end }) })] }));
+                                        : labels.pressListening, onClick: call.press, children: _jsx("span", { className: "ck-voicemode-ring", "aria-hidden": "true" }) }), _jsx("p", { className: "ck-voicemode-status", role: "status", children: status }), line && (_jsx("p", { className: "ck-voicemode-line", "data-phase": look, children: line }))] })) }), _jsxs("div", { className: "ck-voicemode-foot", children: [note && _jsx("p", { className: "ck-voicemode-note", children: note }), _jsx("button", { type: "button", className: "ck-voicemode-end", onClick: onClose, children: labels.end })] })] }));
 }
 //# sourceMappingURL=LiveVoice.js.map
