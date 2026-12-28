@@ -307,6 +307,8 @@ export {
 } from "./fit.js";
 export {
   partnersFor,
+  kinOf,
+  KIN_LEAST,
   partnerOf,
   type Partner,
   type PartnerKind,
