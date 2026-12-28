@@ -630,7 +630,7 @@ export function useChatApp({
         setThreadsNow((t) => ({ ...t, [id!]: [] }));
         select(id, temporaryRef.current);
       }
-      const message: ChatMessageData = { id: newId("m"), role, content: text };
+      const message: ChatMessageData = { id: newId("m"), role, content: text, spoken: true };
       push(id, message);
       save(id, message);
     });

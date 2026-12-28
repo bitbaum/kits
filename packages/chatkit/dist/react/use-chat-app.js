@@ -506,7 +506,7 @@ export function useChatApp({ store, transport, makeTitle, conversationId, onConv
                 setThreadsNow((t) => ({ ...t, [id]: [] }));
                 select(id, temporaryRef.current);
             }
-            const message = { id: newId("m"), role, content: text };
+            const message = { id: newId("m"), role, content: text, spoken: true };
             push(id, message);
             save(id, message);
         });

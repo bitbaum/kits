@@ -8,22 +8,36 @@
 //   ?idle=<ms>     the call ends after this long with nobody speaking
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { liveVoiceSession, type LiveVoiceLine, type LiveVoiceTicket } from "../src/index.js";
+import {
+  liveVoiceSession,
+  type ConversationStore,
+  type LiveVoiceLine,
+  type LiveVoiceTicket,
+  type StoredMessage,
+} from "../src/index.js";
 import { ChatApp, LiveVoiceUnavailable } from "../src/react/index.js";
 import { memoryConversationStore } from "../src/stores.js";
 
 declare global {
   interface Window {
-    __live: { lines: LiveVoiceLine[]; asked: number };
+    __live: { lines: LiveVoiceLine[]; asked: number; stored: StoredMessage[] };
   }
 }
 
-const store = memoryConversationStore();
+// The store, with what it is asked to keep written down for the test.
+const memory = memoryConversationStore();
+const store: ConversationStore = {
+  ...memory,
+  append: async (id, message) => {
+    window.__live.stored.push(message);
+    await memory.append(id, message);
+  },
+};
 export const LIVE_DEMO_URL = "wss://provider.test/v1/realtime?model=demo-voice";
 
 function Fixture() {
   const q = new URLSearchParams(location.search);
-  window.__live ??= { lines: [], asked: 0 };
+  window.__live ??= { lines: [], asked: 0, stored: [] };
   const connect = async (): Promise<LiveVoiceTicket> => {
     window.__live.asked++;
     if (q.get("ticket") === "none") {

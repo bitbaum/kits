@@ -200,6 +200,14 @@ try {
       said.join(" | ") === "user: When is the report due? | assistant: At five.",
       `the chat holds the question, then the answer (${said.join(" | ")})`,
     );
+    const kept = await page.evaluate(() =>
+      window.__live.stored.map((m) => `${m.role}: ${m.content}`),
+    );
+    check(
+      kept.join(" | ") === said.join(" | ") &&
+        (await page.evaluate(() => window.__live.stored.every((m) => m.spoken === true))),
+      "the store is handed both lines, marked as spoken",
+    );
     const told = await page.evaluate(() => window.__live.lines.map((l) => `${l.role}: ${l.text}`));
     check(
       told.join(" | ") === said.join(" | "),
