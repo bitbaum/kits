@@ -136,6 +136,8 @@ export function GuideCard({
   if (!state || !run || !guide) return null;
   const label = labelOf(run.id);
   const count = guide.steps.length;
+  // Arrived: from here on, leaving the page is the reader's own choice.
+  if (opening !== null && here) setOpening(null);
   const waiting = opening !== null && opening === step && !here;
 
   const show = (next: number, sound = state.sound) => {
