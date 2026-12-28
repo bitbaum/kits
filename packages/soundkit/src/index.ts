@@ -220,6 +220,7 @@ export {
   wishScore,
   hasBeat,
   isEmptyWish,
+  isForSleep,
   type Answer,
   LEXICON,
   GRAMMAR,
@@ -316,6 +317,7 @@ export {
 export { LANGS, langFrom, langOf, bare, saidIn, lexiconFor, type Lang, type Said } from "./said.js";
 export { commandIn, type Command } from "./command.js";
 export { endingIn, SLEEPY, type Ending } from "./ending.js";
+export { RESTFUL, restOf, suddenOf } from "./rest.js";
 export { placeOf, type Known, type Moment } from "./places.js";
 export { createRiser, strikes, type Climb, type Riser } from "./riser.js";
 export { moveIn, stepsIn, type DeckMove, type Length, type Step } from "./moves.js";

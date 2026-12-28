@@ -13,6 +13,7 @@ import { LOCKS } from "./fit.js";
 import { folded as plain } from "./letters.js";
 import { meansIn, type Means } from "./moments.js";
 import { asCalledHere, isKindOfPiece, isWork, nameWord, piecesNamed } from "./names.js";
+import { RESTFUL, restOf } from "./rest.js";
 import { energyOf, soundDistance } from "./sound.js";
 
 export type Arc = "steady" | "rise" | "fall" | "wave";
@@ -761,6 +762,12 @@ export function readWish(text: string, cat: Catalogue, lex: Lexicon = LEXICON): 
   return wish;
 }
 
+/** Is it for falling asleep? "Something to sleep to", "a lullaby", "I cannot sleep": still, and for the night. */
+export const isForSleep = (w: Wish): boolean =>
+  !w.beat &&
+  (w.feel["Serene"] ?? 0) >= 1 &&
+  ((w.energy ?? 1) <= 0.05 || (w.arc === "fall" && (w.feel["Night"] ?? 0) >= 1));
+
 /** Did the words say anything it can act on? */
 export function isEmptyWish(w: Wish): boolean {
   return (
@@ -822,6 +829,12 @@ export function wishScore(w: Wish, t: Track): number {
   );
   for (const all of wanted)
     score = 0.6 * score + (0.4 * all.filter((v) => has.has(v)).length) / all.length;
+  // whoever wants to sleep is helped by what does not wake, whatever its label says
+  const rest = isForSleep(w) ? restOf(t) : null;
+  if (rest !== null) {
+    const stirs = ["Passionate", "Dark", "Playful"].filter((v) => has.has(v)).length;
+    score = Math.max(0, 0.3 * score + 0.7 * rest - 0.12 * stirs);
+  }
   return w.bpm ? 0.4 * score + 0.6 * pace(t, w.bpm) : score;
 }
 
@@ -924,7 +937,11 @@ export function answerWish(cat: Catalogue, w: Wish): Answer {
     return { tracks: [...first.map((x) => x.t), ...akin], relaxed, more: others };
   }
   const scored = best(all, (t) => wishScore(w, t));
-  const cut = scored.findIndex((x) => x.s < (scored[0]?.s ?? 0) * 0.6);
+  // what wakes comes last, unless there is nothing else ("piano to fall asleep to")
+  const wakes = (t: Track) => (restOf(t) ?? 1) < RESTFUL;
+  const some = isForSleep(w) && scored.some((x) => !wakes(x.t));
+  if (some) scored.sort((a, b) => Number(wakes(a.t)) - Number(wakes(b.t)));
+  const cut = scored.findIndex((x) => (some && wakes(x.t)) || x.s < (scored[0]?.s ?? 0) * 0.6);
   const at = cut < 0 ? scored.length : cut;
   return {
     tracks: scored.slice(0, at).map((x) => x.t),
