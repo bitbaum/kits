@@ -15,10 +15,10 @@
  *          there a choice. Two clocks never are: one leaves before the other
  *          comes. The same way twice in a row is a habit, not an idea. The ways
  *          themselves are a list in `ways.ts`.
- *   play   A record is not only played. Where it is about to break loose it is
- *          made to stumble into it, where it thins out its last stroke is left
- *          ringing, and where nothing happens for long it gets air (`tricksFor`).
- *          How much of that is for whoever listens to say.
+ *   play   By the book a record is played as it was made, and a way over is one
+ *          nobody notices. Whoever wants more says so: then one thing is done
+ *          in a record, where the music asks for it, and only wild is it more
+ *          (`tricksFor`, `ways.ts`). An effect has a reason or it is not there.
  */
 import type { Track } from "./catalogue.js";
 import type { WayOver } from "./desk.js";
@@ -98,12 +98,12 @@ export type DjOptions = Omit<PartnerOptions, "cost" | "each" | "take"> & {
    * kind every third record is not one. `false` lets it go wherever it fits; a surprise (`aim: "turns"`) may always.
    */
   keep?: boolean;
-  /** 0 = by the book, 1 = anything for the fun of it. Without it 0.3. */
+  /** 0 = by the book, 1 = anything for the fun of it. Without it 0: nothing is done to a record that nobody asked for. */
   play?: number;
 };
 
 /** How playful a set is where nobody said. */
-export const PLAY = 0.3;
+export const PLAY = 0;
 
 /** So much more or less awake a piece has to be for that to be felt. */
 const FELT = 0.08;
@@ -294,49 +294,78 @@ export function touchFor(a: Track, w: DjWay): DjTouch | null {
 }
 
 /** So many decibels louder or quieter a phrase has to be than the one before it, to be a place for something. */
-const TURNS = 2;
+const TURNS = 3;
+/** From here on a set is playful, and from here on wild. */
+const PLAYFUL = 0.4;
+const WILD = 0.75;
 
 /**
  * What to do to a record while it plays, between the seconds `from` and `to` of
- * it. `play`: 0 leaves it alone, 1 does something at every phrase. Nothing is
- * done at random: every trick stands where the loudness of the music changes,
- * or where it has not changed for sixteen bars.
+ * it. Little, and only what the music itself asks for:
+ *
+ *   by the book   nothing. A record is played as it was made.
+ *   playful       one thing in a whole record, at the place where it gets
+ *                 quieter by the most: its last stroke rings into the quiet.
+ *                 That cannot get in the way, since what follows has room.
+ *   wild          also a stumble into the part that breaks loose, and air where
+ *                 nothing has changed for sixteen bars; never in two phrases
+ *                 that follow each other.
+ *
+ * Nothing is done at random, and a record whose loudness never turns by 3 dB is
+ * left alone.
  */
 export function tricksFor(
   h: Pick<Heard, "beats" | "downs" | "metre" | "loud" | "seconds">,
   o: { from?: number; to?: number; play?: number } = {},
 ): DjTrick[] {
   const play = o.play ?? PLAY;
-  if (play < 0.15) return [];
+  if (play < PLAYFUL) return [];
+  const wild = play >= WILD;
   const [from, to] = [(o.from ?? 0) + 8, (o.to ?? h.seconds) - 8];
   const long = PHRASE * h.metre;
-  // phrases between two tricks: a record that is always being played with is not heard
-  const rest = play >= 0.75 ? 1 : play >= 0.4 ? 2 : 4;
-  const out: DjTrick[] = [];
-  let since = rest;
+  const found: (DjTrick & { by: number; phrase: number })[] = [];
   let same = 0;
-  for (let i = (h.downs[0] ?? 0) + long; i + long <= h.beats.length; i += long, since++) {
+  for (let i = (h.downs[0] ?? 0) + long, n = 1; i + long <= h.beats.length; i += long, n++) {
     const at = h.beats[i] as number;
     const was = mean(h.loud.slice(i - long, i));
     const is = mean(h.loud.slice(i, i + long));
     const by = 20 * Math.log10(Math.max(is, 0.02) / Math.max(was, 0.02));
     same = Math.abs(by) < TURNS ? same + 1 : 0;
-    if (at < from || at > to || since < rest) continue;
-    const back = (n: number) => h.beats[i - n] as number;
-    const trick: DjTrick | null =
-      by >= TURNS
-        ? { at: back(2), beats: 2, pad: "stutter", much: 0.6, why: "into" }
-        : by <= -TURNS
-          ? { at: back(1), beats: 3, pad: "echo", much: 0.7, why: "rings" }
-          : same >= 2 && play >= 0.4
-            ? { at: back(h.metre), beats: h.metre, pad: "water", much: 0.5, why: "air" }
-            : null;
-    if (!trick) continue;
-    out.push(trick);
-    since = 0;
-    same = 0;
+    if (at < from || at > to) continue;
+    const back = (k: number) => h.beats[i - k] as number;
+    if (by <= -TURNS)
+      found.push({ at: back(1), beats: 3, pad: "echo", much: 0.5, why: "rings", by, phrase: n });
+    else if (wild && by >= TURNS)
+      found.push({ at: back(2), beats: 2, pad: "stutter", much: 0.4, why: "into", by, phrase: n });
+    else if (wild && same >= 2) {
+      found.push({
+        at: back(h.metre),
+        beats: h.metre,
+        pad: "water",
+        much: 0.4,
+        why: "air",
+        by: 0,
+        phrase: n,
+      });
+      same = 0;
+    }
   }
-  return out;
+  const plain = (x: (typeof found)[number]): DjTrick => ({
+    at: x.at,
+    beats: x.beats,
+    pad: x.pad,
+    much: x.much,
+    why: x.why,
+  });
+  if (!wild) {
+    // the one place that asks for it most
+    const [best] = found.sort((x, y) => x.by - y.by);
+    return best ? [plain(best)] : [];
+  }
+  const out: typeof found = [];
+  for (const x of found)
+    if (!out.length || x.phrase - out[out.length - 1]!.phrase >= 2) out.push(x);
+  return out.map(plain);
 }
 
 /** All of it for the record that plays. `null` where nothing can follow it. */
