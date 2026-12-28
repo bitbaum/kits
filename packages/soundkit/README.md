@@ -208,8 +208,12 @@ does nothing a model has to be asked for, so it answers at once and offline.
 them are often enough to begin with, and `makeSound` takes just those: `{ channels, rate,
 from }`, `from` being the second at which they begin.
 
+"Dubstep like Burial" is a kind of music and somebody who makes it: the piece gets the
+manner of the second and the drums of the first.
+
 The studio does not take the recording apart: it stays whole, and is thinned by
-filters where new parts need the room. Its beat is followed, not assumed, but a
+filters where new parts need the room. Its beat is followed, not assumed: whether it is
+counted in threes or fours is told by where its figures come round again. But a
 very free performance can be misheard; `hear(…, { metre, key })` takes what is known, and
 `{ bpm }` the tempo of something that was made here and begins on its first beat.
 
@@ -475,7 +479,7 @@ desk.set("a.music", 0); // only its drums
 desk.move({ control: "b.cutDrums", shift: false, down: true }); // out while a hand is on it; a tap stays
 desk.swapDrums(); // one deck's drums stop, the other's go on
 desk.apart(0); // { drums: 1, music: 0 }: what is heard now
-fitOver({ heard: a, at }, b, { apart: true }); // too far apart to walk in step: b leaves its drums behind until it is alone
+fitOver({ heard: a, at }, { heard: b, drums: 0.6 }); // `drums`: they can be taken out of b, so they alone may come in
 applyTouchToDeck(change, { desk, decks, deck: 0, beat, piece, drums: true }); // "no drums" takes the recording's own out
 ```
 
@@ -542,21 +546,31 @@ MP3, M4A, FLAC, Ogg, Opus, WAV and AIFF, and throws at nothing.
 ## Two at once: do they fit, and why
 
 ```ts
-const fit = fitOver({ heard: a, at: decks[0].positionAt(now()) }, b);
+const fit = fitOver({ heard: a, at: decks[0].positionAt(now()) }, { heard: b, drums: 0.6 });
+fit.comes; // "drums": only its drums are heard; also "whole", "over", "under" and "after"
 fit.notes; // { is: "moved", semitones: 1, before: 0.42, after: 0.93 }: one semitone up and they agree
-fit.beat; // { is: "brings", rate: 1, bpm: 84 }: the new one brings the beat, the other floats over it
+fit.beat; // { is: "drawn", rate: 0.93, bpm: 114, leads: 1 }: the first is drawn along the new one's beat
 fit.room; // { is: "basses" }: one bass has to wait
 decks[1].setRate(fit.beat.rate);
 decks[1].setTranspose(fit.notes.semitones);
 desk.fit(fit.make);
-desk.join(1, { from: fit.from }); // in on the next bar
+if (fit.comes === "after") desk.go(1, { from: fit.from, apart: true }); // one after the other
+else desk.join(1, { from: fit.from }); // in on the next bar
 
-partnersFor(playing, catalogue.tracks); // [{ kind: "beat", list: [{ track, semitones: 1, beat: "brings", suits }] }, …]
+partnersFor(playing, catalogue.tracks); // [{ kind: "beat", list: [{ track, comes: "drums", beat: "drawn", suits }] }, …]
 ```
 
+Two rules decide. **One clock:** two machines walk in step; somebody's playing, where its
+beats are known, is drawn along the machine's; soft music without strokes floats. Everything
+else would be two clocks at once, and comes `after`. **One harmony in front:** of two full
+harmonies only the drums of one are heard, or it lies quietly below. How far two harmonies
+agree note by note did not foretell how rough they sound together, so they are not laid over
+each other on that account.
+
 Being alike is not the question here: a nocturne and a slow electronic beat have
-nothing in common, and that is why they go together. `a` and `b` are what
-`hear()` heard; `partnersFor` needs only `sound` on the tracks and answers for
+nothing in common, and that is why they go together. `partnersFor` offers a `beat`, a
+`ground` to lie below, a `tune` to lie over, a `step` that goes on, and what comes `next`,
+never three that sound alike. `partnersFor` needs only `sound` on the tracks and answers for
 the whole catalogue in milliseconds.
 
 ## One sentence for a deck
