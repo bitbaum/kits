@@ -4,6 +4,14 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.48.0 — 2026-12-28
+
+- New: `@bitbaum/accountkit/pairing` and `/pairing/server`, adding a computer
+  to an account by a short code. Loki and Tlonix each had this on their own;
+  it is Loki's, with one addition: an address that opens the page with the
+  code and the computer's name filled in, so nobody types either. Rows, routes
+  and keys stay the product's.
+
 ## 0.47.0 — 2026-12-28
 
 - Fixed: adding a way to sign in that was refused (most often because that
