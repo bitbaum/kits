@@ -322,6 +322,10 @@
 .adk-form.adk-block {
   margin-top: 2.5rem;
 }
+/* An item's own button under the reply's: two buttons never touch. */
+.adk-form + p:has(> .adk-button) {
+  margin-top: 0.75rem;
+}
 /* Clear of a product's sticky header when a save comes back to the form. */
 .adk-form.adk-block,
 .adk-input {
