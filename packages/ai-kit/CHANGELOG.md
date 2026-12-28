@@ -5,6 +5,11 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.48.0 — 2026-12-28
+
+- **`ask()` remembers a failed link for its limits only, unless told otherwise.** 1.47.0 kept everything in the one memory: a link that answered empty, did not answer within `timeoutMs` or failed sat out for the next caller, the product's chat included. That is right between calls that are alike and wrong for a short check: one that asks for 40 tokens gets an empty answer from a model that thinks first, and that would bench the model for ten minutes and more for the chat, where it may be the only one good enough for a task. By default `ask` now keeps what is true whatever is asked next (the wait a rate limit named, the day's free requests being spent, an output limit a refusal named, a model that is gone), which is what a bare `complete()` with a cooldown did. `remember: "faults"` keeps the rest too, and then an answer forgives it. A product that relied on 1.47.0 says `remember: "faults"`.
+- **`TurnMemory.limited(link, error)`**: `failed` without the bench.
+
 ## 1.47.0 — 2026-12-28
 
 - **`ask()`: one answer through one door, and every call says who asks, what for and whether a person is waiting.** `complete()` was never told any of the three, so each product put its own cooldown around it and none could step back for another, on a free key all of them share. `ask` is `complete()` with `app`, `feature` and `priority` required, planned by the owner of a turn: a link that just refused, answered empty or timed out is left out by the next call, whichever part of the product makes it; a `background` call asks no link that is refusing here or in another app on the machine, and ends as `deferred`. The order of the links stays the product's own, every link is asked for the whole length, and the spend rules are the walk's. A reader's own key is asked whatever the deployment's link of the same name just did. It throws `TurnUnanswered` (a `ChainExhaustedError`) with `crowded`, `deferred` or `failed`.

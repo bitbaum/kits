@@ -104,6 +104,15 @@ export interface TurnMemory {
   served(link: Link, ms: number | null): void;
   /** The link did not serve. Records the cooldown, the bench and a learned output limit; returns the kind. */
   failed(link: Link, error: unknown): TurnFailureKind;
+  /**
+   * The link did not serve, and only its LIMITS are kept: the wait a rate
+   * limit named, the day's free requests being spent, an output limit a
+   * refusal named, a model that is gone. No bench. An empty or late answer or
+   * an error may have been about the call (a small `maxTokens`, a short
+   * `timeoutMs`), and says too little about the link to keep the next caller
+   * from it. Returns the kind, as `failed` does.
+   */
+  limited(link: Link, error: unknown): TurnFailureKind;
   /** The smoothed time this link took to serve lately, or null when it never has. */
   latency(link: Link): number | null;
   /** When this link may be asked again (epoch ms); 0 when it is not benched. */
@@ -139,6 +148,15 @@ export function createTurnMemory(
   let freeDayOver = 0;
   const row = (link: Link): Row =>
     rows.get(linkId(link)) ?? { ewma: null, strikes: 0, benchedUntil: 0 };
+  /** What a failure says about the link whoever asks next, and whatever they ask: its limits. */
+  const limits = (link: Link, error: unknown): void => {
+    if (error instanceof Error) cooldown.record(link, error);
+    const said = String((error as { message?: unknown } | null)?.message ?? "");
+    if (countsFreeRequests(link) && /free-models-per-day|free model requests per day/i.test(said))
+      freeDayOver = nextUtcReset(now());
+    const limit = /output tokens per minute[^:]*:\s*Limit\s+(\d+)/i.exec(said);
+    if (limit && Number(limit[1]) >= CAP_FLOOR) caps.set(linkId(link), Number(limit[1]));
+  };
   return {
     get cooldown() {
       return cooldown;
@@ -154,14 +172,7 @@ export function createTurnMemory(
       const kind = turnFailureKind(error);
       // A reader's own key failing says nothing about the deployment's link.
       if (link.provider.byok) return kind;
-      if (error instanceof Error) cooldown.record(link, error);
-      const said = String((error as { message?: unknown } | null)?.message ?? "");
-      if (countsFreeRequests(link) && /free-models-per-day|free model requests per day/i.test(said))
-        freeDayOver = nextUtcReset(now());
-      const limit = /output tokens per minute[^:]*:\s*Limit\s+(\d+)/i.exec(
-        String((error as { message?: unknown } | null)?.message ?? ""),
-      );
-      if (limit && Number(limit[1]) >= CAP_FLOOR) caps.set(linkId(link), Number(limit[1]));
+      limits(link, error);
       // "busy" is the cooldown's: it keeps the link out for exactly the wait the refusal named.
       // A refusal the cooldown could not read (a caller's own client, a plain Error) sits out like an error.
       if (kind === "busy" && cooldown.cooling().some((c) => c.link === linkId(link))) return kind;
@@ -170,6 +181,12 @@ export function createTurnMemory(
       const base = BENCH_MS[kind === "busy" ? "error" : kind];
       r.benchedUntil = now() + Math.min(BENCH_MAX_MS, base * 2 ** (r.strikes - 1));
       rows.set(linkId(link), r);
+      return kind;
+    },
+    limited(link, error) {
+      const kind = turnFailureKind(error);
+      // A reader's own key failing says nothing about the deployment's link, as in `failed`.
+      if (!link.provider.byok) limits(link, error);
       return kind;
     },
     latency: (link) => rows.get(linkId(link))?.ewma ?? null,
