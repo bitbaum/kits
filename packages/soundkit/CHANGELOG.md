@@ -19,6 +19,10 @@ What cannot sound together is no longer laid over each other.
   dubstep, in any order and in the five languages. One of the two was lost.
 - New: `Sound.tempo`, `Sound.hard` and `Sound.metre`: the beat of somebody's playing where
   it is known, how hard it strikes, and whether it goes in three.
+- Changed: the drum machine is as loud as a record evened to -20 LUFS, whatever the groove
+  (`evenGroove`). They were 1 to 6 dB louder, and "downtempo" twice as loud as "dub".
+- Changed: `grooveFor` puts house under a record of 128 beats a minute, not trip hop at 64.
+- Fixed: drums come in where all of them play, not at an opening that has none yet.
 - Fixed: where one note is as long as the next, `hear` could count every third of a piece in
   fours or every second of triplets: Bach's first prelude at 74 instead of 55, the
   "Moonlight" at 81 instead of 53. `returnsOf` asks where the music comes round again.

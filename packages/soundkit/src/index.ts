@@ -121,6 +121,8 @@ export {
   type BeatOptions,
   type Drum,
   type Groove,
+  evenGroove,
+  BEAT_LEVEL,
 } from "./beat.js";
 export { folded } from "./letters.js";
 export {
