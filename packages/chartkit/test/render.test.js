@@ -147,7 +147,8 @@ test("BarChart: ranked largest first, a null drawn as a dash, an estimate marked
   assert.match(html, /<span class="ck-bar-none">—<\/span>/);
   assert.match(html, /<span class="ck-bar-est" title="Estimated">≈<\/span>900,000/);
   assert.match(html, /<span class="ck-bar-share">99%<\/span>/);
-  assert.match(html, />Other countries with a…<\/span>/);
+  // The whole name: styles.css gives it two lines, nothing is cut here.
+  assert.match(html, /class="ck-bar-label"[^>]*>Other countries with a very long name indeed</);
   assert.match(html, /--ck-ratio:1"/);
   assert.match(html, /<td>—<\/td>/);
   assert.match(html, /<td>900,000 \(estimated\)<\/td>/);

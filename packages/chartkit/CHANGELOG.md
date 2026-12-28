@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.3
+
+A `BarChart`'s label wraps onto a second line instead of ending in "…". On a
+phone the label column holds about fifteen letters, so "Road accidents with
+people hurt" read "Road accidents wi…", and the full name was only in `title`,
+which a finger cannot reach. Found on Skif's page about Zürich. Nothing to
+change in an app.
+
 ## 0.10.2
 
 The first release of what 0.10.1 describes: npm refused 0.10.1, so it never

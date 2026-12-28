@@ -1,8 +1,6 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 import { formatNumber, formatShare, truncate } from "../index.js";
 import { ChartFigure, MaybeLink } from "./Figure.js";
-/** Labels longer than this get an ellipsis and carry the full text in `title`. */
-const LABEL_MAX = 28;
 /**
  * Horizontal ranked bars: label left, bar, value right. Rows are ranked —
  * largest first, no number last — whatever order they arrive in; a chart
@@ -45,7 +43,7 @@ export function BarChart({ rows, unit, caption, highlight, max: whole, order = "
             r.note ?? "",
         ]),
     };
-    return (_jsx(ChartFigure, { kind: "bars", caption: caption, table: table, title: title, subtitle: subtitle, children: _jsx("ol", { className: `ck-bars${highlighted.size ? " ck-bars-focus" : ""}`, style: room, "aria-hidden": "true", children: ranked.map((r) => (_jsxs("li", { className: `ck-bar-row${highlighted.has(r.label) ? " ck-bar-row-hi" : ""}`, "data-tone": r.tone, children: [_jsx(MaybeLink, { href: r.href, className: "ck-bar-label", title: r.note ? `${r.label}: ${r.note}` : r.label, children: truncate(r.label, LABEL_MAX) }), _jsxs("span", { className: "ck-bar-track", children: [r.value !== null && max > 0 && (_jsx("span", { className: "ck-bar-fill", style: { "--ck-ratio": String(Math.max(0, r.value) / max) } })), _jsxs("span", { className: "ck-bar-value", children: [r.value === null ? (_jsx("span", { className: "ck-bar-none", children: "\u2014" })) : (_jsxs(_Fragment, { children: [r.estimated && (_jsx("span", { className: "ck-bar-est", title: labels?.estimated ?? "Estimated", children: "\u2248" })), formatNumber(r.value, locale)] })), r.share !== undefined && (_jsx("span", { className: "ck-bar-share", children: shareText(r.share) }))] })] })] }, r.label))) }) }));
+    return (_jsx(ChartFigure, { kind: "bars", caption: caption, table: table, title: title, subtitle: subtitle, children: _jsx("ol", { className: `ck-bars${highlighted.size ? " ck-bars-focus" : ""}`, style: room, "aria-hidden": "true", children: ranked.map((r) => (_jsxs("li", { className: `ck-bar-row${highlighted.has(r.label) ? " ck-bar-row-hi" : ""}`, "data-tone": r.tone, children: [_jsx(MaybeLink, { href: r.href, className: "ck-bar-label", title: r.note ? `${r.label}: ${r.note}` : r.label, children: r.label }), _jsxs("span", { className: "ck-bar-track", children: [r.value !== null && max > 0 && (_jsx("span", { className: "ck-bar-fill", style: { "--ck-ratio": String(Math.max(0, r.value) / max) } })), _jsxs("span", { className: "ck-bar-value", children: [r.value === null ? (_jsx("span", { className: "ck-bar-none", children: "\u2014" })) : (_jsxs(_Fragment, { children: [r.estimated && (_jsx("span", { className: "ck-bar-est", title: labels?.estimated ?? "Estimated", children: "\u2248" })), formatNumber(r.value, locale)] })), r.share !== undefined && (_jsx("span", { className: "ck-bar-share", children: shareText(r.share) }))] })] })] }, r.label))) }) }));
 }
 /**
  * One 100% stacked bar with a legend row under it. The largest segment
