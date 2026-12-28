@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.16.0 — 2026-12-28
+
+- **`@bitbaum/sitekit/guide`: a step can say more without talking longer.** `points` (up to four things to look at on the page; unfolded beside the page on a wide screen, folded on a phone, listed by `GuideSteps`) and `try` (something to press right now). Neither is spoken, so recordings stay as they are. `guideProblems` checks their length (`maxPoint`). The opening card says how long it really takes instead of always «a minute»; a guide that follows one case from start to end passes `maxSteps`. New words `look` and `try`: a product with its own `GuideWords` adds them. Asked for by aoz-begleitung after its first visitor found the walkthrough too brief.
+
 ## 0.15.0 — 2026-12-28
 
 - **`@bitbaum/sitekit/guide`: a walkthrough any product can have.** The product brings the text (a problem and up to five steps, each a task of the reader, what gets lost in it, and how the product helps); the package brings the rest. `GuideCard` (`/guide/react`) stands beside the real product, rings the part it is about, follows a reader who walks on alone and speaks if asked to. `GuideSteps` shows the same text as a page on a website, on the server. `sitekit-guide-voice` records it once with Piper, so playing it costs nothing. `guideProblems` is for the product's test: a renamed part, a changed sentence or a sixth step fails there and not in front of a customer. Colours and sizes are `--sk-guide-*` variables in `guide.css`; buttons can be the product's own classes. English and German words are included. Taken out of aoz-begleitung, its first user. Checked in Chromium at 390 and 1440 in `test/guide-browser.test.js`.

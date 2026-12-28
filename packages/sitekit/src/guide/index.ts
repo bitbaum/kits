@@ -6,7 +6,8 @@
  * So a promise on the website is a thing the walkthrough shows.
  *
  * WHY IT IS SHAPED THIS WAY. People finish a tour they chose to start and few
- * finish one past five steps, so a guide is offered and has five at most. It
+ * finish one past five steps, so a guide is offered and has five at most,
+ * unless it follows ONE case from start to end and says so (`maxSteps`). It
  * starts from the reader's problem, and each step names their task first and
  * the product second. Libraries such as driver.js and NextStep.js (both MIT)
  * point at parts of a page; what they leave out is why the reader should care,
@@ -25,8 +26,12 @@ export interface GuideStep {
   task: string;
   /** What easily gets lost in this task without the product. */
   lost?: string;
-  /** How the product makes the task easy. */
+  /** How the product makes the task easy. The voice says this. */
   text: string;
+  /** What to look at on this page, a few words each. Read, never spoken. */
+  points?: readonly string[];
+  /** Something to press right now: «Change the text and send it». */
+  try?: string;
 }
 
 export interface Guide {
@@ -87,6 +92,8 @@ export interface GuideRules {
   spoken?: Readonly<Record<string, string>>;
   maxSteps?: number;
   maxText?: number;
+  /** Longest point or `try`. More than four points are not read. */
+  maxPoint?: number;
 }
 
 /**
@@ -95,7 +102,7 @@ export interface GuideRules {
  * of in front of a customer.
  */
 export function guideProblems(guides: GuideSet, rules: GuideRules = {}): string[] {
-  const { maxSteps = 5, maxText = 190 } = rules;
+  const { maxSteps = 5, maxText = 190, maxPoint = 110 } = rules;
   const marked = rules.marked && new Set(rules.marked);
   const sides = rules.sides && new Set(rules.sides);
   const used = new Set<string>();
@@ -110,6 +117,11 @@ export function guideProblems(guides: GuideSet, rules: GuideRules = {}): string[
       if (!step.task.trim()) problems.push(`${at}: names no task`);
       if (step.text.length > maxText)
         problems.push(`${at}: ${step.text.length} characters, at most ${maxText}`);
+      if (step.points && step.points.length > 4)
+        problems.push(`${at}: ${step.points.length} points, at most 4 are read`);
+      for (const line of [...(step.points ?? []), ...(step.try === undefined ? [] : [step.try])])
+        if (!line.trim() || line.length > maxPoint)
+          problems.push(`${at}: a point of ${line.length} characters, 1 to ${maxPoint}`);
       if (marked && !marked.has(step.spot))
         problems.push(`${at}: nothing is marked data-guide="${step.spot}"`);
       if (sides && step.as !== undefined && !sides.has(step.as))
