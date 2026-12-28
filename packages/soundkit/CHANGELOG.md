@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.31.0 — 2026-12-28
+
+A whole set for a place and an hour, and what somebody says to a DJ.
+
+- New: `planNight(catalogue, words, { matcher, minutes, shape })` plans "an hour-long DJ set
+  for a techno club": which records, in which order, how long each stays, how one goes into
+  the next and why. Its shape is one of `opens`, `peaks`, `closes` and `night`. `nightIn`
+  tells whether a sentence asks for a set, in five languages.
+- New: `whoMixes` ("you do it", "let me mix"), `isYes`, `isQuestion`, and `plainlyPut`, which
+  takes the courtesy off a wish ("could you play …, please?").
+- New words for places: a bunker, a rooftop, a beach bar, a gallery, a sound system, and
+  a few clubs everybody knows.
+- `leaveAt` takes `stay`: how long a record is to be heard.
+
 ## 0.30.0 — 2026-12-28
 
 The head of a DJ, and its reasons.
