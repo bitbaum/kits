@@ -146,6 +146,30 @@ try {
         `everything that can be pressed is at least 44px tall: ${where} ${short.slice(0, 5).join(' | ')}`,
       );
 
+      const touching = await page.evaluate(() =>
+        [...document.querySelectorAll('.adk-card')].flatMap((card) => {
+          const boxes = [...card.querySelectorAll('.adk-button')].map((el) => ({
+            label: el.textContent.trim(),
+            box: el.getBoundingClientRect(),
+          }));
+          return boxes.flatMap((a, i) =>
+            boxes
+              .slice(i + 1)
+              .filter(
+                (b) =>
+                  b.box.top - a.box.bottom < 8 &&
+                  b.box.left - a.box.right < 8 &&
+                  a.box.left - b.box.right < 8,
+              )
+              .map((b) => `${a.label} / ${b.label}`),
+          );
+        }),
+      );
+      check(
+        touching.length === 0,
+        `no two buttons in a card touch: ${where} ${touching.slice(0, 5).join(' | ')}`,
+      );
+
       const navs = await page.evaluate(() =>
         [...document.querySelectorAll('.adk-nav')].map((nav) => {
           const links = [...nav.querySelectorAll('.adk-nav-link')];

@@ -146,6 +146,7 @@ const items: InboxItem[] = [
       : 'We would like to try this with our new staff.\nIs that possible before Christmas?',
     replyTo: 'pflegedienstleitung.sonnenhalde@alterszentrum-oberwinterthur.example',
     draft: actions[0]!.draft!.body,
+    act: { label: de ? 'Diese Organisation öffnen' : 'Open this organisation', href: 'quality' },
     done: false,
   },
   {
