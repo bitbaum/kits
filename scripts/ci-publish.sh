@@ -85,6 +85,7 @@ npm install -g npm@11 >/dev/null && npm --version
 corepack enable
 
 rc=0
+sent=()
 for t in "${targets[@]}"; do
   PKG="${t% *}"; VER="${t#* }"; DIR="packages/$PKG"
   [[ "$PKG" =~ ^[a-z0-9][a-z0-9-]*$ ]] && [ -f "$DIR/package.json" ] || { echo "no package at $DIR"; rc=1; continue; }
@@ -115,6 +116,11 @@ for t in "${targets[@]}"; do
     rm -rf /tmp/pkg && mkdir -p /tmp/pkg && (cd "$DIR" && pnpm pack --pack-destination /tmp/pkg)
     npm publish /tmp/pkg/*.tgz --access public "${PROVENANCE[@]}" 2>&1 | tee /tmp/publish.log
   ) || {
+    # Two runs for one release (its tag and its push) may both get here: the
+    # one that comes second is told the version is there, which is the aim.
+    if grep -q 'cannot publish over the previously published versions' /tmp/publish.log 2>/dev/null; then
+      echo "$NAME@$VER is on npm: another run published it"; continue
+    fi
     echo "$NAME@$VER: publish failed"
     # ENEEDAUTH here is never a login problem: npm has no trust for this job on
     # this package (it still trusts the other CI, or none). Say the fix, and
@@ -130,8 +136,20 @@ for t in "${targets[@]}"; do
       fi
     fi
     rc=1; continue; }
-  # npm answers "being processed" first; the version shows up within minutes.
-  for i in $(seq 1 30); do published "$NAME" "$VER" && { echo "$NAME@$VER is on npm"; continue 2; }; sleep 10; done
-  echo "$NAME@$VER not visible on npm after 5 min"; rc=1
+  sent+=("$NAME $VER")
 done
+# npm answers "being processed" first; a version shows up within minutes.
+# Waited for once, for all of them together: one after the other, four
+# packages kept a run busy for 17 minutes, and the release pushed meanwhile
+# waited behind it (2026-12-28).
+for i in $(seq 1 30); do
+  [ ${#sent[@]} -gt 0 ] || break
+  still=()
+  for s in "${sent[@]}"; do
+    if published "${s% *}" "${s#* }"; then echo "${s% *}@${s#* } is on npm"; else still+=("$s"); fi
+  done
+  sent=("${still[@]}")
+  [ ${#sent[@]} -eq 0 ] || sleep 10
+done
+for s in "${sent[@]}"; do echo "${s% *}@${s#* } not visible on npm after 5 min"; rc=1; done
 exit $rc
