@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.30.0 — 2026-12-28
+
+The head of a DJ, and its reasons.
+
+- New: `djPlan(track, heard, pool, { matcher, before })` decides what comes next, where to
+  leave the record that plays, how to go over and which effect to use on the way, and gives
+  the reason for each of them, and what it does to whoever listens (`lifts`, `rests`,
+  `flows`, `turns`).
+- New: its parts by themselves: `aimAfter` (where a set wants to go after what was heard),
+  `chooseNext`, `wayOver`, `leaveAt`, `touchFor`, and `howOver` for a record somebody chose.
+
 ## 0.29.0 — 2026-12-28
 
 Drums that fit the recording they are laid under.

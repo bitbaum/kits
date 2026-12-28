@@ -528,3 +528,21 @@ export {
   type Building,
   type WayOver,
 } from "./desk.js";
+export {
+  aimAfter,
+  chooseNext,
+  djPlan,
+  howOver,
+  leaveAt,
+  touchFor,
+  wayOver,
+  type DjBecause,
+  type DjChoice,
+  type DjFeel,
+  type DjLeave,
+  type DjOptions,
+  type DjPlan,
+  type DjTouch,
+  type DjWay,
+  type DjWayWhy,
+} from "./dj.js";

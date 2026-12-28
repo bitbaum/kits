@@ -594,6 +594,25 @@ nothing in common, and that is why they go together. `partnersFor` offers a `bea
 never three that sound alike. `partnersFor` needs only `sound` on the tracks and answers for
 the whole catalogue in milliseconds.
 
+## What a DJ would do, and why
+
+```ts
+const plan = djPlan(track, heard, catalogue.tracks, { matcher: matcher(catalogue.tracks), before });
+plan.next; // { track, feel: "lifts", because: ["together", "notes"] }: livelier, in one step, notes that agree
+plan.leave; // { at: 128.4, why: "thins" }: where the music thins out and has room
+plan.way; // { style: "bass", bars: 16, why: "swap" }: the basses change hands half way
+plan.touch; // an effect on the old record just before it goes, or null
+plan.others; // others that would do, each going somewhere else
+```
+
+The rules are few and stand in one file (`dj.ts`). A set breathes: after two pieces that lifted
+comes one to rest on, after a rest it goes up again, and after a while of the same somewhere
+else (`aimAfter`). A record is left where a phrase begins, best where it thins out, and what was
+composed with an ending is left to end. Two beats are heard together only in one step; where
+they have none in common, one leaves before the other comes. The same way over is not taken
+twice in a row. Nothing in it makes a sound: an app carries the plan out, proposes it, or
+explains it. `howOver` says how to go over to a record somebody chose.
+
 ## One sentence for a deck
 
 ```ts
