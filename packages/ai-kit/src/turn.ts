@@ -25,6 +25,10 @@
  *    that is refusing, here or in any other app on the same machine, and gives
  *    up at once instead: the next free answer belongs to somebody waiting.
  *
+ * A turn streams and may use tools, so its caller writes the request
+ * (`runTurn`'s `attempt`). One answer read whole has no such need: `ask`
+ * (`./ask`) is the same plan, memory and priority around `complete()`.
+ *
  * What it never does: replace a person's pick with another vendor's model
  * when the caller said to stay (`within`), or retry after `fatal` said the
  * attempt already changed something.
@@ -91,8 +95,13 @@ type Row = { ewma: number | null; strikes: number; benchedUntil: number };
 export interface TurnMemory {
   /** Which links said "busy", and until when (`./cooldown`). */
   readonly cooldown: LinkCooldown;
-  /** The link served in `ms`: remembered for the order, and its strikes forgiven. */
-  served(link: Link, ms: number): void;
+  /**
+   * The link served in `ms`: remembered for the order, and its strikes
+   * forgiven. `null` when the time to its first word is not known (an answer
+   * read whole, `ask`): the strikes are forgiven and its speed stays as it was,
+   * so a long answer never reads as a slow model.
+   */
+  served(link: Link, ms: number | null): void;
   /** The link did not serve. Records the cooldown, the bench and a learned output limit; returns the kind. */
   failed(link: Link, error: unknown): TurnFailureKind;
   /** The smoothed time this link took to serve lately, or null when it never has. */
@@ -136,7 +145,7 @@ export function createTurnMemory(
     },
     served(link, ms) {
       const r = row(link);
-      r.ewma = r.ewma === null ? ms : r.ewma * (1 - ALPHA) + ms * ALPHA;
+      if (ms !== null) r.ewma = r.ewma === null ? ms : r.ewma * (1 - ALPHA) + ms * ALPHA;
       r.strikes = 0;
       r.benchedUntil = 0;
       rows.set(linkId(link), r);
@@ -202,6 +211,12 @@ export interface PlanTurnOptions {
   lastResort?: (link: Link) => boolean;
   /** Somebody waits for one short line: the links that think first go after all the quick ones. */
   quickFirst?: boolean;
+  /**
+   * The caller's order stands: a link is left out or asked, never moved. For
+   * a chain arranged by how well each model does the job, where the fastest
+   * link first would be the weakest answer first. `pin` still goes first.
+   */
+  keepOrder?: boolean;
   /** Default `waiting`. `background` never asks a link that is out, and gets no "ask them anyway". */
   priority?: TurnPriority;
   /** Links another app on this machine just saw refuse (`fleetBusy`); a background call leaves them alone. */
@@ -222,6 +237,7 @@ export interface PlanTurnOptions {
  *  - free links first, then paid ones, then `lastResort`; inside a tier by
  *    `standing`, then by the smoothed time a link took to serve (an unproven
  *    link ranks behind the fast ones and ahead of the slow, in chain order);
+ *    with `keepOrder` none of that: the links that may be asked, as given;
  *  - `pin` first.
  */
 export function planTurn(
@@ -254,14 +270,16 @@ export function planTurn(
   const slow = (l: Link) => (opts.quickFirst && thinksFirst(l) ? 1 : 0);
   const stand = (l: Link) => opts.standing?.(l.model) ?? 0;
   const speed = (l: Link) => memory.latency(l) ?? 3000 + at(l) * 500;
-  const sorted = [...open].sort(
-    (a, b) =>
-      tier(a) - tier(b) ||
-      slow(a) - slow(b) ||
-      stand(a) - stand(b) ||
-      speed(a) - speed(b) ||
-      at(a) - at(b),
-  );
+  const sorted = opts.keepOrder
+    ? open
+    : [...open].sort(
+        (a, b) =>
+          tier(a) - tier(b) ||
+          slow(a) - slow(b) ||
+          stand(a) - stand(b) ||
+          speed(a) - speed(b) ||
+          at(a) - at(b),
+      );
   const pinned = opts.pin ? sorted.find((l) => isPick(l, opts.pin!) && tier(l) === 0) : undefined;
   return pinned ? [pinned, ...sorted.filter((l) => l !== pinned)] : sorted;
 }
@@ -442,6 +460,7 @@ export async function runTurn<T>(options: RunTurnOptions<T>): Promise<TurnResult
         standing: options.standing,
         lastResort: options.lastResort,
         quickFirst: options.quickFirst,
+        keepOrder: options.keepOrder,
         priority: options.priority,
         busyElsewhere: background ? fleetBusy(options.env, now()) : undefined,
       });

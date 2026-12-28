@@ -64,6 +64,13 @@ export interface WalkOptions {
    * up for" has an answer. Never a prompt or a person.
    */
   feature?: string;
+  /**
+   * Nobody is waiting for this answer (a scheduled or queued job). Written to
+   * the usage log, so a day's use can be told apart by who waited. It labels
+   * the call and does nothing else: stepping back for people who wait is the
+   * turn's (`ask`, `runTurn` with `priority: "background"`).
+   */
+  background?: boolean;
   /** Input tokens this call will send, for the paid caps' token check. */
   estimateInputTokens?: number;
 }
@@ -164,7 +171,10 @@ export async function walkChain<T>(
     }
 
     const app = spendApp(link, options.app, env);
-    const tag = options.feature ? { feature: options.feature } : {};
+    const tag = {
+      ...(options.feature ? { feature: options.feature } : {}),
+      ...(options.background ? { background: true } : {}),
+    };
     if (paidStopped && isPaidProvider(link.provider)) continue;
     const verdict = checkSpend(link, app, env, { estimateIn: options.estimateInputTokens });
     if (!verdict.ok) {

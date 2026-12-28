@@ -124,6 +124,50 @@ budget, nor report "every vendor failed" about vendors that were never asked.
 
 `tryChain` stays for a caller with a genuinely unusual request to make.
 
+### One answer, through one door — `ask()`
+
+```ts
+const answer = await ask({
+  app: "BIASLENS", // who is asking
+  feature: "reading", // what for
+  priority: "waiting", // is a person waiting, or nobody: "background"
+  chain,
+  messages,
+  maxTokens: 3_600,
+  timeoutMs: 40_000,
+});
+```
+
+`complete()` is never told who asks, what for, or whether a person is waiting,
+so each product put its own cooldown around it and none could step back for
+another, on a free key all of them share. `ask` is `complete()` with those
+three **required**, planned by the owner of a turn (`runTurn`'s plan and
+memory):
+
+- **Who and what for** go to the usage log beside every link asked.
+- **Waiting decides who steps back.** A `background` call (a scheduled or
+  queued job nobody is watching) asks no link that is refusing, in this app or
+  in another on the same machine, and ends at once as `deferred`. The log marks
+  the calls nobody waited for (`background: true`).
+- **One memory per process**, shared with every chat turn: a link that just
+  refused, answered empty or timed out is left out by the next call, whichever
+  part of the product makes it.
+
+What stays as `complete()` has it: the order of the links is the product's own
+(a chain arranged by quality is not sorted again by speed), every link is asked
+for the whole `maxTokens` within the same `timeoutMs`, and the spend rules are
+the walk's. A reader's own key is asked whatever the deployment's link of the
+same name just did.
+
+It throws `TurnUnanswered`, which is a `ChainExhaustedError`, so code that
+caught that still does. `reason` says why: `crowded` (the free allowance is
+taken for now; `retryAt` when a refusal named it), `deferred` (a background
+call stepped back and asked nobody) or `failed`.
+
+Use `runTurn` for a chat turn that streams or runs tools, and `ask` for every
+other answer. A product that calls `complete()` by itself decides all of the
+above alone again.
+
 ### Tokens as they arrive — `completeStream()`, same chain
 
 `complete()` is request/response. Until v1.9 that was the whole API, so every
