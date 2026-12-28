@@ -6,5 +6,6 @@
 export { readCollection, readEntry } from "./collection.js";
 export type { CollectionEntry, CollectionOptions } from "./collection.js";
 export { readDevelopment } from "./development.js";
-export { runClaimsCheck, globToRegExp } from "./claims.js";
+export { runClaimsCheck, withoutExcluded } from "./claims.js";
+export { globToRegExp } from "../claims.js";
 export type { ClaimsRun, ClaimsRunOptions } from "./claims.js";

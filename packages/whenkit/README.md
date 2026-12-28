@@ -126,5 +126,6 @@ end.
 
 ## npm
 
-Not yet on npm — the first publish needs the account owner's passkey (see
-`.github/workflows/publish.yml`). Until then install from a tag as above.
+On npm as `@bitbaum/whenkit`. A release is a merged version bump: the push to
+main publishes the version it changed (the README at the root of this
+repository, "Checks and releases").

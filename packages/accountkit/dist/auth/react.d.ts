@@ -83,6 +83,8 @@ export interface AuthClientLike extends PasswordRecoveryClient {
     linkSocial(input: {
         provider: string;
         callbackURL?: string;
+        /** Extra authorize parameters, as on `signIn.social`: `idp_hint`, `ui_locales`. */
+        additionalParams?: Record<string, string>;
     }): Result;
     /** Which provider is behind each linked way (authClientPlugins has it). */
     ways?: {
@@ -247,7 +249,7 @@ export declare function SignUpForm({ client, methods, labels, classes, locale, n
     moreWays?: boolean;
 }): import("react").JSX.Element;
 /** Everything about one's own account, and the way out of it. */
-export declare function AccountPanel({ locale, client, methods, labels, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile, picture, moreWays, signInPath, }: Common & {
+export declare function AccountPanel({ locale, client, methods, labels, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile, picture, moreWays, signInPath, ways: knownWays, }: Common & {
     user: {
         name: string;
         /** Null when the account has no address that can receive mail. */
@@ -260,6 +262,12 @@ export declare function AccountPanel({ locale, client, methods, labels, classes,
     };
     /** Provider ids of the sign-in methods this account has ("credential", "orangecat", …). */
     linked: string[];
+    /**
+     * The provider behind each linked way, when the page has already read it on
+     * the server (`/account/ways`): the rows and buttons are then right in the
+     * first paint. Without it the panel asks by itself.
+     */
+    ways?: AccountWay[];
     accountPath: string;
     /** Where signing out leads. */
     homePath: string;

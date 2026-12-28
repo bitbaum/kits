@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.17.0 — 2026-12-26
+
+For the Tlonix site, the first product to put the claims check into its
+`verify`: four things it still had to hold in a test of its own.
+
+- **A label wears the exact state of its claim.** The check only told shipped
+  from not shipped, so "preview" could point at a planned item and "planned"
+  at an idea. A label is now held to the state of the claims that name its
+  roadmap item, or else to the item's own `state` (one of the four words, or a
+  label kind such as `today`), or to the claim it names itself (`labels.claim`,
+  `<StatusLabel claim>`). The finding is `label-state-differs`. A roadmap word
+  that is a label kind for "works" (`hand`) now counts as shipped.
+- **A fact may have several right values**: `values`, with a `reason` when
+  there is more than one. A page may state any of them, and what a program
+  counts must be one of them. `value` stays as it was.
+- **A file can be left out, with its reason.** `notPages` (glob or file name →
+  reason) for the whole check, and `notIn` on a fact for that one fact. An
+  entry without a reason, or that leaves out nothing, is a finding; the
+  command says how many files were left out, and leaving out all of them is
+  "could not look".
+- **A roadmap on an HTML page is held to the roadmap in the list**
+  (`roadmapPage`: `file`, `ids`, and optionally `title` and `line`): every
+  item has an element with its id on that page, every such id is in the list,
+  a title reads word for word when the list carries one, and a line without
+  an id is found. The finding is `roadmap-page-differs`.
+
+A 0.16.0 `claims.json` is read as before, and what the check found it finds in
+the same words. New here: `withoutExcluded` (`@bitbaum/bip-kit/node`),
+`globToRegExp` from the main entry too, the `RoadmapPage` type, and
+`excluded` in the result of `runClaimsCheck`.
+
 ## 0.16.0 — 2026-12-26
 
 For every product, after an inspection of six of them found 63 sentences that

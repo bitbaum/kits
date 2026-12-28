@@ -449,8 +449,12 @@ out). Connecting one is done once, in the shared sign-in (`SIGNIN_*`): it
 publishes the provider and the button appears in every product, with no
 change here. On the account page the shared way is named by the provider the
 person used ("Google"), since 0.44: the shared sign-in's `idp` claim, of which
-only the label is kept (`/account/ways`, `waysClient()`). `picture` lets a
-person choose one; it is kept small in `user.image`, which `AccountMenu` shows.
+only the label is kept (`/account/ways`, `waysClient()`). Adding a further
+way is one button for each provider too ("Add Google", "Add GitHub"), since
+0.45: the same request as its sign-in button, and a provider the person
+already has is a row of the list, not a button (`linkButtons`). `picture` lets
+a person choose one; it is kept small in `user.image`, which `AccountMenu`
+shows.
 
 A change that needs a fresh session (15 minutes) asks for it in place and goes
 on. `accountPath` must be the page the panel is on: a way in that leaves the

@@ -4,6 +4,28 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.45.0 — 2026-12-26
+
+- Changed: on the account page, adding a way to sign in is one button for each
+  provider ("Add Google", "Add GitHub"), each with its mark, as on the sign-in
+  screen since 0.43. It was one button that read "Add Continue with Google or
+  GitHub". Each button sends the request its sign-in button sends
+  (`idp_hint`, `ui_locales`), so the shared sign-in goes straight to that
+  provider.
+- Changed: a provider the person already has is a row of "Ways to sign in" and
+  is no longer offered. With Google connected, "Add GitHub" stays; before, one
+  connected provider hid the button for all of them. While the provider behind
+  a shared row is not known (an account from before 0.44 that has not signed
+  in since, or a client without `waysClient()`), no shared provider is
+  offered: the page cannot tell which one is connected.
+- Changed: OrangeCat and a product's own GitHub app are named alone too, as a
+  button ("Add OrangeCat") and as a row ("GitHub", with its mark).
+- New: `linkButtons(labels, methods, linked, ways)` and `providerName(id)`;
+  `ways` on `AccountPanel`, for a page that has read `/account/ways` on the
+  server, so the first paint is already right. The words are `account.link`
+  in every language, as before. `linkSocial` on `AuthClientLike` takes
+  `additionalParams`, which better-auth's own client already does.
+
 ## 0.44.0 — 2026-12-26
 
 - New: the account page names the provider behind the shared sign-in. A row

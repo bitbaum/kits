@@ -257,4 +257,46 @@ export declare function signinButtons(labels: AuthLabels, providers: readonly st
     label: string;
     hint?: string;
 }[];
+/** One way in the account page offers to connect. */
+export interface LinkButton {
+    key: string;
+    /** The provider id the link request names ("bitbaum-signin", "github"). */
+    id: string;
+    /** The one provider this button is for, by its name ("Google"). */
+    name: string;
+    /** What the button reads: "Add Google", in the product's language. */
+    label: string;
+    /** What the shared sign-in is told, so it goes straight to that provider. */
+    hint?: string;
+}
+/** What `linkButtons` reads of a deployment's sign-in methods. */
+export interface LinkableMethods {
+    signin: boolean;
+    signinProviders?: readonly string[];
+    orangecat: boolean;
+    github?: boolean;
+}
+/**
+ * The name a connected way is listed under when it is a single provider:
+ * "OrangeCat", "GitHub". The shared sign-in is several, so it has none here;
+ * its row is named by the provider the person used (`idp`, ./ways).
+ */
+export declare function providerName(id: string): string | undefined;
+/**
+ * The account page's buttons for connecting a further way in: one for each
+ * provider, as on the sign-in screen, never one naming two. The page read
+ * "Add Continue with Google or GitHub", and a person with Google connected
+ * had no way to add GitHub (tlonix.com, 2026-12-26).
+ *
+ * A provider the person already has is left out; it is a row of the list
+ * above the buttons. For the shared sign-in that is known per provider:
+ * `ways` says which one is behind each of its rows (`idp`). While that is not
+ * known for a row (an account from before 0.44 that has not signed in since,
+ * or a client without `waysClient()`), no shared provider is offered, since
+ * the page cannot tell which of them is the connected one.
+ */
+export declare function linkButtons(labels: AuthLabels, methods: LinkableMethods, linked: readonly string[], ways?: readonly {
+    providerId: string;
+    idp?: string;
+}[]): LinkButton[];
 //# sourceMappingURL=labels.d.ts.map
