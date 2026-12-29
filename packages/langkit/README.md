@@ -486,3 +486,33 @@ installed Chromium is not the one this Playwright expects, point
 file at a named commit. It is not formatted or linted here, and it is not
 updated when BiasLens changes: it is the evidence for one migration, not a
 mirror.
+
+### Check a rendered page for language leaks
+
+Run this in browser CI in addition to `langkit check`. The message check
+validates translation files. The rendered check also sees copy supplied by
+components, data, and fallback chains, including labels and placeholders.
+Capture the same routes and UI states in every locale, including open menus.
+
+```ts
+import { collectRenderedText, findRenderedLanguageLeaks } from "@bitbaum/langkit/rendered";
+
+const fragments = await page.evaluate(collectRenderedText);
+const findings = findRenderedLanguageLeaks(fragments, {
+  locale: "fr-CH",
+  sources: [{ locale: "de-CH", fragments: germanSnapshot }],
+  exceptions: {
+    "source-title": { lang: "en", reason: "Original title of the cited paper" }
+  }
+});
+```
+
+Use `lang` on foreign-language content for pronunciation and add
+`data-langkit-exception="source-title"` only for intentionally foreign text.
+The ID and exact language must match the audit configuration. For staged
+adoption, keep an app-owned list of existing findings keyed by route, locale
+and finding, and fail the check when a new finding appears. Correct or review
+findings before allowing them: identical longer text across languages can be
+intentional. The heuristics cover likely English and Russian script mismatches.
+Source snapshots catch identical fallbacks in other languages, while neither
+check addresses fluency or translation quality.
