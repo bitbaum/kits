@@ -193,6 +193,7 @@ test('related choices are inside both masthead language disclosures', () => {
       appearance: 'application',
       chrome: { name: 'Example' },
       menuStyle: 'panels',
+      navItems: [],
       navGroups: [{ label: 'Learn', items: [{ path: 'learn', label: 'Learn' }] }],
       locales: [
         { href: '/en', hreflang: 'en', label: 'English', current: true },
