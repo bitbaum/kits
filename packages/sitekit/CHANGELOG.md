@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.19.0 — 2026-12-29
+
+- Add a `localeChoices` slot inside the masthead language disclosure, both in the menu sheet and in the desktop bar. Products can put a second language preference, such as a course language, alongside the interface language.
+
 ## 0.18.0 — 2026-12-29
 
 - **`SiteTabBar`: a tapped tab answers at once.** Until its page arrives, the tab a finger pressed is drawn as the current one and the one being left as any other, in both styles (`'rule'` and `'ink'`). A page can take a second to come, and a bar that showed nothing in that second read as a tap that missed. Nothing to pass: the bar draws it itself (`TabBarPress`, marks `data-sk-pressed` on the tab and `data-sk-pressing` on the bar), with any `Link`. `aria-current` is not touched: it still says where the reader is. The marks come off when the bar names another tab as the current one, and after eight seconds if no page came. A tap on the current tab, on a button tab, or with a key held presses nothing. Seen in heidi, whose five buttons took between 0.3 and 1.7 seconds to answer.
