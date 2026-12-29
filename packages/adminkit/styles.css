@@ -542,6 +542,22 @@
   min-height: 5rem;
 }
 
+/* ── A conversation with a demo ────────────────────────────────────────── */
+.adk-interview [hidden] {
+  display: none;
+}
+.adk-interview-ask {
+  margin-top: 1rem;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+.adk-interview-note {
+  display: block;
+}
+.adk-said {
+  margin: 1rem 0 0;
+}
+
 /* ── What a customer goes through, in order ────────────────────────────── */
 .adk-path {
   padding: 0;

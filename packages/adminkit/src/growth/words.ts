@@ -1,7 +1,8 @@
 import type { Lang } from '../words.js';
 import type { CallOutcome } from './calls.js';
+import type { Helps } from './interviews.js';
 
-/** The words of the phone guide and of the customer's path. Any of them can be replaced (`words`). */
+/** The words of the phone guide, of a conversation with a demo and of the customer's path. Any of them can be replaced (`words`). */
 export type GrowthWords = {
   goal: string;
   before: string;
@@ -24,6 +25,15 @@ export type GrowthWords = {
   again: string;
   who: Record<'you' | 'them' | 'auto', string>;
   mail: string;
+  /** The conversation (`InterviewGuide`). */
+  beforeTalk: string;
+  parts: string;
+  part: string;
+  minutes: string;
+  said: string;
+  wouldHelp: string;
+  helps: Record<Helps, string>;
+  agreed: string;
 };
 
 export const GROWTH_WORDS: Record<Lang, GrowthWords> = {
@@ -57,6 +67,14 @@ export const GROWTH_WORDS: Record<Lang, GrowthWords> = {
     again: 'Von vorne',
     who: { you: 'Du', them: 'Sie', auto: 'Automatisch' },
     mail: 'Die E-Mail lesen',
+    beforeTalk: 'Vor dem Gespräch',
+    parts: 'Teile des Gesprächs',
+    part: 'Teil {n} von {of}',
+    minutes: '{n} Min.',
+    said: 'Was sagt die Person? Am besten wörtlich.',
+    wouldHelp: 'Würde es im Alltag helfen?',
+    helps: { yes: 'Ja', partly: 'Zum Teil', no: 'Nein' },
+    agreed: 'Was habt ihr abgemacht?',
   },
   en: {
     goal: 'Goal',
@@ -88,5 +106,13 @@ export const GROWTH_WORDS: Record<Lang, GrowthWords> = {
     again: 'Start again',
     who: { you: 'You', them: 'They', auto: 'By itself' },
     mail: 'Read the e-mail',
+    beforeTalk: 'Before you talk',
+    parts: 'Parts of the conversation',
+    part: 'Part {n} of {of}',
+    minutes: '{n} min',
+    said: 'What do they say? In their words if you can.',
+    wouldHelp: 'Would it help them at work?',
+    helps: { yes: 'Yes', partly: 'Partly', no: 'No' },
+    agreed: 'What did you agree?',
   },
 };

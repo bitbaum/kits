@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.0 — 2026-12-29
+
+- **Conversations with a demo** (`InterviewGuide`, `WhatTheySaid`, `@bitbaum/adminkit/growth/react`), for the people who will use the product and whom the owner can simply ask. One part at a time with what to ask and a note under it, every part one press away, a button that opens the demo, and at the end whether it would help and what was agreed. What is typed survives a reload. `interviewProblems` refuses a guide that shows the product before asking about their work. `whatTheySaid` turns five conversations into one list by question.
+- **Meetings have a time**: a `meeting` event may carry `data.on`; `state.meetingOn` is there until the conversation took place (`interviewed`), and `growthProvider` puts it on the Overview the day before (`words.meet`).
+- **Organisations are made of people**: `byOrganisation` puts the people of one place together, each with their own log, and says where the place stands: one no does not close it while somebody else said yes.
+- **Somebody you know is not a cold contact**: `contact.known` asks once and reminds once (`KNOWN_CADENCE`) instead of four mails. Asked for by the owner in aoz-begleitung.
+
 ## 0.11.0 — 2026-12-28
 
 - **Selling by phone** (`@bitbaum/adminkit/growth`, `@bitbaum/adminkit/growth/react`), for whoever builds the product and has to bring it to people. `CallGuide` is followed while somebody is on the line: one thing to say at a time, what they may answer as buttons with the reply under it, the objections and the voicemail one press away, and at the end what came of the call, already chosen when an answer ended it. The product writes the guide; `guideProblems` is for its test (an open slot, a step longer than somebody listens, an answer that leads nowhere).
