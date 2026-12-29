@@ -47,3 +47,12 @@ test('a masthead that shares the page with a tab bar says so in its class', asyn
   );
   assert.doesNotMatch(renderToStaticMarkup(h(SiteMasthead, props)), /sk-masthead--tabbar/);
 });
+
+test('with a tab bar the menu button is dropped in every menu style, not only the plain one', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(
+    css,
+    /\.sk-masthead--tabbar :is\(\.sk-mobile-menu, \.sk-grouped-menu\) \{\s*display: none;/,
+  );
+});
