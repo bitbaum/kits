@@ -562,7 +562,7 @@ createRoot(document.getElementById('root')!).render(
         said={[
           {
             part: 'day',
-            title: interview.parts[0].title,
+            title: de ? 'Der Arbeitsalltag' : 'Their day',
             said: [
               {
                 who: 'Maximiliane von Hohenlandenberg',
