@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 — 2026-12-29
+
+- Add a browser audit for visible text and control labels. Report foreign-language markup, likely unmarked English, unexpected Latin-only Russian copy, and paragraphs copied from another locale of the same route. Deliberately bilingual blocks need a registered reason.
+
 ## 0.4.0 — 2026-12-25
 
 - **Portuguese**: `pt` and `pt-BR`. Klangy speaks Brazilian Portuguese and
