@@ -5,6 +5,11 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.18.0 — 2026-12-29
+
+- **`SiteTabBar`: a tapped tab answers at once.** Until its page arrives, the tab a finger pressed is drawn as the current one and the one being left as any other, in both styles (`'rule'` and `'ink'`). A page can take a second to come, and a bar that showed nothing in that second read as a tap that missed. Nothing to pass: the bar draws it itself (`TabBarPress`, marks `data-sk-pressed` on the tab and `data-sk-pressing` on the bar), with any `Link`. `aria-current` is not touched: it still says where the reader is. The marks come off when the bar names another tab as the current one, and after eight seconds if no page came. A tap on the current tab, on a button tab, or with a key held presses nothing. Seen in heidi, whose five buttons took between 0.3 and 1.7 seconds to answer.
+- A product that draws the current tab itself, by its own rule on `.sk-tab[aria-current='page']`, gives the same rule `.sk-tab[data-sk-pressed]`, or its pressed tab looks like this package's.
+
 ## 0.17.1 — 2026-12-29
 
 - **Fix: a masthead with `tabBar` drops its menu button in every menu style.** Only the plain menu's button went; with `navGroups` (the 'sheet', 'panels' and 'links' styles) it stayed beside the tab bar, so a phone had two ways to each place. Seen in Solon.

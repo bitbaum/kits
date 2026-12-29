@@ -270,6 +270,13 @@ button on phones instead of repeating the tab bar's destinations:
 <SiteTabBar items={nav.map((n) => ({ ...n, icon: <SiteIcon name={n.icon} /> }))} … />
 ```
 
+A tapped tab answers at once: until its page arrives it is drawn as the current
+one (`data-sk-pressed` on the tab, `data-sk-pressing` on the bar), and the tab
+being left as any other. Nothing to pass, and it works with any `Link`.
+`aria-current` stays where the reader is. If you draw the current tab yourself
+with a rule on `.sk-tab[aria-current='page']`, give that rule
+`.sk-tab[data-sk-pressed]` as well.
+
 ## A walkthrough of the product
 
 One text for the card in the product, the page on the website and the voice.
