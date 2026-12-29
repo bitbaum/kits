@@ -452,10 +452,12 @@
   text-overflow: ellipsis;
   max-width: 100%;
 }
-.sk-tab[aria-current='page'] {
+.sk-tab[aria-current='page'],
+.sk-tab[data-sk-pressed] {
   color: var(--sk-fg, CanvasText);
 }
-.sk-tab[aria-current='page']::before {
+.sk-tab[aria-current='page']::before,
+.sk-tab[data-sk-pressed]::before {
   content: '';
   position: absolute;
   top: -1px;
@@ -1476,7 +1478,8 @@ button.sk-tab {
   color: var(--sk-raised-tab-fg, var(--sk-bg, Canvas));
   box-shadow: var(--sk-tab-raised-shadow, 0 6px 16px rgb(0 0 0 / 0.18));
 }
-.sk-tab--raised[aria-current='page']::before {
+.sk-tab--raised[aria-current='page']::before,
+.sk-tab--raised[data-sk-pressed]::before {
   display: none;
 }
 .sk-tabbar {
@@ -2097,25 +2100,53 @@ button.sk-tab {
 
 /* SiteTabBar `currentStyle: 'ink'`: the current tab in full ink, its label
    semibold, its icon larger and heavier; no rule. */
-.sk-tab[aria-current='page'] {
+.sk-tab[aria-current='page'],
+.sk-tab[data-sk-pressed] {
   font-weight: var(--sk-tab-label-weight-current, var(--sk-tab-label-weight, 600));
 }
-.sk-tabbar[data-sk-current='ink'] .sk-tab[aria-current='page']::before {
+.sk-tabbar[data-sk-current='ink'] .sk-tab[aria-current='page']::before,
+.sk-tabbar[data-sk-current='ink'] .sk-tab[data-sk-pressed]::before {
   display: none;
 }
-.sk-tabbar[data-sk-current='ink'] .sk-tab[aria-current='page'] {
+.sk-tabbar[data-sk-current='ink'] .sk-tab[aria-current='page'],
+.sk-tabbar[data-sk-current='ink'] .sk-tab[data-sk-pressed] {
   color: var(--sk-fg, CanvasText);
   font-weight: var(--sk-tab-label-weight-current, 600);
 }
-.sk-tabbar[data-sk-current='ink'] .sk-tab:not(.sk-tab--raised)[aria-current='page'] .sk-tab-icon {
+.sk-tabbar[data-sk-current='ink'] .sk-tab:not(.sk-tab--raised)[aria-current='page'] .sk-tab-icon,
+.sk-tabbar[data-sk-current='ink'] .sk-tab:not(.sk-tab--raised)[data-sk-pressed] .sk-tab-icon {
   transform: scale(var(--sk-tab-icon-scale-current, 1.1));
 }
 .sk-tabbar[data-sk-current='ink']
   .sk-tab[aria-current='page']
   .sk-tab-icon
   svg
+  :is(path, circle, line, polyline, polygon, rect, ellipse),
+.sk-tabbar[data-sk-current='ink']
+  .sk-tab[data-sk-pressed]
+  .sk-tab-icon
+  svg
   :is(path, circle, line, polyline, polygon, rect, ellipse) {
   stroke-width: var(--sk-tab-icon-stroke-current, 2.25);
+}
+
+/* A tapped tab answers at once (0.18, `TabBarPress`). Until its page arrives
+   the pressed tab is drawn as the current one (`[data-sk-pressed]` beside
+   every `[aria-current]` above and in the base rules), and the one being left
+   as any other tab. `aria-current` stays where the reader is. In the 'ink'
+   style the tab being left keeps its heavier strokes for that moment: a
+   stroke cannot be given back to an icon whose own weight is not known here. */
+.sk-tabbar[data-sk-pressing] .sk-tab[aria-current='page']:not([data-sk-pressed]) {
+  color: var(--sk-muted, #555);
+  font-weight: var(--sk-tab-label-weight, 600);
+}
+.sk-tabbar[data-sk-pressing] .sk-tab[aria-current='page']:not([data-sk-pressed])::before {
+  display: none;
+}
+.sk-tabbar[data-sk-current='ink'][data-sk-pressing]
+  .sk-tab:not(.sk-tab--raised)[aria-current='page']:not([data-sk-pressed])
+  .sk-tab-icon {
+  transform: none;
 }
 
 /* ── 0.13.2, from heidi's header ───────────────────────────────────────── */

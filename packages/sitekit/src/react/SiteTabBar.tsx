@@ -9,12 +9,16 @@
  *
  * A tab given `onSelect` instead of a `path` is a button (orangecat's compose
  * action), which needs a client component around the bar, as any handler does.
+ *
+ * A tapped tab answers at once (0.18, `TabBarPress`): it is drawn as the
+ * current one until its page arrives. Nothing to pass, and no handler.
  */
 import type { ReactNode, Ref } from 'react';
 
 import { href } from '../model.js';
 import { DefaultLink, dataAttributes, type LinkLike } from './link.js';
 import { TabBarKeyboard } from './TabBarKeyboard.js';
+import { TabBarPress } from './TabBarPress.js';
 import { TabBarScroll } from './TabBarScroll.js';
 
 interface SiteTabCommon {
@@ -181,6 +185,7 @@ export function SiteTabBar({
         })}
       </nav>
       <TabBarKeyboard />
+      <TabBarPress />
       {compactOnScroll && <TabBarScroll />}
     </>
   );

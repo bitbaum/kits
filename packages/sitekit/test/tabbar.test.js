@@ -56,3 +56,31 @@ test('with a tab bar the menu button is dropped in every menu style, not only th
     /\.sk-masthead--tabbar :is\(\.sk-mobile-menu, \.sk-grouped-menu\) \{\s*display: none;/,
   );
 });
+
+test('every rule that draws the current tab draws a pressed tab the same', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = (await readFile(new URL('../styles.css', import.meta.url), 'utf8')).replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  );
+  const one = (selector) => selector.replace(/\s+/g, ' ').trim();
+  // Rule heads that name the current tab; the tab being left (`data-sk-pressing`) is drawn apart.
+  const heads = [...css.matchAll(/([^{}@;]+)\{/g)]
+    .map((match) => match[1])
+    .filter((head) => /\.sk-tab\S*\[aria-current='page'\]/.test(head))
+    .filter((head) => !head.includes('data-sk-pressing'));
+  assert.ok(heads.length >= 8, `${heads.length} rules draw the current tab`);
+  for (const head of heads) {
+    const selectors = head.split(/,(?![^()]*\))/).map(one);
+    for (const current of selectors.filter((s) => s.includes("[aria-current='page']")))
+      assert.ok(
+        selectors.includes(current.replace("[aria-current='page']", '[data-sk-pressed]')),
+        `a pressed tab would not look like the current one: ${current}`,
+      );
+  }
+  // And the server sends no mark: a tab is pressed by a finger, in the browser.
+  const html = renderToStaticMarkup(
+    h(SiteTabBar, { currentPath: '', items: [{ path: '', label: 'Today', icon: '◎' }] }),
+  );
+  assert.doesNotMatch(html, /data-sk-press/);
+});
