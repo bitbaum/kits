@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.71.1 — 2026-12-29 — a mode is a thumb's size
+
+- **Fix: under a finger, a composer's `modes` are 44px high and 8px apart.** They were 32px high and 4px apart, the only control of the box under a thumb's size (seen on heidi's phone, where the two choose between translating and talking). Under a mouse they are the small pills they were. The rule is in the embedded sheet too, so a widget with modes gets it (10,973 of its 11,000 bytes).
+- `demo/modes.html` and `test/browser-modes.mjs`: no demo page had modes, so the check that every control is a thumb's size never saw them.
+
 ## 0.71.0 — 2026-12-28 — the AI market in every language
 
 - `AiMarketLabels.small` says a small amount in the product's language ("0,1 Rappen"); it was English in every product.
