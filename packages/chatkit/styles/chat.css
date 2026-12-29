@@ -273,6 +273,14 @@
   background: var(--ck-accent-soft, color-mix(in srgb, var(--ck-accent) 14%, transparent));
   color: var(--ck-fg);
 }
+@media (pointer: coarse) {
+  .ck-modes {
+    gap: 0.5rem;
+  }
+  .ck-mode {
+    min-height: var(--ck-target);
+  }
+}
 
 /* voice: the bar covers the box while a take is live, so what is happening —
    and how to keep or throw it away — is unmissable */
