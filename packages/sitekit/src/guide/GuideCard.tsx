@@ -7,9 +7,6 @@ import { GUIDE_WORDS, type GuideWords } from './words.js';
 /** How long to wait for a part of the page that is still loading. */
 const SPOT_PATIENCE_MS = 8000;
 
-/** From here the card stands beside the page (`guide.css`). */
-const WIDE = 1024;
-
 /**
  * Brings the part a step is about into view, once it is there. It is only
  * looked at, never changed: marking an element while React is still taking
@@ -123,6 +120,8 @@ export function GuideCard({
   const state = useGuide();
   // The step being opened; its page may take a moment, or be a full load.
   const [opening, setOpening] = useState<GuideStep | null>(null);
+  // The step whose points are unfolded on a phone; the next one starts folded.
+  const [unfolded, setUnfolded] = useState<GuideStep | null>(null);
 
   const offered = state && !state.run && !state.quiet && !state.seen.includes(offer);
   const run = state?.run ?? (offered ? { id: offer, step: -1 } : null);
@@ -142,6 +141,10 @@ export function GuideCard({
   // Arrived: from here on, leaving the page is the reader's own choice.
   if (opening !== null && here) setOpening(null);
   const waiting = opening !== null && opening === step && !here;
+  // Wandered off: a phone then keeps only the way back.
+  const away = step !== undefined && !here && !waiting;
+  const more = step !== undefined && unfolded === step;
+  const extras = Boolean(step?.points?.length || step?.try);
 
   const show = (next: number, sound = state.sound) => {
     const target = guide.steps[next];
@@ -165,15 +168,22 @@ export function GuideCard({
       data-testid="guide"
       aria-label={w.title(label)}
       lang={lang}
-      className={`sk-guide ${classes.card ?? ''}`}
+      className={`sk-guide ${away ? 'sk-guide--away' : ''} ${classes.card ?? ''}`}
     >
       {here && step && (
         <style>{`[data-guide="${step.spot}"] { outline: var(--sk-guide-ring, 3px solid currentColor); outline-offset: 6px; border-radius: var(--sk-guide-ring-radius, 0.75rem); }`}</style>
       )}
       <div className="sk-guide-head">
-        <p className="sk-guide-progress">
-          {step ? w.progress(label, index + 1, count) : w.title(label)}
-        </p>
+        <div className="sk-guide-heading">
+          <p className="sk-guide-progress">
+            {step ? w.progress(label, index + 1, count) : w.title(label)}
+          </p>
+          {step && (
+            <p aria-live="polite" className="sk-guide-title">
+              {step.task}
+            </p>
+          )}
+        </div>
         {step && voice && (
           <button
             type="button"
@@ -192,25 +202,28 @@ export function GuideCard({
 
       {step ? (
         <>
-          <div aria-live="polite">
-            <p className="sk-guide-title">{step.task}</p>
-            <p className="sk-guide-text">{step.text}</p>
-          </div>
-          {step.points && step.points.length > 0 && (
-            // Unfolded where there is room; on a phone the page matters more.
-            <details key={index} open={window.innerWidth >= WIDE} className="sk-guide-look">
-              <summary>{w.look}</summary>
-              <ul>
-                {step.points.map((point) => (
-                  <li key={point}>{point}</li>
-                ))}
-              </ul>
-            </details>
-          )}
-          {step.try && (
-            <p className="sk-guide-try">
-              <strong>{w.try}</strong> {step.try}
-            </p>
+          <p aria-live="polite" className="sk-guide-text">
+            {step.text}
+          </p>
+          {extras && (
+            // Always there where there is room; on a phone the page matters more.
+            <div className={`sk-guide-extras ${more ? 'sk-guide-extras--open' : ''}`}>
+              {step.points && step.points.length > 0 && (
+                <div className="sk-guide-look">
+                  <p>{w.look}</p>
+                  <ul>
+                    {step.points.map((point) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {step.try && (
+                <p className="sk-guide-try">
+                  <strong>{w.try}</strong> {step.try}
+                </p>
+              )}
+            </div>
           )}
           <div className="sk-guide-actions">
             {index > 0 && (
@@ -223,10 +236,24 @@ export function GuideCard({
                 <span aria-hidden="true">←</span>
               </button>
             )}
+            {extras && !away && (
+              <span className="sk-guide-narrow">
+                <button
+                  type="button"
+                  aria-expanded={more}
+                  onClick={() => setUnfolded(more ? null : step)}
+                  className={quiet}
+                >
+                  {more ? w.less : w.more}
+                </button>
+              </span>
+            )}
             {here && voice && state.sound && (
-              <button type="button" onClick={replay} className={quiet}>
-                {w.again}
-              </button>
+              <span className="sk-guide-roomy">
+                <button type="button" onClick={replay} className={quiet}>
+                  {w.again}
+                </button>
+              </span>
             )}
             {here || waiting ? (
               <button
@@ -251,7 +278,7 @@ export function GuideCard({
       ) : index < 0 ? (
         <>
           <p className="sk-guide-title sk-guide-title--big">{guide.problem}</p>
-          <p className="sk-guide-note">{w.length(count)}</p>
+          <p className="sk-guide-note sk-guide-roomy">{w.length(count)}</p>
           <div className="sk-guide-choice">
             {voice && (
               <button type="button" onClick={() => show(0, true)} className={primary}>
@@ -266,9 +293,12 @@ export function GuideCard({
               {voice ? w.withoutSound : w.next}
             </button>
           </div>
-          <button type="button" onClick={close} className={`${quiet} sk-guide-wide`}>
-            {w.alone}
-          </button>
+          {/* On a phone the cross in the corner says the same. */}
+          <div className="sk-guide-roomy">
+            <button type="button" onClick={close} className={`${quiet} sk-guide-wide`}>
+              {w.alone}
+            </button>
+          </div>
         </>
       ) : end ? (
         end(run.id, close)

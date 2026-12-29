@@ -10,7 +10,7 @@ const guides = {
         path: '/',
         spot: 'next',
         task: 'See who waits',
-        text: 'The list says who waits.',
+        text: 'The list says who waits, for how long and what they asked for. The oldest question is on top, so nobody is forgotten when the day gets full.',
         points: ['The oldest is on top'],
         try: 'Open one.',
       },
