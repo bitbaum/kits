@@ -53,10 +53,17 @@ export type Contact = {
   name?: string;
   /** Where the name was read, when there is one. */
   source?: string;
+  /** They know the owner: asked like a person, not worked like a list (`KNOWN_CADENCE`). */
+  known?: boolean;
   /** An address already known (from the market's contacts), offered in the send form. */
   email?: string;
 };
 
+/**
+ * ONE PERSON to talk to, and the organisation they belong to. An organisation
+ * is made of people: several prospects may name the same one, each with their
+ * own log, and `byOrganisation` says where it stands as a whole.
+ */
 export type Prospect = {
   /** Stable, lowercase, hyphenated: it keys the event log. */
   id: string;
@@ -89,7 +96,8 @@ export type GrowthEvent = {
     | 'sent' // a touch went out (`data.step`, `data.body`, `data.via`: "here" | "elsewhere")
     | 'called' // a phone call (`data.outcome`, `data.note`): reaches them, but is not a mail touch
     | 'replied'
-    | 'meeting'
+    | 'meeting' // agreed; `data.on` (ISO) when the time is known
+    | 'interviewed' // a conversation took place (`interviews.ts`)
     | 'pilot'
     | 'customer'
     | 'snoozed' // `data.until` (ISO)
@@ -110,6 +118,8 @@ export type ProspectState = {
   touches: { step: number; at: string }[];
   /** Calls, oldest first, with what came of each. */
   calls: { at: string; outcome?: string }[];
+  /** The agreed time of a meeting that has not taken place yet. */
+  meetingOn?: string;
   snoozedUntil?: string;
   closedReason?: string;
 };
@@ -155,8 +165,15 @@ export function stateOf(events: readonly GrowthEvent[]): ProspectState {
         });
         advance('contacted');
         break;
-      case 'replied':
       case 'meeting':
+        state.meetingOn = typeof event.data?.on === 'string' ? event.data.on : undefined;
+        advance('meeting');
+        break;
+      case 'interviewed':
+        state.meetingOn = undefined;
+        advance('meeting');
+        break;
+      case 'replied':
       case 'pilot':
       case 'customer':
         advance(event.kind);
@@ -166,6 +183,7 @@ export function stateOf(events: readonly GrowthEvent[]): ProspectState {
         break;
       case 'closed':
         state.stage = 'closed';
+        state.meetingOn = undefined;
         state.closedReason = typeof event.data?.reason === 'string' ? event.data.reason : undefined;
         break;
       case 'reopened':
@@ -202,6 +220,9 @@ export function gradeOf(
  * grow; four touches in all, the last of which closes the file politely.
  */
 export const CADENCE: readonly number[] = [0, 4, 9, 16];
+
+/** Somebody who knows the owner is asked once and reminded once. */
+export const KNOWN_CADENCE: readonly number[] = [0, 7];
 
 export type NextStep =
   | { kind: 'write'; step: number; due: string }

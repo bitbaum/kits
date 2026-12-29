@@ -67,7 +67,7 @@ try {
       );
 
       const cases = await page.locator('[data-demo]').count();
-      check(cases === 21, `every screen is on the page, filled and empty (${cases}): ${where}`);
+      check(cases === 23, `every screen is on the page, filled and empty (${cases}): ${where}`);
       const langs = await page.evaluate(() => [
         ...new Set([...document.querySelectorAll('.adk, .adk-screen')].map((el) => el.lang)),
       ]);
@@ -188,7 +188,7 @@ try {
           };
         }),
       );
-      check(navs.length === 18, `eighteen frames, eighteen navigations (${navs.length}): ${where}`);
+      check(navs.length === 20, `twenty frames, twenty navigations (${navs.length}): ${where}`);
       check(
         navs.every((n) => n.links === 8),
         `eight screens in each navigation: ${where}`,
@@ -332,6 +332,21 @@ try {
   check(
     (await guide.locator('[data-adk-step="right-person"]').count()) === 1,
     'back returns to the step before',
+  );
+  // A conversation: a note stays when another part is opened and after a reload.
+  const talk = call.locator('[data-demo="interview"]');
+  await talk.locator('[name="note.day"]').fill('Three lists');
+  await talk.getByRole('button', { name: 'Try it', exact: true }).click();
+  check(
+    (await talk.locator('[name="note.demo"]').isVisible()) &&
+      !(await talk.locator('[name="note.day"]').isVisible()) &&
+      (await talk.getByRole('button', { name: 'Save', exact: true }).isVisible()),
+    'any part is one press away, and the last one saves',
+  );
+  await call.reload();
+  check(
+    (await talk.locator('[name="note.day"]').inputValue()) === 'Three lists',
+    'what was typed during a conversation survives a reload',
   );
   await call.close();
 

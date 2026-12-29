@@ -32,8 +32,17 @@ import { dayOf, numbersScreen, usageReport } from '../src/numbers/index.js';
 import { Numbers } from '../src/numbers/react/index.js';
 import { productsScreen, type ProductRow } from '../src/products/index.js';
 import { Products } from '../src/products/react/index.js';
-import type { CallGuide as Guide, PathStep } from '../src/growth/index.js';
-import { CallGuide, CustomerPath } from '../src/growth/react/index.js';
+import type {
+  CallGuide as Guide,
+  InterviewGuide as Interview,
+  PathStep,
+} from '../src/growth/index.js';
+import {
+  CallGuide,
+  CustomerPath,
+  InterviewGuide,
+  WhatTheySaid,
+} from '../src/growth/react/index.js';
 
 const lang: Lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'de';
 const de = lang === 'de';
@@ -274,6 +283,28 @@ const guide: Guide = {
   ],
   never: [de ? 'Einen Preis erfinden.' : 'Make up a price.'],
   voicemail: de ? 'Guten Tag, ich melde mich morgen.' : 'Hello, I will call again tomorrow.',
+};
+const interview: Interview = {
+  goal: de ? 'Eine Sache ist abgemacht.' : 'One thing is agreed.',
+  before: [de ? 'Keine Namen von Kundschaft notieren.' : 'Write down no customer names.'],
+  parts: [
+    {
+      id: 'day',
+      title: de ? 'Der Arbeitsalltag' : 'Their day',
+      minutes: 7,
+      say: de ? 'Wie war Ihr letzter Arbeitstag?' : 'What was your last working day like?',
+      ask: [de ? 'Was ging unter?' : 'What got lost?'],
+      listen: de ? 'Zettel und Listen' : 'notes and lists',
+    },
+    {
+      id: 'demo',
+      title: de ? 'Ausprobieren' : 'Try it',
+      minutes: 10,
+      say: de ? 'Probieren Sie es selbst.' : 'Please try it yourself.',
+      show: { label: de ? 'Demo öffnen' : 'Open the demo', href: '#demo' },
+    },
+  ],
+  never: [de ? 'Etwas versprechen.' : 'Promise anything.'],
 };
 const path: PathStep[] = [
   {
@@ -521,6 +552,27 @@ createRoot(document.getElementById('root')!).render(
     </Case>
     <Case name="customer-path" current="overview">
       <CustomerPath steps={path} lang={lang} />
+    </Case>
+    <Case name="interview" current="overview">
+      <InterviewGuide guide={interview} save={noop} id="a" draft="a" lang={lang} />
+    </Case>
+    <Case name="what-they-said" current="overview">
+      <WhatTheySaid
+        lang={lang}
+        said={[
+          {
+            part: 'day',
+            title: de ? 'Der Arbeitsalltag' : 'Their day',
+            said: [
+              {
+                who: 'Maximiliane von Hohenlandenberg',
+                text: de ? 'Drei Listen.' : 'Three lists.',
+              },
+              { who: 'Kim', text: de ? 'Das suche ich im Postfach.' : 'I search my inbox.' },
+            ],
+          },
+        ]}
+      />
     </Case>
     <Case name="money-empty" current="money">
       <Money {...shared} figures={null} ways={[]} />

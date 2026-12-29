@@ -26,8 +26,8 @@ pnpm add @bitbaum/adminkit
 | `@bitbaum/adminkit/numbers/react` | `Numbers`, the screen over it. Needs `@bitbaum/chartkit` and its stylesheet |
 | `@bitbaum/adminkit/products` | Several products on one page: `answerMetrics` is the route a product answers with, `readProducts` asks them all. No React |
 | `@bitbaum/adminkit/products/react` | `Products`, the screen over it |
-| `@bitbaum/adminkit/growth` | Who to write to and who to call today and what came of it: prospects, a short sequence of drafts a person sends, the funnel; a phone guide and its check (`guideProblems`). Pure functions, no React |
-| `@bitbaum/adminkit/growth/react` | `CallGuide`: what to say, step by step, while somebody is on the line, and what came of the call. `CustomerPath`: every mail and page a customer sees, in order |
+| `@bitbaum/adminkit/growth` | Who to write to and who to call today and what came of it: prospects, a short sequence of drafts a person sends, the funnel; a phone guide and its check (`guideProblems`); a conversation with a demo, its check (`interviewProblems`) and what everybody said, question by question (`whatTheySaid`). Pure functions, no React |
+| `@bitbaum/adminkit/growth/react` | `CallGuide`: what to say, step by step, while somebody is on the line, and what came of the call. `InterviewGuide`: the same for a conversation at a table, with a note per part and the button that opens the demo. `WhatTheySaid`: the answers side by side. `CustomerPath`: every mail and page a customer sees, in order |
 | `@bitbaum/adminkit/styles.css` | The look: classes `adk-*`, variables `--adk-*` |
 
 ## The money policy

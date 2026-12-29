@@ -1,14 +1,18 @@
 import type { PreparedAction, Provider } from '../actions.js';
 import { problemsOf, type DraftProblem, type MailDraft } from './compose.js';
 import {
+  CADENCE,
   gradeOf,
+  KNOWN_CADENCE,
   nextStep,
+  STAGES,
   stateOf,
   type Grade,
   type GrowthEvent,
   type NextStep,
   type Prospect,
   type ProspectState,
+  type Stage,
 } from './pipeline.js';
 import { postProblems, type Post } from './posts.js';
 
@@ -54,7 +58,7 @@ export function growthToday(input: {
   const views = input.prospects.map((prospect): ProspectView => {
     const events = input.events.get(`prospect:${prospect.id}`) ?? [];
     const state = stateOf(events);
-    const next = nextStep(state, input.now);
+    const next = nextStep(state, input.now, prospect.contact.known ? KNOWN_CADENCE : CADENCE);
     const view: ProspectView = {
       prospect,
       state,
@@ -84,6 +88,39 @@ export function growthToday(input: {
   return { views, due, posts, nextPost };
 }
 
+export type OrganisationView = {
+  organisation: string;
+  people: ProspectView[];
+  /** The furthest anybody there has come; `closed` only when everybody is. */
+  stage: Stage;
+};
+
+const same = (name: string) => name.trim().toLowerCase();
+
+/**
+ * The people of each organisation together, in the order given. One person who
+ * said no does not close a place where somebody else said yes.
+ */
+export function byOrganisation(views: readonly ProspectView[]): OrganisationView[] {
+  const groups = new Map<string, OrganisationView>();
+  for (const view of views) {
+    const key = same(view.prospect.organisation);
+    const group = groups.get(key) ?? {
+      organisation: view.prospect.organisation,
+      people: [],
+      stage: 'closed' as Stage,
+    };
+    group.people.push(view);
+    const { stage } = view.state;
+    if (stage !== 'closed' && (group.stage === 'closed' || further(stage, group.stage)))
+      group.stage = stage;
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+const further = (a: Stage, b: Stage) => STAGES.indexOf(a) > STAGES.indexOf(b);
+
 /**
  * The Overview's share of it, as prepared actions (`../actions.ts`):
  * each message due today with its draft, and one post. `href` is the
@@ -92,12 +129,14 @@ export function growthToday(input: {
 export function growthProvider(
   load: () => Promise<GrowthToday>,
   words: {
-    write: (organisation: string, step: number) => string;
+    write: (organisation: string, step: number, prospect: Prospect) => string;
     writeDetail: string;
     writeDo: string;
     post: string;
     postDetail: string;
     postDo: string;
+    /** A meeting today or tomorrow, or one that has passed with nothing noted. */
+    meet?: { title: (prospect: Prospect, on: Date) => string; detail: string; do: string };
   },
   href = 'growth',
 ): Provider {
@@ -107,7 +146,11 @@ export function growthProvider(
       id: `growth:${v.prospect.id}:${v.next.kind === 'write' ? v.next.step : 0}`,
       area: 'growth',
       urgency: 'soon',
-      title: words.write(v.prospect.organisation, v.next.kind === 'write' ? v.next.step : 0),
+      title: words.write(
+        v.prospect.organisation,
+        v.next.kind === 'write' ? v.next.step : 0,
+        v.prospect,
+      ),
       detail: words.writeDetail,
       ...(v.draft
         ? {
@@ -122,6 +165,19 @@ export function growthProvider(
       act: { label: words.writeDo, href: `${href}#p-${v.prospect.id}` },
       since: v.next.kind === 'write' ? v.next.due : undefined,
     }));
+    const soon = Date.now() + 36 * 3_600_000;
+    for (const { prospect, state } of words.meet ? today.views : []) {
+      if (!words.meet || !state.meetingOn || Date.parse(state.meetingOn) > soon) continue;
+      actions.push({
+        id: `growth:${prospect.id}:meeting`,
+        area: 'growth',
+        urgency: 'now',
+        title: words.meet.title(prospect, new Date(state.meetingOn)),
+        detail: words.meet.detail,
+        act: { label: words.meet.do, href: `${href}#p-${prospect.id}` },
+        since: state.meetingOn,
+      });
+    }
     if (today.nextPost) {
       actions.push({
         id: `growth:post:${today.nextPost.id}`,
