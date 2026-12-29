@@ -191,7 +191,8 @@ test('related choices are inside both masthead language disclosures', () => {
   const html = renderToStaticMarkup(
     h(SiteMasthead, {
       appearance: 'application',
-      chrome: { name: 'Example' },
+      chrome: CHROME,
+      currentPath: '',
       menuStyle: 'panels',
       navItems: [],
       navGroups: [{ label: 'Learn', items: [{ path: 'learn', label: 'Learn' }] }],
