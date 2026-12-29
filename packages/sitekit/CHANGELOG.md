@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.17.1 — 2026-12-29
+
+- **Fix: a masthead with `tabBar` drops its menu button in every menu style.** Only the plain menu's button went; with `navGroups` (the 'sheet', 'panels' and 'links' styles) it stayed beside the tab bar, so a phone had two ways to each place. Seen in Solon.
+
 ## 0.17.0 — 2026-12-29
 
 - **`@bitbaum/sitekit/guide`: on a phone the card leaves the page visible.** It took up to half the screen and hid what it pointed at. Now it is the task, its sentence and one row of buttons, at most 28 % of the height; `points` and `try` unfold with «More», and somebody who walked off keeps only the way back. On a wide screen everything stays open beside the page. New words `more` and `less`: a product with its own `GuideWords` adds them. The heights are checked in `test/guide-browser.test.js`. Seen by the owner of aoz-begleitung on a phone.

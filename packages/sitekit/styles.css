@@ -478,10 +478,12 @@
    says so (`tabBar`) drops its menu button rather than offering the same five
    places twice. */
 @media (max-width: 47.999rem) {
-  .sk-masthead--tabbar .sk-mobile-menu {
+  .sk-masthead--tabbar :is(.sk-mobile-menu, .sk-grouped-menu) {
     display: none;
   }
-  .sk-masthead--tabbar .sk-masthead-row:has(.sk-mobile-menu) > .sk-account-actions {
+  .sk-masthead--tabbar
+    .sk-masthead-row:has(.sk-mobile-menu, .sk-grouped-menu)
+    > .sk-account-actions {
     display: flex;
   }
 }
