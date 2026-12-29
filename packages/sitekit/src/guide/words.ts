@@ -9,6 +9,9 @@ export interface GuideWords {
   helps: string;
   /** Over the points: «What you see here». */
   look: string;
+  /** On a phone: unfolds the points and the thing to try, and folds them again. */
+  more: string;
+  less: string;
   /** Before the thing to try: «Try it:» */
   try: string;
   length: (count: number) => string;
@@ -36,6 +39,8 @@ export const GUIDE_WORDS: Readonly<Record<'en' | 'de', GuideWords>> = {
     lost: 'What gets lost easily',
     helps: 'How it is easy here',
     look: 'What you see here',
+    more: 'More',
+    less: 'Less',
     try: 'Try it:',
     length: (count) =>
       `${count} steps, about ${minutes(count) === 1 ? 'a minute' : `${minutes(count)} minutes`}. You can click on by yourself at any time.`,
@@ -58,6 +63,8 @@ export const GUIDE_WORDS: Readonly<Record<'en' | 'de', GuideWords>> = {
     lost: 'Was leicht verloren geht',
     helps: 'So ist es hier einfach',
     look: 'Das sehen Sie hier',
+    more: 'Mehr',
+    less: 'Weniger',
     try: 'Probieren Sie es aus:',
     length: (count) =>
       `${count} Schritte, etwa ${minutes(count) === 1 ? 'eine Minute' : `${minutes(count)} Minuten`}. Sie können jederzeit selbst weiterklicken.`,

@@ -55,17 +55,32 @@ for (const width of [390, 1440]) {
     const { page, voices, card, press } = await open(width);
     await card.getByText('Too much to remember?').waitFor();
     assert.deepEqual(voices, [], 'nothing speaks before it is asked to');
+    // On a phone the page matters more: the card never takes much of it.
+    const slim = async (share, what) => {
+      const { height } = await card.boundingBox();
+      assert.ok(width > 1000 || height <= 800 * share, `${what} is ${Math.round(height)} high`);
+    };
+    await slim(0.28, 'the offer');
     const small = await card
       .getByRole('button')
       .evaluateAll((all) =>
-        all.filter((b) => b.getBoundingClientRect().height < 44).map((b) => b.textContent),
+        all
+          .filter((b) => b.getClientRects().length > 0 && b.getBoundingClientRect().height < 44)
+          .map((b) => b.textContent),
       );
     assert.deepEqual(small, []);
     await press('With sound');
     await card.getByText('See who waits').waitFor();
     // Points stand open where there is room and wait folded on a phone.
     assert.equal(await card.getByText('The oldest is on top').isVisible(), width > 1000);
-    await card.getByText('Open one.').waitFor();
+    await slim(0.28, 'a step');
+    if (width < 1000) {
+      await press('More');
+      await card.getByText('The oldest is on top').waitFor();
+      await card.getByText('Open one.').waitFor();
+      await press('Less');
+    }
+    assert.equal(await card.getByText('Open one.').isVisible(), width > 1000);
     // The part it is about is ringed and not underneath the card.
     const spot = page.locator('[data-guide="next"]');
     await spot.waitFor();
@@ -79,6 +94,8 @@ for (const width of [390, 1440]) {
     assert.deepEqual(voices, ['/voice/coach-1.m4a', '/voice/coach-2.m4a']);
     // Wander off, come back.
     await press('Other');
+    await card.getByRole('button', { name: 'Back to the walkthrough' }).waitFor();
+    await slim(0.17, 'the way back');
     await press('Back to the walkthrough');
     await page.locator('[data-guide="person"]').waitFor();
     await press('Done');
