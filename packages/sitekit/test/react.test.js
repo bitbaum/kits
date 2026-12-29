@@ -186,3 +186,25 @@ test('contact omits what the data omits — no hours, no hours list', () => {
   assert.ok(!html.includes('<ul'));
   assert.ok(!html.includes('tel:'));
 });
+
+test('related choices are inside both masthead language disclosures', () => {
+  const html = renderToStaticMarkup(
+    h(SiteMasthead, {
+      appearance: 'application',
+      chrome: CHROME,
+      currentPath: '',
+      menuStyle: 'panels',
+      navItems: [],
+      navGroups: [{ label: 'Learn', items: [{ path: 'learn', label: 'Learn' }] }],
+      locales: [
+        { href: '/en', hreflang: 'en', label: 'English', current: true },
+        { href: '/fr', hreflang: 'fr', label: 'Français' },
+      ],
+      localesFold: true,
+      localeChoices: h('p', null, 'Course language'),
+      localesExtra: h('p', null, 'Appearance'),
+    }),
+  );
+  assert.match(html, /class="sk-locales-fold"(?:(?!<\/details>).)*Course language<\/p>/s);
+  assert.match(html, /class="sk-locale-switch"(?:(?!<\/details>).)*Course language<\/p>/s);
+});

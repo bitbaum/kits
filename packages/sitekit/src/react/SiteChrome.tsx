@@ -134,6 +134,8 @@ interface Props {
   localeGroupLabels?: Record<string, string>;
   /** At the foot of the language switch (0.13.1): e.g. appearance buttons. */
   localesExtra?: ReactNode;
+  /** Additional choices inside the language disclosure on the bar and menu sheet. */
+  localeChoices?: ReactNode;
   /** Before the language code in the bar (0.13.1): a globe. Decorative. */
   localesIcon?: ReactNode;
   /**
@@ -257,6 +259,7 @@ export function SiteMasthead({
   sheetCurrent,
   localeGroupLabels,
   localesExtra,
+  localeChoices,
   localesIcon,
   barLocales = 'always',
   localesFold,
@@ -325,6 +328,7 @@ export function SiteMasthead({
               localeCodes={localeCodes}
               localeCurrent={localeCurrent}
               localesExtra={localesExtra}
+              localeChoices={localeChoices}
               sheetFooter={sheetFooter}
               sheetClose={sheetClose}
               sheetTitle={sheetTitle}
@@ -362,7 +366,16 @@ export function SiteMasthead({
               label={localesLabel ?? 'Language'}
               chevron={chevrons}
               icon={localesIcon}
-              extra={localesExtra}
+              extra={
+                localeChoices ? (
+                  <>
+                    {localeChoices}
+                    {localesExtra}
+                  </>
+                ) : (
+                  localesExtra
+                )
+              }
               groupLabels={localeGroupLabels}
               onChoose={onLocaleChoose}
               codes={localeCodes}

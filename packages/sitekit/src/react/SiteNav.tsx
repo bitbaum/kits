@@ -435,6 +435,7 @@ export function SiteLocales({
   groupLabels,
   onChoose,
   fold = false,
+  extra,
   chevron,
   codes = false,
   currentStyle = 'underline',
@@ -445,6 +446,8 @@ export function SiteLocales({
   /** Called as a language is chosen (0.13.1), so the app can remember it. */
   onChoose?: (locale: SiteLocale) => void;
   fold?: boolean;
+  /** Additional choices in the same language disclosure. */
+  extra?: ReactNode;
   chevron?: SiteChevronStyle;
   /** Each language's short code at the row's end (0.13.2; heidi: DE, FR). */
   codes?: boolean;
@@ -510,7 +513,15 @@ export function SiteLocales({
         {shown.map(link)}
       </div>
     );
-  if (!fold) return list;
+  const content = extra ? (
+    <>
+      {list}
+      <div className="sk-locale-extra">{extra}</div>
+    </>
+  ) : (
+    list
+  );
+  if (!fold) return content;
   const current = shown.find((locale) => locale.current);
   return (
     <details className="sk-locales-fold">
@@ -519,7 +530,7 @@ export function SiteLocales({
         {current && <span lang={current.hreflang}>{current.label}</span>}
         <Chevron style={chevron} />
       </summary>
-      {list}
+      {content}
     </details>
   );
 }
@@ -616,6 +627,8 @@ interface Props {
   localeCurrent?: 'underline' | 'filled';
   /** Under the sheet's languages (0.13.2): the switch's `localesExtra`, e.g. appearance. */
   localesExtra?: ReactNode;
+  /** Additional choices inside the menu sheet’s language list. */
+  localeChoices?: ReactNode;
   /** At the foot of the sheet (0.13.2): anything the product adds there. */
   sheetFooter?: ReactNode;
   /**
@@ -728,6 +741,7 @@ export function SiteNav({
   localeCodes = false,
   localeCurrent = 'underline',
   localesExtra,
+  localeChoices,
   sheetFooter,
   sheetClose = true,
   sheetTitle,
@@ -765,6 +779,7 @@ export function SiteNav({
       groupLabels={localeGroupLabels}
       onChoose={onLocaleChoose}
       fold={localesFold}
+      extra={localeChoices}
       chevron={chevrons}
       codes={localeCodes}
       currentStyle={localeCurrent}
