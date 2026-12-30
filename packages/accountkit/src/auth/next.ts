@@ -2,6 +2,7 @@ import { headers } from "next/headers.js";
 import { toNextJsHandler } from "better-auth/next-js";
 import { asc, eq } from "drizzle-orm";
 import { arrivalLimiter, rateLimitAuthRequest } from "./limits.js";
+import { authAttempt, authEvent, type AuthEvent } from "./events.js";
 import { authSchema } from "./schema.js";
 import {
   authStatusFor,
@@ -12,6 +13,8 @@ import {
   type AuthMailer,
   type AuthStatus,
 } from "./server.js";
+
+export type { AuthEvent } from "./events.js";
 
 export interface AuthRuntimeOptions {
   site: AuthSite;
@@ -49,6 +52,8 @@ export interface AuthRuntimeOptions {
   legacyIdentityProvider?: string;
   /** See CreateAuthOptions.onAccountCreated. */
   onAccountCreated?: CreateAuthOptions["onAccountCreated"];
+  /** Product-owned recording of sign-in and registration outcomes. */
+  onAuthEvent?: (event: AuthEvent) => void | Promise<void>;
   /** See CreateAuthOptions.onAccountDeleted. */
   onAccountDeleted?: CreateAuthOptions["onAccountDeleted"];
   /** See CreateAuthOptions.githubSignIn. */
@@ -223,6 +228,24 @@ export function createAuthRuntime(options: AuthRuntimeOptions) {
     return rateLimitAuthRequest(request, arrivals);
   }
 
+  async function handle(
+    method: "GET" | "POST",
+    request: Request,
+  ): Promise<Response> {
+    const attempt = options.onAuthEvent && authAttempt(request);
+    const response =
+      (await guard(request)) ??
+      (await toNextJsHandler(getAuth())[method](request));
+    if (attempt && options.onAuthEvent) {
+      try {
+        await options.onAuthEvent(authEvent(attempt, response));
+      } catch {
+        console.error("[auth] could not record the access event");
+      }
+    }
+    return response;
+  }
+
   return {
     getAuth,
     authStatus,
@@ -231,10 +254,8 @@ export function createAuthRuntime(options: AuthRuntimeOptions) {
     getSession,
     sessionFor,
     requireUser,
-    GET: async (request: Request) =>
-      (await guard(request)) ?? toNextJsHandler(getAuth()).GET(request),
-    POST: async (request: Request) =>
-      (await guard(request)) ?? toNextJsHandler(getAuth()).POST(request),
+    GET: (request: Request) => handle("GET", request),
+    POST: (request: Request) => handle("POST", request),
   };
 }
 
