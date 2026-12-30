@@ -223,9 +223,21 @@ export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, clas
         setBusy(false);
     };
     const done = () => window.location.assign(next);
-    // Passkey Conditional UI (autofill right from the email field): silent when
-    // unavailable or dismissed, and completes sign-in immediately when picked.
+    const conditionalStarted = useRef(false);
+    const mounted = useRef(true);
     useEffect(() => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+        };
+    }, []);
+    // Passkey Conditional UI (autofill right from the email field): armed lazily
+    // when the person focuses the `autocomplete="username webauthn"` email field
+    // so it never collides with clicking the explicit "Sign in with a passkey"
+    // button or mints unused WebAuthn challenges on every /sign-in page load.
+    const startConditionalPasskey = useCallback(() => {
+        if (conditionalStarted.current)
+            return;
         if (step !== "start" || !methods.passkey || recovery)
             return;
         if (typeof client.signIn?.passkey !== "function")
@@ -233,15 +245,15 @@ export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, clas
         if (typeof PublicKeyCredential === "undefined" ||
             typeof PublicKeyCredential.isConditionalMediationAvailable !== "function")
             return;
-        let active = true;
+        conditionalStarted.current = true;
         void PublicKeyCredential.isConditionalMediationAvailable()
             .then((available) => {
-            if (!active || !available)
+            if (!mounted.current || !available)
                 return;
             return client.signIn.passkey({ autoFill: true });
         })
             .then((result) => {
-            if (!active || !result || result.error || !result.data)
+            if (!mounted.current || !result || result.error || !result.data)
                 return;
             if (typeof result.data !== "object" || result.data === null)
                 return;
@@ -257,9 +269,6 @@ export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, clas
             .catch(() => {
             /* user ignored or cancelled conditional prompt */
         });
-        return () => {
-            active = false;
-        };
     }, [step, methods.passkey, recovery, client, next]);
     async function withPassword(event) {
         event.preventDefault();
@@ -436,7 +445,7 @@ export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, clas
                 (!passwordless || methods.magicLink) && (_jsx(Divider, { label: labels.orEmail, className: c.divider })), passwordless ? (methods.magicLink ? (_jsxs("form", { onSubmit: (event) => {
                     event.preventDefault();
                     void withLink();
-                }, className: c.stack, children: [_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-email", className: c.label, children: labels.email }), _jsx("input", { id: "acct-email", type: "email", className: c.input, autoComplete: "username webauthn", value: email, onChange: (e) => setEmail(e.target.value), required: true })] }), _jsx(ErrorLine, { message: error, className: c.error }), _jsx("button", { type: "submit", className: passkeyLeads ? c.buttonQuiet : c.button, disabled: busy, children: unbroken(labels.sendLink ?? DEFAULT_AUTH_LABELS.sendLink) })] })) : (_jsx(ErrorLine, { message: error, className: c.error }))) : (_jsxs("form", { onSubmit: withPassword, className: c.stack, children: [_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-email", className: c.label, children: labels.email }), _jsx("input", { id: "acct-email", type: "email", className: c.input, autoComplete: "username webauthn", value: email, onChange: (e) => setEmail(e.target.value), required: true })] }), _jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-password", className: c.label, children: labels.password }), _jsx("input", { id: "acct-password", type: "password", className: c.input, autoComplete: "current-password", value: password, onChange: (e) => setPassword(e.target.value), required: true })] }), _jsx(ErrorLine, { message: error, className: c.error }), unverified && methods.verifyEmail && (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: resendVerification, disabled: busy, children: unbroken(labels.resendVerification) })), _jsx("button", { type: "submit", className: c.button, disabled: busy, children: unbroken(labels.signIn) }), methods.magicLink && (_jsx("button", { type: "button", className: c.textAction, onClick: withLink, disabled: busy, children: unbroken(labels.withLink) })), methods.passwordReset &&
+                }, className: c.stack, children: [_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-email", className: c.label, children: labels.email }), _jsx("input", { id: "acct-email", type: "email", className: c.input, autoComplete: "username webauthn", value: email, onFocus: startConditionalPasskey, onChange: (e) => setEmail(e.target.value), required: true })] }), _jsx(ErrorLine, { message: error, className: c.error }), _jsx("button", { type: "submit", className: passkeyLeads ? c.buttonQuiet : c.button, disabled: busy, children: unbroken(labels.sendLink ?? DEFAULT_AUTH_LABELS.sendLink) })] })) : (_jsx(ErrorLine, { message: error, className: c.error }))) : (_jsxs("form", { onSubmit: withPassword, className: c.stack, children: [_jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-email", className: c.label, children: labels.email }), _jsx("input", { id: "acct-email", type: "email", className: c.input, autoComplete: "username webauthn", value: email, onFocus: startConditionalPasskey, onChange: (e) => setEmail(e.target.value), required: true })] }), _jsxs("div", { className: c.field, children: [_jsx("label", { htmlFor: "acct-password", className: c.label, children: labels.password }), _jsx("input", { id: "acct-password", type: "password", className: c.input, autoComplete: "current-password", value: password, onChange: (e) => setPassword(e.target.value), required: true })] }), _jsx(ErrorLine, { message: error, className: c.error }), unverified && methods.verifyEmail && (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: resendVerification, disabled: busy, children: unbroken(labels.resendVerification) })), _jsx("button", { type: "submit", className: c.button, disabled: busy, children: unbroken(labels.signIn) }), methods.magicLink && (_jsx("button", { type: "button", className: c.textAction, onClick: withLink, disabled: busy, children: unbroken(labels.withLink) })), methods.passwordReset &&
                         client.requestPasswordReset &&
                         client.resetPassword && (_jsx("button", { type: "button", className: c.textAction, disabled: busy, onClick: () => setRecovery({}), children: unbroken((labels.recovery ?? DEFAULT_AUTH_LABELS.recovery).forgot) }))] })), passkeyLast && passkeyButton(c.buttonQuiet), codeDoor && (_jsx("button", { type: "button", className: c.buttonQuiet, onClick: () => {
                     setError(null);
