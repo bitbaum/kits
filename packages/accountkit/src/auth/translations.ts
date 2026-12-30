@@ -316,6 +316,7 @@ const deInformal: AuthLabels = {
       "Melde dich zur Sicherheit erneut an, bevor du das änderst.",
   },
   account: {
+    ...de.account,
     addEmail: "E-Mail-Adresse hinzufügen",
     addEmailHint:
       "Wenn die Adresse verwendet werden kann, senden wir dir einen Bestätigungslink. Öffne ihn und komm hierher zurück.",
@@ -325,7 +326,6 @@ const deInformal: AuthLabels = {
     addPasswordByEmail: "Passwort per E-Mail hinzufügen",
     passwordEmailSent:
       "Wenn die Adresse E-Mails empfangen kann, ist ein Passwort-Link unterwegs.",
-    ...de.account,
     devicesLede:
       "Noch irgendwo angemeldet, wo du es nicht mehr brauchst? Das beendet jede Sitzung ausser dieser.",
     linkTaken:
