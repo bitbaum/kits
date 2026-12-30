@@ -200,6 +200,49 @@ export function createManagerTables(prefix = "") {
   return { adminInvites, adminEvents };
 }
 
+/**
+ * The two heteronymity tables (`@bitbaum/accountkit/heteronyms`): private links
+ * between a keeper and its heteronyms (`life_<uuid>`), and single-use handover
+ * offers (stored as SHA-256 hashes only).
+ *
+ * Like `createManagerTables`, these are NOT part of `authSchema` and are not
+ * passed to better-auth. Add them to a product's schema when enabling circles
+ * of identities:
+ *
+ *   export const { identityLinks, identityHandovers } = createHeteronymTables();
+ */
+export function createHeteronymTables(prefix = "") {
+  const identityLinks = pgTable(
+    `${prefix}identity_links`,
+    {
+      identityUserId: text("identity_user_id").primaryKey(),
+      holderUserId: text("holder_user_id").notNull(),
+      lifeId: text("life_id").notNull().unique(),
+      kind: text("kind").notNull().default("human"),
+      note: text("note"),
+      disclosed: boolean("disclosed").notNull().default(false),
+      lostCircleAt: timestamp("lost_circle_at", { withTimezone: true }),
+      createdAt: timestamp("created_at", { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (t) => [index(`${prefix}identity_links_holder_idx`).on(t.holderUserId)],
+  );
+
+  const identityHandovers = pgTable(`${prefix}identity_handovers`, {
+    /** SHA-256 of the single-use handover token. Plaintext is never stored. */
+    tokenHash: text("token_hash").primaryKey(),
+    identityUserId: text("identity_user_id").notNull().unique(),
+    offeredBy: text("offered_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  });
+
+  return { identityLinks, identityHandovers };
+}
+
 export const authSchema = createAuthTables();
 export const { user, session, account, verification, passkey, twoFactor } =
   authSchema;

@@ -65,6 +65,8 @@ export declare function lightningOn(env: Env): boolean;
 export interface SignInMethods {
     /** Recovery needs a real sender; absent on older capability objects. */
     passwordReset?: boolean;
+    /** Adding or changing an email address needs configured account mail. */
+    emailChange?: boolean;
     password: boolean;
     passkey: boolean;
     twoFactor: boolean;
@@ -82,6 +84,8 @@ export interface SignInMethods {
      * Optional so a capability object built before 0.24 still type-checks.
      */
     signinProviders?: string[];
+    /** Providers this product intentionally does not show, including unavailable placeholders. */
+    hiddenProviders?: string[];
     orangecat: boolean;
     /**
      * Lightning login (LNURL-auth, ./lightning): the person's own wallet signs
@@ -113,6 +117,8 @@ export interface SignInMethodOptions {
      * Without it, the last list read from the service is used.
      */
     signinProviders?: readonly string[];
+    /** Provider names or IDs to omit from all account screens, including broker options. */
+    hiddenProviders?: readonly string[];
     /**
      * Pass the same `githubSignIn` the server was created with: the product's
      * own GitHub app then shows as "Continue with GitHub" (`methods.github`).

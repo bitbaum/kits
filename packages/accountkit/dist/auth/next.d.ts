@@ -1,4 +1,6 @@
+import { type AuthEvent } from "./events.js";
 import { type Auth, type CreateAuthOptions, type AuthSite, type AuthMailer, type AuthStatus } from "./server.js";
+export type { AuthEvent } from "./events.js";
 export interface AuthRuntimeOptions {
     site: AuthSite;
     mail: AuthMailer;
@@ -35,6 +37,8 @@ export interface AuthRuntimeOptions {
     legacyIdentityProvider?: string;
     /** See CreateAuthOptions.onAccountCreated. */
     onAccountCreated?: CreateAuthOptions["onAccountCreated"];
+    /** Product-owned recording of sign-in and registration outcomes. */
+    onAuthEvent?: (event: AuthEvent) => void | Promise<void>;
     /** See CreateAuthOptions.onAccountDeleted. */
     onAccountDeleted?: CreateAuthOptions["onAccountDeleted"];
     /** See CreateAuthOptions.githubSignIn. */
@@ -104,5 +108,4 @@ export interface AuthSession {
         expiresAt: Date;
     };
 }
-export {};
 //# sourceMappingURL=next.d.ts.map

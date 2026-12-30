@@ -29,6 +29,7 @@ import { factorForAllMethods } from "./factor.js";
 import { mintSignInCode, signInCodePlugins } from "./sign-in-code.js";
 import { lightningPlugin } from "./lightning.js";
 import { idpMark, waysPlugin } from "./ways.js";
+import { identifyPlugin } from "./identify.js";
 import { createPasswordHasher, type BcryptLike } from "./hash.js";
 import {
   domainCredentialsPlugin,
@@ -220,6 +221,15 @@ export interface CreateAuthOptions {
    * `signInMethods(env, mail, { passwords })` so the forms ask for no password.
    */
   passwords?: boolean;
+  /**
+   * Whether failed password sign-in may inspect the address (`POST /account/identify`)
+   * to tell a person clearly that no account exists yet or no password is set.
+   * Default: `"strict"` (route returns 404, no account-existence signal).
+   * Consumer products set `"clear"` so people are not trapped guessing passwords
+   * for unregistered or provider-first addresses; the endpoint is rate-limited
+   * in the credential bucket and returns booleans only.
+   */
+  identify?: "strict" | "clear";
 }
 
 /**
@@ -758,6 +768,7 @@ export function createAuthInstance(options: CreateAuthOptions): Auth {
       ...(methods.lightning ? [lightningPlugin(site)] : []),
       // Which provider is behind each linked way, for the account page.
       ...(providers.length > 0 ? [waysPlugin()] : []),
+      ...(options.identify === "clear" ? [identifyPlugin()] : []),
       ...(options.plugins ?? []),
       // Lets server actions set cookies; keep it last.
       nextCookies(),

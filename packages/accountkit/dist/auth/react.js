@@ -222,6 +222,44 @@ export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, clas
         setBusy(false);
     };
     const done = () => window.location.assign(next);
+    // Passkey Conditional UI (autofill right from the email field): silent when
+    // unavailable or dismissed, and completes sign-in immediately when picked.
+    useEffect(() => {
+        if (step !== "start" || !methods.passkey || recovery)
+            return;
+        if (typeof client.signIn?.passkey !== "function")
+            return;
+        if (typeof PublicKeyCredential === "undefined" ||
+            typeof PublicKeyCredential.isConditionalMediationAvailable !== "function")
+            return;
+        let active = true;
+        void PublicKeyCredential.isConditionalMediationAvailable()
+            .then((available) => {
+            if (!active || !available)
+                return;
+            return client.signIn.passkey({ autoFill: true });
+        })
+            .then((result) => {
+            if (!active || !result || result.error || !result.data)
+                return;
+            if (typeof result.data !== "object" || result.data === null)
+                return;
+            if ("twoFactorRedirect" in result.data &&
+                result.data.twoFactorRedirect) {
+                setStep("twoFactor");
+                return;
+            }
+            if ("user" in result.data || "session" in result.data) {
+                window.location.assign(next);
+            }
+        })
+            .catch(() => {
+            /* user ignored or cancelled conditional prompt */
+        });
+        return () => {
+            active = false;
+        };
+    }, [step, methods.passkey, recovery, client, next]);
     async function withPassword(event) {
         event.preventDefault();
         setBusy(true);
@@ -231,8 +269,32 @@ export function SignInForm({ client, methods, labels = DEFAULT_AUTH_LABELS, clas
             password,
             callbackURL: next,
         });
-        if (e)
+        if (e) {
+            if (e.code === "INVALID_EMAIL_OR_PASSWORD" && client.account?.identify) {
+                try {
+                    const looked = await client.account.identify({ email });
+                    if (looked?.data && !looked.error) {
+                        const info = looked.data;
+                        const msg = !info.exists
+                            ? (labels.errors.notRegistered ??
+                                DEFAULT_AUTH_LABELS.errors.notRegistered)
+                            : !info.hasPassword
+                                ? (labels.errors.noPasswordSet ??
+                                    DEFAULT_AUTH_LABELS.errors.noPasswordSet)
+                                : (labels.errors.wrongPassword ??
+                                    DEFAULT_AUTH_LABELS.errors.wrongPassword);
+                        setError(msg);
+                        setUnverified(false);
+                        setBusy(false);
+                        return;
+                    }
+                }
+                catch {
+                    /* strict mode or unavailable: fall through to standard error */
+                }
+            }
             return fail(e);
+        }
         if (data &&
             typeof data === "object" &&
             "twoFactorRedirect" in data &&
@@ -505,6 +567,9 @@ export function AccountPanel({ locale, client, methods, labels = DEFAULT_AUTH_LA
     const [busy, setBusy] = useState(false);
     const [name, setName] = useState(user.name);
     const [saved, setSaved] = useState(false);
+    const [newEmail, setNewEmail] = useState("");
+    const [emailConfirmationSent, setEmailConfirmationSent] = useState(false);
+    const [passwordLinkSent, setPasswordLinkSent] = useState(false);
     const [passkeys, setPasskeys] = useState(null);
     const [totp, setTotp] = useState(null);
     const [code, setCode] = useState("");
@@ -584,6 +649,46 @@ export function AccountPanel({ locale, client, methods, labels = DEFAULT_AUTH_LA
             return fail("profile", e);
         setSaved(true);
         setBusy(false);
+    }
+    async function addEmail() {
+        if (!client.changeEmail)
+            return;
+        setEmailConfirmationSent(false);
+        begin();
+        try {
+            const { error } = await client.changeEmail({
+                newEmail: newEmail.trim(),
+                callbackURL: accountPath,
+            });
+            if (error)
+                return fail("methods", error, () => void addEmail());
+            setEmailConfirmationSent(true);
+            setBusy(false);
+        }
+        catch {
+            setProblem({ at: "methods", text: labels.errors.unavailable });
+            setBusy(false);
+        }
+    }
+    async function addPasswordByEmail() {
+        if (!user.email || !client.requestPasswordReset)
+            return;
+        setPasswordLinkSent(false);
+        begin();
+        try {
+            const { error } = await client.requestPasswordReset({
+                email: user.email,
+                redirectTo: signInPath,
+            });
+            if (error)
+                return fail("methods", error);
+            setPasswordLinkSent(true);
+            setBusy(false);
+        }
+        catch {
+            setProblem({ at: "methods", text: labels.errors.unavailable });
+            setBusy(false);
+        }
     }
     async function addPasskey() {
         const words = passkeyWords;
@@ -758,7 +863,25 @@ export function AccountPanel({ locale, client, methods, labels = DEFAULT_AUTH_LA
                                 const idp = idps[i];
                                 const mark = knownProviderId(idp ?? providerName(id) ?? "");
                                 return (_jsx("li", { children: _jsx("span", { className: "acct-auth-row-words", children: _jsxs("span", { className: "acct-auth-row-way", children: [mark && _jsx(ProviderMark, { id: mark }), idp ?? methodName(id)] }) }) }, `${id}:${i}`));
-                            })] })), answer("methods"), _jsxs("div", { className: c.stack, children: [(linking ? toLink : []).map((way) => {
+                            })] })), answer("methods"), linking &&
+                        methods.emailChange &&
+                        !user.email &&
+                        client.changeEmail && (_jsxs("form", { className: c.stack, onSubmit: (event) => {
+                            event.preventDefault();
+                            void addEmail();
+                        }, children: [_jsx("p", { className: c.hint, children: a.addEmailHint ?? DEFAULT_AUTH_LABELS.account.addEmailHint }), _jsxs("div", { className: c.field, children: [_jsx("label", { className: c.label, htmlFor: "acct-new-email", children: a.addEmail ?? DEFAULT_AUTH_LABELS.account.addEmail }), _jsx("input", { id: "acct-new-email", className: c.input, type: "email", autoComplete: "email", required: true, value: newEmail, onChange: (event) => {
+                                            setNewEmail(event.target.value);
+                                            setEmailConfirmationSent(false);
+                                        } })] }), _jsx("button", { type: "submit", className: c.buttonQuiet, disabled: busy, children: a.sendEmailVerification ??
+                                    DEFAULT_AUTH_LABELS.account.sendEmailVerification }), emailConfirmationSent && (_jsx("p", { role: "status", className: c.hint, children: a.emailVerificationSent ??
+                                    DEFAULT_AUTH_LABELS.account.emailVerificationSent }))] })), linking &&
+                        methods.password &&
+                        methods.passwordReset &&
+                        user.email &&
+                        !linked.includes("credential") &&
+                        client.requestPasswordReset && (_jsxs("div", { className: c.stack, children: [_jsx("button", { type: "button", className: c.buttonQuiet, disabled: busy, onClick: () => void addPasswordByEmail(), children: a.addPasswordByEmail ??
+                                    DEFAULT_AUTH_LABELS.account.addPasswordByEmail }), passwordLinkSent && (_jsx("p", { role: "status", className: c.hint, children: a.passwordEmailSent ??
+                                    DEFAULT_AUTH_LABELS.account.passwordEmailSent }))] })), _jsxs("div", { className: c.stack, children: [(linking ? toLink : []).map((way) => {
                                 const mark = knownProviderId(way.hint ?? way.name);
                                 return (_jsxs("button", { type: "button", className: c.buttonQuiet, onClick: () => link(way), disabled: busy, children: [mark && _jsx(ProviderMark, { id: mark }), unbroken(way.label)] }, way.key));
                             }), linking &&

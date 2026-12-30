@@ -16,6 +16,7 @@ import { factorForAllMethods } from "./factor.js";
 import { mintSignInCode, signInCodePlugins } from "./sign-in-code.js";
 import { lightningPlugin } from "./lightning.js";
 import { idpMark, waysPlugin } from "./ways.js";
+import { identifyPlugin } from "./identify.js";
 import { createPasswordHasher } from "./hash.js";
 import { domainCredentialsPlugin, } from "./domain-credentials.js";
 import { provisioningPlugin, } from "./provisioning.js";
@@ -241,6 +242,10 @@ export function createAuthInstance(options) {
                 // account only when the signed-in person links it from their account page.
                 disableImplicitLinking: true,
                 allowDifferentEmails: true,
+                // These configured OIDC providers prove their subject in the callback,
+                // but their mapped contact email is deliberately an unverified placeholder.
+                // Trust them for an explicit signed-in link; never merge by email.
+                trustedProviders: providers.map((provider) => provider.providerId),
             },
             encryptOAuthTokens: true,
         },
@@ -485,6 +490,7 @@ export function createAuthInstance(options) {
             ...(methods.lightning ? [lightningPlugin(site)] : []),
             // Which provider is behind each linked way, for the account page.
             ...(providers.length > 0 ? [waysPlugin()] : []),
+            ...(options.identify === "clear" ? [identifyPlugin()] : []),
             ...(options.plugins ?? []),
             // Lets server actions set cookies; keep it last.
             nextCookies(),

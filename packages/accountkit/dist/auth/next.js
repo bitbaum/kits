@@ -2,6 +2,7 @@ import { headers } from "next/headers.js";
 import { toNextJsHandler } from "better-auth/next-js";
 import { asc, eq } from "drizzle-orm";
 import { arrivalLimiter, rateLimitAuthRequest } from "./limits.js";
+import { authAttempt, authEvent } from "./events.js";
 import { authSchema } from "./schema.js";
 import { authStatusFor, createAuthInstance, } from "./server.js";
 /**
@@ -136,6 +137,20 @@ export function createAuthRuntime(options) {
         }
         return rateLimitAuthRequest(request, arrivals);
     }
+    async function handle(method, request) {
+        const attempt = options.onAuthEvent && authAttempt(request);
+        const response = (await guard(request)) ??
+            (await toNextJsHandler(getAuth())[method](request));
+        if (attempt && options.onAuthEvent) {
+            try {
+                await options.onAuthEvent(authEvent(attempt, response));
+            }
+            catch {
+                console.error("[auth] could not record the access event");
+            }
+        }
+        return response;
+    }
     return {
         getAuth,
         authStatus,
@@ -144,8 +159,8 @@ export function createAuthRuntime(options) {
         getSession,
         sessionFor,
         requireUser,
-        GET: async (request) => (await guard(request)) ?? toNextJsHandler(getAuth()).GET(request),
-        POST: async (request) => (await guard(request)) ?? toNextJsHandler(getAuth()).POST(request),
+        GET: (request) => handle("GET", request),
+        POST: (request) => handle("POST", request),
     };
 }
 //# sourceMappingURL=next.js.map

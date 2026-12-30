@@ -181,6 +181,12 @@ export interface AuthLabels {
     INVALID_TWO_FACTOR_CODE: string;
     SESSION_EXPIRED: string;
     INVALID_PASSWORD: string;
+    /** Shown when `identify: "clear"` finds no account for the typed address. */
+    notRegistered?: string;
+    /** Shown when `identify: "clear"` finds a provider/link-only account with no password. */
+    noPasswordSet?: string;
+    /** Shown when `identify: "clear"` confirms the address has a password that did not match. */
+    wrongPassword?: string;
   };
   account: {
     profile: string;
@@ -363,6 +369,12 @@ export const DEFAULT_AUTH_LABELS: AuthLabels = {
       "That code is not right, or it has expired. Try the newest one.",
     SESSION_EXPIRED: "For your safety, sign in again before changing this.",
     INVALID_PASSWORD: "That password is not right.",
+    notRegistered:
+      "There is no account with that address yet. Create one, or check the spelling.",
+    noPasswordSet:
+      "This account has no password set. Sign in with a link, passkey or connected provider.",
+    wrongPassword:
+      "That password did not match. Try again, or sign in with a link instead.",
   },
   account: {
     profile: "Profile",
@@ -476,7 +488,10 @@ export function authErrorText(
   if (error.code && CODE_ALIASES.has(error.code))
     return labels.errors.INVALID_CODE;
   if (error.code && KNOWN.has(error.code)) {
-    return labels.errors[error.code as keyof AuthLabels["errors"]];
+    return (
+      labels.errors[error.code as keyof AuthLabels["errors"]] ??
+      labels.errors.generic
+    );
   }
   return labels.errors.generic;
 }

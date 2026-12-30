@@ -32,7 +32,8 @@ export function unconnectedProviders(methods) {
     const live = new Set((methods.signin ? (methods.signinProviders ?? []) : []).map((name) => name.toLowerCase()));
     if (methods.github)
         live.add("github");
-    return KNOWN_PROVIDERS.filter((p) => ![p.name, ...(p.also ?? [])].some((n) => live.has(n.toLowerCase())));
+    const hidden = new Set((methods.hiddenProviders ?? []).map((name) => name.trim().toLowerCase()));
+    return KNOWN_PROVIDERS.filter((p) => ![p.id, p.name, ...(p.also ?? [])].some((n) => hidden.has(n.toLowerCase()) || live.has(n.toLowerCase())));
 }
 /**
  * The arrow and what is behind it. `children` is what already works and is

@@ -176,10 +176,23 @@ export interface AuthLabels {
         INVALID_TWO_FACTOR_CODE: string;
         SESSION_EXPIRED: string;
         INVALID_PASSWORD: string;
+        /** Shown when `identify: "clear"` finds no account for the typed address. */
+        notRegistered?: string;
+        /** Shown when `identify: "clear"` finds a provider/link-only account with no password. */
+        noPasswordSet?: string;
+        /** Shown when `identify: "clear"` confirms the address has a password that did not match. */
+        wrongPassword?: string;
     };
     account: {
         profile: string;
         noEmail: string;
+        /** Adding a deliverable address and password to a provider-first account. */
+        addEmail?: string;
+        addEmailHint?: string;
+        sendEmailVerification?: string;
+        emailVerificationSent?: string;
+        addPasswordByEmail?: string;
+        passwordEmailSent?: string;
         unverified: string;
         role: string;
         roles: Record<string, string>;
