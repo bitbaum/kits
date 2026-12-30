@@ -75,8 +75,14 @@ export function unconnectedProviders(methods: SignInMethods): KnownProvider[] {
     ),
   );
   if (methods.github) live.add("github");
+  const hidden = new Set(
+    (methods.hiddenProviders ?? []).map((name) => name.trim().toLowerCase()),
+  );
   return KNOWN_PROVIDERS.filter(
-    (p) => ![p.name, ...(p.also ?? [])].some((n) => live.has(n.toLowerCase())),
+    (p) =>
+      ![p.id, p.name, ...(p.also ?? [])].some(
+        (n) => hidden.has(n.toLowerCase()) || live.has(n.toLowerCase()),
+      ),
   );
 }
 

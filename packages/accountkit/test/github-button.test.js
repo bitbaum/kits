@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { signInMethods } from "../dist/auth/methods.js";
-import { SignInForm, SignUpForm } from "../dist/auth/react.js";
+import { AccountPanel, SignInForm, SignUpForm } from "../dist/auth/react.js";
 import { authLabelsFor } from "../dist/auth/translations.js";
 
 const GITHUB = { GITHUB_CLIENT_ID: "app", GITHUB_CLIENT_SECRET: "secret" };
@@ -182,4 +182,73 @@ test("the sign-in form draws those buttons, never one that names two providers",
   assert.match(text, /Continue with Google\n/);
   assert.match(text, /Continue with GitHub\n/);
   assert.doesNotMatch(text, /Google or GitHub/);
+});
+
+test("a product can omit a provider from broker buttons and unavailable placeholders", async () => {
+  const { unconnectedProviders } = await import("../dist/auth/providers.js");
+  const methods = signInMethods(
+    {
+      SIGNIN_ISSUER: "https://signin.example",
+      SIGNIN_CLIENT_ID: "a",
+      SIGNIN_CLIENT_SECRET: "b",
+      ...GITHUB,
+    },
+    true,
+    {
+      signinProviders: ["Google", "GitHub"],
+      githubSignIn: true,
+      hiddenProviders: ["GITHUB"],
+    },
+  );
+  assert.deepEqual(methods.signinProviders, ["Google"]);
+  assert.equal(methods.signin, true);
+  assert.equal(methods.github, false);
+  assert.equal(
+    unconnectedProviders(methods).some((p) => p.id === "github"),
+    false,
+  );
+  for (const Form of [SignInForm, SignUpForm]) {
+    const html = renderToStaticMarkup(
+      createElement(Form, {
+        client,
+        methods,
+        next: "/",
+        signInPath: "/sign-in",
+        signUpPath: "/sign-up",
+        signUpLink: null,
+        signInLink: null,
+      }),
+    );
+    assert.match(html, /Google/);
+    assert.doesNotMatch(html, /GitHub/i);
+  }
+  const account = renderToStaticMarkup(
+    createElement(AccountPanel, {
+      client,
+      methods,
+      user: {
+        name: "",
+        email: "a@example.test",
+        emailVerified: true,
+        role: "customer",
+        twoFactorEnabled: false,
+      },
+      linked: [],
+      accountPath: "/account",
+      homePath: "/",
+    }),
+  );
+  assert.match(account, /Google/);
+  assert.doesNotMatch(account, /GitHub/i);
+  const onlyHidden = signInMethods(
+    {
+      SIGNIN_ISSUER: "https://signin.example",
+      SIGNIN_CLIENT_ID: "a",
+      SIGNIN_CLIENT_SECRET: "b",
+    },
+    true,
+    { signinProviders: ["GitHub"], hiddenProviders: ["github"] },
+  );
+  assert.equal(onlyHidden.signin, false);
+  assert.deepEqual(onlyHidden.signinProviders, []);
 });
