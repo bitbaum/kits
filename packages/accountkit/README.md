@@ -204,6 +204,8 @@ The screens are shared too (`@bitbaum/accountkit/auth/react`): `SignInForm`, `Si
   next="/de/matters" signInPath="/de/sign-in" signUpLink={<Link href="/sign-up">…</Link>} />
 ```
 
+A product can omit irrelevant provider buttons and their unavailable placeholders with `signInMethods(env, mailConfigured, { hiddenProviders: ["github"] })`. This controls presentation; it does not disable an existing server-side authentication method.
+
 A product whose people start from a code it gave them (AOZ's personal codes) passes `codeDoor` to `SignInForm` (`{ open, label, placeholder, hint, uppercase, param, first }`: its words for the code, the query parameter a personal link carries it in), served by the server's `domainCredentials`; and renders `ClaimForm` for the first password (`proof`: `{ kind: "code", label, prefix, … }` for a typed code, `{ kind: "given", credential }` for a claim link the page holds), served by `provisioning`. Both call through the client's `$fetch`.
 
 A product whose rows were keyed on an OrangeCat actor id before it had accounts passes `legacyIdentityProvider: "orangecat"`: a person whose first way in was OrangeCat keeps that id as `user.actorId`, so nothing has to be migrated; everyone else's `actorId` is their user id.

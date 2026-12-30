@@ -155,6 +155,8 @@ export interface SignInMethods {
    * Optional so a capability object built before 0.24 still type-checks.
    */
   signinProviders?: string[];
+  /** Providers this product intentionally does not show, including unavailable placeholders. */
+  hiddenProviders?: string[];
   orangecat: boolean;
   /**
    * Lightning login (LNURL-auth, ./lightning): the person's own wallet signs
@@ -188,6 +190,8 @@ export interface SignInMethodOptions {
    * Without it, the last list read from the service is used.
    */
   signinProviders?: readonly string[];
+  /** Provider names or IDs to omit from all account screens, including broker options. */
+  hiddenProviders?: readonly string[];
   /**
    * Pass the same `githubSignIn` the server was created with: the product's
    * own GitHub app then shows as "Continue with GitHub" (`methods.github`).
@@ -304,12 +308,18 @@ export function signInMethods(
 ): SignInMethods {
   const development = env.NODE_ENV === "development";
   const passwords = options.passwords !== false;
+  const hidden = (options.hiddenProviders ?? [])
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean);
   const names =
     signinBroker(env) === null
       ? null
       : options.signinProviders
         ? [...options.signinProviders]
         : knownSigninProviders(env);
+  const visible =
+    names?.filter((name) => !hidden.includes(name.trim().toLowerCase())) ??
+    null;
   return {
     passwordReset: mailConfigured && passwords,
     password: passwords,
@@ -322,11 +332,14 @@ export function signInMethods(
       passwords &&
       mailConfigured &&
       options.emailConfirmation === "before-sign-in",
-    signin: (names?.length ?? 0) > 0,
-    signinProviders: names ?? [],
+    signin: (visible?.length ?? 0) > 0,
+    signinProviders: visible ?? [],
+    ...(hidden.length ? { hiddenProviders: hidden } : {}),
     orangecat: orangecatOidc(env) !== null,
     lightning: lightningOn(env),
-    github: productGithubApp(env, options.githubSignIn) !== null,
+    github:
+      !hidden.includes("github") &&
+      productGithubApp(env, options.githubSignIn) !== null,
   };
 }
 
