@@ -4,6 +4,10 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.48.3 — 2026-12-30
+
+- Restore explicit linking of configured OrangeCat and shared sign-in identities.
+
 ## 0.48.2 — 2026-12-30
 
 - Allow products to hide irrelevant provider buttons and placeholders.
