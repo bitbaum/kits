@@ -52,7 +52,19 @@ try {
     method: "requestPasswordReset",
     input: { email: "learner@example.test", redirectTo: "/ru/sign-in" },
   });
-  console.log("Provider-first email and password controls work in a browser.");
+  await page.reload();
+  await page.evaluate(() => window.failNextChange());
+  await page.getByLabel("Add an email address").fill("learner@example.test");
+  await page.getByRole("button", { name: "Send confirmation" }).click();
+  await page.getByRole("alert").waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "Send confirmation" }).isEnabled(),
+    true,
+  );
+  assert.equal(await page.getByRole("status").count(), 0);
+  console.log(
+    "Provider-first email and password controls work in a browser and report connection failures.",
+  );
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));

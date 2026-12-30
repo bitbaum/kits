@@ -3,9 +3,11 @@ import { createRoot } from "react-dom/client";
 import { AccountPanel } from "../src/auth/react.js";
 
 const calls: { method: string; input: unknown }[] = [];
+let failChange = false;
 const client = {
   changeEmail: async (input: unknown) => {
     calls.push({ method: "changeEmail", input });
+    if (failChange) throw new Error("synthetic connection failure");
     return {};
   },
   requestPasswordReset: async (input: unknown) => {
@@ -47,5 +49,8 @@ function draw(email: string | null) {
 Object.assign(window, {
   testCalls: calls,
   showVerifiedAddress: () => draw("learner@example.test"),
+  failNextChange: () => {
+    failChange = true;
+  },
 });
 draw(null);
