@@ -158,7 +158,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "demo": "esbuild demo/demo.tsx --bundle --jsx=automatic --format=iife --define:process.env.NODE_ENV='\"production\"' --outfile=demo/dist/demo.js --log-level=warning",
-    "test:browser": "pnpm run demo && node test/browser.mjs"
+    "test:browser": "pnpm run demo && node test/browser.mjs && node test/provider-email.browser.mjs"
   },
   "devDependencies": {
     "@auth/core": "0.41.3",

@@ -214,6 +214,8 @@ What is the same everywhere, and not configurable per product: one password rule
 
 A signed-in person can explicitly link a configured OrangeCat or shared sign-in identity from the account page, then return through any of the linked methods. The provider subject is verified by its OIDC callback; its contact address is not used as proof of identity. An identity already attached to another account is refused, and an email match never silently merges accounts.
 
+A person who started with a provider and has no deliverable email can add an address from the account panel when mail is configured. The confirmation link changes the address only after it is opened. They can then request a password link to add a credential; the reset link proves control of the address. If the address already belongs to another account, no account is silently joined.
+
 Needs `BETTER_AUTH_SECRET` (32+ characters; a product moving off next-auth may keep its `AUTH_SECRET`) and a database; without them every auth route answers 503 `accounts_unavailable` instead of crashing. Peer dependencies: `better-auth`, `@better-auth/passkey`, `drizzle-orm`, and `next` for `/auth/next`.
 
 ## Back-office access

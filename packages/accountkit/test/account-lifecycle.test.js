@@ -432,3 +432,137 @@ test("trusted providers cannot silently merge accounts by an email match", async
     await h.pg.close();
   }
 });
+
+test("a provider-first account can verify an email and add a password without changing identity", async () => {
+  const fixture = oidcFixture();
+  fixture.install();
+  const h = await harness({
+    env: {
+      ORANGECAT_OAUTH_ISSUER: fixture.issuer,
+      ORANGECAT_OAUTH_CLIENT_ID: fixture.clientId,
+      ORANGECAT_OAUTH_CLIENT_SECRET: fixture.clientSecret,
+    },
+  });
+  try {
+    const started = await h.post("/sign-in/social", {
+      provider: "orangecat",
+      callbackURL: "/account",
+    });
+    assert.equal(started.status, 200);
+    assert.equal(
+      (await h.call(fixture.approve((await started.json()).url).href)).status,
+      302,
+    );
+    const original = (await h.session()).user;
+    assert.match(original.email, /\.invalid$/);
+    const email = "provider-owner@example.test";
+    assert.equal(
+      (
+        await h.post("/change-email", {
+          newEmail: email,
+          callbackURL: "/account",
+        })
+      ).status,
+      200,
+    );
+    const verify = h.sent.at(-1);
+    assert.equal(verify.kind, "verify");
+    assert.equal(verify.to, email);
+    assert.equal((await h.call(verify.url)).status, 302);
+    const updated = (await h.session()).user;
+    assert.equal(updated.id, original.id);
+    assert.equal(updated.email, email);
+    // Better Auth changes the address on this link but keeps the earlier
+    // verification state; the password-reset link proves it again below.
+    assert.equal(updated.emailVerified, false);
+    assert.equal(
+      (
+        await h.post("/request-password-reset", {
+          email,
+          redirectTo: "/sign-in",
+        })
+      ).status,
+      200,
+    );
+    const reset = h.sent.at(-1);
+    assert.equal(reset.kind, "reset");
+    const resetUrl = new URL(reset.url);
+    const token = resetUrl.pathname.split("/").at(-1);
+    assert.ok(token);
+    const password = "a new synthetic lifecycle passphrase";
+    assert.equal(
+      (await h.post("/reset-password", { token, newPassword: password }))
+        .status,
+      200,
+    );
+    assert.equal(
+      (await h.post("/sign-in/email", { email, password })).status,
+      200,
+    );
+    const signedIn = (await h.session()).user;
+    assert.equal(signedIn.id, original.id);
+    assert.equal(signedIn.emailVerified, true);
+    assert.equal(await h.count("accounts", original.id), 2);
+  } finally {
+    fixture.restore();
+    await h.pg.close();
+  }
+});
+
+test("adding an email already used by another account does not join or replace either account", async () => {
+  const fixture = oidcFixture();
+  fixture.install();
+  const h = await harness({
+    env: {
+      ORANGECAT_OAUTH_ISSUER: fixture.issuer,
+      ORANGECAT_OAUTH_CLIENT_ID: fixture.clientId,
+      ORANGECAT_OAUTH_CLIENT_SECRET: fixture.clientSecret,
+    },
+  });
+  try {
+    const email = "already-used@example.test";
+    assert.equal(
+      (
+        await h.post("/sign-up/email", {
+          email,
+          password: "a synthetic lifecycle passphrase",
+          name: "",
+        })
+      ).status,
+      200,
+    );
+    const first = (await h.session()).user.id;
+    await h.post("/sign-out");
+    const started = await h.post("/sign-in/social", {
+      provider: "orangecat",
+      callbackURL: "/account",
+    });
+    assert.equal(
+      (await h.call(fixture.approve((await started.json()).url).href)).status,
+      302,
+    );
+    const providerUser = (await h.session()).user;
+    assert.notEqual(providerUser.id, first);
+    const before = h.sent.length;
+    assert.equal(
+      (
+        await h.post("/change-email", {
+          newEmail: email,
+          callbackURL: "/account",
+        })
+      ).status,
+      200,
+    );
+    assert.equal(
+      h.sent.length,
+      before,
+      "no confirmation is sent for an address already in use",
+    );
+    assert.equal((await h.session()).user.email, providerUser.email);
+    assert.equal(await h.count("accounts", first), 1);
+    assert.equal(await h.count("accounts", providerUser.id), 1);
+  } finally {
+    fixture.restore();
+    await h.pg.close();
+  }
+});

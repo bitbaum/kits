@@ -185,6 +185,13 @@ export interface AuthLabels {
   account: {
     profile: string;
     noEmail: string;
+    /** Adding a deliverable address and password to a provider-first account. */
+    addEmail?: string;
+    addEmailHint?: string;
+    sendEmailVerification?: string;
+    emailVerificationSent?: string;
+    addPasswordByEmail?: string;
+    passwordEmailSent?: string;
     unverified: string;
     role: string;
     roles: Record<string, string>;
@@ -359,7 +366,16 @@ export const DEFAULT_AUTH_LABELS: AuthLabels = {
   },
   account: {
     profile: "Profile",
-    noEmail: "none — add a password sign-in to use email",
+    noEmail: "not added",
+    addEmail: "Add an email address",
+    addEmailHint:
+      "If this address can be used, we’ll send a confirmation link. Open it, then return here.",
+    sendEmailVerification: "Send confirmation",
+    emailVerificationSent:
+      "If this address can be used, a confirmation link is on its way. Open it, then return here.",
+    addPasswordByEmail: "Add a password by email",
+    passwordEmailSent:
+      "If this address can receive mail, a password link is on its way.",
     unverified: "not confirmed yet",
     role: "Role",
     roles: {
