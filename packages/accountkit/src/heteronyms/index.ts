@@ -1,8 +1,7 @@
 /**
  * Heteronyms (circles of independent identities under one keeper).
  *
- * Implements the shared identity model across bitbaum products (ADR-0014 and
- * fleet/docs/morulia.md):
+ * Implements the shared Heteronymous identity model across bitbaum products:
  *
  * - An identity is a full, separate user row on an unreachable `.invalid`
  *   address with its own `life_<uuid>` id. Nothing public on the identity
