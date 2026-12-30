@@ -7,7 +7,7 @@
  *  - A magic link needs mail (@bitbaum/mail-kit). Without it the option is
  *    HIDDEN in production rather than offered and silently undeliverable; in
  *    development the link is printed to the server console instead.
- *  - "bitbaum sign-in" is the shared sign-in service (Morulia) that holds the
+ *  - "bitbaum sign-in" is the shared sign-in service (Heteronymous) that holds the
  *    providers' credentials once and speaks OIDC to every app, issuing a
  *    per-app (pairwise) subject. Shown only when SIGNIN_* is set AND the
  *    service publishes at least one provider at <issuer>/api/providers; the

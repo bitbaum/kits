@@ -12,7 +12,7 @@ records, not claims that this file existed at release time.
   independence (`markIndependent`), D6 circle-wide sign-out (`signOutCircle`),
   D9 atomic SHA-256 handovers (`offerHandover`, `peekHandover`,
   `acceptHandover`), honest `sameKeeper` disclosure, `toAccountTargets` for
-  `AccountMenu`, Morulia-compatible `pairwiseSubject`, and per-scope
+  `AccountMenu`, OIDC pairwise `pairwiseSubject`, and per-scope
   `personTag` nullifiers.
 - New: Passkey Conditional UI (`autoFill: true`) in `SignInForm` when the
   browser supports conditional mediation.

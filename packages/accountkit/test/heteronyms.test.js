@@ -61,7 +61,7 @@ async function database(prefix = "") {
   return { db, run, tables, user, session, linkedAccount };
 }
 
-test("pairwiseSubject matches Morulia's pinned literal byte for byte", () => {
+test("pairwiseSubject matches the shared broker's pinned literal byte for byte", () => {
   const SECRET = "pinned-pairwise-secret-pinned-pairwise-secret";
   const SECTOR = "heidi.orangecat.ch";
   const USER = "user_0001";

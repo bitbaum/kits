@@ -1,8 +1,8 @@
 /**
  * Cryptographic proofs and identifiers for heteronyms without a master number.
  *
- * Byte-for-byte compatible with Morulia's pairwise subject derivation
- * (`bitbaum/morulia/lib/subject.ts`):
+ * Byte-for-byte compatible with the shared sign-in broker's pairwise subject
+ * derivation (`OIDC Core 8.1`):
  *
  *   root:     base64( HMAC-SHA256( secret, "<sector>.<userId>" ) )
  *   life:     base64( HMAC-SHA256( secret, "<sector>.<userId>|persona|<lifeId>" ) )
