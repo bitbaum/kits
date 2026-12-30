@@ -10,6 +10,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { createAuthInstance, NO_SIGN_IN_METHOD } from "../dist/auth/server.js";
 import * as schema from "../dist/auth/schema.js";
 import { oidcFixture } from "./oidc-fixture.js";
+import { placeholderEmail } from "../dist/auth/methods.js";
 
 const SECRET =
   "synthetic-lifecycle-fixture-secret-with-more-than-32-characters";
@@ -280,6 +281,154 @@ test("a product that keeps accounts offers no deletion endpoint", async () => {
     assert.equal(await h.count("accounts", person.id), 1);
     assert.equal((await h.session()).user.id, person.id, "still signed in");
   } finally {
+    await h.pg.close();
+  }
+});
+
+test("a password account can link both providers and return by each method", async () => {
+  const fixture = oidcFixture({ extraClaims: { idp: "Google" } });
+  fixture.install();
+  const h = await harness({
+    env: {
+      ORANGECAT_OAUTH_ISSUER: fixture.issuer,
+      ORANGECAT_OAUTH_CLIENT_ID: fixture.clientId,
+      ORANGECAT_OAUTH_CLIENT_SECRET: fixture.clientSecret,
+      SIGNIN_ISSUER: fixture.issuer,
+      SIGNIN_CLIENT_ID: fixture.clientId,
+      SIGNIN_CLIENT_SECRET: fixture.clientSecret,
+    },
+  });
+  try {
+    const credentials = {
+      email: "linked-methods@example.test",
+      password: "a synthetic lifecycle passphrase",
+    };
+    assert.equal(
+      (await h.post("/sign-up/email", { ...credentials, name: "" })).status,
+      200,
+    );
+    const original = (await h.session()).user.id;
+    for (const provider of ["orangecat", "bitbaum-signin"]) {
+      const started = await h.post("/link-social", {
+        provider,
+        callbackURL: "/account",
+      });
+      assert.equal(started.status, 200, `${provider} link starts`);
+      const callback = fixture.approve((await started.json()).url);
+      assert.equal(
+        (await h.call(callback.href)).status,
+        302,
+        `${provider} link completes`,
+      );
+      assert.equal(
+        (await h.session()).user.id,
+        original,
+        "linking keeps the account",
+      );
+    }
+    assert.equal(
+      await h.count("accounts", original),
+      3,
+      "password and both providers are connected",
+    );
+    for (const provider of ["orangecat", "bitbaum-signin"]) {
+      await h.post("/sign-out");
+      const started = await h.post("/sign-in/social", {
+        provider,
+        callbackURL: "/account",
+      });
+      assert.equal(started.status, 200);
+      assert.equal(
+        (await h.call(fixture.approve((await started.json()).url).href)).status,
+        302,
+      );
+      assert.equal(
+        (await h.session()).user.id,
+        original,
+        `${provider} returns to the original account`,
+      );
+    }
+    await h.post("/sign-out");
+    assert.equal((await h.post("/sign-in/email", credentials)).status, 200);
+    assert.equal(
+      (await h.session()).user.id,
+      original,
+      "password still returns to the same account",
+    );
+    await h.post("/sign-out");
+    assert.equal(
+      (
+        await h.post("/sign-up/email", {
+          email: "other@example.test",
+          password: credentials.password,
+          name: "",
+        })
+      ).status,
+      200,
+    );
+    const other = (await h.session()).user.id;
+    assert.notEqual(other, original);
+    const started = await h.post("/link-social", {
+      provider: "orangecat",
+      callbackURL: "/account",
+    });
+    assert.equal(started.status, 200);
+    const rejected = await h.call(
+      fixture.approve((await started.json()).url).href,
+    );
+    assert.equal(rejected.status, 302);
+    assert.match(rejected.headers.get("location") ?? "", /error=/);
+    assert.equal(
+      (await h.session()).user.id,
+      other,
+      "an already-linked identity cannot take over another account",
+    );
+    assert.equal(await h.count("accounts", other), 1);
+    assert.equal(await h.count("accounts", original), 3);
+  } finally {
+    fixture.restore();
+    await h.pg.close();
+  }
+});
+
+test("trusted providers cannot silently merge accounts by an email match", async () => {
+  const fixture = oidcFixture();
+  fixture.install();
+  const h = await harness({
+    env: {
+      ORANGECAT_OAUTH_ISSUER: fixture.issuer,
+      ORANGECAT_OAUTH_CLIENT_ID: fixture.clientId,
+      ORANGECAT_OAUTH_CLIENT_SECRET: fixture.clientSecret,
+    },
+  });
+  try {
+    const email = placeholderEmail("orangecat", "fixture-person");
+    assert.equal(
+      (
+        await h.post("/sign-up/email", {
+          email,
+          password: "a synthetic lifecycle passphrase",
+          name: "",
+        })
+      ).status,
+      200,
+    );
+    const original = (await h.session()).user.id;
+    await h.post("/sign-out");
+    const started = await h.post("/sign-in/social", {
+      provider: "orangecat",
+      callbackURL: "/account",
+    });
+    assert.equal(started.status, 200);
+    const response = await h.call(
+      fixture.approve((await started.json()).url).href,
+    );
+    assert.equal(response.status, 302);
+    assert.match(response.headers.get("location") ?? "", /error=/);
+    assert.equal(await h.session(), null);
+    assert.equal(await h.count("accounts", original), 1);
+  } finally {
+    fixture.restore();
     await h.pg.close();
   }
 });

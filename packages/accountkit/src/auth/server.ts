@@ -491,6 +491,10 @@ export function createAuthInstance(options: CreateAuthOptions): Auth {
         // account only when the signed-in person links it from their account page.
         disableImplicitLinking: true,
         allowDifferentEmails: true,
+        // These configured OIDC providers prove their subject in the callback,
+        // but their mapped contact email is deliberately an unverified placeholder.
+        // Trust them for an explicit signed-in link; never merge by email.
+        trustedProviders: providers.map((provider) => provider.providerId),
       },
       encryptOAuthTokens: true,
     },
