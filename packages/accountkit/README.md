@@ -647,8 +647,19 @@ export const { identityLinks, identityHandovers } = createHeteronymTables();
 login), `signOutCircle` (D6), `deleteIdentity`, and single-use SHA-256
 handovers (`offerHandover`, `peekHandover`, `cancelHandover`, `acceptHandover`,
 cutting the link and stripping prior sessions/accounts before setting the
-recipient's address). `toAccountTargets(circle, waiting)` maps a circle straight
-into `AccountMenu`'s `accounts` prop.
+recipient's address).
+
+Pass `heteronyms: { run }` to `createAuthInstance` or `createAuthRuntime` to
+mount the built-in `/api/auth/heteronyms/*` routes (`heteronymsPlugin`), then
+use `@bitbaum/accountkit/heteronyms/react`:
+
+- `useHeteronyms()` fetches the circle and plugs directly into
+  `<AccountMenu accounts={targets} onSwitchAccount={switchTo} />`.
+- `<HeteronymPanel />` (or `<AccountPanel heteronyms />`) lets a keeper create
+  lives, switch in one click, offer single-use handovers, remove a life, or sign
+  out every life in the circle — translated in all 8 fleet languages.
+- `<HandoverAcceptForm token={token} />` previews and atomically claims a
+  handover link.
 
 Cryptographic proofs without a master number:
 - `pairwiseSubject({ secret, sector, userId, lifeId? })` matches the shared

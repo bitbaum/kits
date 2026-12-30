@@ -16,31 +16,21 @@
  * keeper without learning who anyone is or linking members across organizations.
  */
 import { createHmac } from "node:crypto";
+import {
+  HETERONYM_KINDS,
+  LIFE_PREFIX,
+  isHeteronymKind,
+  isLifeId,
+  type HeteronymKind,
+} from "./types.js";
 
-export const LIFE_PREFIX = "life_";
-const LIFE_ID =
-  /^life_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-/** Declared kind of a heteronym (self-declared; receiving parties decide what they accept). */
-export const HETERONYM_KINDS = [
-  "human",
-  "agent",
-  "robot",
-  "organization",
-  "other",
-] as const;
-export type HeteronymKind = (typeof HETERONYM_KINDS)[number];
-
-export function isLifeId(value: unknown): value is string {
-  return typeof value === "string" && LIFE_ID.test(value);
-}
-
-export function isHeteronymKind(value: unknown): value is HeteronymKind {
-  return (
-    typeof value === "string" &&
-    (HETERONYM_KINDS as readonly string[]).includes(value)
-  );
-}
+export {
+  HETERONYM_KINDS,
+  LIFE_PREFIX,
+  isHeteronymKind,
+  isLifeId,
+  type HeteronymKind,
+};
 
 export function isRootPersona(
   userId: string,

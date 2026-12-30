@@ -55,6 +55,10 @@ export interface AuthRuntimeOptions {
     arrivalsPerHour?: number;
     /** See CreateAuthOptions.passwords: `false` for a passwordless product. */
     passwords?: CreateAuthOptions["passwords"];
+    /** See CreateAuthOptions.identify: `"clear"` for opt-in clear sign-in guidance. */
+    identify?: CreateAuthOptions["identify"];
+    /** See CreateAuthOptions.heteronyms: enable `/api/auth/heteronyms/*` routes. */
+    heteronyms?: CreateAuthOptions["heteronyms"];
 }
 type SessionUser = {
     id: string;

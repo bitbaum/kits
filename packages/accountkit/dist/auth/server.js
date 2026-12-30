@@ -17,6 +17,7 @@ import { mintSignInCode, signInCodePlugins } from "./sign-in-code.js";
 import { lightningPlugin } from "./lightning.js";
 import { idpMark, waysPlugin } from "./ways.js";
 import { identifyPlugin } from "./identify.js";
+import { heteronymsPlugin, } from "../heteronyms/plugin.js";
 import { createPasswordHasher } from "./hash.js";
 import { domainCredentialsPlugin, } from "./domain-credentials.js";
 import { provisioningPlugin, } from "./provisioning.js";
@@ -491,6 +492,7 @@ export function createAuthInstance(options) {
             // Which provider is behind each linked way, for the account page.
             ...(providers.length > 0 ? [waysPlugin()] : []),
             ...(options.identify === "clear" ? [identifyPlugin()] : []),
+            ...(options.heteronyms ? [heteronymsPlugin(options.heteronyms)] : []),
             ...(options.plugins ?? []),
             // Lets server actions set cookies; keep it last.
             nextCookies(),

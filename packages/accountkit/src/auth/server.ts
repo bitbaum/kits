@@ -30,6 +30,10 @@ import { mintSignInCode, signInCodePlugins } from "./sign-in-code.js";
 import { lightningPlugin } from "./lightning.js";
 import { idpMark, waysPlugin } from "./ways.js";
 import { identifyPlugin } from "./identify.js";
+import {
+  heteronymsPlugin,
+  type HeteronymsPluginOptions,
+} from "../heteronyms/plugin.js";
 import { createPasswordHasher, type BcryptLike } from "./hash.js";
 import {
   domainCredentialsPlugin,
@@ -230,6 +234,11 @@ export interface CreateAuthOptions {
    * in the credential bucket and returns booleans only.
    */
   identify?: "strict" | "clear";
+  /**
+   * Enable Heteronyms (circles of independent identities under one keeper) at
+   * `/api/auth/heteronyms/*`. Requires `createHeteronymTables()` in the DB.
+   */
+  heteronyms?: HeteronymsPluginOptions;
 }
 
 /**
@@ -769,6 +778,7 @@ export function createAuthInstance(options: CreateAuthOptions): Auth {
       // Which provider is behind each linked way, for the account page.
       ...(providers.length > 0 ? [waysPlugin()] : []),
       ...(options.identify === "clear" ? [identifyPlugin()] : []),
+      ...(options.heteronyms ? [heteronymsPlugin(options.heteronyms)] : []),
       ...(options.plugins ?? []),
       // Lets server actions set cookies; keep it last.
       nextCookies(),

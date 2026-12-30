@@ -42,6 +42,8 @@ export function createAuthRuntime(options) {
             accountDeletion: options.accountDeletion,
             githubScopes: options.githubScopes,
             passwords: options.passwords,
+            identify: options.identify,
+            heteronyms: options.heteronyms,
             database: options.getDatabase(),
         });
         return instance;
