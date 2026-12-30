@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { signInMethods } from "../dist/auth/methods.js";
-import { SignInForm, SignUpForm } from "../dist/auth/react.js";
+import { AccountPanel, SignInForm, SignUpForm } from "../dist/auth/react.js";
 import { authLabelsFor } from "../dist/auth/translations.js";
 
 const GITHUB = { GITHUB_CLIENT_ID: "app", GITHUB_CLIENT_SECRET: "secret" };
@@ -222,6 +222,24 @@ test("a product can omit a provider from broker buttons and unavailable placehol
     assert.match(html, /Google/);
     assert.doesNotMatch(html, /GitHub/i);
   }
+  const account = renderToStaticMarkup(
+    createElement(AccountPanel, {
+      client,
+      methods,
+      user: {
+        name: "",
+        email: "a@example.test",
+        emailVerified: true,
+        role: "customer",
+        twoFactorEnabled: false,
+      },
+      linked: [],
+      accountPath: "/account",
+      homePath: "/",
+    }),
+  );
+  assert.match(account, /Google/);
+  assert.doesNotMatch(account, /GitHub/i);
   const onlyHidden = signInMethods(
     {
       SIGNIN_ISSUER: "https://signin.example",
