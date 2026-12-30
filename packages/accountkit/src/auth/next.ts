@@ -70,6 +70,10 @@ export interface AuthRuntimeOptions {
   arrivalsPerHour?: number;
   /** See CreateAuthOptions.passwords: `false` for a passwordless product. */
   passwords?: CreateAuthOptions["passwords"];
+  /** See CreateAuthOptions.identify: `"clear"` for opt-in clear sign-in guidance. */
+  identify?: CreateAuthOptions["identify"];
+  /** See CreateAuthOptions.heteronyms: enable `/api/auth/heteronyms/*` routes. */
+  heteronyms?: CreateAuthOptions["heteronyms"];
 }
 
 type SessionUser = { id: string; actorId: string; role?: unknown };
@@ -112,6 +116,8 @@ export function createAuthRuntime(options: AuthRuntimeOptions) {
       accountDeletion: options.accountDeletion,
       githubScopes: options.githubScopes,
       passwords: options.passwords,
+      identify: options.identify,
+      heteronyms: options.heteronyms,
       database: options.getDatabase(),
     });
     return instance;

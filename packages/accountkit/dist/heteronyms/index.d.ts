@@ -1,6 +1,9 @@
 import type { AccountSwitchTarget } from "../AccountMenu.js";
+import type { CircleMember } from "./types.js";
+export type { CircleMember } from "./types.js";
 import { type HeteronymKind } from "./proofs.js";
 export { HETERONYM_EMAIL_DOMAIN, HETERONYM_KINDS, LIFE_PREFIX, heteronymPlaceholderEmail, isHeteronymKind, isHeteronymPlaceholderEmail, isLifeId, isRootPersona, pairwiseSubject, personTag, sectorOf, type HeteronymKind, type PairwiseSubjectInput, type PersonTagInput, } from "./proofs.js";
+export { heteronymsPlugin, type HeteronymsPluginOptions } from "./plugin.js";
 export type Run = (text: string, params: readonly unknown[]) => Promise<readonly Record<string, unknown>[]>;
 export declare const MAX_HETERONYMS = 25;
 export declare const HANDOVER_TTL_MS: number;
@@ -18,19 +21,6 @@ export interface HeteronymTables {
     handovers: string;
 }
 export declare function heteronymTableNames(prefix?: string): HeteronymTables;
-export interface CircleMember {
-    id: string;
-    /** `life_<uuid>` for a heteronym; null for the root keeper. */
-    lifeId: string | null;
-    name: string;
-    image: string | null;
-    kind: HeteronymKind;
-    /** Private note visible only to this circle (never exposed publicly). */
-    note: string | null;
-    disclosed: boolean;
-    isHolder: boolean;
-    isCurrent: boolean;
-}
 export interface CreateHeteronymInput {
     name: string;
     kind?: HeteronymKind;

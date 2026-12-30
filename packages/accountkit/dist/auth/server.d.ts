@@ -1,6 +1,7 @@
 import { betterAuth, type BetterAuthPlugin } from "better-auth";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 import { type EmailConfirmation, type OidcClient } from "./methods.js";
+import { type HeteronymsPluginOptions } from "../heteronyms/plugin.js";
 import { type BcryptLike } from "./hash.js";
 import { type DomainCredentials } from "./domain-credentials.js";
 import { type AccountProvisioning } from "./provisioning.js";
@@ -165,6 +166,11 @@ export interface CreateAuthOptions {
      * in the credential bucket and returns booleans only.
      */
     identify?: "strict" | "clear";
+    /**
+     * Enable Heteronyms (circles of independent identities under one keeper) at
+     * `/api/auth/heteronyms/*`. Requires `createHeteronymTables()` in the DB.
+     */
+    heteronyms?: HeteronymsPluginOptions;
 }
 /**
  * The `providerId` onAccountCreated receives for a person created without a

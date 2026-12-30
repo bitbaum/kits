@@ -27,6 +27,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { DEFAULT_ROLE } from "../auth/roles.js";
 import { HETERONYM_KINDS, LIFE_PREFIX, heteronymPlaceholderEmail, isHeteronymKind, isHeteronymPlaceholderEmail, isLifeId, } from "./proofs.js";
 export { HETERONYM_EMAIL_DOMAIN, HETERONYM_KINDS, LIFE_PREFIX, heteronymPlaceholderEmail, isHeteronymKind, isHeteronymPlaceholderEmail, isLifeId, isRootPersona, pairwiseSubject, personTag, sectorOf, } from "./proofs.js";
+export { heteronymsPlugin } from "./plugin.js";
 export const MAX_HETERONYMS = 25;
 export const HANDOVER_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const HETERONYM_SESSION_TTL_MS = 14 * 24 * 60 * 60 * 1000;

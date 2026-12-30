@@ -26,6 +26,8 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { AccountSwitchTarget } from "../AccountMenu.js";
 import { DEFAULT_ROLE } from "../auth/roles.js";
+import type { CircleMember } from "./types.js";
+export type { CircleMember } from "./types.js";
 import {
   HETERONYM_KINDS,
   LIFE_PREFIX,
@@ -52,6 +54,8 @@ export {
   type PairwiseSubjectInput,
   type PersonTagInput,
 } from "./proofs.js";
+
+export { heteronymsPlugin, type HeteronymsPluginOptions } from "./plugin.js";
 
 export type Run = (
   text: string,
@@ -109,20 +113,6 @@ export function heteronymTableNames(prefix = ""): HeteronymTables {
     links: tableName(`${prefix}identity_links`),
     handovers: tableName(`${prefix}identity_handovers`),
   };
-}
-
-export interface CircleMember {
-  id: string;
-  /** `life_<uuid>` for a heteronym; null for the root keeper. */
-  lifeId: string | null;
-  name: string;
-  image: string | null;
-  kind: HeteronymKind;
-  /** Private note visible only to this circle (never exposed publicly). */
-  note: string | null;
-  disclosed: boolean;
-  isHolder: boolean;
-  isCurrent: boolean;
 }
 
 export interface CreateHeteronymInput {

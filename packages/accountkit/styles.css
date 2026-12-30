@@ -782,3 +782,107 @@ a.acct-auth-button-quiet {
 .acct-auth-picture-actions > p {
   flex-basis: 100%;
 }
+
+/* ── Heteronyms (circles of independent identities) ───────────────────── */
+.acct-het-panel {
+  display: grid;
+  gap: 1rem;
+}
+.acct-het-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.acct-het-row {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--acct-line);
+  border-radius: var(--acct-radius-surface, 0.5rem);
+  background: var(--acct-surface);
+}
+.acct-het-row-current {
+  border-color: var(--acct-line-2);
+}
+.acct-het-meta {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.acct-het-title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.acct-het-name {
+  font-weight: 600;
+  color: var(--acct-fg);
+}
+.acct-het-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--acct-muted);
+  background: var(--acct-hover);
+}
+.acct-het-badge-active {
+  color: var(--acct-fg);
+  border: 1px solid var(--acct-line-2);
+}
+.acct-het-note {
+  font-size: 0.875rem;
+  color: var(--acct-muted);
+}
+.acct-het-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.acct-het-handover {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--acct-line);
+}
+.acct-het-code {
+  display: block;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--acct-line);
+  border-radius: var(--acct-radius-control, 0.375rem);
+  background: var(--acct-trigger-bg);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.8125rem;
+  color: var(--acct-fg);
+  word-break: break-all;
+}
+.acct-het-create {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--acct-line);
+}
+.acct-het-subhead {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--acct-fg);
+}
+.acct-het-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.acct-het-footer {
+  padding-top: 0.25rem;
+}
+@media (max-width: 520px) {
+  .acct-het-form-row {
+    grid-template-columns: 1fr;
+  }
+}

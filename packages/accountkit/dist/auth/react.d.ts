@@ -3,6 +3,7 @@ import type { SignInMethods } from "./methods.js";
 import { DEFAULT_AUTH_LABELS, authErrorText, fill, type AuthError, type AuthLabels } from "./labels.js";
 import { type AccountWay } from "./ways-rows.js";
 import { type LightningClient } from "./lightning-login.js";
+import { type HeteronymPanelProps } from "../heteronyms/react.js";
 /**
  * The account screens every product shows: sign in, create an account, and
  * the account page. Logic and words here, look in the product: pass `classes`
@@ -272,9 +273,9 @@ export declare function SignUpForm({ client, methods, labels, classes, locale, n
     moreWays?: boolean;
 }): import("react").JSX.Element;
 /** The parts of AccountPanel, in the order they are drawn. */
-export type AccountSection = "profile" | "methods" | "passkeys" | "twoFactor" | "devices" | "leave";
+export type AccountSection = "profile" | "lives" | "methods" | "passkeys" | "twoFactor" | "devices" | "leave";
 /** Everything about one's own account, and the way out of it. */
-export declare function AccountPanel({ locale, client, methods, labels, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile, picture, moreWays, signInPath, ways: knownWays, sections, linking, }: Common & {
+export declare function AccountPanel({ locale, client, methods, labels, classes, user, linked, accountPath, homePath, deletedPath, deletion, ownProfile, picture, moreWays, signInPath, ways: knownWays, sections, linking, heteronyms, }: Common & {
     user: {
         name: string;
         /** Null when the account has no address that can receive mail. */
@@ -333,6 +334,12 @@ export declare function AccountPanel({ locale, client, methods, labels, classes,
      * "Ways to sign in" then only says how they sign in. Default true.
      */
     linking?: boolean;
+    /**
+     * Enable the "Your lives" (Heteronyms) section inside AccountPanel when the
+     * server mounts `heteronymsPlugin` (`/api/auth/heteronyms/*`). Pass `true`
+     * for defaults or an options object. Default `false`.
+     */
+    heteronyms?: boolean | Pick<HeteronymPanelProps, "basePath" | "handoverPath" | "informal" | "labels" | "onSwitched">;
 }): import("react").JSX.Element;
 export { DEFAULT_AUTH_LABELS, authErrorText, fill, type AuthError, type AuthLabels, };
 /**

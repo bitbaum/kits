@@ -37,6 +37,11 @@ import {
   lightningWords,
   type LightningClient,
 } from "./lightning-login.js";
+import {
+  HeteronymPanel,
+  heteronymLabelsFor,
+  type HeteronymPanelProps,
+} from "../heteronyms/react.js";
 
 /**
  * The account screens every product shows: sign in, create an account, and
@@ -1335,7 +1340,13 @@ function Section({
 
 /** The parts of AccountPanel, in the order they are drawn. */
 export type AccountSection =
-  "profile" | "methods" | "passkeys" | "twoFactor" | "devices" | "leave";
+  | "profile"
+  | "lives"
+  | "methods"
+  | "passkeys"
+  | "twoFactor"
+  | "devices"
+  | "leave";
 type PanelPart = AccountSection;
 
 /**
@@ -1390,6 +1401,7 @@ export function AccountPanel({
   ways: knownWays,
   sections,
   linking = true,
+  heteronyms = false,
 }: Common & {
   user: {
     name: string;
@@ -1449,6 +1461,17 @@ export function AccountPanel({
    * "Ways to sign in" then only says how they sign in. Default true.
    */
   linking?: boolean;
+  /**
+   * Enable the "Your lives" (Heteronyms) section inside AccountPanel when the
+   * server mounts `heteronymsPlugin` (`/api/auth/heteronyms/*`). Pass `true`
+   * for defaults or an options object. Default `false`.
+   */
+  heteronyms?:
+    | boolean
+    | Pick<
+        HeteronymPanelProps,
+        "basePath" | "handoverPath" | "informal" | "labels" | "onSwitched"
+      >;
 }) {
   const c = merge(classes);
   const a = labels.account;
@@ -1842,6 +1865,29 @@ export function AccountPanel({
               {saved && <span role="status">{a.saved}</span>}
             </div>
           </form>
+        </Section>
+      )}
+
+      {has("lives") && heteronyms && (
+        <Section
+          title={
+            (typeof heteronyms === "object" && heteronyms.labels?.title) ||
+            heteronymLabelsFor(
+              locale,
+              typeof heteronyms === "object"
+                ? { informal: heteronyms.informal }
+                : undefined,
+            ).title
+          }
+          id="acct-lives"
+          classes={c}
+        >
+          <HeteronymPanel
+            embedded
+            locale={locale}
+            homePath={homePath}
+            {...(typeof heteronyms === "object" ? heteronyms : {})}
+          />
         </Section>
       )}
 

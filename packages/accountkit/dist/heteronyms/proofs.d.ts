@@ -1,9 +1,5 @@
-export declare const LIFE_PREFIX = "life_";
-/** Declared kind of a heteronym (self-declared; receiving parties decide what they accept). */
-export declare const HETERONYM_KINDS: readonly ["human", "agent", "robot", "organization", "other"];
-export type HeteronymKind = (typeof HETERONYM_KINDS)[number];
-export declare function isLifeId(value: unknown): value is string;
-export declare function isHeteronymKind(value: unknown): value is HeteronymKind;
+import { HETERONYM_KINDS, LIFE_PREFIX, isHeteronymKind, isLifeId, type HeteronymKind } from "./types.js";
+export { HETERONYM_KINDS, LIFE_PREFIX, isHeteronymKind, isLifeId, type HeteronymKind, };
 export declare function isRootPersona(userId: string, lifeId: string | undefined): boolean;
 export interface PairwiseSubjectInput {
     secret: string;
