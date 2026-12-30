@@ -4,6 +4,10 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.48.1 — 2026-12-30
+
+- Expose bounded sign-in and registration outcomes to product monitoring.
+
 ## 0.48.0 — 2026-12-28
 
 - New: `@bitbaum/accountkit/pairing` and `/pairing/server`, adding a computer
