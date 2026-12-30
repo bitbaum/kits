@@ -603,9 +603,21 @@ export function SignInForm({
   };
   const done = () => window.location.assign(next);
 
-  // Passkey Conditional UI (autofill right from the email field): silent when
-  // unavailable or dismissed, and completes sign-in immediately when picked.
+  const conditionalStarted = useRef(false);
+  const mounted = useRef(true);
   useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  // Passkey Conditional UI (autofill right from the email field): armed lazily
+  // when the person focuses the `autocomplete="username webauthn"` email field
+  // so it never collides with clicking the explicit "Sign in with a passkey"
+  // button or mints unused WebAuthn challenges on every /sign-in page load.
+  const startConditionalPasskey = useCallback(() => {
+    if (conditionalStarted.current) return;
     if (step !== "start" || !methods.passkey || recovery) return;
     if (typeof client.signIn?.passkey !== "function") return;
     if (
@@ -613,14 +625,14 @@ export function SignInForm({
       typeof PublicKeyCredential.isConditionalMediationAvailable !== "function"
     )
       return;
-    let active = true;
+    conditionalStarted.current = true;
     void PublicKeyCredential.isConditionalMediationAvailable()
       .then((available) => {
-        if (!active || !available) return;
+        if (!mounted.current || !available) return;
         return client.signIn.passkey({ autoFill: true });
       })
       .then((result) => {
-        if (!active || !result || result.error || !result.data) return;
+        if (!mounted.current || !result || result.error || !result.data) return;
         if (typeof result.data !== "object" || result.data === null) return;
         if (
           "twoFactorRedirect" in result.data &&
@@ -636,9 +648,6 @@ export function SignInForm({
       .catch(() => {
         /* user ignored or cancelled conditional prompt */
       });
-    return () => {
-      active = false;
-    };
   }, [step, methods.passkey, recovery, client, next]);
 
   async function withPassword(event: FormEvent) {
@@ -994,6 +1003,7 @@ export function SignInForm({
                 className={c.input}
                 autoComplete="username webauthn"
                 value={email}
+                onFocus={startConditionalPasskey}
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
@@ -1022,6 +1032,7 @@ export function SignInForm({
               className={c.input}
               autoComplete="username webauthn"
               value={email}
+              onFocus={startConditionalPasskey}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
