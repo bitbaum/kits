@@ -160,6 +160,15 @@ const de = {
     INVALID_PASSWORD: "Dieses Passwort stimmt nicht.",
   },
   account: {
+    addEmail: "E-Mail-Adresse hinzufügen",
+    addEmailHint:
+      "Wenn die Adresse verwendet werden kann, senden wir einen Bestätigungslink. Öffnen Sie ihn und kommen Sie hierher zurück.",
+    sendEmailVerification: "Bestätigung senden",
+    emailVerificationSent:
+      "Wenn die Adresse verwendet werden kann, ist ein Bestätigungslink unterwegs. Öffnen Sie ihn und kommen Sie hierher zurück.",
+    addPasswordByEmail: "Passwort per E-Mail hinzufügen",
+    passwordEmailSent:
+      "Wenn die Adresse E-Mails empfangen kann, ist ein Passwort-Link unterwegs.",
     devices: "Andere Geräte",
     devicesLede:
       "Noch irgendwo angemeldet, wo Sie es nicht mehr brauchen? Das beendet jede Sitzung ausser dieser.",
@@ -170,8 +179,7 @@ const de = {
     linkFailed:
       "Nicht hinzugefügt. Es wurde nichts geändert; Sie können es noch einmal versuchen.",
     profile: "Profil",
-    noEmail:
-      "keine — fügen Sie eine Anmeldung mit Passwort hinzu, um E-Mail zu nutzen",
+    noEmail: "Keine hinzugefügt",
     unverified: "noch nicht bestätigt",
     role: "Rolle",
     roles: {
@@ -308,6 +316,15 @@ const deInformal: AuthLabels = {
       "Melde dich zur Sicherheit erneut an, bevor du das änderst.",
   },
   account: {
+    addEmail: "E-Mail-Adresse hinzufügen",
+    addEmailHint:
+      "Wenn die Adresse verwendet werden kann, senden wir dir einen Bestätigungslink. Öffne ihn und komm hierher zurück.",
+    sendEmailVerification: "Bestätigung senden",
+    emailVerificationSent:
+      "Wenn die Adresse verwendet werden kann, ist ein Bestätigungslink unterwegs. Öffne ihn und komm hierher zurück.",
+    addPasswordByEmail: "Passwort per E-Mail hinzufügen",
+    passwordEmailSent:
+      "Wenn die Adresse E-Mails empfangen kann, ist ein Passwort-Link unterwegs.",
     ...de.account,
     devicesLede:
       "Noch irgendwo angemeldet, wo du es nicht mehr brauchst? Das beendet jede Sitzung ausser dieser.",
@@ -315,8 +332,7 @@ const deInformal: AuthLabels = {
       "Nicht hinzugefügt: Damit meldet sich hier schon ein anderes Konto an. Melde dich ab, damit wieder an, und lösche zuerst jenes Konto, wenn du es nicht mehr brauchst.",
     linkFailed:
       "Nicht hinzugefügt. Es wurde nichts geändert; du kannst es noch einmal versuchen.",
-    noEmail:
-      "keine — füge eine Anmeldung mit Passwort hinzu, um E-Mail zu nutzen",
+    noEmail: "Keine hinzugefügt",
     twoFactorOn:
       "Ein. Bei der Anmeldung wird ein Code aus deiner Authenticator-App verlangt.",
     twoFactorOff:
@@ -476,6 +492,15 @@ const fr: AuthLabels = {
     INVALID_PASSWORD: "Ce mot de passe n'est pas bon.",
   },
   account: {
+    addEmail: "Ajouter une adresse e-mail",
+    addEmailHint:
+      "Si cette adresse peut être utilisée, nous enverrons un lien de confirmation. Ouvrez-le puis revenez ici.",
+    sendEmailVerification: "Envoyer la confirmation",
+    emailVerificationSent:
+      "Si cette adresse peut être utilisée, un lien de confirmation est en route. Ouvrez-le puis revenez ici.",
+    addPasswordByEmail: "Ajouter un mot de passe par e-mail",
+    passwordEmailSent:
+      "Si cette adresse peut recevoir des e-mails, un lien pour le mot de passe est en route.",
     devices: "Autres appareils",
     devicesLede:
       "Encore connecté quelque part où vous n'en avez plus besoin ? Ceci met fin à toutes les sessions sauf celle-ci.",
@@ -485,8 +510,7 @@ const fr: AuthLabels = {
       "Rien n'a été ajouté : ce moyen ouvre déjà un autre compte ici. Déconnectez-vous, connectez-vous avec lui, et supprimez d'abord ce compte si vous n'en avez plus besoin.",
     linkFailed: "Rien n'a été ajouté ni changé ; vous pouvez réessayer.",
     profile: "Profil",
-    noEmail:
-      "aucun — ajoutez une connexion par mot de passe pour utiliser l'e-mail",
+    noEmail: "Non ajoutée",
     unverified: "pas encore confirmé",
     role: "Rôle",
     roles: {
@@ -674,6 +698,15 @@ const it: AuthLabels = {
     INVALID_PASSWORD: "Questa password non è corretta.",
   },
   account: {
+    addEmail: "Aggiungi un indirizzo e-mail",
+    addEmailHint:
+      "Se questo indirizzo può essere usato, invieremo un link di conferma. Aprilo e torna qui.",
+    sendEmailVerification: "Invia conferma",
+    emailVerificationSent:
+      "Se questo indirizzo può essere usato, un link di conferma è in arrivo. Aprilo e torna qui.",
+    addPasswordByEmail: "Aggiungi una password via e-mail",
+    passwordEmailSent:
+      "Se questo indirizzo può ricevere e-mail, un link per la password è in arrivo.",
     devices: "Altri dispositivi",
     devicesLede:
       "Ancora connesso dove non serve più? Questo chiude ogni sessione tranne questa.",
@@ -683,7 +716,7 @@ const it: AuthLabels = {
       "Non è stato aggiunto: apre già un altro account qui. Esca, acceda con quello ed elimini prima quell'account se non serve più.",
     linkFailed: "Non è stato aggiunto. Nulla è cambiato; può riprovare.",
     profile: "Profilo",
-    noEmail: "nessuna — aggiungi un accesso con password per usare l'e-mail",
+    noEmail: "Non aggiunta",
     unverified: "non ancora confermato",
     role: "Ruolo",
     roles: {
@@ -875,6 +908,15 @@ const rm: AuthLabels = {
     INVALID_PASSWORD: "Quest pled-clav n'è betg correct.",
   },
   account: {
+    addEmail: "Agiuntar ina adressa dad e-mail",
+    addEmailHint:
+      "Sche questa adressa po vegnir duvrada, tramettain nus ina colliaziun da conferma. Avra ella e returna qua.",
+    sendEmailVerification: "Trametter conferma",
+    emailVerificationSent:
+      "Sche questa adressa po vegnir duvrada, è ina colliaziun da conferma sin via. Avra ella e returna qua.",
+    addPasswordByEmail: "Agiuntar in pled-clav per e-mail",
+    passwordEmailSent:
+      "Sche questa adressa po retschaiver e-mails, è ina colliaziun per il pled-clav sin via.",
     devices: "Auters apparats",
     devicesLede:
       "Anc annunzià insanua nua che Vus na duvrais betg pli? Quai finescha mintga sesida danor questa.",
@@ -885,7 +927,7 @@ const rm: AuthLabels = {
     linkFailed:
       "Betg agiuntà. Nagut è midà; Vus pudais empruvar anc ina giada.",
     profile: "Profil",
-    noEmail: "nagina — agiuntai in'annunzia cun pled-clav per utilisar e-mail",
+    noEmail: "Betg agiuntada",
     unverified: "anc betg confermà",
     role: "Rolla",
     roles: {
@@ -1071,6 +1113,15 @@ const ru: AuthLabels = {
     INVALID_PASSWORD: "Пароль неверный.",
   },
   account: {
+    addEmail: "Добавить адрес электронной почты",
+    addEmailHint:
+      "Если этот адрес можно использовать, мы отправим ссылку для подтверждения. Откройте её и вернитесь сюда.",
+    sendEmailVerification: "Отправить подтверждение",
+    emailVerificationSent:
+      "Если этот адрес можно использовать, ссылка для подтверждения уже в пути. Откройте её и вернитесь сюда.",
+    addPasswordByEmail: "Добавить пароль по электронной почте",
+    passwordEmailSent:
+      "Если этот адрес может получать письма, ссылка для создания пароля уже в пути.",
     devices: "Другие устройства",
     devicesLede:
       "Вход остался там, где он больше не нужен? Здесь можно завершить все сеансы, кроме этого.",
@@ -1081,7 +1132,7 @@ const ru: AuthLabels = {
     linkFailed:
       "Не добавлено. Ничего не изменилось; можно попробовать ещё раз.",
     profile: "Профиль",
-    noEmail: "нет — добавьте вход по паролю, чтобы использовать e-mail",
+    noEmail: "Не добавлен",
     unverified: "ещё не подтверждён",
     role: "Роль",
     roles: {
@@ -1273,6 +1324,15 @@ const es: AuthLabels = {
       "Su contraseña se ha cambiado. Inicie sesión con la nueva contraseña.",
   },
   account: {
+    addEmail: "Añadir una dirección de correo",
+    addEmailHint:
+      "Si se puede usar esta dirección, enviaremos un enlace de confirmación. Ábralo y vuelva aquí.",
+    sendEmailVerification: "Enviar confirmación",
+    emailVerificationSent:
+      "Si se puede usar esta dirección, el enlace de confirmación está en camino. Ábralo y vuelva aquí.",
+    addPasswordByEmail: "Añadir una contraseña por correo",
+    passwordEmailSent:
+      "Si esta dirección puede recibir correo, el enlace para la contraseña está en camino.",
     devices: "Otros dispositivos",
     devicesLede:
       "¿Sigue con la sesión abierta donde ya no la necesita? Esto cierra todas las sesiones menos esta.",
@@ -1283,7 +1343,7 @@ const es: AuthLabels = {
     linkFailed:
       "No se ha añadido. No ha cambiado nada; puede intentarlo de nuevo.",
     profile: "Perfil",
-    noEmail: "ninguno: añada un acceso con contraseña para usar el correo",
+    noEmail: "No añadido",
     unverified: "aún sin confirmar",
     role: "Función",
     roles: {
@@ -1467,6 +1527,15 @@ const pt: AuthLabels = {
     INVALID_PASSWORD: "Essa senha não está certa.",
   },
   account: {
+    addEmail: "Adicionar um endereço de e-mail",
+    addEmailHint:
+      "Se este endereço puder ser usado, enviaremos um link de confirmação. Abra-o e volte aqui.",
+    sendEmailVerification: "Enviar confirmação",
+    emailVerificationSent:
+      "Se este endereço puder ser usado, um link de confirmação está a caminho. Abra-o e volte aqui.",
+    addPasswordByEmail: "Adicionar uma senha por e-mail",
+    passwordEmailSent:
+      "Se este endereço puder receber mensagens, um link para a senha está a caminho.",
     devices: "Outros dispositivos",
     devicesLede:
       "Ainda conectado onde não precisa mais? Isto encerra todas as sessões, menos esta.",
@@ -1476,7 +1545,7 @@ const pt: AuthLabels = {
       "Não foi adicionado: já abre outra conta aqui. Saia, entre com ele e exclua antes aquela conta, se não precisar mais dela.",
     linkFailed: "Não foi adicionado. Nada mudou; você pode tentar de novo.",
     profile: "Perfil",
-    noEmail: "nenhum: adicione um acesso com senha para usar o e-mail",
+    noEmail: "Não adicionado",
     unverified: "ainda não confirmado",
     role: "Função",
     roles: {

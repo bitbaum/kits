@@ -188,3 +188,64 @@ test("a session older than 15 minutes is asked to confirm, and a big picture is 
   const kept = await pg.query(`select image from users`);
   assert.equal(kept.rows[0].image, small);
 });
+
+test("a provider-first account is offered a verified email and then a password link", () => {
+  const offered = signInMethods({ NODE_ENV: "production" }, true);
+  const withEmail = {
+    ...client,
+    changeEmail: async () => ({}),
+    requestPasswordReset: async () => ({}),
+  };
+  const panel = (user, linked, accountClient = withEmail) =>
+    renderToStaticMarkup(
+      createElement(AccountPanel, {
+        client: accountClient,
+        methods: offered,
+        user: {
+          name: "",
+          emailVerified: false,
+          role: "customer",
+          twoFactorEnabled: false,
+          ...user,
+        },
+        linked,
+        accountPath: "/account",
+        homePath: "/",
+      }),
+    );
+  const providerOnly = panel({ email: null }, ["orangecat"]);
+  assert.match(providerOnly, /Add an email address/);
+  assert.match(providerOnly, /Send confirmation/);
+  assert.doesNotMatch(providerOnly, /Add a password by email/);
+  const emailAdded = panel({ email: "owner@example.test" }, ["orangecat"]);
+  assert.match(emailAdded, /Add a password by email/);
+  const passwordAlreadySet = panel({ email: "owner@example.test" }, [
+    "credential",
+  ]);
+  assert.doesNotMatch(passwordAlreadySet, /Add a password by email/);
+  assert.doesNotMatch(
+    panel({ email: null }, ["orangecat"], client),
+    /Add an email address/,
+  );
+  const noMail = renderToStaticMarkup(
+    createElement(AccountPanel, {
+      client: withEmail,
+      methods: signInMethods({ NODE_ENV: "development" }, false),
+      user: {
+        name: "",
+        email: null,
+        emailVerified: false,
+        role: "customer",
+        twoFactorEnabled: false,
+      },
+      linked: ["orangecat"],
+      accountPath: "/account",
+      homePath: "/",
+    }),
+  );
+  assert.doesNotMatch(
+    noMail,
+    /Add an email address/,
+    "development magic links do not imply change-email mail is configured",
+  );
+});

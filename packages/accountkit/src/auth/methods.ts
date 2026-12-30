@@ -138,6 +138,8 @@ export function lightningOn(env: Env): boolean {
 export interface SignInMethods {
   /** Recovery needs a real sender; absent on older capability objects. */
   passwordReset?: boolean;
+  /** Adding or changing an email address needs configured account mail. */
+  emailChange?: boolean;
   password: boolean;
   passkey: boolean;
   twoFactor: boolean;
@@ -322,6 +324,7 @@ export function signInMethods(
     null;
   return {
     passwordReset: mailConfigured && passwords,
+    emailChange: mailConfigured,
     password: passwords,
     passkey: true,
     twoFactor: true,

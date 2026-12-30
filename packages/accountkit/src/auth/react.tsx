@@ -95,6 +95,8 @@ export interface AuthClientLike extends PasswordRecoveryClient {
   signOut(): Result;
   sendVerificationEmail(input: { email: string; callbackURL?: string }): Result;
   updateUser(input: { name?: string; image?: string | null }): Result;
+  /** Verify a deliverable address before adding it to a provider-first account. */
+  changeEmail?(input: { newEmail: string; callbackURL?: string }): Result;
   deleteUser(input: { password?: string }): Result;
   /** Ends every other session of this person (better-auth has it built in). */
   revokeOtherSessions?(): Result;
@@ -1394,6 +1396,9 @@ export function AccountPanel({
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState(user.name);
   const [saved, setSaved] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [emailConfirmationSent, setEmailConfirmationSent] = useState(false);
+  const [passwordLinkSent, setPasswordLinkSent] = useState(false);
   const [passkeys, setPasskeys] = useState<Passkey[] | null>(null);
   const [totp, setTotp] = useState<{
     uri: string;
@@ -1502,6 +1507,42 @@ export function AccountPanel({
     if (e) return fail("profile", e);
     setSaved(true);
     setBusy(false);
+  }
+
+  async function addEmail() {
+    if (!client.changeEmail) return;
+    setEmailConfirmationSent(false);
+    begin();
+    try {
+      const { error } = await client.changeEmail({
+        newEmail: newEmail.trim(),
+        callbackURL: accountPath,
+      });
+      if (error) return fail("methods", error, () => void addEmail());
+      setEmailConfirmationSent(true);
+      setBusy(false);
+    } catch {
+      setProblem({ at: "methods", text: labels.errors.unavailable });
+      setBusy(false);
+    }
+  }
+
+  async function addPasswordByEmail() {
+    if (!user.email || !client.requestPasswordReset) return;
+    setPasswordLinkSent(false);
+    begin();
+    try {
+      const { error } = await client.requestPasswordReset({
+        email: user.email,
+        redirectTo: signInPath,
+      });
+      if (error) return fail("methods", error);
+      setPasswordLinkSent(true);
+      setBusy(false);
+    } catch {
+      setProblem({ at: "methods", text: labels.errors.unavailable });
+      setBusy(false);
+    }
   }
 
   async function addPasskey() {
@@ -1761,6 +1802,73 @@ export function AccountPanel({
             </ul>
           )}
           {answer("methods")}
+          {linking &&
+            methods.emailChange &&
+            !user.email &&
+            client.changeEmail && (
+              <form
+                className={c.stack}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void addEmail();
+                }}
+              >
+                <p className={c.hint}>
+                  {a.addEmailHint ?? DEFAULT_AUTH_LABELS.account.addEmailHint}
+                </p>
+                <div className={c.field}>
+                  <label className={c.label} htmlFor="acct-new-email">
+                    {a.addEmail ?? DEFAULT_AUTH_LABELS.account.addEmail}
+                  </label>
+                  <input
+                    id="acct-new-email"
+                    className={c.input}
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={newEmail}
+                    onChange={(event) => {
+                      setNewEmail(event.target.value);
+                      setEmailConfirmationSent(false);
+                    }}
+                  />
+                </div>
+                <button type="submit" className={c.buttonQuiet} disabled={busy}>
+                  {a.sendEmailVerification ??
+                    DEFAULT_AUTH_LABELS.account.sendEmailVerification}
+                </button>
+                {emailConfirmationSent && (
+                  <p role="status" className={c.hint}>
+                    {a.emailVerificationSent ??
+                      DEFAULT_AUTH_LABELS.account.emailVerificationSent}
+                  </p>
+                )}
+              </form>
+            )}
+          {linking &&
+            methods.password &&
+            methods.passwordReset &&
+            user.email &&
+            !linked.includes("credential") &&
+            client.requestPasswordReset && (
+              <div className={c.stack}>
+                <button
+                  type="button"
+                  className={c.buttonQuiet}
+                  disabled={busy}
+                  onClick={() => void addPasswordByEmail()}
+                >
+                  {a.addPasswordByEmail ??
+                    DEFAULT_AUTH_LABELS.account.addPasswordByEmail}
+                </button>
+                {passwordLinkSent && (
+                  <p role="status" className={c.hint}>
+                    {a.passwordEmailSent ??
+                      DEFAULT_AUTH_LABELS.account.passwordEmailSent}
+                  </p>
+                )}
+              </div>
+            )}
           <div className={c.stack}>
             {(linking ? toLink : []).map((way) => {
               const mark = knownProviderId(way.hint ?? way.name);
