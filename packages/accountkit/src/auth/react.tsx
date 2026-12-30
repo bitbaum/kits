@@ -82,7 +82,9 @@ export interface AuthClientLike extends PasswordRecoveryClient {
     }): Result<object>;
     /** better-auth's emailOTPClient (in authClientPlugins): the code from the link's email. */
     emailOtp?(input: { email: string; otp: string }): Result<object>;
-    passkey(): Promise<{ error?: AuthError } | undefined | null>;
+    passkey(input?: {
+      autoFill?: boolean;
+    }): Promise<{ data?: unknown; error?: AuthError } | undefined | null>;
   };
   signUp: {
     email(input: {
@@ -111,6 +113,14 @@ export interface AuthClientLike extends PasswordRecoveryClient {
   /** Which provider is behind each linked way (authClientPlugins has it). */
   ways?: {
     list(): Result<{ ways: AccountWay[] }>;
+  };
+  /** Opt-in clear sign-in guidance (authClientPlugins has it; server mounts it only when `identify: "clear"`). */
+  account?: {
+    identify(input: { email: string }): Result<{
+      exists: boolean;
+      hasPassword: boolean;
+      hasProvider: boolean;
+    }>;
   };
   twoFactor: {
     verifyTotp(input: { code: string; trustDevice?: boolean }): Result;
@@ -588,6 +598,44 @@ export function SignInForm({
   };
   const done = () => window.location.assign(next);
 
+  // Passkey Conditional UI (autofill right from the email field): silent when
+  // unavailable or dismissed, and completes sign-in immediately when picked.
+  useEffect(() => {
+    if (step !== "start" || !methods.passkey || recovery) return;
+    if (typeof client.signIn?.passkey !== "function") return;
+    if (
+      typeof PublicKeyCredential === "undefined" ||
+      typeof PublicKeyCredential.isConditionalMediationAvailable !== "function"
+    )
+      return;
+    let active = true;
+    void PublicKeyCredential.isConditionalMediationAvailable()
+      .then((available) => {
+        if (!active || !available) return;
+        return client.signIn.passkey({ autoFill: true });
+      })
+      .then((result) => {
+        if (!active || !result || result.error || !result.data) return;
+        if (typeof result.data !== "object" || result.data === null) return;
+        if (
+          "twoFactorRedirect" in result.data &&
+          result.data.twoFactorRedirect
+        ) {
+          setStep("twoFactor");
+          return;
+        }
+        if ("user" in result.data || "session" in result.data) {
+          window.location.assign(next);
+        }
+      })
+      .catch(() => {
+        /* user ignored or cancelled conditional prompt */
+      });
+    return () => {
+      active = false;
+    };
+  }, [step, methods.passkey, recovery, client, next]);
+
   async function withPassword(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -597,7 +645,31 @@ export function SignInForm({
       password,
       callbackURL: next,
     });
-    if (e) return fail(e);
+    if (e) {
+      if (e.code === "INVALID_EMAIL_OR_PASSWORD" && client.account?.identify) {
+        try {
+          const looked = await client.account.identify({ email });
+          if (looked?.data && !looked.error) {
+            const info = looked.data;
+            const msg = !info.exists
+              ? (labels.errors.notRegistered ??
+                DEFAULT_AUTH_LABELS.errors.notRegistered!)
+              : !info.hasPassword
+                ? (labels.errors.noPasswordSet ??
+                  DEFAULT_AUTH_LABELS.errors.noPasswordSet!)
+                : (labels.errors.wrongPassword ??
+                  DEFAULT_AUTH_LABELS.errors.wrongPassword!);
+            setError(msg);
+            setUnverified(false);
+            setBusy(false);
+            return;
+          }
+        } catch {
+          /* strict mode or unavailable: fall through to standard error */
+        }
+      }
+      return fail(e);
+    }
     if (
       data &&
       typeof data === "object" &&

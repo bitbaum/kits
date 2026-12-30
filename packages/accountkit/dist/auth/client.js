@@ -41,6 +41,20 @@ export function waysClient() {
         }),
     };
 }
+/** Opt-in clear sign-in guidance (./identify), for SignInForm when `identify: "clear"`. */
+export function identifyClient() {
+    return {
+        id: "accountkit-identify",
+        getActions: ($fetch) => ({
+            account: {
+                identify: (input) => $fetch("/account/identify", {
+                    method: "POST",
+                    body: input,
+                }),
+            },
+        }),
+    };
+}
 export function authClientPlugins() {
     return [
         twoFactorClient(),
@@ -49,6 +63,7 @@ export function authClientPlugins() {
         emailOTPClient(),
         lightningClient(),
         waysClient(),
+        identifyClient(),
     ];
 }
 //# sourceMappingURL=client.js.map

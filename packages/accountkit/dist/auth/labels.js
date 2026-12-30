@@ -112,10 +112,19 @@ export const DEFAULT_AUTH_LABELS = {
         INVALID_TWO_FACTOR_CODE: "That code is not right, or it has expired. Try the newest one.",
         SESSION_EXPIRED: "For your safety, sign in again before changing this.",
         INVALID_PASSWORD: "That password is not right.",
+        notRegistered: "There is no account with that address yet. Create one, or check the spelling.",
+        noPasswordSet: "This account has no password set. Sign in with a link, passkey or connected provider.",
+        wrongPassword: "That password did not match. Try again, or sign in with a link instead.",
     },
     account: {
         profile: "Profile",
-        noEmail: "none — add a password sign-in to use email",
+        noEmail: "not added",
+        addEmail: "Add an email address",
+        addEmailHint: "If this address can be used, we’ll send a confirmation link. Open it, then return here.",
+        sendEmailVerification: "Send confirmation",
+        emailVerificationSent: "If this address can be used, a confirmation link is on its way. Open it, then return here.",
+        addPasswordByEmail: "Add a password by email",
+        passwordEmailSent: "If this address can receive mail, a password link is on its way.",
         unverified: "not confirmed yet",
         role: "Role",
         roles: {
@@ -199,7 +208,8 @@ export function authErrorText(labels, error) {
     if (error.code && CODE_ALIASES.has(error.code))
         return labels.errors.INVALID_CODE;
     if (error.code && KNOWN.has(error.code)) {
-        return labels.errors[error.code];
+        return (labels.errors[error.code] ??
+            labels.errors.generic);
     }
     return labels.errors.generic;
 }

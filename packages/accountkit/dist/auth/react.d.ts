@@ -56,7 +56,10 @@ export interface AuthClientLike extends PasswordRecoveryClient {
             email: string;
             otp: string;
         }): Result<object>;
-        passkey(): Promise<{
+        passkey(input?: {
+            autoFill?: boolean;
+        }): Promise<{
+            data?: unknown;
             error?: AuthError;
         } | undefined | null>;
     };
@@ -77,6 +80,11 @@ export interface AuthClientLike extends PasswordRecoveryClient {
         name?: string;
         image?: string | null;
     }): Result;
+    /** Verify a deliverable address before adding it to a provider-first account. */
+    changeEmail?(input: {
+        newEmail: string;
+        callbackURL?: string;
+    }): Result;
     deleteUser(input: {
         password?: string;
     }): Result;
@@ -94,6 +102,16 @@ export interface AuthClientLike extends PasswordRecoveryClient {
     ways?: {
         list(): Result<{
             ways: AccountWay[];
+        }>;
+    };
+    /** Opt-in clear sign-in guidance (authClientPlugins has it; server mounts it only when `identify: "clear"`). */
+    account?: {
+        identify(input: {
+            email: string;
+        }): Result<{
+            exists: boolean;
+            hasPassword: boolean;
+            hasProvider: boolean;
         }>;
     };
     twoFactor: {

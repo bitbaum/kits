@@ -4,6 +4,27 @@ This maintained file was started on 2026-10-27. The entries below were
 reconstructed from the linked published releases; they are retrospective
 records, not claims that this file existed at release time.
 
+## 0.49.0 — 2026-12-30
+
+- New: `@bitbaum/accountkit/heteronyms` and `createHeteronymTables()` in
+  `@bitbaum/accountkit/auth/schema`: circles of full, independent identities
+  (`life_<uuid>`) under one keeper, with session switching, D6a permanent
+  independence (`markIndependent`), D6 circle-wide sign-out (`signOutCircle`),
+  D9 atomic SHA-256 handovers (`offerHandover`, `peekHandover`,
+  `acceptHandover`), honest `sameKeeper` disclosure, `toAccountTargets` for
+  `AccountMenu`, Morulia-compatible `pairwiseSubject`, and per-scope
+  `personTag` nullifiers.
+- New: Passkey Conditional UI (`autoFill: true`) in `SignInForm` when the
+  browser supports conditional mediation.
+- New: opt-in clear sign-in guidance (`identify: "clear"` on
+  `createAuthInstance` / `createAuthRuntime`, default `"strict"`): rate-limited
+  `POST /api/auth/account/identify` returning booleans only, with translated
+  guidance across all shipped languages when an address is unregistered or has
+  no password set.
+- New: step-up freshness helpers (`isFreshSession`, `sessionAgeMs`,
+  `requireFreshSession`, `FreshAuthRequiredError`) exported from
+  `@bitbaum/accountkit/auth`.
+
 ## 0.48.3 — 2026-12-30
 
 - Restore explicit linking of configured OrangeCat and shared sign-in identities.

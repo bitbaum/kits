@@ -28,3 +28,12 @@ export {
   type ClaimError,
   type ClaimResult,
 } from "./claim-errors.js";
+export {
+  DEFAULT_FRESH_AUTH_MS,
+  FreshAuthRequiredError,
+  isFreshSession,
+  requireFreshSession,
+  sessionAgeMs,
+  type SessionFreshnessInput,
+} from "./freshness.js";
+export type { IdentifyResult } from "./identify.js";

@@ -166,13 +166,19 @@ export function resetSigninProviders() {
 export function signInMethods(env, mailConfigured, options = {}) {
     const development = env.NODE_ENV === "development";
     const passwords = options.passwords !== false;
+    const hidden = (options.hiddenProviders ?? [])
+        .map((name) => name.trim().toLowerCase())
+        .filter(Boolean);
     const names = signinBroker(env) === null
         ? null
         : options.signinProviders
             ? [...options.signinProviders]
             : knownSigninProviders(env);
+    const visible = names?.filter((name) => !hidden.includes(name.trim().toLowerCase())) ??
+        null;
     return {
         passwordReset: mailConfigured && passwords,
+        emailChange: mailConfigured,
         password: passwords,
         passkey: true,
         twoFactor: true,
@@ -182,11 +188,13 @@ export function signInMethods(env, mailConfigured, options = {}) {
         verifyEmail: passwords &&
             mailConfigured &&
             options.emailConfirmation === "before-sign-in",
-        signin: (names?.length ?? 0) > 0,
-        signinProviders: names ?? [],
+        signin: (visible?.length ?? 0) > 0,
+        signinProviders: visible ?? [],
+        ...(hidden.length ? { hiddenProviders: hidden } : {}),
         orangecat: orangecatOidc(env) !== null,
         lightning: lightningOn(env),
-        github: productGithubApp(env, options.githubSignIn) !== null,
+        github: !hidden.includes("github") &&
+            productGithubApp(env, options.githubSignIn) !== null,
     };
 }
 /**

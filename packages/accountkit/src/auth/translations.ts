@@ -158,6 +158,12 @@ const de = {
     SESSION_EXPIRED:
       "Melden Sie sich zur Sicherheit erneut an, bevor Sie das ändern.",
     INVALID_PASSWORD: "Dieses Passwort stimmt nicht.",
+    notRegistered:
+      "Mit dieser Adresse gibt es noch kein Konto. Erstellen Sie eines oder prüfen Sie die Schreibweise.",
+    noPasswordSet:
+      "Für dieses Konto ist kein Passwort gesetzt. Melden Sie sich mit einem Link, einem Passkey oder einem verbundenen Anbieter an.",
+    wrongPassword:
+      "Das Passwort stimmt nicht. Versuchen Sie es noch einmal oder melden Sie sich mit einem Link an.",
   },
   account: {
     addEmail: "E-Mail-Adresse hinzufügen",
@@ -314,6 +320,12 @@ const deInformal: AuthLabels = {
       "Dieser Code stimmt nicht oder ist abgelaufen. Nimm den neuesten.",
     SESSION_EXPIRED:
       "Melde dich zur Sicherheit erneut an, bevor du das änderst.",
+    notRegistered:
+      "Mit dieser Adresse gibt es noch kein Konto. Erstelle eines oder prüfe die Schreibweise.",
+    noPasswordSet:
+      "Für dieses Konto ist kein Passwort gesetzt. Melde dich mit einem Link, einem Passkey oder einem verbundenen Anbieter an.",
+    wrongPassword:
+      "Das Passwort stimmt nicht. Versuche es noch einmal oder melde dich mit einem Link an.",
   },
   account: {
     ...de.account,
@@ -490,6 +502,12 @@ const fr: AuthLabels = {
       "Ce code n'est pas bon ou a expiré. Essayez le plus récent.",
     SESSION_EXPIRED: "Par sécurité, reconnectez-vous avant de modifier ceci.",
     INVALID_PASSWORD: "Ce mot de passe n'est pas bon.",
+    notRegistered:
+      "Aucun compte n'existe encore avec cette adresse. Créez-en un ou vérifiez l'orthographe.",
+    noPasswordSet:
+      "Ce compte n'a pas de mot de passe. Connectez-vous avec un lien, une clé d'accès ou un service lié.",
+    wrongPassword:
+      "Ce mot de passe ne correspond pas. Réessayez ou connectez-vous avec un lien.",
   },
   account: {
     addEmail: "Ajouter une adresse e-mail",
@@ -696,6 +714,11 @@ const it: AuthLabels = {
     SESSION_EXPIRED:
       "Per sicurezza, accedi di nuovo prima di modificare questo.",
     INVALID_PASSWORD: "Questa password non è corretta.",
+    notRegistered:
+      "Non esiste ancora un account con questo indirizzo. Creane uno o controlla come è scritto.",
+    noPasswordSet:
+      "Questo account non ha una password impostata. Accedi con un link, una passkey o un servizio collegato.",
+    wrongPassword: "La password non corrisponde. Riprova o accedi con un link.",
   },
   account: {
     addEmail: "Aggiungi un indirizzo e-mail",
@@ -906,6 +929,12 @@ const rm: AuthLabels = {
     SESSION_EXPIRED:
       "Per segirezza, s'annunziai danovamain avant che midar quai.",
     INVALID_PASSWORD: "Quest pled-clav n'è betg correct.",
+    notRegistered:
+      "I na dat anc nagin conto cun questa adressa. Creai in u controllai la scrittira.",
+    noPasswordSet:
+      "Quest conto n'ha nagin pled-clav. S'annunziai cun ina colliaziun, ina passkey u in purschider collià.",
+    wrongPassword:
+      "Il pled-clav na correspunda betg. Empruvai danovamain u s'annunziai cun ina colliaziun.",
   },
   account: {
     addEmail: "Agiuntar ina adressa dad e-mail",
@@ -1111,6 +1140,12 @@ const ru: AuthLabels = {
       "Код неверный или устарел. Попробуйте самый новый.",
     SESSION_EXPIRED: "Для безопасности войдите снова, прежде чем это менять.",
     INVALID_PASSWORD: "Пароль неверный.",
+    notRegistered:
+      "Аккаунта с таким адресом пока нет. Создайте новый или проверьте адрес.",
+    noPasswordSet:
+      "Для этого аккаунта пароль не задан. Войдите по ссылке, с помощью ключа доступа или связанного сервиса.",
+    wrongPassword:
+      "Пароль не подошёл. Попробуйте ещё раз или войдите по ссылке.",
   },
   account: {
     addEmail: "Добавить адрес электронной почты",
@@ -1312,6 +1347,12 @@ const es: AuthLabels = {
     SESSION_EXPIRED:
       "Por su seguridad, inicie sesión de nuevo antes de cambiar esto.",
     INVALID_PASSWORD: "Esa contraseña no es correcta.",
+    notRegistered:
+      "Todavía no hay ninguna cuenta con esa dirección. Cree una o revise cómo está escrita.",
+    noPasswordSet:
+      "Esta cuenta no tiene contraseña. Inicie sesión con un enlace, una llave de acceso o un servicio vinculado.",
+    wrongPassword:
+      "Esa contraseña no coincide. Inténtelo de nuevo o inicie sesión con un enlace.",
   },
   recovery: {
     forgot: "¿Ha olvidado su contraseña?",
@@ -1525,6 +1566,12 @@ const pt: AuthLabels = {
       "Esse código não está certo ou expirou. Tente o mais recente.",
     SESSION_EXPIRED: "Por segurança, entre de novo antes de mudar isto.",
     INVALID_PASSWORD: "Essa senha não está certa.",
+    notRegistered:
+      "Ainda não existe uma conta com este endereço. Crie uma ou confira a escrita.",
+    noPasswordSet:
+      "Esta conta não tem senha definida. Entre com um link, uma chave de acesso ou um serviço conectado.",
+    wrongPassword:
+      "Essa senha não combinou. Tente de novo ou entre com um link.",
   },
   account: {
     addEmail: "Adicionar um endereço de e-mail",

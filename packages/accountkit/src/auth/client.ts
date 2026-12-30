@@ -74,6 +74,26 @@ export function waysClient() {
   };
 }
 
+/** Opt-in clear sign-in guidance (./identify), for SignInForm when `identify: "clear"`. */
+export function identifyClient() {
+  return {
+    id: "accountkit-identify",
+    getActions: ($fetch: PluginFetch) => ({
+      account: {
+        identify: (input: { email: string }) =>
+          $fetch("/account/identify", {
+            method: "POST",
+            body: input,
+          }) as Fetched<{
+            exists: boolean;
+            hasPassword: boolean;
+            hasProvider: boolean;
+          }>,
+      },
+    }),
+  };
+}
+
 export function authClientPlugins(): [
   ReturnType<typeof twoFactorClient>,
   ReturnType<typeof passkeyClient>,
@@ -81,6 +101,7 @@ export function authClientPlugins(): [
   ReturnType<typeof emailOTPClient>,
   ReturnType<typeof lightningClient>,
   ReturnType<typeof waysClient>,
+  ReturnType<typeof identifyClient>,
 ] {
   return [
     twoFactorClient(),
@@ -89,5 +110,6 @@ export function authClientPlugins(): [
     emailOTPClient(),
     lightningClient(),
     waysClient(),
+    identifyClient(),
   ];
 }

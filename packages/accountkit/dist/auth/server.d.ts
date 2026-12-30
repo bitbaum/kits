@@ -156,6 +156,15 @@ export interface CreateAuthOptions {
      * `signInMethods(env, mail, { passwords })` so the forms ask for no password.
      */
     passwords?: boolean;
+    /**
+     * Whether failed password sign-in may inspect the address (`POST /account/identify`)
+     * to tell a person clearly that no account exists yet or no password is set.
+     * Default: `"strict"` (route returns 404, no account-existence signal).
+     * Consumer products set `"clear"` so people are not trapped guessing passwords
+     * for unregistered or provider-first addresses; the endpoint is rate-limited
+     * in the credential bucket and returns booleans only.
+     */
+    identify?: "strict" | "clear";
 }
 /**
  * The `providerId` onAccountCreated receives for a person created without a

@@ -627,3 +627,46 @@ rule is stricter, for example staff on 8 hours.
 A used password-reset link verifies the address it was sent to, unless the
 account's address changed after it was sent. Recovery therefore leaves an
 imported or invited account with a usable sign-in when mail is configured.
+
+## Heteronyms (`@bitbaum/accountkit/heteronyms`)
+
+One keeper may hold several full, independent identities ("heteronyms" / lives,
+`life_<uuid>`) under one login, each a separate `users` row on an unreachable
+`.invalid` address. Add the two tables beside `authSchema` when a product
+enables circles of identities:
+
+```ts
+export * from "@bitbaum/accountkit/auth/schema";
+import { createHeteronymTables } from "@bitbaum/accountkit/auth/schema";
+export const { identityLinks, identityHandovers } = createHeteronymTables();
+```
+
+`createHeteronyms({ run, tables?, maxIdentities?, handoverTtlMs? })` provides
+`create`, `circleOf`, `canSwitch`, `switchSession`, `sameKeeper`,
+`markIndependent` (D6a permanent isolation once an identity gets its own
+login), `signOutCircle` (D6), `deleteIdentity`, and single-use SHA-256
+handovers (`offerHandover`, `peekHandover`, `cancelHandover`, `acceptHandover`,
+cutting the link and stripping prior sessions/accounts before setting the
+recipient's address). `toAccountTargets(circle, waiting)` maps a circle straight
+into `AccountMenu`'s `accounts` prop.
+
+Cryptographic proofs without a master number:
+- `pairwiseSubject({ secret, sector, userId, lifeId? })` matches Morulia's
+  HMAC-SHA256 derivation byte-for-byte.
+- `personTag({ secret, holderUserId, scope })` derives an unlinkable per-scope
+  nullifier for one-keeper-one-vote governance without revealing identity.
+
+## Clear sign-in guidance, Passkey Conditional UI and step-up freshness
+
+- **Passkey Conditional UI:** `SignInForm` calls `client.signIn.passkey({ autoFill: true })`
+  when `methods.passkey` is on and the browser supports conditional mediation,
+  so synced passkeys appear directly from the email field.
+- **Clear sign-in guidance (`identify: "clear"`):** opt-in on
+  `createAuthInstance` / `createAuthRuntime` (default `"strict"` returns 404).
+  Mounts a credential-rate-limited `POST /api/auth/account/identify` returning
+  booleans only (`exists`, `hasPassword`, `hasProvider`), so `SignInForm` can
+  tell a person whether an address is not registered yet, has no password set,
+  or had a mismatched password.
+- **Step-up freshness (`@bitbaum/accountkit/auth`):** `isFreshSession`,
+  `sessionAgeMs` and `requireFreshSession` (`FreshAuthRequiredError`) enforce
+  the 15-minute fresh-auth window on sensitive actions.
