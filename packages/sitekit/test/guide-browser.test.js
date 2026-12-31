@@ -233,3 +233,17 @@ test('it can be stepped through by hand, back too, and stands still when paused'
   await line(0);
   assert.equal(await film.getAttribute('data-mode'), 'hold');
 });
+
+test('somebody who comes back every day is not offered what they closed', async () => {
+  const { page, film } = await open(390);
+  await page.goto(`${ORIGIN}/?remember`);
+  await film.getByRole('button', { name: 'I would rather look around' }).click();
+  const tomorrow = await page.context().newPage();
+  tomorrow.setDefaultTimeout(8000);
+  await tomorrow.goto(`${ORIGIN}/?remember`);
+  await tomorrow.getByText('Something else 1', { exact: true }).waitFor();
+  assert.equal(await tomorrow.getByTestId('guide').count(), 0);
+  // A demo that does not ask for it offers its walkthrough in every new tab.
+  await tomorrow.goto(`${ORIGIN}/`);
+  await tomorrow.getByTestId('guide').waitFor();
+});

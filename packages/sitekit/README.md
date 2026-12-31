@@ -316,5 +316,8 @@ export const GUIDES = {
 - On the website: `<GuideSteps guide words picture />`.
 - The voice: `MODEL=voice.onnx sitekit-guide-voice src/guides.ts public/voice`.
   Without `MODEL` it only writes `cues.json`, when each sentence is said.
+- For people who come back every day: `remember`, so a walkthrough they closed or
+  finished is not offered again. `openGuide(id)` on a «Show me around» button always
+  opens it.
 - Words in English, German and Russian: `words={GUIDE_WORDS.ru}`; replace any of them for your product's tone.
 - In a test: `expect(guideProblems(GUIDES, { marked, spoken })).toEqual([])`.
