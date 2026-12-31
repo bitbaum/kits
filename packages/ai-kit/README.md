@@ -600,6 +600,11 @@ Draw both with `<AiMarket accounts offers>` from `@bitbaum/chatkit/react`. Offer
 come in the order of what they cost; each names the page and the day it was read,
 and `staleOffers(Date.now())` lists those due to be read again.
 
+Reading again (fleet's `scripts/ci/ai-offers-age.mjs` says which page is due,
+45 days after its day): open the page as it is that day, compare every offer and
+every row of `PRICE_LIST` that names it, and only then move the day. A page has
+one day, and a test holds that. A model the page no longer lists leaves the list.
+
 #### "Does this key work, and what can it use?" — `ai-kit/byok-probe`
 
 ```ts
