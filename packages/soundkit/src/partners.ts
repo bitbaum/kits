@@ -11,7 +11,16 @@
  * what cannot is offered for afterwards.
  */
 import type { Track } from "./catalogue.js";
-import { beatsOf, comesAs, notesScore, rubOf, type BeatFit, type Comes, type Side } from "./fit.js";
+import {
+  beatsOf,
+  comesAs,
+  notesScore,
+  rubOf,
+  NOTES_MOST,
+  type BeatFit,
+  type Comes,
+  type Side,
+} from "./fit.js";
 import { beatIn, energyOf, soundDistance } from "./sound.js";
 
 /**
@@ -122,7 +131,7 @@ export function kinOf(a: Track, b: Track): number {
 /** The smallest move that lets two sets of notes agree. */
 function moved(a: readonly number[], b: readonly number[], shift: number) {
   let best = { up: 0, rub: 1, value: -Infinity };
-  for (let up = -3; up <= 3; up++) {
+  for (let up = -NOTES_MOST; up <= NOTES_MOST; up++) {
     const rub = rubOf(a, b, up - shift);
     const value = notesScore(rub) - 0.03 * Math.abs(up);
     if (value > best.value) best = { up, rub, value };

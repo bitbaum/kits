@@ -21,6 +21,13 @@ Three things from reading what large services have counted.
   times is news again after two days, up to twelve times (`WORN`) after six as
   before, and from then on after three weeks (`restDays`).
 
+**And the DJ moves a record's notes by one semitone at most** (`NOTES_MOST`; it was
+three). In 1,557 recorded DJ mixes 2.5 plays in 100 were moved to another key at all
+(Kim et al., ISMIR 2020). Counted on sets the DJ plays by itself (592 changes): before,
+22 of 434 changes with two records sounding were moved, 8 of them by three semitones;
+now 20 of 428, none by more than one. Where one semitone is not enough, `chooseNext`
+takes another record. `FitOptions.most` still lets a hand ask for more.
+
 ## 0.43.0 — 2026-12-31
 
 **The DJ does what real mixes show: it bends records less, and repeats the plain way over.**
