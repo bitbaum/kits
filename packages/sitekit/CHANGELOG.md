@@ -5,6 +5,11 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.20.0 — 2026-12-31
+
+- **`@bitbaum/sitekit/guide`: the walkthrough is a film of the real product.** `GuideFilm` replaces `GuideCard`. The page moves to the part each sentence is about (`shots`, one name for each sentence), a light glides there while the rest dims, and the words appear on half-transparent glass as they are said. It plays by itself, can be paused and stepped through, and gives way at the first touch of the page. The card covered what it talked about and stood still. Words `more`, `less`, `look` and `again` are gone; `play`, `pause` and `tryNow` are new. `points` are for the website's list only.
+- `sitekit-guide-voice` also writes `cues.json`, when each sentence begins; without `MODEL` it does only that, for recordings that exist. Without the file the timing is estimated.
+
 ## 0.19.0 — 2026-12-29
 
 - Add a `localeChoices` slot inside the masthead language disclosure, both in the menu sheet and in the desktop bar. Products can put a second language preference, such as a course language, alongside the interface language.

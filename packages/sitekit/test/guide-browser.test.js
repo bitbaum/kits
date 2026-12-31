@@ -1,4 +1,4 @@
-/* global window, document, getComputedStyle */
+/* global window, document */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -30,87 +30,154 @@ after(async () => {
   await browser?.close();
 });
 
-async function open(width) {
-  const context = await browser.newContext({ viewport: { width, height: 800 } });
+/** A silent recording of two and a half seconds, so that sound has a length. */
+function recording(seconds = 2.5, rate = 8000) {
+  const data = Buffer.alloc(seconds * rate * 2);
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0);
+  head.writeUInt32LE(36 + data.length, 4);
+  head.write('WAVEfmt ', 8);
+  head.writeUInt32LE(16, 16);
+  head.writeUInt16LE(1, 20);
+  head.writeUInt16LE(1, 22);
+  head.writeUInt32LE(rate, 24);
+  head.writeUInt32LE(rate * 2, 28);
+  head.writeUInt16LE(2, 32);
+  head.writeUInt16LE(16, 34);
+  head.write('data', 36);
+  head.writeUInt32LE(data.length, 40);
+  return Buffer.concat([head, data]);
+}
+
+async function open(width, options = {}) {
+  const context = await browser.newContext({ viewport: { width, height: 800 }, ...options });
   const voices = [];
   await context.route(`${ORIGIN}/**`, (route) => {
     const { pathname } = new URL(route.request().url());
     if (!pathname.startsWith('/voice/'))
       return route.fulfill({ contentType: 'text/html', body: html });
+    if (pathname.endsWith('/cues.json'))
+      return route.fulfill({ json: { 'coach-1': [0, 0.6, 1.6], 'coach-2': [0, 1] } });
     voices.push(pathname);
-    return route.fulfill({ status: 404, body: '' });
+    return route.fulfill({ contentType: 'audio/wav', body: recording() });
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(8000);
   await page.goto(`${ORIGIN}/`);
+  const film = page.getByTestId('guide');
   return {
     page,
     voices,
-    card: page.getByTestId('guide'),
-    press: (name) => page.getByRole('button', { name }).click(),
+    film,
+    light: page.locator('.sk-film-light'),
+    press: (name) => page.getByRole('button', { name, exact: true }).click(),
+    line: (n) => page.locator(`[data-testid=guide][data-line="${n}"]`).waitFor(),
   };
 }
 
+const PHOTOS = process.env.PHOTOS;
+const photo = (page, name) =>
+  PHOTOS ? page.screenshot({ path: `${PHOTOS}/${name}.png` }) : undefined;
+
+/** The light lies around the part and the words do not cover it. */
+async function lit(page, light, spot, what) {
+  const part = page.locator(`[data-guide~="${spot}"]`);
+  let boxes;
+  for (let i = 0; i < 100; i++) {
+    boxes = await Promise.all([
+      light.boundingBox(),
+      part.boundingBox(),
+      page.locator('.sk-film-glass').boundingBox(),
+    ]);
+    const [a, b, glass] = boxes;
+    if (
+      a &&
+      b &&
+      Math.abs(a.y + 8 - b.y) < 2 &&
+      Math.abs(a.height - 16 - b.height) < 2 &&
+      b.y >= 0 &&
+      b.y + b.height <= glass.y
+    )
+      return;
+    await page.waitForTimeout(40);
+  }
+  assert.fail(`${what}: the light is not on «${spot}» ${JSON.stringify(boxes)}`);
+}
+
 for (const width of [390, 1440]) {
-  test(`a guide from offer to end at ${width}`, async () => {
-    const { page, voices, card, press } = await open(width);
-    await card.getByText('Too much to remember?').waitFor();
+  test(`the film plays by itself, with its voice, at ${width}`, async () => {
+    const { page, voices, film, light, press, line } = await open(width);
+    await film.getByText('Too much to remember?').waitFor();
     assert.deepEqual(voices, [], 'nothing speaks before it is asked to');
-    // On a phone the page matters more: the card never takes much of it.
-    const slim = async (share, what) => {
-      const { height } = await card.boundingBox();
-      assert.ok(width > 1000 || height <= 800 * share, `${what} is ${Math.round(height)} high`);
-    };
-    await slim(0.28, 'the offer');
-    const small = await card
+    await photo(page, `offer-${width}`);
+    await press('With sound');
+    // Stand still on each line to look at it: the film itself does not wait.
+    await line(1);
+    await press('Pause');
+    await lit(page, light, 'why', 'the first sentence');
+    await page.waitForTimeout(600);
+    await photo(page, `line-1-${width}`);
+    const { height } = await page.locator('.sk-film-glass').boundingBox();
+    assert.ok(height <= 800 * 0.26, `the words are ${Math.round(height)} high`);
+    const small = await film
       .getByRole('button')
       .evaluateAll((all) =>
-        all
-          .filter((b) => b.getClientRects().length > 0 && b.getBoundingClientRect().height < 44)
-          .map((b) => b.textContent),
+        all.filter((b) => b.getBoundingClientRect().height < 44).map((b) => b.ariaLabel),
       );
     assert.deepEqual(small, []);
-    await press('With sound');
-    await card.getByText('See who waits').waitFor();
-    // Points stand open where there is room and wait folded on a phone.
-    assert.equal(await card.getByText('The oldest is on top').isVisible(), width > 1000);
-    await slim(0.28, 'a step');
-    if (width < 1000) {
-      await press('More');
-      await card.getByText('The oldest is on top').waitFor();
-      await card.getByText('Open one.').waitFor();
-      await press('Less');
-    }
-    assert.equal(await card.getByText('Open one.').isVisible(), width > 1000);
-    // The part it is about is ringed and not underneath the card.
-    const spot = page.locator('[data-guide="next"]');
-    await spot.waitFor();
-    assert.equal(await spot.evaluate((e) => getComputedStyle(e).outlineStyle), 'solid');
-    await page.waitForTimeout(100);
-    const [a, b] = [await spot.boundingBox(), await card.boundingBox()];
-    assert.ok(width > 1000 || a.y + a.height <= b.y, 'the card covers the part it points at');
-    await press('Next');
-    await card.getByText('Answer them').waitFor();
-    for (let i = 0; i < 50 && voices.length < 2; i++) await page.waitForTimeout(20);
-    assert.deepEqual(voices, ['/voice/coach-1.m4a', '/voice/coach-2.m4a']);
-    // Wander off, come back.
-    await press('Other');
-    await card.getByRole('button', { name: 'Back to the walkthrough' }).waitFor();
-    await slim(0.17, 'the way back');
-    await press('Back to the walkthrough');
+    await press('Play');
+    await line(2);
+    await lit(page, light, 'answer', 'the second sentence');
+    await line(3);
+    await film.getByRole('button', { name: 'Let me try' }).waitFor();
+    await photo(page, `try-${width}`);
+    // Nobody presses anything, and it goes to the next page and to its end.
     await page.locator('[data-guide="person"]').waitFor();
+    await film.getByText('Client · 2 of 2').waitFor();
+    await film.getByRole('button', { name: 'Done', exact: true }).last().waitFor();
+    await page.locator('.sk-guide').waitFor();
+    assert.deepEqual(voices, ['/voice/coach-1.m4a', '/voice/coach-2.m4a']);
     await press('Done');
-    await press('Done');
-    assert.equal(await card.count(), 0);
+    assert.equal(await film.count(), 0);
     await page.reload();
     await page.locator('nav').waitFor();
-    assert.equal(await card.count(), 0, 'closed stays closed');
+    assert.equal(await film.count(), 0, 'closed stays closed');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   });
 }
 
-test('walking on without our button takes the guide along', async () => {
-  const { card, press } = await open(390);
+test('whoever touches the page has it, and one button brings the film back', async () => {
+  const { page, film, light, press, line } = await open(390);
   await press('Without sound');
+  await line(1);
+  await page.locator('[data-guide~="why"]').click();
+  await press('Back to the walkthrough');
+  await line(1);
+  await page.mouse.wheel(0, -4000);
+  await film.getByRole('button', { name: 'Back to the walkthrough' }).waitFor();
+  assert.equal(await light.count(), 0, 'nothing is dimmed any more');
+  await press('Other');
+  await press('Back to the walkthrough');
+  await lit(page, light, 'why', 'back on the page');
+  // Walking on without our button takes the film along.
+  await page.mouse.wheel(0, -4000);
   await press('People');
-  await card.getByText('Answer them').waitFor();
+  await press('Back to the walkthrough');
+  await film.getByText('Client · 2 of 2').waitFor();
+});
+
+test('it can be stepped through by hand, back too, and stands still when paused', async () => {
+  const { page, film, press, line } = await open(390, { reducedMotion: 'reduce' });
+  await press('Without sound');
+  await line(0);
+  await press('Pause');
+  await press('Next');
+  await line(1);
+  await press('Next');
+  await line(2);
+  await page.waitForTimeout(1200);
+  await line(2);
+  await press('Back');
+  await line(0);
+  assert.equal(await film.getAttribute('data-mode'), 'hold');
 });
