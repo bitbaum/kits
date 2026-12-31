@@ -6,19 +6,22 @@
 import { arxivUrl, parseArxiv } from "./arxiv.ts";
 import { dedupe } from "./dedupe.ts";
 import { politeGet, type Collected, type GetOptions } from "./fetch.ts";
+import { IACR_RSS_URL, parseIacrRss } from "./iacr.ts";
 import { isoDay, type ScienceItem, type ScienceQuery } from "./item.ts";
 import { openAlexUrl, parseOpenAlex } from "./openalex.ts";
 import { MIN_RELEVANCE, relevance } from "./relevance.ts";
 
+export type NewSinceSource = "arxiv" | "openalex" | "iacr";
+
 export interface NewSinceOptions extends Omit<GetOptions, "init" | "tries"> {
   now?: Date;
   /**
-   * "recent" (default): newest first, from arXiv and OpenAlex. "cited": most
-   * cited first, from OpenAlex alone — arXiv counts no citations.
+   * "recent" (default): newest first, from arXiv and OpenAlex (and optionally IACR ePrint).
+   * "cited": most cited first, from OpenAlex alone — preprints count no citations.
    */
   order?: "recent" | "cited";
-  /** Default: both. */
-  sources?: readonly ("arxiv" | "openalex")[];
+  /** Default: `["openalex", "arxiv"]`. Add `"iacr"` for cryptography & identity topics. */
+  sources?: readonly NewSinceSource[];
   /** Results asked of each source. Default 40 from OpenAlex, 30 from arXiv. */
   limit?: number;
   /** OpenAlex API key, if the caller has one. */
@@ -68,6 +71,18 @@ export async function newSince(
           await politeGet("arxiv", url, {
             ...options,
             init: { headers: { Accept: "application/atom+xml" } },
+          })
+        ).text(),
+      ),
+    );
+  }
+  if (wanted.has("iacr") && order === "recent") {
+    await run("iacr", async () =>
+      parseIacrRss(
+        await (
+          await politeGet("iacr", IACR_RSS_URL, {
+            ...options,
+            init: { headers: { Accept: "application/rss+xml, application/xml" } },
           })
         ).text(),
       ),

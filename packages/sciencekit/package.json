@@ -1,7 +1,7 @@
 {
   "name": "@bitbaum/sciencekit",
-  "version": "0.2.0",
-  "description": "Find and serve new research by topic from the open science databases: request builders and parsers for OpenAlex, arXiv, NSF, OpenAIRE and DOE awards, relevance rules, de-duplication, polite pacing, live Frontier snapshots, arXiv paper text extraction, facet filtering, and a token-driven React <FrontierView />. Zero runtime dependencies; React optional.",
+  "version": "0.3.0",
+  "description": "Find and serve new research by topic from the open science databases: OpenAlex, arXiv, IACR Cryptology ePrint, NSF, OpenAIRE and DOE awards, relevance rules, de-duplication, polite pacing, live Frontier snapshots, arXiv paper text extraction, typo-tolerant facet filtering via @bitbaum/searchkit, and a token-driven React <FrontierView />.",
   "license": "MIT",
   "author": "Cato",
   "homepage": "https://github.com/bitbaum/kits/tree/main/packages/sciencekit#readme",
@@ -55,6 +55,9 @@
       "default": "./dist/react/index.js"
     },
     "./styles.css": "./styles.css"
+  },
+  "dependencies": {
+    "@bitbaum/searchkit": "workspace:^"
   },
   "peerDependencies": {
     "react": ">=18"

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — 2026-12-31
+
+- Added **IACR Cryptology ePrint Archive** (`eprint.iacr.org/rss/rss.xml`, CC0
+  metadata, moderated by IACR) as a first-class source: `IACR_RSS_URL`,
+  `parseIacrRss`, `iacrIdOf`, `PACE.iacr`, cross-source deduplication, and
+  optional `"iacr"` inclusion in `newSince` / `createFrontierSearch`.
+- Wired **`@bitbaum/searchkit`** into `filterFrontierPapers` so every Frontier
+  search box gets typo tolerance, accent/umlaut folding, and Algolia-order field
+  matching out of the box.
+
 ## 0.2.0 — 2026-12-31
 
 - Extracted the Frontier research pipeline and UI (originally built in Tlonix)
