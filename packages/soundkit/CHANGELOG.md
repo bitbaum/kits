@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.41.0 — 2026-12-31
+
+**Listening together.** `together.ts`: what a room of listeners agrees on, and
+where its music is at any moment. Nothing in it knows a network.
+
+- A `Room` is five values: the pieces, which of them played, from which
+  second, since when by a clock all share, and whether it plays.
+  `whereabouts(room, seconds, now)` is where that is now. Every listener works
+  it out alone, so nobody has to tell the others that a piece has ended.
+- `catchUp(where, mine)` is what one listener has to do to be there (another
+  piece, another second, play or stand still), or null. Up to 0.6 seconds apart
+  is there. So is a moment ahead or behind where one piece ends and the next
+  begins: a recording is seldom as long to the second as its catalogue says.
+- `roomOf(ids, mine, now, was)`: one listener did something, and what they hear
+  is the room from now. A piece that was not in the room is put in after the
+  one that played.
+- `clockApart(sent, theirs, received)` sets a listener's clock by one answer.
+- `cleanRoom(value)` for whoever keeps rooms and must not trust what arrives.
+
 ## 0.40.0 — 2026-12-31
 
 **A playlist for somebody.** `giftIn` reads from a sentence that it is a
