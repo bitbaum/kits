@@ -12,6 +12,8 @@ import {
   moveItem,
   setToParams,
   setFromParams,
+  dedicationToHash,
+  dedicationFromHash,
   artistsOf,
   withSound,
   soundDistance,
@@ -307,4 +309,35 @@ test("player: a set plays in its order, survives a page load, and gives way", as
   p.setList(["qin", "dirge"], false);
   p.surprise();
   assert.deepEqual(p.list(), []);
+});
+
+test("a few words go with a playlist that is given to somebody, in the part of a link no server sees", () => {
+  const hash = dedicationToHash({
+    to: "Anna",
+    from: "  Cato ",
+    note: "Thank you for what you wrote.\nHappy New Year & more!",
+  });
+  assert.ok(hash.startsWith("#gift&"));
+  assert.deepEqual(dedicationFromHash(hash), {
+    to: "Anna",
+    from: "Cato",
+    note: "Thank you for what you wrote. Happy New Year & more!",
+  });
+  // as a browser gives it back
+  const there = new URL(`https://example.org/?set=a.b${hash}`);
+  assert.equal(there.search, "?set=a.b");
+  assert.equal(dedicationFromHash(there.hash)?.to, "Anna");
+});
+
+test("nothing said is no words, another mark is not a gift, and too much is cut", () => {
+  assert.equal(dedicationToHash({ to: "  ", note: "" }), "");
+  assert.equal(dedicationFromHash(""), null);
+  assert.equal(dedicationFromHash("#all"), null);
+  assert.equal(dedicationFromHash("#gifted&to=Anna"), null);
+  assert.equal(dedicationFromHash("#gift"), null);
+  const long = dedicationFromHash(`#gift&to=${"a".repeat(90)}&note=${"b".repeat(900)}`);
+  assert.equal(long?.to.length, 40);
+  assert.equal(long?.note.length, 280);
+  // what a stranger puts into a link stays plain text, for the page to escape
+  assert.equal(dedicationFromHash("#gift&from=%3Cb%3Ex%3C%2Fb%3E%00%0A")?.from, "<b>x</b>");
 });

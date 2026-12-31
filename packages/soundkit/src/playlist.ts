@@ -363,6 +363,58 @@ export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
 export function setToParams(p: Pick<Playlist, "name" | "ids">): URLSearchParams {
   return new URLSearchParams({ set: p.ids.join("."), name: p.name });
 }
+/**
+ * A few words that go with a playlist given to somebody: for whom it is, from
+ * whom, and what is said with it.
+ */
+export type Dedication = { to: string; from: string; note: string };
+
+/** The mark of such words in a link, and how long each of them may be. */
+const GIFT = "gift";
+const SAID = { to: 40, from: 40, note: 280 } as const;
+/** As somebody would have typed it: no line breaks or control characters, no rows of spaces, not too long. */
+function tidy(s: unknown, most: number): string {
+  const plain = Array.from(typeof s === "string" ? s : "", (c) => {
+    const n = c.codePointAt(0) as number;
+    return n < 32 || n === 127 || n === 0x2028 || n === 0x2029 ? " " : c;
+  }).join("");
+  return plain.replace(/\s+/g, " ").trim().slice(0, most).trim();
+}
+
+/**
+ * The words for the part of a link after `#`: `#gift&to=…&from=…&note=…`. That
+ * part is never sent to a server, so what one person writes to another is read
+ * by the two of them and by nobody's logs. Empty when nothing is said.
+ */
+export function dedicationToHash(d: Partial<Dedication>): string {
+  const p = new URLSearchParams();
+  for (const k of ["to", "from", "note"] as const) {
+    const v = tidy(d[k], SAID[k]);
+    if (v) p.set(k, v);
+  }
+  return p.size ? `#${GIFT}&${p}` : "";
+}
+/**
+ * The words in a link, null where it has none. They are plain text from a
+ * stranger's link: whoever shows them escapes them.
+ */
+export function dedicationFromHash(hash: string): Dedication | null {
+  const raw = hash.replace(/^#/, "");
+  if (raw !== GIFT && !raw.startsWith(`${GIFT}&`)) return null;
+  let p: URLSearchParams;
+  try {
+    p = new URLSearchParams(raw.slice(GIFT.length + 1));
+  } catch {
+    return null;
+  }
+  const d = {
+    to: tidy(p.get("to"), SAID.to),
+    from: tidy(p.get("from"), SAID.from),
+    note: tidy(p.get("note"), SAID.note),
+  };
+  return d.to || d.from || d.note ? d : null;
+}
+
 /** The set in a link, with ids this catalogue does not have left out; null when there is none. */
 export function setFromParams(
   params: { get(name: string): string | null },
