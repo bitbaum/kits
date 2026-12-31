@@ -127,7 +127,10 @@ export function barBeatOf(
     const weight = (own[k] as number) / all < 0.02 ? 0 : Math.sqrt((own[k] as number) / all);
     return Array.from(b, (v) => (own[k] ? (weight * v) / (own[k] as number) : 0));
   }) as [number[], number[], number[]];
-  return { low, snare, high };
+  // a grid is often a sixteenth or an eighth off the drum it was found from: kept as it sounds, the drums on the beats
+  const from = fallsOn({ low, snare });
+  const turned = (l: number[]) => l.map((_, s) => l[(s + from) % BAR_STEPS] as number);
+  return { low: turned(low), snare: turned(snare), high: turned(high) };
 }
 
 /**
@@ -147,9 +150,17 @@ export function unpackBarBeat(s: string | undefined): BarBeat | null {
   return { low: part(0), snare: part(1), high: part(2) };
 }
 
-const onBeats = (l: readonly number[], from = 0) =>
-  [0, 4, 8, 12].map((s) => l[(s + from) % BAR_STEPS] as number);
-const sum = (l: readonly number[]) => l.reduce((s, v) => s + v, 0);
+function onBeats(l: readonly number[], from = 0): number[] {
+  return [0, 4, 8, 12].map((s) => l[(s + from) % BAR_STEPS] as number);
+}
+function sum(l: readonly number[]): number {
+  return l.reduce((s, v) => s + v, 0);
+}
+/** The sixteenth on which the drums fall: where low and snare together are strongest on four steps a beat apart. */
+function fallsOn(b: Pick<BarBeat, "low" | "snare">): number {
+  const on = (r: number) => sum(onBeats(b.low, r)) + sum(onBeats(b.snare, r));
+  return [0, 1, 2, 3].reduce((best, r) => (on(r) > on(best) ? r : best));
+}
 
 /**
  * What kind of bar it is: read the same whichever of its four beats it begins
@@ -157,13 +168,7 @@ const sum = (l: readonly number[]) => l.reduce((s, v) => s + v, 0);
  * a sixteenth early or late against the drum it was found from).
  */
 export function barKind(b: BarBeat): BarKind {
-  // the sixteenth on which the drums fall: where low and snare together are strongest on four steps a beat apart
-  const from = [0, 1, 2, 3].reduce((best, r) =>
-    sum(onBeats(b.low, r)) + sum(onBeats(b.snare, r)) >
-    sum(onBeats(b.low, best)) + sum(onBeats(b.snare, best))
-      ? r
-      : best,
-  );
+  const from = fallsOn(b);
   const low = onBeats(b.low, from);
   const lowMost = Math.max(...b.low);
   // on all four, and nowhere stronger than there
