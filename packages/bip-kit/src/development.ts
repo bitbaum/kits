@@ -76,8 +76,8 @@ export function developmentProfileFromMap(value: unknown, slug: string): Develop
   // A map from before 0.20.0 sends the `{#id}` tokens inside its strings, a
   // newer one beside them. Either way the profile leaves here with the ids as
   // data, so a page that prints a title or a line prints no token.
-  const records = refsAsData({
-    roadmap: p.roadmap.map((g: DevelopmentProfile["roadmap"][number]) => ({
+  const roadmap: DevelopmentProfile["roadmap"] = p.roadmap.map(
+    (g: DevelopmentProfile["roadmap"][number]) => ({
       title: g.title,
       ...(idOrNull(g.id) ? { id: g.id } : {}),
       status: typeof g.status === "string" ? g.status : null,
@@ -92,14 +92,21 @@ export function developmentProfileFromMap(value: unknown, slug: string): Develop
           : { title: m.title, done: m.done, ...(idOrNull(m.id) ? { id: m.id } : {}) },
       ),
       source: typeof g.source === "string" ? g.source : null,
-    })),
-    changelog: p.changelog.map((e: DevelopmentProfile["changelog"][number]) => ({
+    }),
+  );
+  const changelog: DevelopmentProfile["changelog"] = p.changelog.map(
+    (e: DevelopmentProfile["changelog"][number]) => ({
       date: e.date,
       done: e.done,
       ...(lineRefs(e.refs) ? { refs: e.refs } : {}),
-    })),
-  });
-  return { slug, name: p.name, what: typeof p.what === "string" ? p.what : null, ...records };
+    }),
+  );
+  return {
+    slug,
+    name: p.name,
+    what: typeof p.what === "string" ? p.what : null,
+    ...refsAsData({ roadmap, changelog }),
+  };
 }
 
 export async function loadDevelopmentProfile(
