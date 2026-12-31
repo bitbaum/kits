@@ -29,7 +29,12 @@ export interface GuideWords {
 /** A step is about seventeen seconds: the voice, the way there, a thing to try. */
 const minutes = (steps: number) => Math.max(1, Math.round(steps / 3.5));
 
-export const GUIDE_WORDS: Readonly<Record<'en' | 'de', GuideWords>> = {
+/** 1 шаг, 2 шага, 5 шагов. */
+const russian = new Intl.PluralRules('ru');
+const after = (count: number, one: string, few: string, many: string) =>
+  `${count} ${{ one, few }[russian.select(count) as string] ?? many}`;
+
+export const GUIDE_WORDS: Readonly<Record<'en' | 'de' | 'ru', GuideWords>> = {
   en: {
     title: (label) => `Walkthrough: ${label}`,
     progress: (label, step, count) => `${label} · ${step} of ${count}`,
@@ -75,5 +80,28 @@ export const GUIDE_WORDS: Readonly<Record<'en' | 'de', GuideWords>> = {
     close: 'Rundgang schliessen',
     soundOn: 'Ton einschalten',
     soundOff: 'Ton ausschalten',
+  },
+  ru: {
+    title: (label) => `Экскурсия: ${label}`,
+    progress: (label, step, count) => `${label} · ${step} из ${count}`,
+    task: 'Ваша работа',
+    lost: 'Что легко теряется',
+    helps: 'Как это просто здесь',
+    try: 'Попробуйте:',
+    tryNow: 'Попробовать',
+    length: (count) =>
+      `${after(count, 'шаг', 'шага', 'шагов')}, примерно ${minutes(count) === 1 ? 'минута' : after(minutes(count), 'минута', 'минуты', 'минут')}. Коснитесь страницы в любой момент, чтобы пользоваться ею.`,
+    withSound: 'Со звуком',
+    withoutSound: 'Без звука',
+    alone: 'Посмотреть без экскурсии',
+    next: 'Дальше',
+    finish: 'Готово',
+    back: 'Назад',
+    play: 'Смотреть',
+    pause: 'Пауза',
+    resume: 'Вернуться к экскурсии',
+    close: 'Закрыть экскурсию',
+    soundOn: 'Включить звук',
+    soundOff: 'Выключить звук',
   },
 };
