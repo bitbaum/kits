@@ -100,8 +100,9 @@ export function useCamera(
         if (tall && arrived && walking && !still)
           pan = Math.min(pan + PAN_SPEED * passed, part.height - height, height * 0.6);
         const inside = part.top >= top && part.bottom <= top + height;
-        // Something that can be seen whole already stays where it is.
-        if (first && inside) arrived = true;
+        // Something that can be seen whole stays where it is. If the page shifts
+        // while it loads, the camera goes after it.
+        if (!tall) arrived = inside && (arrived || first);
         // Going on, or stopping, in the middle of a tall part stays where it is.
         if (first && tall && part.top <= top && part.bottom >= top + height) {
           arrived = true;
@@ -121,7 +122,8 @@ export function useCamera(
       }
 
       const goal = element.getBoundingClientRect();
-      const from = Math.max(goal.top - MARGIN, top - MARGIN);
+      // At the top of a page nothing lies under its header.
+      const from = Math.max(goal.top - MARGIN, window.scrollY < 1 ? 0 : top - MARGIN);
       const to = Math.min(goal.bottom + MARGIN, top + height + MARGIN);
       const left = Math.max(goal.left - MARGIN, 4);
       const right = Math.min(goal.right + MARGIN, document.documentElement.clientWidth - 4);
