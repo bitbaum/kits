@@ -98,6 +98,8 @@ export function suddenOf(data: Float32Array, rate: number): [minute: number, wor
 
 /** From here on it is music one can fall asleep to. */
 export const RESTFUL = 0.5;
+/** What a clear pulse takes away: enough that soft drum and bass is not counted among lullabies. */
+const PULSE = 0.35;
 
 const share = (v: number, from: number, to: number) =>
   Math.min(1, Math.max(0, (v - from) / (to - from)));
@@ -113,5 +115,9 @@ export function restOf(t: Pick<Track, "vocals"> & { sound?: Sound | undefined })
   const grows = share(s.range, 0.6, 1);
   const busy = share(s.motion, 0.5, 1);
   const awake = 0.45 * beat + 0.25 * grows + 0.2 * busy + 0.15 * share(s.bright, 0.6, 1);
-  return Math.max(0, still - awake - (t.vocals ? 0.25 : 0));
+  // A beat that is counted and has drums in it is a clear pulse, however softly
+  // the drums are struck: listeners rate music with a clearer pulse as keeping
+  // awake (Kirk et al. 2025, 108 listeners, 56 excerpts).
+  const pulse = (s.steady ?? 0) >= LOCKS ? share(s.drums ?? 0, 0.1, 0.4) : 0;
+  return Math.max(0, still - awake - PULSE * pulse - (t.vocals ? 0.25 : 0));
 }
