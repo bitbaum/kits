@@ -5,6 +5,17 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.49.1 — 2026-12-31
+
+- **The prices were read again on 31 December, each page as it is that day.** The fleet's daily check had ended red since mid December: the rows of 15 November were older than the 45 days it allows. All four pages were opened and every row that names one was compared. Per million tokens, in and out:
+  - **Gemini 3.8 Flash and 3.6 Flash: $1.50 and $7.50**, from $0.75 and $3.75. The page says the old price holds «through December 31, 2026» and the new one starts on 1 January 2027. The list has the new one: no product has this version before that day.
+  - **Gemini Carbon: $4 and $20**, from $2 and $10. That is the rise of 1 December, which the list named in a comment and did not make.
+  - **`gemini-4-argon` left the list.** Google's price page no longer has it; its deprecations page says requests to it are answered by `gemini-4-carbon`, at Carbon's rates, since 15 December. A call that still names it is counted as unpriced, and it is no longer offered beside the others. **New: `gemini-4-neon` ($3 and $15) and `gemini-helium` ($1.50 and $7.50)**, which the page lists now.
+  - **`grok-build-0.1` left the list**: xAI's release notes say it reached its end of life on 19 November. Grok 4.7, 4.6, 4.5 and 4.3 cost what they did. xAI moved its pages, so their source is now `docs.grok.com/developers/models`, where the old address sends a reader.
+  - **Unchanged**: OpenAI's embedding model and its eleven chat models, Claude's six models, and the line of Gemini's free tier in the market. Their day moved because they were compared, not because they were due.
+  - In the market, one question with a Google key now costs from $0.015 to $0.04, where the list said $0.0075 to $0.0208; with an xAI key from $0.011, where it said $0.0088.
+- **A page has one day.** On 28 December two pages were opened for their new models, and the rows already there kept the day of 15 November, compared with nothing. A test now refuses two days for one page, and `prices.ts` says how a page is read again: open it, compare every row that names it, only then move the day; a model the page no longer lists leaves the list.
+
 ## 1.49.0 — 2026-12-31
 
 - **A silent link gets company (`hedgeMs`).** `walkWithBudget` and `runTurn` asked one link at a time, each for its whole limit: live on Heidi on 2026-12-31 two free links that never said a word cost 20 s each before a third was asked, and the reader got «could not answer». With `hedgeMs` set (`HEDGE_MS`, 4 s, is a good value) a link that has not called `alive()` by then is joined by the next one, at most two at a time; the first to speak leads, the other is aborted through the new `signal` (the attempt's fourth argument, `TurnAttempt.signal` in `runTurn`) and is not benched for it. A failure before anyone speaks still starts the next link at once. Off by default: it is only right for an attempt that reports its first word, passes `signal` on and shows nothing before then. Without `hedgeMs` nothing changes.

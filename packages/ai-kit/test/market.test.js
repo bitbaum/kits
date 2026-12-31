@@ -20,6 +20,7 @@ import {
   typicalCost,
   usableIn,
 } from "@bitbaum/ai-kit/market";
+import { PRICE_LIST } from "@bitbaum/ai-kit";
 
 const ids = (l) => l.map((o) => o.id);
 
@@ -49,6 +50,16 @@ test("an old reading is named, a new one is not", () => {
   const day = Date.parse(AI_OFFERS[0].read);
   assert.equal(staleOffers(day + 10 * 86_400_000).length, 0);
   assert.equal(staleOffers(day + 60 * 86_400_000).length, AI_OFFERS.length);
+});
+
+// On 2026-12-28 two pages were opened for their new models and the rows already
+// there kept their day of 2026-11-15, compared with nothing. A day says the
+// page was read: then it says so for everything that names the page.
+test("a page has one day: reading it again means comparing every row that names it", () => {
+  const days = new Map();
+  for (const r of [...AI_OFFERS, ...PRICE_LIST])
+    days.set(r.source, (days.get(r.source) ?? new Set()).add(r.read));
+  for (const [source, read] of days) assert.equal(read.size, 1, `${source}: ${[...read]}`);
 });
 
 test("a price is said as its page says it, and one that was not read is not guessed", () => {

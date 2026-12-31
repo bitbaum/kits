@@ -233,7 +233,8 @@ export const AI_OFFERS: readonly AiOffer[] = [
     note: "Not for the largest models.",
     url: "https://aistudio.google.com/apikey",
     source: "https://aistudio.google.com/docs/pricing",
-    read: READ,
+    // Read again with the prices: Carbon and Neon are "not available on the Free tier".
+    read: "2026-12-31",
   },
 
   claude("claude-pro", "Claude Pro", { price: usd(20), words: ["pro"], ...CLAUDE_REACH }),
