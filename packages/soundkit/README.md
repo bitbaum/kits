@@ -725,6 +725,20 @@ barsAlike(a, b); // { fit, kinds, floor }, or null where one was never measured
 `chooseNext` uses it by itself, and gives `"bar"` as a reason where both stand
 on the floor.
 
+### The chapters of a record
+
+How a record with a steady beat is built, read from what was heard of it, eight
+bars at a time: the thin beginning to mix into, the place where it breaks loose,
+the break in the middle, the thin end to mix out of.
+
+```ts
+const chapters = chaptersOf(heard);
+// [{ kind: "intro", from: 0, to: 31, bars: 16, level: 0.44, drop: false },
+//  { kind: "full", from: 31, to: 125, bars: 48, level: 0.98, drop: true }, …]
+dropsOf(chapters); // the seconds where it breaks loose
+chapterAt(chapters, 140); // the one that plays then
+```
+
 ## A set for a place and an hour
 
 ```ts
@@ -794,6 +808,20 @@ makeSet(cat, "I can't sleep", { minutes: 45 }); // the liveliest of them first, 
 
 It is an estimate: how sounds wake people was studied with noise at night, not with music.
 Whoever names a composer gets that composer.
+
+## A playlist for somebody
+
+A link carries a playlist (`setToParams`), and a few words with it:
+
+```ts
+const link = new URL("https://example.org/");
+link.search = setToParams({ name: "", ids }).toString();
+link.hash = dedicationToHash({ to: "Anna", from: "Cato", note: "Happy New Year." });
+
+dedicationFromHash(location.hash); // { to, from, note } or null: plain text, escape it
+```
+
+The words are in the part after `#`, which a browser never sends to a server.
 
 ## However it is said
 

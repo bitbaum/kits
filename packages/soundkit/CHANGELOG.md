@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.39.0 — 2026-12-31
+
+**The chapters of a record.** `chaptersOf` reads from what was heard of a
+record with a steady beat how it is built: where it is still coming in, where
+it plays full, where it takes most of itself away in the middle, where it
+goes, eight bars at a time, and where it breaks loose (`drop`, `dropsOf`).
+`chapterAt` says which one plays at a second. A DJ reads the same off the
+picture of a record before playing it. Nothing is said of music without a
+steady beat. On Klangy's 54 records with one, 53 have more than one chapter;
+the one that has not plays full from its first bar to its last.
+
+**A few words with a playlist.** `dedicationToHash` and `dedicationFromHash`
+carry for whom a playlist is, from whom and what is said with it in the part
+of a link after `#`, which no server is sent: what one person writes to
+another is not in anybody's logs. Tidied and cut to length both ways; plain
+text, for the page to escape.
+
 ## 0.38.1 — 2026-12-31
 
 - A beat grid is often a sixteenth or an eighth off the drum it was found
