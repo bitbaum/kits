@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.40.0 — 2026-12-31
+
+**A playlist for somebody.** `giftIn` reads from a sentence that it is a
+present ("for my friend Anna", "für meine Mutter", "pour mon frère", "for
+her"), for whom, and what is left to say how it should sound; `asGift` makes
+the wish of it.
+
+- Whom it is for is not what it should sound like. "For my friend Anna" used
+  to look for a performer called Anna.
+- The occasion says why, not how. "A heartfelt New Year message" used to be
+  read as a New Year's party: house, techno, drum and bass.
+- Where no mood is named, a present is warm (tender, serene); where a word of
+  warmth is said, it is tender whatever else it is.
+- Only what is sure is a present: a bare name after "for" is not ("something
+  for Berghain", "Für Elise", "music for airports").
+
 ## 0.39.0 — 2026-12-31
 
 **The chapters of a record.** `chaptersOf` reads from what was heard of a

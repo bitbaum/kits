@@ -338,6 +338,7 @@ export { commandIn, type Command } from "./command.js";
 export { endingIn, SLEEPY, type Ending } from "./ending.js";
 export { RESTFUL, restOf, suddenOf } from "./rest.js";
 export { chapterAt, chaptersOf, dropsOf, type Chapter, type ChapterKind } from "./chapters.js";
+export { asGift, giftIn, type GiftAsk } from "./gift.js";
 export {
   BAR_STEPS,
   barBeatOf,

@@ -823,6 +823,15 @@ dedicationFromHash(location.hash); // { to, from, note } or null: plain text, es
 
 The words are in the part after `#`, which a browser never sends to a server.
 
+And the sentence somebody writes to have one made is read as what it is:
+
+```ts
+const gift = giftIn("a playlist for my friend Anna, she wrote me a heartfelt New Year message");
+// { to: "Anna", words: "a playlist , she wrote me a heartfelt message" }
+const wish = gift ? asGift(readWish(gift.words, catalogue), said) : readWish(said, catalogue);
+makeSet(catalogue, said, { wish }); // warm, and no New Year's party
+```
+
 ## However it is said
 
 A list knows the sentences somebody thought of. People say "crank up the tension", "hol
