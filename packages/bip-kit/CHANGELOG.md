@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.20.0 — 2026-12-31
+
+For every page that prints a product's roadmap or changelog. On 2026-12-31 a
+public profile printed `{#room-words}` and 204 more id marks: the mark that
+links a roadmap step to the change that delivered it travelled inside the text,
+every place that printed the text had to take it out, and one did not.
+
+- **Changed: an id mark is data, never text.** `parseRoadmapMarkdown` answers a
+  goal's and a milestone's `id` beside a title without the mark;
+  `parseChangelogMarkdown` answers `refs` on each item and, for each line of
+  `done`, on the entry. `readDevelopment`, `developmentFromMarkdown` and
+  `developmentProfileFromMap` pass them on, so `profile.roadmap[n].title` and
+  `profile.changelog[n].done` can be printed as they come. If you read the
+  marks out of these strings yourself (`readRefs(goal.title)`), read `goal.id`
+  and `entry.refs` instead: the strings no longer hold them.
+- **Added: `refsAsData({ roadmap, changelog })`**, for whoever hands records on
+  to other readers (a map, an API): every mark out of the text and beside it,
+  every other field as it was, and nothing changed the second time.
+- **A map either way.** `developmentProfileFromMap` reads a map that carries
+  the ids as data (`id`, `refs`) and one that still has the marks in its
+  strings, and answers the same profile for both. `linkDevelopment` still
+  takes a mark out of any string that has no id beside it, so a profile built
+  by hand draws as before.
+- **Fixed: a mark written as code stays.** A changelog line that explains the
+  convention (`` `{#id}` `` in backticks) keeps those words and cites nothing;
+  it used to lose them and to count as a reference to a step named "id".
+- A mark on a goal's one line or beside an entry's date is taken out as well.
+
+The pages (`DevelopmentPage`, `RoadmapTrail`, `ChangeAdvances`) draw what they
+drew before.
+
 ## 0.19.0 — 2026-12-31
 
 For every product that shows a text about something whose facts are kept

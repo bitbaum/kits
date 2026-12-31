@@ -9,27 +9,39 @@
  * version may stand beside the date) with bullets, prose or `###` groups; an
  * entry without a date is not published yet and is left out.
  *
+ * A `{#id}` on a goal, a milestone or a changelog line (see
+ * `development-links.ts`) is read here and kept as data: `id`, `refs`. No
+ * string this parser returns holds the token.
+ *
  * The parser came from Loki, which reads these files from public
  * repositories. A product whose repository is private has no copy anybody can
  * fetch, so it reads its own (`readDevelopment` in `@bitbaum/bip-kit/node`).
  * Pure: no filesystem, no fetch.
  */
 import type { DevelopmentProfile } from "./development.js";
+import { readMarkdownRefs } from "./development-links.js";
 
 export interface RoadmapRecord {
   title: string;
+  /** The `{#id}` the heading carries, or null. */
+  id: string | null;
   /** The first line under the title. */
   line: string | null;
   status: string | null;
   progress: number | null;
   targetDate: string | null;
-  milestones: { title: string; done: boolean }[];
+  milestones: { title: string; done: boolean; id: string | null }[];
 }
 export interface ChangelogItem {
   /** The `**Bold lead.**` a bullet opens with, when it has one. */
   lead: string | null;
   /** The rest of the bullet, as plain text. */
   text: string;
+  /**
+   * The `{#id}`s the bullet cites. The parser always sets it. Left out (an
+   * item built by hand): the tokens are still in `lead` and `text`.
+   */
+  refs?: string[];
 }
 /** A `###` group of an entry (Added, Fixed); `heading` is null before the first. */
 export interface ChangelogSection {
@@ -42,6 +54,8 @@ export interface ChangelogRecord {
   title: string | null;
   /** Every item as one line of plain text, joined by newlines. */
   done: string;
+  /** The ids each line of `done` cites, one list for each line. */
+  refs: string[][];
   sections: ChangelogSection[];
 }
 
@@ -77,7 +91,7 @@ export function parseRoadmapMarkdown(md: string): RoadmapRecord[] {
   // markdown — the second line indented under the first — and only the line
   // carrying the checkbox used to be read, so "…redirect into the" was
   // published without the "first organization" that finished it.
-  let lastStep: { title: string; done: boolean } | null = null;
+  let lastStep: RoadmapRecord["milestones"][number] | null = null;
   for (const raw of md.split(/\r?\n/)) {
     const line = raw.trimEnd();
     if (!line.trim()) {
@@ -85,8 +99,11 @@ export function parseRoadmapMarkdown(md: string): RoadmapRecord[] {
       continue;
     }
     if (lastStep && /^\s+\S/.test(line) && !/^\s*(?:[-*+]|\d+[.)])\s/.test(line)) {
-      const more = plainText(line);
+      // The id usually stands at the end of the step: on its last line.
+      const read = readMarkdownRefs(line);
+      const more = plainText(read.text);
       if (more) lastStep.title = `${lastStep.title} ${more}`;
+      lastStep.id ??= read.refs[0] ?? null;
       continue;
     }
     lastStep = null;
@@ -98,9 +115,18 @@ export function parseRoadmapMarkdown(md: string): RoadmapRecord[] {
     }
     const item = /^###\s+(.+?)\s*#*\s*$/.exec(line);
     if (item) {
-      const title = plainText(item[1]!);
+      const head = readMarkdownRefs(item[1]!);
+      const title = plainText(head.text);
       if (!title) continue;
-      current = { title, line: null, status, progress: null, targetDate: null, milestones: [] };
+      current = {
+        title,
+        id: head.refs[0] ?? null,
+        line: null,
+        status,
+        progress: null,
+        targetDate: null,
+        milestones: [],
+      };
       items.push(current);
       continue;
     }
@@ -112,9 +138,10 @@ export function parseRoadmapMarkdown(md: string): RoadmapRecord[] {
     }
     const step = /^\s*[-*]\s+\[([ xX])\]\s+(.+)$/.exec(line);
     if (step) {
-      const title = plainText(step[2]!);
+      const read = readMarkdownRefs(step[2]!);
+      const title = plainText(read.text);
       if (title) {
-        lastStep = { title, done: step[1] !== " " };
+        lastStep = { title, done: step[1] !== " ", id: read.refs[0] ?? null };
         current.milestones.push(lastStep);
       }
       continue;
@@ -122,7 +149,7 @@ export function parseRoadmapMarkdown(md: string): RoadmapRecord[] {
     // The first prose line under the title is the item's one-liner; anything
     // after it is detail for the file's own readers.
     if (current.line === null && line.trim() && !/^[-*#>]/.test(line.trim())) {
-      current.line = plainText(line) || null;
+      current.line = plainText(readMarkdownRefs(line).text) || null;
     }
   }
   for (const it of items) {
@@ -136,7 +163,7 @@ export function parseRoadmapMarkdown(md: string): RoadmapRecord[] {
 
 /** "2026-07-03 (c)" → null; "2026-09-30 — Scoped portal" → "Scoped portal"; "[0.8.0] - 2026-08-14" → "0.8.0". */
 function entryTitle(heading: string, date: string): string | null {
-  const rest = plainText(heading.replace(date, " "))
+  const rest = plainText(readMarkdownRefs(heading.replace(date, " ")).text)
     .replace(/[[\]]/g, "")
     .replace(/^[\s—–:·-]+|[\s—–:·-]+$/g, "")
     .replace(/^\([a-z]\)$/i, "")
@@ -144,16 +171,19 @@ function entryTitle(heading: string, date: string): string | null {
   return rest || null;
 }
 
-/** A whole bullet's markdown → its bold lead (if it opens with one) and the rest, as plain text. */
+/**
+ * A whole bullet's markdown → its bold lead (if it opens with one) and the
+ * rest, as plain text, and the ids it cites.
+ */
 function toItem(raw: string): ChangelogItem | null {
-  const md = raw.replace(/\s+/g, " ").trim();
+  const { text: md, refs } = readMarkdownRefs(raw.replace(/\s+/g, " ").trim());
   // A lead is bold that ends at a word boundary: "**Prompts is a grid**, and"
   // is emphasis inside a sentence, not a lead, and splitting it would print
   // "grid , and".
   const bold = /^(\*\*|__)(.+?)\1(?:\s+(.*))?$/.exec(md);
   const lead = bold ? plainText(bold[2]!) || null : null;
   const text = plainText(bold ? (bold[3] ?? "") : md);
-  return lead || text ? { lead, text } : null;
+  return lead || text || refs.length ? { lead, text, refs } : null;
 }
 
 function itemLine(item: ChangelogItem): string {
@@ -205,8 +235,16 @@ export function parseChangelogMarkdown(md: string): ChangelogRecord[] {
         items: s.items.map(toItem).filter((i): i is ChangelogItem => i !== null),
       }))
       .filter((s) => s.items.length > 0);
-    const done = sections.flatMap((s) => s.items.map(itemLine)).join("\n");
-    if (done) entries.push({ date: current.date, title: current.title, done, sections });
+    const items = sections.flatMap((s) => s.items);
+    const done = items.map(itemLine).join("\n");
+    if (items.length)
+      entries.push({
+        date: current.date,
+        title: current.title,
+        done,
+        refs: items.map((item) => item.refs ?? []),
+        sections,
+      });
     current = null;
   };
 
@@ -266,14 +304,16 @@ export function developmentFromMarkdown(
     what: product.what ?? null,
     roadmap: parseRoadmapMarkdown(files.roadmap).map((goal) => ({
       title: goal.title,
+      id: goal.id,
       status: goal.status,
       progress: goal.progress,
       targetDate: goal.targetDate,
       milestones: goal.milestones,
     })),
-    changelog: parseChangelogMarkdown(files.changelog).map(({ date, done, sections }) => ({
+    changelog: parseChangelogMarkdown(files.changelog).map(({ date, done, refs, sections }) => ({
       date,
       done,
+      refs,
       sections,
     })),
   };

@@ -16,13 +16,22 @@
  * may cite the goal itself. Ids are lowercase kebab-case and start with a
  * letter, so `(#1240)` pull-request references are never mistaken for one.
  *
- * The token travels inside the strings the fleet map already carries
- * (milestone titles, changelog lines), so nothing upstream changes: every site
- * that renders through bip-kit gets the link, and the token is stripped from
- * what is shown. Pure — no fetch, no React.
+ * The token is the author's mark, and no reader's. It is taken out where the
+ * record is read and kept as data beside the text: a goal and a milestone
+ * carry their `id`, a changelog line its `refs`. Whoever prints a title or a
+ * line prints what a person wrote, with nothing to strip. Until 0.20.0 the
+ * token travelled inside the strings and every place that printed one had to
+ * take it out; the place that forgot printed `{#room-words}` 205 times on one
+ * public profile.
+ *
+ * A source that still sends the token inside its strings (an older fleet map,
+ * a profile built by hand) is read as before: `linkDevelopment` takes the
+ * token out of any string that has no id beside it, and `refsAsData` does the
+ * same for whoever passes records on. Pure — no fetch, no React.
  */
 
 import type { DevelopmentProfile } from "./development.js";
+import type { ChangelogSection } from "./development-markdown.js";
 import { slugify } from "./slug.js";
 
 const REF = /\s*\{#([a-z][a-z0-9-]{0,63})\}/g;
@@ -31,6 +40,97 @@ const REF = /\s*\{#([a-z][a-z0-9-]{0,63})\}/g;
 export function readRefs(text: string): { text: string; refs: string[] } {
   const refs = [...text.matchAll(REF)].map((m) => m[1]);
   return { text: refs.length ? text.replace(REF, "").trim() : text, refs: [...new Set(refs)] };
+}
+
+/**
+ * The same for a line of markdown, before it is made plain text. A token
+ * inside a code span (`` `{#id}` ``) is a sentence about the convention, not a
+ * mark, and stays.
+ */
+export function readMarkdownRefs(md: string): { text: string; refs: string[] } {
+  const refs: string[] = [];
+  const text = md
+    .split(/(`[^`]*`)/)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part.replace(REF, (_token, id: string) => {
+            refs.push(id);
+            return "";
+          }),
+    )
+    .join("");
+  return { text: refs.length ? text.trim() : md, refs: [...new Set(refs)] };
+}
+
+type RecordStep = string | { title: string; done: boolean; id?: string | null };
+
+/**
+ * Records whose strings may still carry `{#id}` tokens → the same records with
+ * every token taken out of the text and kept beside it: `id` on a goal and on
+ * a milestone, `refs` on a changelog entry (one list for each line of `done`)
+ * and on each item of its sections. Every other field is passed on untouched.
+ *
+ * For whoever hands records to somebody else: a map other sites read, an API,
+ * a feed. What already carries its ids as data is left as it is, so calling it
+ * twice changes nothing. A milestone written as a bare string has no place
+ * for an id and is left alone.
+ */
+export function refsAsData<
+  G extends {
+    title: string;
+    id?: string | null;
+    line?: string | null;
+    milestones?: readonly RecordStep[] | null;
+  },
+  C extends { done: string; refs?: string[][]; sections?: ChangelogSection[] },
+>(records: {
+  roadmap: readonly G[];
+  changelog: readonly C[];
+}): { roadmap: (G & { id: string | null })[]; changelog: (C & { refs: string[][] })[] } {
+  const step = (m: RecordStep): RecordStep => {
+    if (typeof m === "string" || m.id !== undefined) return m;
+    const read = readRefs(m.title);
+    return { ...m, title: read.text, id: read.refs[0] ?? null };
+  };
+  return {
+    roadmap: records.roadmap.map((goal) => {
+      const given: string | null | undefined = goal.id;
+      const head = given === undefined ? readRefs(goal.title) : null;
+      const id: string | null = head ? (head.refs[0] ?? null) : (given ?? null);
+      return {
+        ...goal,
+        title: head ? head.text : goal.title,
+        id,
+        ...(head && typeof goal.line === "string" ? { line: readRefs(goal.line).text } : {}),
+        ...(goal.milestones ? { milestones: goal.milestones.map(step) } : {}),
+      };
+    }),
+    changelog: records.changelog.map((entry) => {
+      const sections = entry.sections?.map((section) => ({
+        ...section,
+        items: section.items.map((item) =>
+          item.refs
+            ? item
+            : {
+                lead: (item.lead && readRefs(item.lead).text) || null,
+                text: readRefs(item.text).text,
+                refs: readRefs([item.lead, item.text].filter(Boolean).join(" ")).refs,
+              },
+        ),
+      }));
+      if (entry.refs) return { ...entry, refs: entry.refs, ...(sections ? { sections } : {}) };
+      // One list for each line, also for a line that cites nothing: the two
+      // are read side by side.
+      const lines = entry.done.split("\n").map(readRefs);
+      return {
+        ...entry,
+        done: lines.map((line) => line.text).join("\n"),
+        refs: lines.map((line) => line.refs),
+        ...(sections ? { sections } : {}),
+      };
+    }),
+  };
 }
 
 export type JourneyPhase = "shipped" | "now" | "next" | "later";
@@ -147,15 +247,23 @@ export function linkDevelopment(profile: DevelopmentProfile): LinkedDevelopment 
   const usedAnchors = new Set<string>();
 
   for (const item of profile.roadmap) {
-    const head = readRefs(item.title);
+    // An id beside the title means the title is a reader's text already.
+    const head =
+      item.id === undefined
+        ? readRefs(item.title)
+        : { text: item.title, refs: item.id ? [item.id] : [] };
     const id = head.refs[0] ?? null;
     let anchor = `goal-${id ?? (slugify(head.text) || "item")}`;
     for (let n = 2; usedAnchors.has(anchor); n++) anchor = `goal-${id ?? slugify(head.text)}-${n}`;
     usedAnchors.add(anchor);
 
     const steps: LinkedStep[] = item.milestones.map((m) => {
-      const raw = typeof m === "string" ? m : m.title;
-      const read = readRefs(raw);
+      const read =
+        typeof m === "string"
+          ? readRefs(m)
+          : m.id === undefined
+            ? readRefs(m.title)
+            : { text: m.title, refs: m.id ? [m.id] : [] };
       const stepId = read.refs[0] ?? null;
       return {
         id: stepId,
@@ -205,20 +313,31 @@ export function linkDevelopment(profile: DevelopmentProfile): LinkedDevelopment 
       const n = seenDates.get(entry.date) ?? 0;
       seenDates.set(entry.date, n + 1);
       const anchor = changeAnchor(entry.date, n);
+      // Refs beside a line mean the line is a reader's text already; without
+      // them the token is still inside it.
       const written = entry.sections
         ? entry.sections.flatMap(({ heading, items }) =>
-            items.map(({ lead, text }) => ({
-              heading,
-              lead: lead && readRefs(lead).text,
-              raw: [lead, text].filter(Boolean).join(" "),
-            })),
+            items.map(({ lead, text, refs }) => {
+              const raw = [lead, text].filter(Boolean).join(" ");
+              return {
+                heading,
+                lead: lead && (refs ? lead : readRefs(lead).text),
+                read: refs ? { text: raw, refs } : readRefs(raw),
+              };
+            }),
           )
         : entry.done
             .split("\n")
-            .map((l) => ({ heading: null, lead: null, raw: l.trim() }))
-            .filter(({ raw }) => raw);
-      const lines = written.map(({ heading, lead, raw }) => {
-        const read = readRefs(raw);
+            .map((l, i) => {
+              const raw = l.trim();
+              return {
+                heading: null,
+                lead: null,
+                read: entry.refs ? { text: raw, refs: entry.refs[i] ?? [] } : readRefs(raw),
+              };
+            })
+            .filter(({ read }) => read.text || read.refs.length);
+      const lines = written.map(({ heading, lead, read }) => {
         const advances: Advance[] = [];
         for (const ref of read.refs) {
           const hit = byId.get(ref);
