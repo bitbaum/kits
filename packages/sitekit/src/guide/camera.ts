@@ -16,12 +16,19 @@ export function findSpot(name: string): Element | null {
   );
 }
 
+const inWindow = (element: Element) => {
+  const { top, bottom } = element.getBoundingClientRect();
+  return top >= 0 && bottom <= window.innerHeight;
+};
+
 /** Whether the page can bring it into view, and the box it scrolls in, if any. */
 function surroundings(element: Element) {
   let box: Element | null = null;
   for (let up: Element | null = element; up && up !== document.body; up = up.parentElement) {
     const style = getComputedStyle(up);
-    if (style.position === 'fixed') return { fixed: true, box };
+    // A side column that stays while the page scrolls is as good as fixed.
+    const stays = style.position === 'sticky' && inWindow(element);
+    if (style.position === 'fixed' || stays) return { fixed: true, box };
     if (!box && up !== element && /auto|scroll/.test(style.overflowY))
       box = up.scrollHeight > up.clientHeight ? up : null;
   }
