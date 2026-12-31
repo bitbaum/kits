@@ -334,6 +334,18 @@ export { LANGS, langFrom, langOf, bare, saidIn, lexiconFor, type Lang, type Said
 export { commandIn, type Command } from "./command.js";
 export { endingIn, SLEEPY, type Ending } from "./ending.js";
 export { RESTFUL, restOf, suddenOf } from "./rest.js";
+export {
+  BAR_STEPS,
+  barBeatOf,
+  barFit,
+  barKind,
+  barsAlike,
+  floorOf,
+  packBarBeat,
+  unpackBarBeat,
+  type BarBeat,
+  type BarKind,
+} from "./barbeat.js";
 export { placeOf, type Known, type Moment } from "./places.js";
 export { createRiser, strikes, type Climb, type Riser } from "./riser.js";
 export { moveIn, stepsIn, type DeckMove, type Length, type Step } from "./moves.js";

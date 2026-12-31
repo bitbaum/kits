@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.38.0 — 2026-12-31
+
+**The drums of a bar.** A new measurement, and the first one that says how a
+record moves and not only how fast: where in the sixteen steps of its bar the
+low drum strikes, where the snare, where the high ones (`barBeatOf`, kept as 48
+characters in `sound.bar`).
+
+- `barKind`: four on the floor, a backbeat, half time, or none of these;
+  `floorOf`: how much the low drum stands on all four beats, 0 to 1. Both read
+  the same whichever beat the bar is taken to begin on, and with a grid a
+  sixteenth off.
+- Measured on Klangy's 52 records that run on a grid: house 0.62 and 0.73,
+  six of eight techno records "four", nine of ten drum and bass records 0 (the
+  tenth is four on the floor at 120 whatever it is called), seven of nine
+  dubstep records below 0.05. What did not work, and is not in here: comparing
+  whole patterns step by step. Two techno records came out no more alike than
+  a techno and a dubstep record (median 0.62 against 0.64).
+- `chooseNext` pays for a bar that moves otherwise (as much as an energy step
+  of a fifth too many), and says "bar" first among its reasons where both
+  stand on the floor. A record that was never measured is neither helped nor
+  held back. Free to roam from a techno record, the set now plays six records
+  that stand on the floor before its first half-time one; it was three.
+
 ## 0.37.0 — 2026-12-28
 
 **A going-over waits while everything is paused.** In Klangy, pausing in the

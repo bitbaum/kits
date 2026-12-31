@@ -27,6 +27,7 @@ import type { Heard } from "./hear.js";
 import type { Matcher, Reason } from "./match.js";
 import type { Pad } from "./pads.js";
 import { crossing, partnersFor, type Partner, type PartnerOptions } from "./partners.js";
+import { barsAlike } from "./barbeat.js";
 import { beatIn, energyOf } from "./sound.js";
 import { inStep, waysOver, type DjWay, type WayCase, type WayOffer } from "./ways.js";
 
@@ -42,7 +43,7 @@ export {
 /** What a change does to whoever listens. */
 export type DjFeel = "lifts" | "rests" | "flows" | "turns";
 /** Why this one: what makes it follow well (`Reason`), or that both run in one step. */
-export type DjBecause = Reason | "together";
+export type DjBecause = Reason | "together" | "bar";
 export type DjChoice = {
   track: Track;
   partner: Partner;
@@ -111,6 +112,8 @@ const FELT = 0.08;
 const WANT: Record<DjFeel, number> = { lifts: 0.1, rests: -0.12, flows: 0, turns: 0 };
 /** A step in how awake it is beyond this is a jolt, and a record made faster or slower by more than this is heard as changed. */
 const STEP_MOST = 0.15;
+/** What a bar that moves otherwise costs: as much as an energy step of a fifth too many. */
+const BAR = -0.4;
 const RATE_MOST = 0.06;
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -148,6 +151,7 @@ export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjCh
       const t = partner.track;
       const feel = feelOf(a, t, partner.kind === "turn");
       const together = inStep(partner);
+      const bars = barsAlike(a, t);
       // a level that is held counts for more than a direction the set would like to take
       const off =
         o.level === undefined
@@ -160,6 +164,8 @@ export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjCh
         // a jolt, and a record bent far out of its own speed, are paid for whatever else speaks for it
         2 * Math.max(0, by - STEP_MOST) -
         (together ? 1.5 * Math.max(0, Math.abs(partner.rate - 1) - RATE_MOST) : 0) +
+        // and so is a bar that moves otherwise: four on the floor into a bar that has no floor, or the other way
+        BAR * (bars ? 1 - bars.fit : 0) +
         (feel === aim ? 0.12 : 0) +
         // who dances goes on dancing
         (running ? (together ? 0.15 : beatIn(t.sound) ? 0 : -0.15) : 0);
@@ -170,7 +176,13 @@ export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjCh
           track: t,
           partner,
           feel,
-          because: whyNext(a, t, together, o.matcher),
+          because: whyNext(
+            a,
+            t,
+            together,
+            o.matcher,
+            !!bars && bars.fit >= 0.8 && Math.min(...bars.floor) >= 0.3,
+          ),
           ...(leaves(t) ? { crosses: leaves(t)! } : {}),
         },
         value,
@@ -195,11 +207,17 @@ export function whyNext(
   b: Track,
   together: boolean,
   matcher: Pick<Matcher, "terms">,
+  /** Both stand on the floor: said before anything else that makes them alike. */
+  bar = false,
 ): DjBecause[] {
   const terms = Object.entries(matcher.terms(a, b)) as [Reason, number][];
   const good = terms.filter(([, v]) => v < 0.35).sort((x, y) => x[1] - y[1]);
   const plain = good.length ? good : terms.sort((x, y) => x[1] - y[1]).slice(0, 1);
-  return [...(together ? (["together"] as const) : []), ...plain.map(([k]) => k)].slice(0, 2);
+  return [
+    ...(together ? (["together"] as const) : []),
+    ...(bar ? (["bar"] as const) : []),
+    ...plain.map(([k]) => k),
+  ].slice(0, 2);
 }
 
 /** Does a piece end on purpose, or drift away, as most of what is made for listening today? */

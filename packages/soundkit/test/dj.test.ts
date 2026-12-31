@@ -6,6 +6,7 @@ import {
   djPlan,
   leaveAt,
   matcher,
+  packBarBeat,
   tricksFor,
   wayCase,
   wayOver,
@@ -193,6 +194,30 @@ test("a record is left alone by the book, gets one thing where it asks for it, a
   );
   // a record whose loudness never turns is left alone even then
   assert.deepEqual(tricksFor(heard(124), { play: 0.55 }), []);
+});
+
+test("a record whose bar moves the same way goes before one whose bar does not, and it is said", () => {
+  const bar = (low: number[], snare: number[]) =>
+    packBarBeat({
+      low: Array.from({ length: 16 }, (_, s) => (low.includes(s) ? 1 : 0)),
+      snare: Array.from({ length: 16 }, (_, s) => (snare.includes(s) ? 0.6 : 0)),
+      high: Array.from({ length: 16 }, () => 0),
+    });
+  const FLOOR = bar([0, 4, 8, 12], [4, 12]);
+  const HALF = bar([0], [8]);
+  const a = track("now", 0.5, { ...BEAT, bar: FLOOR });
+  // the same in everything else, the half-time one even a little nearer in what happens in it
+  const pool = [
+    track("half", 0.5, { ...BEAT, bar: HALF }),
+    track("floor", 0.52, { ...BEAT, bar: FLOOR }),
+  ];
+  const [first] = chooseNext(a, pool, { matcher: matcher([a, ...pool]), aim: "flows" });
+  assert.equal(first!.track.id, "floor");
+  assert.ok(first!.because.includes("bar"), "both stand on the floor");
+  // one that was never measured is neither helped nor held back
+  const plain = [track("half", 0.5, { ...BEAT, bar: HALF }), track("unknown", 0.5, BEAT)];
+  const [other] = chooseNext(a, plain, { matcher: matcher([a, ...plain]), aim: "flows" });
+  assert.equal(other!.track.id, "unknown");
 });
 
 test("a set stays with its kind and takes small steps, unless it is asked to roam", () => {

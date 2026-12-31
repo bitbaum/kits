@@ -7,6 +7,8 @@ import type { Catalogue, Track } from "./catalogue.js";
 import { LOCKS } from "./fit.js";
 
 export type Sound = {
+  /** The drums of its bar as they were heard, 48 characters (`barbeat.ts`). Only where it is counted in four and has a beat. */
+  bar?: string;
   /** 0–1 within the catalogue: how much happens (attacks). */
   motion: number;
   /** 0–1 within the catalogue: dull to brilliant. */
