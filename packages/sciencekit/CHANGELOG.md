@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0 — 2026-12-31
+
+- Extracted the Frontier research pipeline and UI (originally built in Tlonix)
+  into `@bitbaum/sciencekit` so every product shares one verified Frontier
+  implementation:
+  - `@bitbaum/sciencekit/frontier` (also re-exported from root): `createFrontier`,
+    `gatherFrontier`, `createFrontierSearch`, `frontierLive`, `toPaper`,
+    `mergePapers`, `paperId`, `UNMODERATED_VENUES`, `createPaperReader`,
+    `arxivHtmlUrl`, `paperPlainText`, and `filterFrontierPapers` (lifted facet
+    counts, search, recency/review filters, sort).
+  - `@bitbaum/sciencekit/react` and `@bitbaum/sciencekit/styles.css`: token-driven
+    `<FrontierView />` component built on `@bitbaum/design-tokens` CSS variables
+    with optional `renderAction` slot.
+- Zero breaking changes to `0.1.0` exports; React remains an optional peer
+  dependency.
+
 ## 0.1.0 — 2026-12-19
 
 - First version, moved from Substrata (`lib/science-sources.ts`,
