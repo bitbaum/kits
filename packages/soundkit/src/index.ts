@@ -337,7 +337,18 @@ export {
   type SayOptions,
   type Than,
 } from "./say.js";
-export { LANGS, langFrom, langOf, bare, saidIn, lexiconFor, type Lang, type Said } from "./said.js";
+export {
+  LANGS,
+  langFrom,
+  langOf,
+  hasWords,
+  writtenBy,
+  bare,
+  saidIn,
+  lexiconFor,
+  type Lang,
+  type Said,
+} from "./said.js";
 export { commandIn, type Command } from "./command.js";
 export { endingIn, SLEEPY, type Ending } from "./ending.js";
 export { RESTFUL, restOf, suddenOf } from "./rest.js";

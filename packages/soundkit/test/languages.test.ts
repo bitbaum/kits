@@ -10,11 +10,13 @@ import {
   bare,
   changeByWords,
   compose,
+  hasWords,
   langOf,
   projectFrom,
   readSay,
   readWish,
   saidIn,
+  writtenBy,
   type Catalogue,
 } from "@bitbaum/soundkit";
 
@@ -253,4 +255,33 @@ test("a deck: the same words ask for the same, or do the same, in five languages
       for (const words of ways) assert.deepEqual(does(words, LANGUAGES[i + 1]!), want, words);
     });
   }
+});
+
+test("languages: a page without word lists has what it offers read as it was written", () => {
+  assert.deepEqual(["en", "de-CH", "pt-BR", "ru", "ja", "zh-Hans"].map(hasWords), [
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+  ]);
+  const source = writtenBy({
+    "a rainy night": "дождливая ночь",
+    Calmer: "Спокойнее",
+    calmer: "спокойнее",
+    "no drums": "ドラムなし",
+    "Take {title} out": "Убрать {title}",
+  });
+  assert.equal(source("дождливая ночь"), "a rainy night");
+  assert.equal(source("  Дождливая ночь. "), "a rainy night", "as somebody types it");
+  assert.equal(source("ドラムなし。"), "no drums");
+  // a heading and a thing to say that became the same words: the thing to say
+  assert.equal(source("спокойнее"), "calmer");
+  assert.equal(source("Спокойнее"), "calmer");
+  // what the page did not write is left for a model
+  assert.equal(source("что-нибудь для бега"), "что-нибудь для бега");
+  assert.equal(source("a rainy night"), "a rainy night");
+  // and what comes back is read like any English sentence
+  assert.equal(langOf(source("дождливая ночь"), "ru"), "en");
 });

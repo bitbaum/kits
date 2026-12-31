@@ -1,12 +1,17 @@
 # Changelog
 
-## 0.44.1 — 2026-12-31
+## 0.45.0 — 2026-12-31
 
-**A key is called by its name in Russian, Japanese and Chinese.** `keyCalled` knew
-English, German, French, Spanish and Portuguese, and gave a page in any other
-language the English name. Now "ля минор", "ми-бемоль мажор", "イ短調", "変ホ長調",
-"A小调", "降E大调". Reading a sentence is unchanged: the word lists are still those
-five languages (`LANGS`).
+**For a page in a language without word lists: Russian, Japanese, Chinese.**
+
+- **A key is called by its name there.** `keyCalled` knew English, German, French,
+  Spanish and Portuguese, and gave a page in any other language the English name.
+  Now "ля минор", "ми-бемоль мажор", "イ短調", "変ホ長調", "A小调", "降E大调".
+- **What such a page offers to press is understood** (`writtenBy`, `hasWords`). The
+  word lists that read a sentence are still five languages (`LANGS`). A page in
+  another one hands over its own messages, English to its language, and gets a
+  function that reads "дождливая ночь" as the "a rainy night" it was written as. What
+  the page did not write comes back unchanged, for a model to read.
 
 ## 0.44.0 — 2026-12-31
 

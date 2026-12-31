@@ -1538,6 +1538,34 @@ export function langOf(text: string, on = "en"): Lang {
 export const langFrom = (tag: string): Lang =>
   LANGS.find((l) => tag.toLowerCase().split("-")[0] === l) ?? "en";
 
+/** Whether a page's language has word lists of its own here. Where it has none, the English ones read a sentence. */
+export const hasWords = (tag: string): boolean =>
+  LANGS.some((l) => tag.toLowerCase().split("-")[0] === l);
+
+/**
+ * For a page in a language without word lists here (Russian, Japanese, Chinese):
+ * what the page itself offers to press, "дождливая ночь", is read as the English it
+ * was written in, "a rainy night". `messages` are the page's own: English -> its
+ * language. What the page did not write comes back as it is, for a model to read.
+ */
+export function writtenBy(messages: Readonly<Record<string, string>>): (said: string) => string {
+  const plain = (s: string) =>
+    s
+      .normalize("NFC")
+      .trim()
+      .toLowerCase()
+      .replace(/[\s.!?。！？…]+$/u, "");
+  const from = new Map<string, string>();
+  for (const [english, own] of Object.entries(messages)) {
+    const key = plain(own);
+    const had = from.get(key);
+    // two English texts became the same words: the one written small is the one somebody says ("calmer", not the heading "Calmer")
+    if (had === undefined || (had !== had.toLowerCase() && english === english.toLowerCase()))
+      from.set(key, english);
+  }
+  return (said) => from.get(plain(said)) ?? said;
+}
+
 /** What a feeling does to a record that plays, by the catalogue's names for it. */
 const down = (semitones: number) => Math.pow(2, -semitones / 12);
 const FELT: Record<string, Touch> = {
