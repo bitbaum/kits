@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.20.3 — 2026-12-31
+
+- **`GuideFilm` on a phone: nothing leaves the glass.** Beside «Let me try» the cross slid over the edge. A part that fills the screen, like a chat, is lit down to the words and not behind them.
+
 ## 0.20.2 — 2026-12-31
 
 - **`GuideFilm`: the camera goes after its part.** When the page shifted while it loaded, the light stayed and cut off the heading it was about. At the top of a page the light may reach the edge, where no header covers anything.

@@ -345,6 +345,18 @@ body:has(.sk-film--on) {
   margin-inline-start: 0.25rem;
   white-space: nowrap;
 }
+/* A narrow phone has no room for both; the sound is one line away. */
+@media (max-width: 479px) {
+  .sk-film .sk-film-try {
+    padding-inline: 0.75rem;
+    font-size: 0.9375rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sk-film-buttons:has(.sk-film-try) [aria-pressed] {
+    display: none;
+  }
+}
 .sk-film-choice {
   display: flex;
   gap: 0.5rem;
