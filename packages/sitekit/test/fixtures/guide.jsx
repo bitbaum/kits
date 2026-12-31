@@ -62,6 +62,7 @@ function App() {
         voice="/voice"
         isHere={(step) => step.path === path}
         go={(step) => setPath(step.path)}
+        remember={window.location.search === '?remember'}
       />
     </div>
   );

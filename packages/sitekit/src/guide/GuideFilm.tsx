@@ -4,7 +4,7 @@ import { currentStep, voiceName, type GuideSet, type GuideStep } from './index.j
 import { beatsOf, type Beat } from './film.js';
 import { useCamera } from './camera.js';
 import { useProjector } from './projector.js';
-import { setGuide, useGuide } from './state.js';
+import { knownGuides, rememberGuide, setGuide, useGuide } from './state.js';
 import { GUIDE_WORDS, type GuideWords } from './words.js';
 
 const ICONS = {
@@ -83,6 +83,12 @@ export interface GuideFilmProps {
   end?: (id: string, close: () => void) => ReactNode;
   classes?: GuideClasses;
   lang?: string;
+  /**
+   * For people who come back every day: a guide they closed or finished is not
+   * offered again on this device. Without it, a new tab offers it again, as a
+   * demo should.
+   */
+  remember?: boolean;
 }
 
 const NOTHING: readonly Beat[] = [];
@@ -104,6 +110,7 @@ export function GuideFilm({
   end,
   classes = {},
   lang,
+  remember = false,
 }: GuideFilmProps) {
   const state = useGuide();
   const film = useRef<HTMLElement>(null);
@@ -113,7 +120,12 @@ export function GuideFilm({
   // The step being opened; its page may take a moment, or be a full load.
   const [opening, setOpening] = useState<GuideStep | null>(null);
 
-  const offered = state && !state.run && !state.quiet && !state.seen.includes(offer);
+  const offered =
+    state &&
+    !state.run &&
+    !state.quiet &&
+    !state.seen.includes(offer) &&
+    !(remember && knownGuides().includes(offer));
   const run = state?.run ?? (offered ? { id: offer, step: -1 } : null);
   const guide = run ? guides[run.id] : undefined;
   const index = run && guide ? currentStep(guide, run.step, isHere) : -1;
@@ -131,6 +143,7 @@ export function GuideFilm({
   const show = (next: number, sound = state?.sound ?? false) => {
     if (!state || !run || !guide) return;
     const target = guide.steps[next];
+    if (!target && remember) rememberGuide(run.id);
     setGuide({
       run: { id: run.id, step: next },
       sound,
@@ -177,7 +190,10 @@ export function GuideFilm({
 
   if (!state || !run || !guide) return null;
   const count = guide.steps.length;
-  const close = () => setGuide({ run: null, quiet: true });
+  const close = () => {
+    if (remember) rememberGuide(run.id);
+    setGuide({ run: null, quiet: true });
+  };
   const tap = () => scene.unlock();
   const forward = () => {
     tap();
