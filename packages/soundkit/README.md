@@ -501,6 +501,7 @@ desk.move({ control: "b.cutDrums", shift: false, down: true }); // out while a h
 desk.swapDrums(); // one deck's drums stop, the other's go on
 desk.apart(0); // { drums: 1, music: 0 }: what is heard now
 fitOver({ heard: a, at }, { heard: b, drums: 0.6 }); // `drums`: they can be taken out of b, so they alone may come in
+fitOver({ heard: a, at }, { heard: b }, { beats: 64 }).lands; // "drop": b breaks loose on the beat a way over of 64 beats ends on
 applyTouchToDeck(change, { desk, decks, deck: 0, beat, piece, drums: true }); // "no drums" takes the recording's own out
 ```
 
