@@ -367,8 +367,8 @@ export {
 } from "./budget-class.js";
 
 // What a paid model costs, read from the vendor's own page (./prices).
-export { PRICE_LIST, priceOf, costOf } from "./prices.js";
-export type { ModelPrice } from "./prices.js";
+export { PRICE_LIST, priceOf, costOf, priceOfModel, costOfUsage } from "./prices.js";
+export type { ModelPrice, TokensByKind } from "./prices.js";
 
 // One line per model call, for every app on a box (./usage-log): who called
 // which vendor and what came of it. Set AI_USAGE_DIR and the walk writes it.

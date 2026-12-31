@@ -605,6 +605,32 @@ Reading again (fleet's `scripts/ci/ai-offers-age.mjs` says which page is due,
 every row of `PRICE_LIST` that names it, and only then move the day. A page has
 one day, and a test holds that. A model the page no longer lists leaves the list.
 
+#### "What did these tokens cost?" — `priceOfModel`, `costOfUsage`
+
+```ts
+import { costOfUsage, priceOfModel } from "@bitbaum/ai-kit";
+
+priceOfModel("claude-opus-5-6-20261201"); // the row of claude-opus-5-6, or null
+costOfUsage("anthropic/claude-opus-5.6", {
+  input: 1_000,
+  output: 500,
+  cacheRead: 200_000,
+  cacheWrite: 4_000,
+}); // 0.074, or null
+```
+
+For tokens somebody else counted (an agent's transcript, a run's report), where
+there is a model id and no vendor beside it. The id may carry a vendor prefix, a
+dated snapshot, a window size in brackets, or dots for hyphens; the whole id has
+to be a model of `PRICE_LIST`, so a newer or longer id is never priced by its
+neighbour, and a variant after a colon (`:free`, `:batch`) is not priced at all.
+Claude's rows carry the prompt cache's own prices as the page's table has them
+(`cacheRead`, `cacheWrite` for the cache kept five minutes, `cacheWrite1h`); a
+cache read is not one share of the input price for every model. `null` means
+not priced: show that, never a zero. It is also the answer when the model used a
+kind of token its row has no price for. This is the one price table of the
+fleet: an app does not type a rate per million tokens of its own.
+
 #### "Does this key work, and what can it use?" — `ai-kit/byok-probe`
 
 ```ts
