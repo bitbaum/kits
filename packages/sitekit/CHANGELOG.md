@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.20.5 — 2026-12-31
+
+- **A table's cell says which column it is in** (`data-label`). A table with more than three columns does not fit a phone, and scrolling sideways hides what a row compares. With the name on the cell, a host's CSS can stack each row into a card and print `attr(data-label)` before each value. Nothing changes for a host that does not.
+
 ## 0.20.4 — 2026-12-31
 
 - **`GuideFilm`: the cross of the closing card is at its edge again.** It stood in the middle, right after the title.

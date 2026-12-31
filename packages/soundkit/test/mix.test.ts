@@ -150,6 +150,13 @@ test("keys: called as people say them", () => {
     german.map((k) => keyCalled(k, "de")),
     ["Es-Dur", "As-Dur", "Des-Dur", "es-Moll", "cis-Moll", "G-Dur"],
   );
+  // Russian, Japanese and Chinese: the sign after the note with a hyphen, and before it
+  const far = (key: string) => ["ru", "ja", "zh", "zh-Hans"].map((l) => keyCalled(key, l));
+  assert.deepEqual(far("A minor"), ["ля минор", "イ短調", "A小调", "A小调"]);
+  assert.deepEqual(far("Eb major"), ["ми-бемоль мажор", "変ホ長調", "降E大调", "降E大调"]);
+  assert.deepEqual(far("C# minor"), ["до-диез минор", "嬰ハ短調", "升C小调", "升C小调"]);
+  assert.deepEqual(far("B major"), ["си мажор", "ロ長調", "B大调", "B大调"]);
+  assert.equal(keyCalled("A minor", "ko"), "A minor", "no names of its own: the English ones");
   assert.equal(keyCalled("D major", "de", 1), "Es-Dur", "a semitone up");
   assert.equal(keyCalled("C minor", "en", -1), "B minor");
   assert.equal(keyCalled("", "de"), "");
