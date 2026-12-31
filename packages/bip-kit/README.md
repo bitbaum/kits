@@ -194,6 +194,7 @@ You want to build in public. What you don't want is a CMS, a markdown pipeline, 
 
 - **`@bitbaum/bip-kit`** — a zero-dependency parser that turns repo-authored markdown into **typed blocks** (plus the types for a roadmap and a user-facing changelog).
 - **`@bitbaum/bip-kit/react`** — a reference renderer: RSC-first server components, tiny client islands, semantic `bp-*` classes, every color a CSS variable.
+- **`@bitbaum/bip-kit/source`** — a text and the place its facts are kept: read a GitHub repository, a website or a register entry, and show what in a profile or page no longer matches ([Source](#source-a-text-stays-true-to-the-place-its-facts-are-kept)).
 - **`@bitbaum/bip-kit/styles.css`** — a complete neutral theme (measured ~70ch line length, real vertical rhythm, dark mode, mobile-first, print-safe) that you retheme var-by-var.
 
 Same vocabulary everywhere, your design tokens on top.
@@ -836,6 +837,125 @@ From code: `checkClaims({ register, roadmap, pages, exists, counted,
 registerFile, registerText, today })` and `runClaimsCheck({ root, claims,
 live, today })` (`@bitbaum/bip-kit/node`).
 
+## Source: a text stays true to the place its facts are kept
+
+An app has a text (a profile, a product page) and a source: a public GitHub
+repository, a website, or an entry of a register that also answers as data (a
+Loki project). The source moves on and the text does not.
+`@bitbaum/bip-kit/source` reads the source as the facts, keeps a fingerprint
+of what it read, and says what in the text no longer matches, field by field,
+old beside new. A person decides. Nothing here writes a text by itself, and
+nothing here saves one.
+
+Three calls: `read`, `changed`, `propose`.
+
+```ts
+import { propose } from "@bitbaum/bip-kit/source";
+import { changed, read } from "@bitbaum/bip-kit/source/server";
+import { complete } from "@bitbaum/ai-kit";
+import { readPage } from "@bitbaum/ai-kit/web";
+
+// 1. Read the source, and the website beside it when there is one.
+const now = await read(profile.sourceUrl, {
+  also: profile.websiteUrl,
+  readers: {
+    // A website's address was typed by a person: it is fetched only by the
+    // reader handed in here. ai-kit's refuses private addresses, at every redirect.
+    page: async (url) => {
+      const page = await readPage(url);
+      return page.ok ? { ok: true, text: page.text } : { ok: false, error: page.failure.reason };
+    },
+  },
+});
+if (!now.ok) return tell(now.message); // a sentence for a person
+
+// 2. The same as when the owner last said the text matches? No model is asked.
+if (!changed(profile.confirmedFingerprint, now.facts)) return "unchanged";
+
+// 3. What no longer matches. The model call is the app's own.
+const result = await propose({
+  facts: now.facts,
+  fields: [
+    {
+      name: "description",
+      label: "Description",
+      about: "What it is, and for whom.",
+      maxLength: 2000,
+      current: profile.description,
+    },
+  ],
+  ask: ({ system, user }) =>
+    complete({
+      maxTokens: 2000,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+    }).then(
+      (answer) => answer.text,
+      () => null,
+    ),
+});
+if (!result.ok) return tell("No model could compare them just now.");
+
+for (const change of result.changes) {
+  change.current; //  what the text says
+  change.proposed; // what it would say
+  change.from; //     where in the source it comes from: "the repository's README"
+  change.quote; //    the words of that part that show it, or null
+  change.drops; //    sentences of the current text the proposal no longer says
+}
+// When the owner has chosen: save their choices, and keep now.fingerprint.
+```
+
+- **`read(source, { also, readers, listings })`** takes an address as it was
+  typed (or what `parseSource` made of it) and answers `facts`, their
+  `fingerprint` (SHA-256 of the text, the same however it is spaced), and
+  which places were `read` and which did `notRead`. A repository is read
+  through GitHub's API, only when GitHub says it is public: what it says of
+  itself, and its README as a reader sees it (no comments, no pictures).
+  `githubReader({ token, userAgent, fetch })` is the default and asks
+  api.github.com and nowhere else. A website needs `readers.page`, and a
+  register entry needs `readers.listing` and its `listings`; without them
+  those are not read, and the answer says so. A source that does not answer
+  is `{ ok: false, message }`, never an exception and never an empty source.
+- **`changed(fingerprint, facts)`** is true when the facts say something else
+  than when the fingerprint was taken, and when there is no fingerprint yet.
+  `sourceState(record, url)` tells `unconfirmed`, `confirmed` and `changed`
+  for a page that remembers what was read and what was confirmed.
+- **`propose({ fields, facts, ask })`** asks the model once and holds its
+  answer to these rules in code, whatever the model was told:
+  - a text that brings nothing from the source (it only removes, or only
+    rewords) is not offered;
+  - a text that loses more than two of the current text's words for each word
+    it brings is left out, and named in `leftOut`: a thin source must not
+    replace a fuller text;
+  - a text that holds a number, a web address, an e-mail address or a
+    program-style name (`like_this`) found neither in the source nor in the
+    current text is left out, and so is one over `maxLength`;
+  - each offered text says where it comes from (`from`, worked out by code)
+    and which sentences of the current text it drops (`drops`); the model's
+    quotation is shown only when the source contains it;
+  - nothing a model writes about its own work travels: there is no "reason"
+    field to show.
+
+  `{ ok: false, reason }` tells `no-answer` (no model answered) from
+  `not-an-answer` (one did, and it was no proposal). Neither reads as
+  "nothing needs changing", which is `{ ok: true, changes: [] }`.
+
+The source and the current texts reach the model as JSON strings, 8,000
+characters of source in all, so a README cannot end its own quotation and
+give orders. Facts written in words are not checked by code: that is what the
+owner's look is for.
+
+`@bitbaum/bip-kit/source` runs in a browser too (types, `parseSource`,
+`sourceLabel`, `sourceAddress`, `sourceState`, `propose` and the parts it is
+made of: `proposalPrompt`, `readProposal`, `weigh`). Reading and the
+fingerprint need Node and are `@bitbaum/bip-kit/source/server`. No model
+provider is chosen here and no model call is made: `ask` is the app's, with
+`@bitbaum/ai-kit`. Written for OrangeCat's project pages ("Update from
+source") and moved here with its tests.
+
 ## Security model
 
 Typed blocks are the security model:
@@ -845,6 +965,7 @@ Typed blocks are the security model:
 - **Embeds are allowlisted.** Only YouTube/Vimeo, always via the privacy player. A markdown file can never inject an arbitrary iframe.
 - The only `dangerouslySetInnerHTML` sinks are shiki/KaTeX **output generated from escaped source** — never author-supplied markup.
 - Parse errors in chart/stats fences **throw** instead of guessing.
+- **`/source` fetches no address a person typed.** By itself it asks api.github.com only; a website is read by the reader the app hands in, which has to refuse private addresses. What was read reaches a model as quoted data, and a proposal with a number or an address the source does not show is dropped by code.
 
 ## Types you'll actually use
 
@@ -857,6 +978,8 @@ Typed blocks are the security model:
 - `ChangelogEntry` / `ChangelogTag` — user-facing changelog entries (with an optional `status` word)
 - `AtomFeed` / `AtomEntry` / `ChangelogFeedOptions` — for `atomFeed` and `changelogFeed`
 - `ReleaseEntry` — desktop/installer release notes
+- `SourceRef`, `SourceReading`, `ProfileText`, `ProposedText`, `Proposed` (`@bitbaum/bip-kit/source`) — a source, what was read of it, a text that may be corrected, one proposed change, and what `propose` answers
+- `Facts`, `ReadOptions` (`@bitbaum/bip-kit/source/server`) — what `read` takes and answers
 
 ## Starter routes
 

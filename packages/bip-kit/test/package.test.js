@@ -50,6 +50,23 @@ const PUBLIC_API = [
 
 const NODE_API = ["readCollection", "readEntry"];
 
+const SOURCE_API = [
+  "parseSource",
+  "sourceAddress",
+  "sourceLabel",
+  "sourceState",
+  "sameAddress",
+  "readSource",
+  "readSources",
+  "proposalPrompt",
+  "readProposal",
+  "propose",
+  "weigh",
+  "identifiersIn",
+];
+
+const SOURCE_SERVER_API = ["read", "changed", "fingerprint", "githubReader"];
+
 const REACT_API = [
   "ArticleBody",
   "ShareRow",
@@ -110,6 +127,8 @@ before(() => {
       'try { out.reactExports = Object.keys(await import("@bitbaum/bip-kit/react")).sort(); } catch { out.reactExports = null; }',
       'try { out.nodeExports = Object.keys(await import("@bitbaum/bip-kit/node")).sort(); } catch { out.nodeExports = null; }',
       'try { out.mermaidExports = Object.keys(await import("@bitbaum/bip-kit/react/mermaid")).sort(); } catch { out.mermaidExports = null; }',
+      'try { out.sourceExports = Object.keys(await import("@bitbaum/bip-kit/source")).sort(); } catch { out.sourceExports = null; }',
+      'try { out.sourceServerExports = Object.keys(await import("@bitbaum/bip-kit/source/server")).sort(); } catch { out.sourceServerExports = null; }',
       'try { out.stylesResolved = import.meta.resolve("@bitbaum/bip-kit/styles.css"); } catch { out.stylesResolved = null; }',
       "console.log(JSON.stringify(out));",
     ].join("\n"),
@@ -139,6 +158,25 @@ test("the node subpath exposes the collection reader", () => {
   for (const name of NODE_API) {
     assert.ok(probe.nodeExports.includes(name), `"${name}" is missing from @bitbaum/bip-kit/node`);
   }
+});
+
+test("the source subpaths expose reading, comparing and the fingerprint", () => {
+  assert.ok(probe.sourceExports, 'importing "@bitbaum/bip-kit/source" threw');
+  for (const name of SOURCE_API) {
+    assert.ok(
+      probe.sourceExports.includes(name),
+      `"${name}" is missing from @bitbaum/bip-kit/source`,
+    );
+  }
+  assert.ok(probe.sourceServerExports, 'importing "@bitbaum/bip-kit/source/server" threw');
+  for (const name of SOURCE_SERVER_API) {
+    assert.ok(
+      probe.sourceServerExports.includes(name),
+      `"${name}" is missing from @bitbaum/bip-kit/source/server`,
+    );
+  }
+  // What hashes with node:crypto stays off the entry a browser may load.
+  assert.ok(!probe.sourceExports.includes("fingerprint"), "fingerprint is on the browser entry");
 });
 
 test("the type declarations it advertises are actually in the tarball", () => {

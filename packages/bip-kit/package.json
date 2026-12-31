@@ -1,7 +1,7 @@
 {
   "name": "@bitbaum/bip-kit",
-  "version": "0.18.0",
-  "description": "Building in Public, as a content contract: parse markdown into typed blocks and render them with a reference React renderer (@bitbaum/bip-kit/react) — blog, roadmap, changelog on your product site, bring your own design tokens.",
+  "version": "0.19.0",
+  "description": "Building in Public, as a content contract: parse markdown into typed blocks and render them with a reference React renderer (@bitbaum/bip-kit/react) — blog, roadmap, changelog on your product site, bring your own design tokens. Also holds a product's claims to its roadmap (bip-claims), and keeps a profile or page true to its source: a GitHub repository, a website or a register entry (@bitbaum/bip-kit/source).",
   "license": "MIT",
   "author": "Mao Nakamoto",
   "homepage": "https://github.com/bitbaum/kits/tree/main/packages/bip-kit#readme",
@@ -24,7 +24,10 @@
     "nextjs",
     "react",
     "rsc",
-    "renderer"
+    "renderer",
+    "source",
+    "profile",
+    "sync"
   ],
   "type": "module",
   "sideEffects": false,
@@ -59,6 +62,14 @@
     "./react/mermaid": {
       "types": "./dist/react/mermaid.d.ts",
       "default": "./dist/react/mermaid.js"
+    },
+    "./source": {
+      "types": "./dist/source/index.d.ts",
+      "default": "./dist/source/index.js"
+    },
+    "./source/server": {
+      "types": "./dist/source/server.d.ts",
+      "default": "./dist/source/server.js"
     },
     "./styles.css": "./styles.css"
   },

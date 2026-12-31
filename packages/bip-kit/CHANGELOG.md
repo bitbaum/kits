@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.19.0 — 2026-12-31
+
+For every product that shows a text about something whose facts are kept
+somewhere else. OrangeCat wrote this for its project pages ("Update from
+source"); it is moved here with its tests, so a second product does not write
+it again.
+
+- **`@bitbaum/bip-kit/source`**: a text and its source. Three calls:
+  `read(source)` answers the facts and their fingerprint, `changed(fingerprint,
+  facts)` says whether the source moved on, and `propose({ fields, facts, ask })`
+  answers what in the text no longer matches, field by field, each with where
+  in the source it comes from and which sentences of the current text it
+  drops.
+- **A source** is a public GitHub repository (what it says of itself and its
+  README), a website, or an entry of a register that answers as data. A second
+  place can be read with the first, and the two together are the facts.
+- **What a model's answer is held to, in code**: nothing is offered that
+  brings nothing from the source; a text that loses much more than it brings
+  is left out by name; numbers, web and e-mail addresses and program-style
+  names that neither the source nor the text holds are dropped; nothing a
+  model says about its own work reaches a reader.
+- **No model provider is chosen here.** `ask` is the app's own call
+  (`@bitbaum/ai-kit`). No website is fetched here either: a page is read by
+  the reader the app hands in (`readPage` of `@bitbaum/ai-kit/web`). By
+  itself the package asks api.github.com only (`githubReader`).
+- **Two entries.** `@bitbaum/bip-kit/source` also runs in a browser.
+  `@bitbaum/bip-kit/source/server` has what needs Node: `read`, `changed`,
+  `fingerprint`, `githubReader`. A test holds the first to importing nothing
+  of Node.
+
+Nothing else changes: the other entries are as in 0.18.0.
+
 ## 0.18.0 — 2026-12-28
 
 For Heidi, the second product to put the claims check into its `verify`: one
