@@ -151,7 +151,9 @@ export function GuideFilm({
   });
   const beat = beats[scene.beat] ?? beats[0];
   useCamera(
-    showing && step && beat ? { spot: beat.spot, whole: step.spot, moving: mode === 'play' } : null,
+    showing && step && beat
+      ? { spot: beat.spot, whole: step.spot, walking: mode === 'play' }
+      : null,
     light,
     room,
     glass,

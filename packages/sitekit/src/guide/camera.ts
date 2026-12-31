@@ -34,8 +34,8 @@ export interface Shot {
   spot: string;
   /** Shown while the close-up is not there: somebody may have used the page. */
   whole: string;
-  /** Moves the page. When still, the light only stays on its part. */
-  moving: boolean;
+  /** Walks down a part taller than the screen. Paused, it stands still. */
+  walking: boolean;
 }
 
 /**
@@ -51,7 +51,7 @@ export function useCamera(
   room: RefObject<HTMLElement | null>,
   words: RefObject<HTMLElement | null>,
 ) {
-  const { spot, whole, moving } = shot ?? { spot: '', whole: '', moving: false };
+  const { spot, whole, walking } = shot ?? { spot: '', whole: '', walking: false };
   useEffect(() => {
     if (!spot) return;
     const still = calm();
@@ -59,6 +59,7 @@ export function useCamera(
     let fixed = false;
     let arrived = false;
     let pan = 0;
+    let first = true;
     let waited = 0;
     let last = performance.now();
     let frame = 0;
@@ -75,7 +76,7 @@ export function useCamera(
         if (element) {
           const around = surroundings(element);
           fixed = around.fixed;
-          if (around.box && moving)
+          if (around.box)
             element.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
         }
       }
@@ -88,12 +89,18 @@ export function useCamera(
       const part = element.getBoundingClientRect();
       const tall = part.height > height;
 
-      if (moving && !fixed) {
-        if (tall && arrived && !still)
+      if (!fixed) {
+        if (tall && arrived && walking && !still)
           pan = Math.min(pan + PAN_SPEED * passed, part.height - height, height * 0.6);
         const inside = part.top >= top && part.bottom <= top + height;
         // Something that can be seen whole already stays where it is.
-        if (waited === passed && inside) arrived = true;
+        if (first && inside) arrived = true;
+        // Going on, or stopping, in the middle of a tall part stays where it is.
+        if (first && tall && part.top <= top && part.bottom >= top + height) {
+          arrived = true;
+          pan = top - part.top;
+        }
+        first = false;
         const want = tall ? part.top - top - pan : part.top - top - (height - part.height) * 0.4;
         if (!arrived || tall) {
           const eased = want * (1 - Math.exp(-passed / 0.2));
@@ -133,5 +140,5 @@ export function useCamera(
     };
     frame = requestAnimationFrame(follow);
     return () => cancelAnimationFrame(frame);
-  }, [spot, whole, moving, light, room, words]);
+  }, [spot, whole, walking, light, room, words]);
 }

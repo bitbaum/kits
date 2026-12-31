@@ -167,7 +167,7 @@ test('whoever touches the page has it, and one button brings the film back', asy
 });
 
 test('it can be stepped through by hand, back too, and stands still when paused', async () => {
-  const { page, film, press, line } = await open(390, { reducedMotion: 'reduce' });
+  const { page, film, light, press, line } = await open(390, { reducedMotion: 'reduce' });
   await press('Without sound');
   await line(0);
   await press('Pause');
@@ -175,6 +175,7 @@ test('it can be stepped through by hand, back too, and stands still when paused'
   await line(1);
   await press('Next');
   await line(2);
+  await lit(page, light, 'answer', 'paused, the page still follows');
   await page.waitForTimeout(1200);
   await line(2);
   await press('Back');
