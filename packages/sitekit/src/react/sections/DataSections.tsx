@@ -107,6 +107,9 @@ export function TableSection({ section }: { section: Extract<SiteSection, { kind
                   return (
                     <td
                       key={cellIndex}
+                      // What the column is called, on the cell itself: a host that stacks a
+                      // table's rows into cards on a phone prints it before the value.
+                      data-label={section.columns[cellIndex]}
                       className={[
                         'py-2.5 pr-4 align-top text-sm leading-relaxed',
                         mono.has(cellIndex)

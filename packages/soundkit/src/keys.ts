@@ -61,20 +61,29 @@ export function writtenKey(name: string): string {
   return k ? `${noteName(k.tonic, k)} ${k.minor ? "minor" : "major"}` : name;
 }
 
-/** The seven notes by their names, what a sharp and a flat are called, and the two kinds of key. */
+/**
+ * The seven notes by their names, what a sharp and a flat are called, and the two kinds of key.
+ * `first`: the sharp or flat is said before the note, as in Japanese (嬰ハ短調) and Chinese (升C小调).
+ */
 const CALLED: Record<
   string,
-  [notes: string, sharp: string, flat: string, major: string, minor: string]
+  [notes: string, sharp: string, flat: string, major: string, minor: string, first?: true]
 > = {
   fr: ["do ré mi fa sol la si", " dièse", " bémol", " majeur", " mineur"],
   es: ["do re mi fa sol la si", " sostenido", " bemol", " mayor", " menor"],
   pt: ["dó ré mi fá sol lá si", " sustenido", " bemol", " maior", " menor"],
+  ru: ["до ре ми фа соль ля си", "-диез", "-бемоль", " мажор", " минор"],
+  // the names of the notes from C: ハニホヘトイロ
+  ja: ["ハ ニ ホ ヘ ト イ ロ", "嬰", "変", "長調", "短調", true],
+  zh: ["C D E F G A B", "升", "降", "大调", "小调", true],
 };
 
 /**
  * A key as people say it where they speak `lang`: "Eb major" is "Es-Dur" and
  * "mi bémol majeur". German has its own names, and they are no matter of taste:
- * its B is our B flat, and our B is its H. `moved`: so many semitones up or down.
+ * its B is our B flat, and our B is its H. Russian, Japanese and Chinese have
+ * theirs too: "ми-бемоль мажор", "変ホ長調", "降E大调". A language without names
+ * of its own here gets the English ones. `moved`: so many semitones up or down.
  * What is no key comes back empty.
  */
 export function keyCalled(name: string, lang = "en", moved = 0): string {
@@ -96,9 +105,10 @@ export function keyCalled(name: string, lang = "en", moved = 0): string {
   }
   const theirs = CALLED[lang.slice(0, 2).toLowerCase()];
   if (!theirs) return `${note} ${at.minor ? "minor" : "major"}`;
-  const [notes, sharp, flat, major, minor] = theirs;
+  const [notes, sharp, flat, major, minor, first] = theirs;
   const own = notes.split(" ")["CDEFGAB".indexOf(letter)] as string;
-  return own + (sign === "#" ? sharp : sign ? flat : "") + (at.minor ? minor : major);
+  const signed = sign === "#" ? sharp : sign ? flat : "";
+  return (first ? signed + own : own + signed) + (at.minor ? minor : major);
 }
 
 /** Whether a note is one of the seven of a key. */
