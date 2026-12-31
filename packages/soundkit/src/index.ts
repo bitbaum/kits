@@ -313,6 +313,7 @@ export {
   type Time,
 } from "./fit.js";
 export {
+  followersOf,
   partnersFor,
   crossing,
   kinOf,
@@ -592,6 +593,15 @@ export {
   type DjWay,
   type DjWayWhy,
 } from "./dj.js";
+export {
+  ARRIVED,
+  STRIDE,
+  hasArrived,
+  headingBy,
+  headingFor,
+  wayThere,
+  type Heading,
+} from "./heading.js";
 export {
   NIGHT,
   nightIn,
