@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { dedupe, iacrIdOf } from "../src/dedupe.ts";
 import {
   arxivHtmlUrl,
   createFrontier,
@@ -14,7 +16,9 @@ import {
   type FrontierSnapshot,
   type FrontierTopic,
 } from "../src/frontier-entry.ts";
+import { parseIacrRss } from "../src/iacr.ts";
 import type { ScienceItem } from "../src/item.ts";
+import { newSince } from "../src/new-since.ts";
 
 const NOW = new Date("2026-12-31T12:00:00Z");
 
@@ -245,5 +249,67 @@ describe("filterFrontierPapers", () => {
     const searched = filterFrontierPapers(papers, { q: "webauthn" }, NOW);
     assert.equal(searched.papers.length, 1);
     assert.equal(searched.papers[0]?.id, "doi:10.1000/ccs26");
+
+    // Typo tolerance powered by @bitbaum/searchkit
+    const typoWebauthn = filterFrontierPapers(papers, { q: "webautn" }, NOW);
+    assert.equal(typoWebauthn.papers.length, 1);
+    assert.equal(typoWebauthn.papers[0]?.id, "doi:10.1000/ccs26");
+
+    const typoSemaphore = filterFrontierPapers(papers, { q: "semaphre" }, NOW);
+    assert.equal(typoSemaphore.papers.length, 1);
+    assert.equal(typoSemaphore.papers[0]?.id, "arxiv:2612.11111");
+  });
+});
+
+describe("IACR Cryptology ePrint source", () => {
+  const xml = readFileSync(new URL("./fixtures/iacr-eprint.xml", import.meta.url), "utf8");
+
+  it("parses real recorded IACR ePrint RSS items cleanly with authors, dates, and PDF links", () => {
+    const items = parseIacrRss(xml);
+    assert.equal(items.length, 3);
+    const first = items[0]!;
+    assert.equal(first.id, "iacr:2026/3647");
+    assert.equal(first.source, "iacr");
+    assert.equal(first.venue, "IACR ePrint");
+    assert.equal(first.publishedOn, "2026-12-26");
+    assert.equal(first.url, "https://eprint.iacr.org/2026/3647");
+    assert.equal(first.pdfUrl, "https://eprint.iacr.org/2026/3647.pdf");
+    assert.deepEqual(first.authors, ["Xukun Wang", "Hu Tan"]);
+    assert.ok(first.abstract.includes("non-malleable threshold secret sharing"));
+
+    assert.equal(iacrIdOf(first), "2026/3647");
+    const paper = toPaper(first, "crypto", NOW);
+    assert.ok(paper);
+    assert.equal(paper.id, "iacr:2026/3647");
+    assert.equal(paper.where, "IACR ePrint");
+    assert.equal(paper.preprint, true);
+  });
+
+  it("deduplicates an IACR ePrint item with its OpenAlex copy and integrates with newSince", async () => {
+    const items = parseIacrRss(xml);
+    const iacrItem = items[0]!;
+    const openAlexDup: ScienceItem = {
+      ...iacrItem,
+      id: "openalex:W999999",
+      source: "openalex",
+      citations: 5,
+    };
+    const merged = dedupe([iacrItem, openAlexDup]);
+    assert.equal(merged.length, 1);
+    assert.equal(merged[0]?.citations, 5);
+
+    const res = await newSince(
+      { phrases: ["threshold secret sharing"], context: ["threshold"] },
+      new Date("2026-12-01T00:00:00Z"),
+      {
+        contact: "https://example.org",
+        sources: ["iacr"],
+        now: NOW,
+        fetch: async () => new Response(xml, { status: 200 }),
+      },
+    );
+    assert.deepEqual(res.failed, []);
+    assert.equal(res.items.length, 1);
+    assert.equal(res.items[0]?.id, "iacr:2026/3647");
   });
 });

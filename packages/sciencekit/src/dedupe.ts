@@ -15,6 +15,13 @@ export function arxivIdOf(item: Pick<ScienceItem, "id" | "doi" | "url">): string
   return raw ? raw.replace(/v\d+$/, "").toLowerCase() : null;
 }
 
+/** "2026/3647" from an IACR ePrint id or eprint.iacr.org link. */
+export function iacrIdOf(item: Pick<ScienceItem, "id" | "url">): string | null {
+  const fromId = item.id.match(/^iacr:(\d{4}\/\d+)$/i)?.[1];
+  const fromUrl = item.url.match(/eprint\.iacr\.org\/(\d{4}\/\d+)/i)?.[1];
+  return fromId ?? fromUrl ?? null;
+}
+
 /** Every identifier an item answers to. Two items sharing any one are the same work. */
 export function identitiesOf(
   item: Pick<ScienceItem, "id" | "doi" | "url" | "title">,
@@ -23,6 +30,8 @@ export function identitiesOf(
   const keys = [`id:${item.id}`];
   const arxiv = arxivIdOf(item);
   if (arxiv) keys.push(`arxiv:${arxiv}`);
+  const iacr = iacrIdOf(item);
+  if (iacr) keys.push(`iacr:${iacr}`);
   if (item.doi && !/^10\.48550\//i.test(item.doi)) keys.push(`doi:${item.doi.toLowerCase()}`);
   const title = byTitle ? titleKey(item.title) : "";
   if (title) keys.push(`title:${title}`);

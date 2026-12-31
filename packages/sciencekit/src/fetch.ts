@@ -23,6 +23,7 @@ import { openAlexUrl, parseOpenAlex } from "./openalex.ts";
 export const PACE: Readonly<Record<ScienceSource, number>> = {
   arxiv: 3_100,
   openalex: 100,
+  iacr: 2_000,
   nsf: 0,
   openaire: 0,
   doe: 0,

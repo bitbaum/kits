@@ -25,6 +25,7 @@ export {
   type OpenAlexOrder,
 } from "./openalex.ts";
 export { arxivUrl, parseArxiv, type ArxivOptions } from "./arxiv.ts";
+export { IACR_RSS_URL, parseIacrRss } from "./iacr.ts";
 export {
   USASPENDING_URL,
   nsfUrl,
@@ -44,7 +45,7 @@ export {
   titleKey,
   type Relevance,
 } from "./relevance.ts";
-export { arxivIdOf, dedupe, identitiesOf } from "./dedupe.ts";
+export { arxivIdOf, dedupe, iacrIdOf, identitiesOf } from "./dedupe.ts";
 export {
   PACE,
   collect,
@@ -58,7 +59,7 @@ export {
   type Identity,
   type Pacer,
 } from "./fetch.ts";
-export { newSince, type NewSinceOptions } from "./new-since.ts";
+export { newSince, type NewSinceOptions, type NewSinceSource } from "./new-since.ts";
 export {
   ABSTRACT_CHARS,
   FRONTIER_DAYS,
