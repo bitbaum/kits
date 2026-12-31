@@ -54,7 +54,9 @@
   align-self: center;
 }
 .sk-guide-progress {
+  flex: 1;
   margin: 0;
+  align-self: center;
   overflow: hidden;
   font-size: 0.8125rem;
   font-weight: 500;

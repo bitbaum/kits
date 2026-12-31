@@ -184,6 +184,9 @@ for (const width of [390, 1440]) {
     await film.getByText('Client · 2 of 2').waitFor();
     await film.getByRole('button', { name: 'Done', exact: true }).last().waitFor();
     await page.locator('.sk-guide').waitFor();
+    const card = await page.locator('.sk-guide').boundingBox();
+    const cross = await page.locator('.sk-guide-icon').boundingBox();
+    assert.ok(card.x + card.width - cross.x - cross.width < 24, 'the cross is at the edge');
     assert.deepEqual(voices, ['/voice/coach-1.m4a', '/voice/coach-2.m4a']);
     await press('Done');
     assert.equal(await film.count(), 0);
