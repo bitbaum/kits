@@ -7,7 +7,7 @@ Application adoption and deployment evidence are tracked separately.
 
 ## 0.21.0 — 2026-12-31
 
-- **The walkthrough speaks Russian** (`GUIDE_WORDS.ru`), beside German and English. Heidi's back office is the first to use it. A voice for it that may be used commercially: Piper's `ru_RU-dmitri-medium` or `ru_RU-denis-medium`, both CC0; `irina` names no licence and `ruslan` is non-commercial.
+- **The walkthrough speaks Russian** (`GUIDE_WORDS.ru`), beside German and English. Heidi's back office is the first to use it. A voice for it: Piper's `ru_RU-dmitri-medium` (recordings CC0, finetuned from Hi-Fi TTS, CC BY 4.0: credit both). `irina` names no licence and `ruslan` is non-commercial.
 - **`remember` on `GuideFilm`**, for a product people work in: a walkthrough somebody closed or finished is not offered again on that device. Without it nothing changes, a new tab of a demo offers it again. `openGuide(id)` always opens it.
 
 ## 0.20.5 — 2026-12-31
