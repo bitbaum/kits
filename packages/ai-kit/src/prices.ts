@@ -11,9 +11,17 @@
  * so. Free vendors (Groq's free tier, OpenRouter `:free`) and a person's own
  * key are never priced here; they are not the server's bill.
  *
- * Long-context tiers (xAI ≥200k prompt tokens, Gemini Pro >200k) are not
+ * Long-context tiers (xAI from 200k prompt tokens, Gemini 3.1 Pro above 200k,
+ * OpenAI above 272k input tokens, Claude Haiku 5.5 above 100k) are not
  * modelled: the fleet's calls are far below them, and a figure that is an
  * estimate says so where it is shown.
+ *
+ * READING AGAIN. A row is due 45 days after its day (fleet
+ * `scripts/ci/ai-offers-age.mjs`). Open the page as it is that day and compare
+ * every row that names it; only then move the day. A model the page no longer
+ * lists leaves the list, with a line here saying where it went: its calls are
+ * then counted as unpriced, which is true, and a model nobody can choose any
+ * more is not offered beside the others (`costOfWork`).
  */
 export interface ModelPrice {
   provider: string;
@@ -28,40 +36,30 @@ export interface ModelPrice {
 }
 
 const OPENAI = "https://developers.openai.com/api/docs/pricing";
-const XAI = "https://docs.x.ai/docs/models";
+// docs.x.ai/docs/models sends a reader here since xAI moved its pages; the
+// whole table is in the page's "View as Markdown".
+const XAI = "https://docs.grok.com/developers/models";
 const GOOGLE = "https://aistudio.google.com/docs/pricing";
 const ANTHROPIC = "https://platform.claude.com/docs/en/about-claude/pricing";
-const READ = "2026-11-15";
+/** The four pages below, each opened and every row of it compared. */
+const READ = "2026-12-31";
 
 const row =
-  (provider: string, source: string) =>
+  (provider: string, source: string, read = READ) =>
   (model: string, input: number, output: number): ModelPrice => ({
     provider,
     model,
     input,
     output,
     source,
-    read: READ,
+    read,
   });
 
 const openai = row("openai", OPENAI);
 const xai = row("xai", XAI);
 const google = row("google", GOOGLE);
 const anthropic = row("anthropic", ANTHROPIC);
-
-const later = (
-  provider: string,
-  source: string,
-  rows: readonly (readonly [string, number, number])[],
-): ModelPrice[] =>
-  rows.map(([model, input, output]) => ({
-    provider,
-    model,
-    input,
-    output,
-    source,
-    read: "2026-12-28",
-  }));
+const deepseek = row("deepseek", "https://api-docs.deepseek.com/quick_start/pricing", "2026-12-28");
 
 export const PRICE_LIST: readonly ModelPrice[] = [
   openai("text-embedding-3-small", 0.02, 0),
@@ -69,42 +67,45 @@ export const PRICE_LIST: readonly ModelPrice[] = [
   xai("grok-4.6", 2, 6),
   xai("grok-4.5", 2, 6),
   xai("grok-4.3", 1.25, 2.5),
-  xai("grok-build-0.1", 1, 2),
-  // Gemini: the paid Standard tier as shown through 2026; the page lists rises
-  // for 2026-12-01 (4-carbon, 4-argon) and 2027-01-01 (3.8 and 3.6 Flash).
-  google("gemini-3.8-flash", 0.75, 3.75),
-  google("gemini-3.6-flash", 0.75, 3.75),
-  google("gemini-4-carbon", 2, 10),
-  google("gemini-4-argon", 2, 10),
+  // grok-build-0.1 left the list: xAI's release notes say it reached its end
+  // of life on 2026-11-19 and is no longer served.
+  //
+  // Gemini: the paid Standard tier. For both Flash models the page of
+  // 2026-12-31 says "$0.75 … $3.75 through December 31, 2026" and "$1.50 …
+  // $7.50 starting January 1, 2027". The list has the price from 1 January:
+  // no product has this reading before that day.
+  google("gemini-3.8-flash", 1.5, 7.5),
+  google("gemini-3.6-flash", 1.5, 7.5),
+  google("gemini-4-carbon", 4, 20),
+  // gemini-4-argon left the list: the page no longer has it. Google's
+  // deprecations page says its requests are answered by gemini-4-carbon, at
+  // Carbon's rates, since 2026-12-15, and names gemini-4-neon beside it.
+  google("gemini-4-neon", 3, 15),
+  google("gemini-helium", 1.5, 7.5),
   google("gemini-4-hydrogen", 1.5, 7.5),
   google("gemini-3.1-pro-preview", 2, 12),
+  // Claude Haiku 5.5: prompts of up to 100,000 tokens.
   anthropic("claude-fable-5-2", 8, 40),
   anthropic("claude-opus-5-5", 4, 20),
   anthropic("claude-sonnet-5-5", 2, 10),
   anthropic("claude-haiku-5-5", 0.1, 0.5),
-  // Read again on 28 Dec 2026, standard tier, prompts below the long-context step.
-  ...later("openai", OPENAI, [
-    ["gpt-6.3-astra", 8, 40],
-    ["gpt-6.2-astra", 8, 40],
-    ["gpt-6-astra", 10, 50],
-    ["gpt-6.2-sol", 2, 10],
-    ["gpt-6.1-sol", 2, 10],
-    ["gpt-6-sol", 2, 10],
-    ["gpt-6.1-terra", 1, 5],
-    ["gpt-6-luna", 0.1, 0.5],
-    ["gpt-5.6-sol", 5, 30],
-    ["gpt-5.6-terra", 2, 12],
-    ["gpt-5.6-luna", 0.2, 1.2],
-  ]),
-  ...later("anthropic", ANTHROPIC, [
-    ["claude-opus-5-6", 4, 20],
-    ["claude-sonnet-5-6", 2, 10],
-  ]),
+  // OpenAI's chat models: the Standard tier, requests of up to 272,000 input tokens.
+  openai("gpt-6.3-astra", 8, 40),
+  openai("gpt-6.2-astra", 8, 40),
+  openai("gpt-6-astra", 10, 50),
+  openai("gpt-6.2-sol", 2, 10),
+  openai("gpt-6.1-sol", 2, 10),
+  openai("gpt-6-sol", 2, 10),
+  openai("gpt-6.1-terra", 1, 5),
+  openai("gpt-6-luna", 0.1, 0.5),
+  openai("gpt-5.6-sol", 5, 30),
+  openai("gpt-5.6-terra", 2, 12),
+  openai("gpt-5.6-luna", 0.2, 1.2),
+  anthropic("claude-opus-5-6", 4, 20),
+  anthropic("claude-sonnet-5-6", 2, 10),
   // DeepSeek asks half of this outside its busy hours; the dearer price is the one to count on.
-  ...later("deepseek", "https://api-docs.deepseek.com/quick_start/pricing", [
-    ["deepseek-flash", 0.3, 1.2],
-    ["deepseek-v4-pro", 1.32, 3.96],
-  ]),
+  deepseek("deepseek-flash", 0.3, 1.2),
+  deepseek("deepseek-v4-pro", 1.32, 3.96),
 ];
 
 /** The price of `model` at `provider`, matching a vendor prefix ("x-ai/grok-4.7") too. */
