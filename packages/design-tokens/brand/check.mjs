@@ -13,7 +13,14 @@
  *
  * package.json:
  *   "bitbaum": { "brand": { "file": "src/config/brand.ts", "baseline": 0,
- *                           "ignore": ["src/app/legal/"] } }
+ *                           "ignore": ["src/app/legal/"],
+ *                           "scan": ["player", "content"],
+ *                           "extensions": ["html", "md"] } }
+ *
+ * `scan` names folders of the product's own to look in as well (a static app
+ * beside the Next one, written content); `extensions` names kinds of file to
+ * read besides code and JSON, in every folder. Both are for a product to opt
+ * into: neither changes what is counted anywhere else.
  *
  * Fix an occurrence by reading the name from the brand (`brand.name`,
  * `brand.title()`, `brandChrome(brand)`), or in a message by writing `{brand}`
@@ -37,6 +44,8 @@ const SKIP_DIR = new Set([
 ]);
 const SKIP_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|(\.d\.[cm]?ts$)/;
 const COMMENT = /^\s*(\/\/|\/\*|\*|\{\s*\/\*)/;
+/** In HTML and Markdown a line that starts with `*` is a list or emphasis, not a comment. */
+const PROSE_FILE = /\.(html?|mdx?)$/;
 
 /** Read the display name from a brand file without executing it. */
 export function readBrandName(source) {
@@ -54,10 +63,20 @@ export function nameMatcher(name) {
 
 /**
  * Every occurrence of the name outside the brand file.
- * @param {{ root: string, name: string, brandFile: string, ignore?: string[] }} o
+ * @param {{ root: string, name: string, brandFile: string, ignore?: string[], scan?: string[], extensions?: string[] }} o
  */
-export function findOccurrences({ root, name, brandFile, ignore = [] }) {
+export function findOccurrences({
+  root,
+  name,
+  brandFile,
+  ignore = [],
+  scan = [],
+  extensions = [],
+}) {
   const re = nameMatcher(name);
+  const more = new Set(extensions.map((e) => e.replace(/^\./, '').toLowerCase()));
+  const read = (/** @type {string} */ file) =>
+    EXT.test(file) || more.has(path.extname(file).slice(1).toLowerCase());
   const brandAbs = path.resolve(root, brandFile);
   const ignored = ignore.map((p) => path.resolve(root, p));
   /** @type {{ file: string, line: number, text: string }[]} */
@@ -68,10 +87,11 @@ export function findOccurrences({ root, name, brandFile, ignore = [] }) {
       if (ignored.some((p) => abs === p || abs.startsWith(p.endsWith('/') ? p : `${p}/`))) continue;
       if (entry.isDirectory()) {
         if (!SKIP_DIR.has(entry.name) && !entry.name.startsWith('.')) walk(abs);
-      } else if (EXT.test(entry.name) && !SKIP_FILE.test(entry.name) && abs !== brandAbs) {
+      } else if (read(entry.name) && !SKIP_FILE.test(entry.name) && abs !== brandAbs) {
         const lines = fs.readFileSync(abs, 'utf8').split('\n');
+        const prose = PROSE_FILE.test(entry.name);
         lines.forEach((text, i) => {
-          if (COMMENT.test(text)) return;
+          if (!prose && COMMENT.test(text)) return;
           const hits = text.match(re);
           if (hits)
             for (let k = 0; k < hits.length; k++)
@@ -80,7 +100,7 @@ export function findOccurrences({ root, name, brandFile, ignore = [] }) {
       }
     }
   };
-  for (const d of SCAN_DIRS) {
+  for (const d of new Set([...SCAN_DIRS, ...scan])) {
     const abs = path.join(root, d);
     if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) walk(abs);
   }
@@ -110,7 +130,14 @@ export function main(argv, root = process.cwd()) {
     );
     return 2;
   }
-  const hits = findOccurrences({ root, name, brandFile: cfg.file, ignore: cfg.ignore ?? [] });
+  const hits = findOccurrences({
+    root,
+    name,
+    brandFile: cfg.file,
+    ignore: cfg.ignore ?? [],
+    scan: cfg.scan ?? [],
+    extensions: cfg.extensions ?? [],
+  });
   const count = hits.length;
 
   if (argv.includes('--list'))

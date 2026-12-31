@@ -118,6 +118,32 @@ test('brand-check reads the name and counts it outside the brand file only', asy
   );
 });
 
+test("brand-check looks in a product's own folders and kinds of file only when asked", async () => {
+  const { findOccurrences } = await check();
+  const dir = app(
+    {
+      'src/config/brand.ts': BRAND_FILE,
+      'player/js/say.js': 't("Ask Solon");\n// Solon in a comment\n',
+      'player/index.html': '<title>Solon</title>\n',
+      'content/about.md': '* Solon is a list item here, not a comment\n',
+      'src/notes.md': 'Solon',
+    },
+    { file: 'src/config/brand.ts' },
+  );
+  const found = (/** @type {object} */ more) =>
+    findOccurrences({ root: dir, name: 'Solon', brandFile: 'src/config/brand.ts', ...more })
+      .map((/** @type {{ file: string, line: number }} */ h) => `${h.file}:${h.line}`)
+      .sort();
+  assert.deepEqual(found({}), [], 'as before: neither the folders nor the kinds');
+  assert.deepEqual(found({ scan: ['player', 'content'] }), ['player/js/say.js:1']);
+  assert.deepEqual(found({ scan: ['player', 'content'], extensions: ['html', 'md'] }), [
+    'content/about.md:1',
+    'player/index.html:1',
+    'player/js/say.js:1',
+    'src/notes.md:1',
+  ]);
+});
+
 test('brand-check is a ratchet: rise fails, fall asks to record, equal passes', async () => {
   const { main } = await check();
   const quiet = (/** @type {() => number} */ fn) => {

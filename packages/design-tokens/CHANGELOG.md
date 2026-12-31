@@ -13,6 +13,11 @@ Application adoption and deployment evidence are tracked separately.
   Its theme is `[data-brand='djoyride']`: starlight gold, the gold itself on
   the dark page and the darker gold that reads as text on the light one, both
   pinned in `test/contrast.test.js`.
+- **The brand check can look further** (`"scan"`, `"extensions"` under
+  `bitbaum.brand` in package.json): a product names folders of its own to look
+  in as well, and kinds of file besides code and JSON. Klangy's name was typed
+  about 1500 times in a static player and written content that the check never
+  saw. Both are opt-in; nothing else is counted differently.
 - `marks:import` takes `--icon-ink "#rrggbb"`: a new mark's own colour on the
   app-icon tile no longer needs a hand edit of a generated file.
 

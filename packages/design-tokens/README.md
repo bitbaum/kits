@@ -297,6 +297,9 @@ product starts at 0. An existing one records its current count when it
 adopts the contract, then lowers it whenever it touches those files.
 `ignore` takes path prefixes for text that must name the product literally,
 such as signed legal terms.
+`scan` names folders of the product's own to look in as well (a static app
+beside the Next one, written content), and `extensions` kinds of file besides
+code and JSON, such as `html` and `md`.
 
 ## Brand themes
 
