@@ -97,12 +97,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     .slice(2)
     .filter(
       (a, i, all) =>
-        !a.startsWith('--') && !['--name', '--motion', '--icon-ink'].includes(all[i - 1]),
+        !a.startsWith('--') &&
+        !['--name', '--motion', '--icon-ink', '--formerly'].includes(all[i - 1]),
     );
   const [slug, file] = args;
   if (!slug || !file)
     fail(
-      'usage: pnpm run marks:import <slug> <file.svg> [--name "Name"] [--motion draw|spin|turn|none] [--icon-ink "#rrggbb"]',
+      'usage: pnpm run marks:import <slug> <file.svg> [--name "Name"] [--motion draw|spin|turn|none] [--icon-ink "#rrggbb"] [--formerly old-slug]',
     );
   if (!/^[a-z0-9][a-z0-9-]*$/.test(slug))
     fail(`"${slug}" is not a fleet slug: lowercase letters, digits and dashes`);
@@ -113,6 +114,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const iconInk = option('icon-ink');
   if (iconInk && !/^#[0-9a-f]{6}$/i.test(iconInk))
     fail(`--icon-ink must be a colour like #e8c07a (got "${iconInk}")`);
+
+  const formerly = option('formerly');
+  if (formerly && !/^[a-z0-9][a-z0-9-]*$/.test(formerly))
+    fail(`--formerly takes the slug the product had before (got "${formerly}")`);
 
   /** @type {Record<string, unknown> | undefined} */
   let previous;
@@ -141,6 +146,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     source: `drawn — imported from ${basename(file)}`,
     motion: motion ?? previous?.motion ?? 'draw',
     ...((iconInk ?? previous?.iconInk) ? { iconInk: iconInk ?? previous?.iconInk } : {}),
+    ...(formerly || previous?.formerly
+      ? {
+          formerly: [
+            ...new Set([
+              .../** @type {string[]} */ (previous?.formerly ?? []),
+              ...(formerly ? [formerly] : []),
+            ]),
+          ],
+        }
+      : {}),
     viewBox: geometry.viewBox,
     strokeWidth: geometry.strokeWidth,
     shapes: geometry.shapes,

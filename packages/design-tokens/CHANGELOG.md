@@ -18,6 +18,9 @@ Application adoption and deployment evidence are tracked separately.
   in as well, and kinds of file besides code and JSON. Klangy's name was typed
   about 1500 times in a static player and written content that the check never
   saw. Both are opt-in; nothing else is counted differently.
+- **A renamed product keeps being found** (`formerly` on a mark, `--formerly`
+  on `marks:import`): `markFor('klangy')` answers Djoyride's mark, since the
+  repository and the registers carry the old slug until they are renamed too.
 - `marks:import` takes `--icon-ink "#rrggbb"`: a new mark's own colour on the
   app-icon tile no longer needs a hand edit of a generated file.
 

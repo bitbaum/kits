@@ -50,6 +50,8 @@ export interface MarkDefinition {
   motion: MarkMotion;
   /** The colour the mark wears on its icon tile. Defaults to ICON_STYLE.ink. */
   iconInk?: string;
+  /** Slugs the product had before a rename: `markFor` still finds it under them. */
+  formerly?: readonly string[];
   /** Where the geometry comes from — shown in docs and the file's header, never on a page. */
   source: string;
   shapes: readonly MarkShape[];

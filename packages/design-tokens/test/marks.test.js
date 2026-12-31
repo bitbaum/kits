@@ -94,6 +94,8 @@ test('markFor answers null for a product with no mark', async () => {
   assert.equal(markFor('nobody'), null);
   assert.equal(markFor('toString'), null);
   assert.equal(markFor('solon'), MARKS.solon);
+  // a renamed product is found under the slug its repository still has
+  assert.equal(markFor('klangy'), MARKS.djoyride);
 });
 
 test('the importer refuses what it cannot convert faithfully', async () => {

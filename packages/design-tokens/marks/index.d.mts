@@ -12,5 +12,5 @@ export declare const MARKS: Readonly<
 >;
 export type MarkSlug = keyof typeof MARKS;
 
-/** The mark for a fleet slug, or null when that product has none yet. */
+/** The mark for a fleet slug, or one the product had before (`formerly`); null when it has no mark yet. */
 export declare function markFor(slug: string): MarkDefinition | null;

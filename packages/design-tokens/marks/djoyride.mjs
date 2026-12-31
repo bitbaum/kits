@@ -5,6 +5,7 @@ export default /** @type {import('./types.mjs').MarkDefinition} */ ({
   source: 'drawn — imported from djoyride-mark.svg',
   motion: 'draw',
   iconInk: '#e8c07a',
+  formerly: ['klangy'],
   viewBox: [0, 0, 100, 100],
   strokeWidth: 5,
   shapes: [

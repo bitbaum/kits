@@ -16,7 +16,12 @@ export { MARKS };
 export { ICON_STYLE, iconSvg, markSvg, shapeAttributes, squareViewBox } from './svg.mjs';
 export { MarkImportError, svgToMark } from './svg-to-mark.mjs';
 
-/** The mark for a fleet slug, or null when that product has none yet. */
+/**
+ * The mark for a fleet slug, or null when that product has none yet. A product
+ * that was renamed is still found under the slug it had before (`formerly`):
+ * its repository and its row in the registers may carry that one for a while.
+ */
 export function markFor(slug) {
-  return Object.prototype.hasOwnProperty.call(MARKS, slug) ? MARKS[slug] : null;
+  if (Object.prototype.hasOwnProperty.call(MARKS, slug)) return MARKS[slug];
+  return Object.values(MARKS).find((mark) => mark.formerly?.includes(slug)) ?? null;
 }
