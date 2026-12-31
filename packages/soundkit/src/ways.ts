@@ -158,6 +158,16 @@ const KINDS: readonly Kind[] = [
 
 /** A way that was gone a moment ago is a habit, not an idea: so much less speaks for it. */
 const LATELY = [0.5, 0.25] as const;
+/**
+ * By the book the same way may be gone again, and after so many times running
+ * another one is due. A surprise pleases where the listener felt sure of what was
+ * coming (Cheung et al., Current Biology 2019, on some 80,000 chords; nobody has
+ * tested it on the order of records): sameness is what sets it up. A set that
+ * plays around is not after that, and goes no way twice.
+ */
+export const RUN = 3;
+/** From here on a set plays around. */
+const PLAYS = 0.4;
 
 export type WayOffer = { way: DjWay; value: number };
 
@@ -170,12 +180,19 @@ export function waysOver(
   o: { lately?: readonly WayOver[]; cannot?: readonly WayOver[] } = {},
 ): WayOffer[] {
   const lately = o.lately ?? [];
+  const other = lately.findIndex((style) => style !== lately[0]);
+  const run = other < 0 ? lately.length : other;
+  const habitOf = (style: WayOver) =>
+    c.play >= PLAYS
+      ? (LATELY[lately.indexOf(style)] ?? 0)
+      : run >= RUN && style === lately[0]
+        ? LATELY[0]
+        : 0;
   return KINDS.filter(
     (k) => k.needs(c) && c.play >= (k.least ?? 0) && !o.cannot?.includes(k.way.style),
   )
     .map((k) => {
-      const habit = LATELY[lately.indexOf(k.way.style)] ?? 0;
-      const value = k.base + (k.feel?.[c.feel] ?? 0) + (k.more?.(c) ?? 0) - habit;
+      const value = k.base + (k.feel?.[c.feel] ?? 0) + (k.more?.(c) ?? 0) - habitOf(k.way.style);
       // where nothing is struck, the old one has gone before a new one that cannot be heard with it
       return { way: k.way.why === "veil" ? { ...k.way, apart: c.after } : k.way, value };
     })

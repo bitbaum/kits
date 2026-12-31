@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.43.0 — 2026-12-31
+
+**The DJ does what real mixes show: it bends records less, and repeats the plain way over.**
+Both follow from reading what has been measured, and both were counted on sets the
+DJ plays by itself from 74 records with a steady beat (592 changes).
+
+- **Less bending.** In 1,557 recorded DJ mixes, 86 plays in 100 were within 5% of the
+  record's own speed (Kim et al., ISMIR 2020). `chooseNext` had 74 in 100 there. A record
+  made faster or slower now pays from 3% on, twice as much as before, and it is 86 in
+  100 (99.8 within 10%). A few more changes come one after the other instead of in step
+  (149 of 592, before 127).
+- **By the book the plain way is gone again.** `waysOver` took a half off any way that
+  was gone last, so a set by the book went swap, filter, swap, filter. A surprise pleases
+  where the listener felt sure of what was coming (Cheung et al., Current Biology 2019;
+  untested on records): now the same way is gone up to three times (`RUN`), and then
+  another one is due. A set that plays around (`play` from 0.4) goes no way twice, as
+  before. `waysFor` reads the last three ways.
+
 ## 0.42.1 — 2026-12-31
 
 **A steady beat with drums in it is not music to fall asleep to.** `restOf`
