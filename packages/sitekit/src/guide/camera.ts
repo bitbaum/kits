@@ -92,7 +92,8 @@ export function useCamera(
         return;
       }
       const top = room.current.getBoundingClientRect().top;
-      const height = Math.max(words.current.getBoundingClientRect().top - top - MARGIN * 2, 80);
+      const glass = words.current.getBoundingClientRect();
+      const height = Math.max(glass.top - top - MARGIN * 2, 80);
       const part = element.getBoundingClientRect();
       const tall = part.height > height;
 
@@ -128,8 +129,12 @@ export function useCamera(
       const left = Math.max(goal.left - MARGIN, 4);
       const right = Math.min(goal.right + MARGIN, document.documentElement.clientWidth - 4);
       const seen = fixed || to - from > 24;
+      // A part that fills the screen ends above the words, one beside them does not.
+      const behind = left < glass.right && right > glass.left && goal.top < glass.top - 80;
+      const end = goal.bottom + MARGIN / 2;
+      const foot = behind ? Math.min(end, glass.top - MARGIN) : end;
       const target = fixed
-        ? [left, goal.top - MARGIN / 2, right - left, goal.height + MARGIN]
+        ? [left, goal.top - MARGIN / 2, right - left, foot - goal.top + MARGIN / 2]
         : [left, from, right - left, Math.max(to - from, 0)];
       const shown = lamp.style.opacity === '1';
       const now4 = shown && !still ? (lamp.dataset.at ?? '').split(' ').map(Number) : target;

@@ -124,6 +124,32 @@ test('a part in a side column that stays is lit where it is', async () => {
   assert.equal(await light.evaluate((element) => element.style.opacity), '1');
 });
 
+test('on a narrow phone nothing leaves the glass or shines behind it', async () => {
+  const { page, light, press, line } = await open(360);
+  await page.evaluate(() => {
+    const chat = document.createElement('div');
+    chat.dataset.guide = 'why';
+    chat.style.cssText = 'position: fixed; inset: 0; background: #fff';
+    document.body.prepend(chat);
+  });
+  const glass = page.locator('.sk-film-glass');
+  await press('Without sound');
+  await line(1);
+  await press('Pause');
+  await page.waitForTimeout(900);
+  const [lamp, words] = [await light.boundingBox(), await glass.boundingBox()];
+  assert.ok(lamp.height > 300 && lamp.y + lamp.height <= words.y, JSON.stringify({ lamp, words }));
+  await press('Next');
+  await press('Next');
+  await line(3);
+  // The longest word a product uses there: the German one.
+  await page.getByRole('button', { name: 'Let me try' }).evaluate((button) => {
+    button.textContent = 'Selbst probieren';
+  });
+  const cross = await page.getByRole('button', { name: 'Close the walkthrough' }).boundingBox();
+  assert.ok(cross.x + cross.width <= words.x + words.width, JSON.stringify({ cross, words }));
+});
+
 for (const width of [390, 1440]) {
   test(`the film plays by itself, with its voice, at ${width}`, async () => {
     const { page, voices, film, light, press, line } = await open(width);
