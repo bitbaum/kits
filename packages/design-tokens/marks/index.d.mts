@@ -7,7 +7,9 @@ export { MarkImportError, svgToMark } from './svg-to-mark.mjs';
 export type { ImportResult, ImportedGeometry } from './svg-to-mark.mjs';
 
 /** Every mark, by fleet slug. */
-export declare const MARKS: Readonly<Record<'loki' | 'orangecat' | 'solon', MarkDefinition>>;
+export declare const MARKS: Readonly<
+  Record<'djoyride' | 'loki' | 'orangecat' | 'solon', MarkDefinition>
+>;
 export type MarkSlug = keyof typeof MARKS;
 
 /** The mark for a fleet slug, or null when that product has none yet. */

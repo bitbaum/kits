@@ -78,6 +78,17 @@ test('a mark drawn and imported again is the same mark', async () => {
   }
 });
 
+test('the typed list of marks names every mark there is', async () => {
+  // index.d.mts is written by hand: a mark added to the registry and not to
+  // it can be drawn and cannot be named in a product's TypeScript
+  const { MARKS } = await marks();
+  const typed = fs.readFileSync(path.join(root, 'marks/index.d.mts'), 'utf8');
+  const record = /MARKS: Readonly<\s*Record<([^,]+),/.exec(typed);
+  assert.ok(record, 'index.d.mts declares MARKS as a Record of slugs');
+  const slugs = [...record[1].matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1]);
+  assert.deepEqual(slugs.sort(), Object.keys(MARKS).sort());
+});
+
 test('markFor answers null for a product with no mark', async () => {
   const { markFor, MARKS } = await marks();
   assert.equal(markFor('nobody'), null);
