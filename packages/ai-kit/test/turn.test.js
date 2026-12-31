@@ -481,7 +481,14 @@ test("hedge: a failure moves on at once, and all failing is still ChainExhausted
   assert.equal(done.value, "ok");
   assert.deepEqual(asked, ["big", "small"]);
   await assert.rejects(
-    walkWithBudget({ links: [big, small], budgetMs: 10_000, hedgeMs: 20, attempt: async () => { throw new Error("down"); } }),
+    walkWithBudget({
+      links: [big, small],
+      budgetMs: 10_000,
+      hedgeMs: 20,
+      attempt: async () => {
+        throw new Error("down");
+      },
+    }),
     (e) => e instanceof ChainExhaustedError && e.failures.length === 2,
   );
 });

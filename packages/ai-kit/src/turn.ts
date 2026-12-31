@@ -364,7 +364,8 @@ export async function walkWithBudget<T>(options: {
   const now = options.now ?? Date.now;
   const linkMs = options.linkMs ?? ((link: Link) => (thinksFirst(link) ? THINKING_MS : LINK_MS));
   const lastMs = options.lastMs ?? LAST_MS;
-  if (options.hedgeMs !== undefined && options.links.length > 1) return walkHedged(options, now, linkMs, lastMs);
+  if (options.hedgeMs !== undefined && options.links.length > 1)
+    return walkHedged(options, now, linkMs, lastMs);
   const deadline = now() + options.budgetMs;
   const failures: ChainAttemptFailure[] = [];
   for (let i = 0; i < options.links.length; i++) {
