@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.44.1 — 2026-12-31
+
+**A key is called by its name in Russian, Japanese and Chinese.** `keyCalled` knew
+English, German, French, Spanish and Portuguese, and gave a page in any other
+language the English name. Now "ля минор", "ми-бемоль мажор", "イ短調", "変ホ長調",
+"A小调", "降E大调". Reading a sentence is unchanged: the word lists are still those
+five languages (`LANGS`).
+
 ## 0.44.0 — 2026-12-31
 
 **What a play says depends on when it was left, and on whether anybody listened.**
