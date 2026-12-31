@@ -81,9 +81,36 @@ delivered it:
 `DevelopmentPage` then links both ways: each milestone shows the dated
 changelog entries that delivered it (`/changelog#change-2026-10-07`), and each
 changelog line names the milestone it advanced (`/roadmap#step-crew-pay`).
-A goal's milestones are drawn as a trail, filled where done. The tokens are
-never printed. Ids are lowercase kebab-case starting with a letter, so `(#1240)`
-pull-request references are left alone; a line may cite a goal's id too.
+A goal's milestones are drawn as a trail, filled where done. Ids are lowercase
+kebab-case starting with a letter, so `(#1240)` pull-request references are
+left alone; a line may cite a goal's id too.
+
+The token is the author's mark and no reader's, so it is data, never text.
+`parseRoadmapMarkdown`, `parseChangelogMarkdown`, `readDevelopment` and
+`developmentProfileFromMap` answer every title and line without it, and the id
+beside it: `id` on a goal and on a milestone, `refs` on a changelog entry (one
+list for each line of `done`) and on each item of its sections. A page that
+prints `goal.title` or `entry.done` as it comes prints what a person wrote. A
+token written as code (`` `{#id}` ``) is a sentence about the convention and
+stays in the text.
+
+Whoever hands records on to somebody else (a map other sites read, an API)
+does the same with one call, so no reader downstream has to know about the
+token:
+
+```ts
+import { refsAsData } from "@bitbaum/bip-kit";
+
+const { roadmap, changelog } = refsAsData({ roadmap: project.roadmap, changelog: project.changelog });
+// "Pay the crew {#crew-pay}"  →  { title: "Pay the crew", done: true, id: "crew-pay" }
+// done: "One click {#crew-pay}\nA fix"  →  done: "One click\nA fix", refs: [["crew-pay"], []]
+```
+
+Every other field is passed on as it is, and records that already carry their
+ids as data come back unchanged. A source that still sends the token inside
+its strings (a map from before 0.20.0, a profile built by hand) is read as
+before: `linkDevelopment` takes the token out of any string that has no id
+beside it.
 
 For a custom page, `linkDevelopment(profile)` returns the same model:
 `goals` (steps, `deliveredIn`, first/last dates, percent, next step), `changes`

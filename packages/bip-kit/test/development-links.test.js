@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
-import { linkDevelopment, readRefs } from "../dist/index.js";
+import { linkDevelopment, readRefs, refsAsData } from "../dist/index.js";
 import { DevelopmentPage } from "../dist/react/index.js";
 
 const profile = {
@@ -137,4 +137,79 @@ test("a step cited twice on one day links to that day once", () => {
     2,
     "the data keeps both lines",
   );
+});
+
+// For whoever hands records on (a map other sites read): the text leaves
+// clean, the ids travel beside it, and nothing else about a record changes.
+test("refsAsData takes every mark out of the text, keeps it as data, and changes nothing the second time", () => {
+  const records = refsAsData({
+    roadmap: [
+      {
+        ...profile.roadmap[0],
+        line: "From the door to the payout {#events}",
+        kept: "as it was",
+      },
+      { title: "Bare steps", milestones: ["A step {#bare}"] },
+      { title: "No steps at all {#none}" },
+    ],
+    changelog: [
+      ...profile.changelog,
+      {
+        date: "2026-10-08",
+        done: "Cover pictures. Pick one {#event-cover}",
+        sections: [
+          {
+            heading: "Added",
+            items: [{ lead: "Cover pictures.", text: "Pick one {#event-cover}" }],
+          },
+        ],
+      },
+    ],
+  });
+  assert.doesNotMatch(
+    JSON.stringify(records).replace('"A step {#bare}"', ""),
+    /\{#/,
+    "a bare string step has no place for an id and is left alone",
+  );
+  const [events, bare, none] = records.roadmap;
+  assert.equal(events.title, "Events, end to end");
+  assert.equal(events.id, "events");
+  assert.equal(events.line, "From the door to the payout");
+  assert.equal(events.kept, "as it was");
+  assert.deepEqual(events.milestones[1], { title: "Pay the crew", done: true, id: "crew-pay" });
+  assert.deepEqual(events.milestones[3], {
+    title: "Ticked long ago, never linked",
+    done: true,
+    id: null,
+  });
+  assert.equal(bare.id, null);
+  assert.deepEqual(none, { title: "No steps at all", id: "none" });
+  assert.deepEqual(records.changelog[0], {
+    date: "2026-10-05",
+    done: "Tickets with a QR code\nUnrelated fix (#1240)",
+    refs: [["event-tickets"], []],
+  });
+  assert.deepEqual(records.changelog[2].sections[0].items, [
+    { lead: "Cover pictures.", text: "Pick one", refs: ["event-cover"] },
+  ]);
+  assert.deepEqual(refsAsData(records), records);
+
+  // The same links as from the marked strings.
+  const plain = (linked) => JSON.parse(JSON.stringify(linked));
+  assert.deepEqual(
+    plain(linkDevelopment({ ...profile, ...refsAsData(profile) })),
+    plain(linkDevelopment(profile)),
+  );
+});
+
+test("a line that is only a mark still counts for its step", () => {
+  const only = { ...profile, changelog: [{ date: "2026-10-09", done: "{#event-cover}\n\nMore" }] };
+  for (const p of [only, { ...only, ...refsAsData(only) }]) {
+    const linked = linkDevelopment(p);
+    assert.equal(linked.goals[0].steps[2].deliveredIn.length, 1);
+    assert.deepEqual(
+      linked.changes[0].lines.map((line) => line.text),
+      ["", "More"],
+    );
+  }
 });

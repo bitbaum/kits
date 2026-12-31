@@ -62,7 +62,13 @@ export type {
   ChangelogSection,
   RoadmapRecord,
 } from "./development-markdown.js";
-export { linkDevelopment, readRefs, phaseOf, changeAnchor } from "./development-links.js";
+export {
+  linkDevelopment,
+  readRefs,
+  refsAsData,
+  phaseOf,
+  changeAnchor,
+} from "./development-links.js";
 export type {
   LinkedDevelopment,
   LinkedGoal,

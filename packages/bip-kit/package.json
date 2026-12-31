@@ -1,6 +1,6 @@
 {
   "name": "@bitbaum/bip-kit",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "Building in Public, as a content contract: parse markdown into typed blocks and render them with a reference React renderer (@bitbaum/bip-kit/react) — blog, roadmap, changelog on your product site, bring your own design tokens. Also holds a product's claims to its roadmap (bip-claims), and keeps a profile or page true to its source: a GitHub repository, a website or a register entry (@bitbaum/bip-kit/source).",
   "license": "MIT",
   "author": "Mao Nakamoto",
