@@ -127,6 +127,8 @@ test('close-ups are one for each sentence and really there', () => {
 test('the opening says how long it takes', () => {
   assert.match(GUIDE_WORDS.en.length(5), /5 steps, about a minute/);
   assert.match(GUIDE_WORDS.de.length(9), /9 Schritte, etwa 3 Minuten/);
+  assert.match(GUIDE_WORDS.ru.length(5), /5 шагов, примерно минута/);
+  assert.match(GUIDE_WORDS.ru.length(9), /9 шагов, примерно 3 минуты/);
 });
 
 test('walking on by yourself moves the guide one step, never more', () => {

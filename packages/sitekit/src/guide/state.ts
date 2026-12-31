@@ -57,6 +57,27 @@ export function openGuide(id: string): void {
   setGuide({ run: { id, step: -1 }, mode: 'play', quiet: false });
 }
 
+const KNOWN = 'sitekit-guide-known';
+
+/** Guides closed or finished on this device, on another day too (`remember`). */
+export function knownGuides(): readonly string[] {
+  try {
+    return (window.localStorage.getItem(KNOWN) ?? '').split(' ').filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+export function rememberGuide(id: string): void {
+  const known = knownGuides();
+  if (known.includes(id)) return;
+  try {
+    window.localStorage.setItem(KNOWN, [...known, id].join(' '));
+  } catch {
+    // No storage: it is offered again another day.
+  }
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);

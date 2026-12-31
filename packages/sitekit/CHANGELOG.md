@@ -5,6 +5,11 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.21.0 — 2026-12-31
+
+- **The walkthrough speaks Russian** (`GUIDE_WORDS.ru`), beside German and English. Heidi's back office is the first to use it. A voice for it: Piper's `ru_RU-dmitri-medium` (recordings CC0, finetuned from Hi-Fi TTS, CC BY 4.0: credit both). `irina` names no licence and `ruslan` is non-commercial.
+- **`remember` on `GuideFilm`**, for a product people work in: a walkthrough somebody closed or finished is not offered again on that device. Without it nothing changes, a new tab of a demo offers it again. `openGuide(id)` always opens it.
+
 ## 0.20.5 — 2026-12-31
 
 - **A table's cell says which column it is in** (`data-label`). A table with more than three columns does not fit a phone, and scrolling sideways hides what a row compares. With the name on the cell, a host's CSS can stack each row into a card and print `attr(data-label)` before each value. Nothing changes for a host that does not.
