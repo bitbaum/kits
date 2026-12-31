@@ -316,4 +316,5 @@ export const GUIDES = {
 - On the website: `<GuideSteps guide words picture />`.
 - The voice: `MODEL=voice.onnx sitekit-guide-voice src/guides.ts public/voice`.
   Without `MODEL` it only writes `cues.json`, when each sentence is said.
+- Words in English, German and Russian: `words={GUIDE_WORDS.ru}`; replace any of them for your product's tone.
 - In a test: `expect(guideProblems(GUIDES, { marked, spoken })).toEqual([])`.

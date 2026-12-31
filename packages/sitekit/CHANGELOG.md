@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.21.0 — 2026-12-31
+
+- **The walkthrough speaks Russian** (`GUIDE_WORDS.ru`), beside German and English. Heidi's back office is the first to use it. A voice for it that may be used commercially: Piper's `ru_RU-dmitri-medium` or `ru_RU-denis-medium`, both CC0; `irina` names no licence and `ruslan` is non-commercial.
+
 ## 0.20.5 — 2026-12-31
 
 - **A table's cell says which column it is in** (`data-label`). A table with more than three columns does not fit a phone, and scrolling sideways hides what a row compares. With the name on the cell, a host's CSS can stack each row into a card and print `attr(data-label)` before each value. Nothing changes for a host that does not.
