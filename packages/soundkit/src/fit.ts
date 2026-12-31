@@ -24,6 +24,7 @@
  * `fitOver` says how they stand to each other as they are, and what to do about
  * it. All of it can be done to a recording while it plays.
  */
+import { chaptersOf } from "./chapters.js";
 import { gridOf, KNOWN, LOCKS, secondsAt, syncRate } from "./grid.js";
 import type { Heard } from "./hear.js";
 
@@ -86,6 +87,12 @@ export type Fit = {
   room: { is: RoomFit };
   /** The second of the new recording to start from. */
   from: number;
+  /**
+   * What of the new one begins on the very beat the way over ends on
+   * (`FitOptions.beats`): where it breaks loose, a full part, or nothing in
+   * particular.
+   */
+  lands: "drop" | "full" | null;
   /** For the one that plays, and for the new one. */
   make: readonly [Made, Made];
 };
@@ -111,7 +118,24 @@ export type FitOptions = {
   early?: number;
   /** It plays already, and is at this second when the other is at `at`: only its notes and its room are still open. */
   from?: number;
+  /**
+   * How many beats the way over to it lasts, in the beats of the one that
+   * plays. With it, a place counts for more where a full part of the new one
+   * begins right after them: it opens up on the beat the old one is gone. Only
+   * two that go in step can be aimed at each other like that.
+   */
+  beats?: number;
 };
+
+/** Bars to a phrase: a record's chapters lie on them (`chaptersOf`). */
+const PHRASE = 8;
+/** One of its own chapters begins where it comes in. */
+const BEGINS = 0.12;
+/** It breaks loose, or a full part of it begins, on the beat the way over ends on: worth so much where what leads up to it is all there. */
+const LANDS_DROP = 0.9;
+const LANDS_FULL = 0.45;
+/** On the beat the old one is gone the new one is thin: the room would be empty. */
+const ALONE = 0.3;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -283,13 +307,35 @@ export function fitOver(
   const downs = b.heard.downs.filter((d) => secondsAt(grid, d) <= latest || d === b.heard.downs[0]);
   const every = Math.max(1, Math.ceil(downs.length / 40));
   const places = downs.filter((d, i) => i % every === 0 || phrases.has(d));
+  // A record that is laid over another turns its pages with it. Where it is
+  // built in chapters it comes in on the first bar of one of its own phrases,
+  // and not in what is its way out: one that begins in the middle of a phrase
+  // changes in the middle of the other's, and that is heard as chance.
+  const built = comes === "after" ? [] : chaptersOf(b.heard);
+  const long = PHRASE * (b.heard.metre || 4);
+  const origin = (b.heard.downs[0] ?? 0) % long;
+  const last = built[built.length - 1];
+  const out = last?.kind === "outro" ? last.beat : Infinity;
+  const turns = built.length ? downs.filter((d) => (d - origin) % long === 0 && d < out) : [];
+  if (turns.length) places.splice(0, places.length, ...turns);
+  const chapterAt = new Map(built.map((c, k) => [k ? c.beat : origin, c] as const));
+  // in its own beats: one that runs at twice the other's tempo has twice as many in the same time
+  const apace = (b.heard.bpm * beat.rate) / (a.heard.bpm * speed || 1);
+  const times = [0.5, 1, 2].find((x) => Math.abs(apace / x - 1) < 0.03);
+  const over = beat.is === "step" && times ? Math.max(0, Math.round((o.beats ?? 0) * times)) : 0;
   if (!places.length) places.push(0);
   if (o.from !== undefined) places.splice(0, places.length, -1);
 
   /** How loud it is, and how much bass it has, where everything plays. */
   const fullest = (l: number[]) => l.sort((x, y) => x - y)[Math.floor(l.length * 0.9)] || 1;
   const full = { loud: fullest(mine.map((x) => x.loud)), bass: fullest(mine.map((x) => x.bass)) };
-  let best = { from: 0, up: shift, rub: 1, value: -Infinity };
+  let best: { from: number; up: number; rub: number; value: number; lands: Fit["lands"] } = {
+    from: 0,
+    up: shift,
+    rub: 1,
+    value: -Infinity,
+    lands: null,
+  };
   for (const d of places) {
     const from = d < 0 ? (o.from as number) : Math.max(0, secondsAt(grid, d));
     let loud = 0;
@@ -304,16 +350,32 @@ export function fitOver(
       comes === "drums"
         ? clamp((loud / full.loud + bass / full.bass) / 2, 0, 1)
         : clamp(loud / 0.45, 0, 1);
+    // What of it begins on the beat the way over ends on, what it is when it is
+    // left alone there, and whether it takes itself away while the old one goes.
+    const end = d + over;
+    const opens = turns.length && over && d >= 0 ? chapterAt.get(end) : undefined;
+    const then =
+      turns.length && over ? built.filter((c, k) => (k ? c.beat : 0) <= end).pop() : null;
+    const dips = built.some((c) => c.kind === "break" && c.beat > d && c.beat < end);
+    const lands = opens?.kind === "full" && !dips ? (opens.drop ? "drop" : "full") : null;
+    const place = turns.length
+      ? (chapterAt.has(d) ? BEGINS : 0) +
+        // what leads up to it has to be there, or the old one goes and nothing is left for bars
+        (lands === "drop" ? LANDS_DROP : lands === "full" ? LANDS_FULL : 0) * there -
+        (then && then.kind !== "full" ? ALONE : 0)
+      : phrases.has(d)
+        ? BEGINS
+        : 0;
     for (let up = -most; up <= most; up++) {
       const r = rub(from, up + shift, beat.rate);
       const value =
         notesScore(r) * 1.2 * both +
         // drums are all there is of it: an opening without them brings nothing
         (comes === "drums" ? 1.3 : 0.5) * there +
-        (phrases.has(d) ? 0.12 : 0) -
+        place -
         0.035 * Math.abs(up) -
         early * 0.5 * (from / b.heard.seconds);
-      if (value > best.value) best = { from, up: alone ? 0 : up + shift, rub: r, value };
+      if (value > best.value) best = { from, up: alone ? 0 : up + shift, rub: r, value, lands };
     }
   }
   const asRecorded = rub(best.from, 0, 1);
@@ -387,6 +449,7 @@ export function fitOver(
     beat,
     room: { is: room },
     from: comes === "after" && o.from === undefined ? 0 : best.from,
+    lands: best.lands,
     make: made,
   };
 }
