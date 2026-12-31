@@ -24,8 +24,8 @@ three different companies. Copies drift; imports cannot.
 Changing the display typeface is **one line**:
 
 ```css
---font-display: "Instrument Serif", Georgia, serif;
---font-display-weight: 400;   /* the face's weight lives WITH the face */
+--font-display: 'Instrument Serif', Georgia, serif;
+--font-display-weight: 400; /* the face's weight lives WITH the face */
 --tracking-display: -0.015em; /* and so does its tracking */
 ```
 
@@ -38,15 +38,15 @@ Changing the display typeface is **one line**:
 
 ```tsx
 // app/layout.tsx — import BEFORE the app's own globals.css
-import "@bitbaum/design-tokens/tokens.css";
-import "./globals.css";
+import '@bitbaum/design-tokens/tokens.css';
+import './globals.css';
 ```
 
 ```js
 // tailwind.config.js (v3)
 module.exports = {
-  presets: [require("@bitbaum/design-tokens/tailwind-preset")],
-  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
+  presets: [require('@bitbaum/design-tokens/tailwind-preset')],
+  content: ['./src/**/*.{js,ts,jsx,tsx,mdx}'],
 };
 ```
 
@@ -59,7 +59,7 @@ The **brand tokens** above intentionally belong to OrangeCat/Loki/Solon.
 Their shared palette should never be imposed on unrelated products or
 customer websites.
 
-For spacing, control sizing, visual rhythm and interaction *decisions*,
+For spacing, control sizing, visual rhythm and interaction _decisions_,
 `composition.css` is an opt-in, namespaced layer. It defines no fonts, brand
 colours, body style or global reset.
 
@@ -76,8 +76,12 @@ import '@bitbaum/design-tokens/composition.css';
   <div className="bb-stack" style={{ '--bb-stack-gap': '1.5rem' }}>
     <div className="bb-measure">A product-specific headline and description</div>
     <div className="bb-actions">
-      <a className="bb-button bb-button--primary" href="/start">Get started</a>
-      <a className="bb-button bb-button--secondary" href="/method">Read the method</a>
+      <a className="bb-button bb-button--primary" href="/start">
+        Get started
+      </a>
+      <a className="bb-button bb-button--secondary" href="/method">
+        Read the method
+      </a>
     </div>
   </div>
 </main>
@@ -115,16 +119,16 @@ grammar deliberately offers whitespace and hairline lists.
 
 Components declare **intent**, never mechanics.
 
-| Do | Don't | Why |
-|---|---|---|
-| `className="font-display"` | `font-['Instrument_Serif']` | the face is not a component's business |
-| `className="font-display"` | `font-display font-bold` | the display face has **one weight**; a synthesized bold looks cheap |
-| `className="bg-surface-base"` | `bg-[#1c1c1c]` | retheming must not require finding hex codes |
-| `className="text-accent"` | `text-[#ff5c00]` | one action colour, one definition |
-| `bg-accent text-on-accent` | `bg-accent text-white` | white on the default orange is **3.10:1** and fails AA; the paired ink is 6.10:1 (a brand theme brings its own pair, see below) |
-| `className="tabular"` | — | numbers that change in place must not jitter |
-| `font-display` at ≥`text-2xl` | `font-display text-lg` | below 24px the high-contrast serif reads *lighter* than the body sans and hierarchy inverts |
-| `className="wordmark"` | `font-display` on the logo | uppercase + open tracking is the one small size a display serif survives |
+| Do                            | Don't                       | Why                                                                                                                             |
+| ----------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `className="font-display"`    | `font-['Instrument_Serif']` | the face is not a component's business                                                                                          |
+| `className="font-display"`    | `font-display font-bold`    | the display face has **one weight**; a synthesized bold looks cheap                                                             |
+| `className="bg-surface-base"` | `bg-[#1c1c1c]`              | retheming must not require finding hex codes                                                                                    |
+| `className="text-accent"`     | `text-[#ff5c00]`            | one action colour, one definition                                                                                               |
+| `bg-accent text-on-accent`    | `bg-accent text-white`      | white on the default orange is **3.10:1** and fails AA; the paired ink is 6.10:1 (a brand theme brings its own pair, see below) |
+| `className="tabular"`         | —                           | numbers that change in place must not jitter                                                                                    |
+| `font-display` at ≥`text-2xl` | `font-display text-lg`      | below 24px the high-contrast serif reads _lighter_ than the body sans and hierarchy inverts                                     |
+| `className="wordmark"`        | `font-display` on the logo  | uppercase + open tracking is the one small size a display serif survives                                                        |
 
 Enforce it in each repo's design gate so drift fails the build rather than
 shipping quietly.
@@ -133,11 +137,11 @@ shipping quietly.
 
 Self-hosted (latin + latin-ext), no runtime requests to Google:
 
-| Role | Face | Weights | Carries |
-|---|---|---|---|
-| display | Instrument Serif | 400 only | headlines, wordmarks |
-| sans | Inter | 400–700 variable | all UI and body text |
-| mono | IBM Plex Mono | 400, 500 | addresses, signatures, hashes, tallies |
+| Role    | Face             | Weights          | Carries                                |
+| ------- | ---------------- | ---------------- | -------------------------------------- |
+| display | Instrument Serif | 400 only         | headlines, wordmarks                   |
+| sans    | Inter            | 400–700 variable | all UI and body text                   |
+| mono    | IBM Plex Mono    | 400, 500         | addresses, signatures, hashes, tallies |
 
 All three are SIL Open Font License.
 
@@ -184,18 +188,18 @@ whenever Google Fonts does not answer. The faces the fleet's apps use ship in
 [`fonts/faces.json`](./fonts/faces.json) lists every file with the subset,
 style, weight range, `unicode-range` and SHA-256 Google serves it under:
 
-| Face (slug) | Weights | Styles | Subsets |
-|---|---|---|---|
-| Inter (`inter`) | 100–900 variable | normal | latin, latin-ext, cyrillic, cyrillic-ext, greek, greek-ext, vietnamese |
-| Space Grotesk (`space-grotesk`) | 300–700 variable | normal | latin, latin-ext, vietnamese |
-| IBM Plex Mono (`ibm-plex-mono`) | 400, 500, 600 | normal | latin, latin-ext, cyrillic, cyrillic-ext, vietnamese |
-| Fraunces (`fraunces`) | 100–900 variable | normal, italic | latin, latin-ext, vietnamese |
-| Cormorant Garamond (`cormorant-garamond`) | 300–700 variable | normal, italic | latin, latin-ext, cyrillic, cyrillic-ext, vietnamese |
-| DM Sans (`dm-sans`) | 100–1000 variable | normal | latin, latin-ext |
-| Geist (`geist`) | 100–900 variable | normal | latin, latin-ext, cyrillic, cyrillic-ext, vietnamese |
-| Geist Mono (`geist-mono`) | 100–900 variable | normal | latin, latin-ext, cyrillic, cyrillic-ext, symbols2, vietnamese |
-| JetBrains Mono (`jetbrains-mono`) | 100–800 variable | normal | latin, latin-ext, cyrillic, cyrillic-ext, greek, vietnamese |
-| Montserrat (`montserrat`) | 100–900 variable | normal | latin, latin-ext, cyrillic, cyrillic-ext, vietnamese |
+| Face (slug)                               | Weights           | Styles         | Subsets                                                                |
+| ----------------------------------------- | ----------------- | -------------- | ---------------------------------------------------------------------- |
+| Inter (`inter`)                           | 100–900 variable  | normal         | latin, latin-ext, cyrillic, cyrillic-ext, greek, greek-ext, vietnamese |
+| Space Grotesk (`space-grotesk`)           | 300–700 variable  | normal         | latin, latin-ext, vietnamese                                           |
+| IBM Plex Mono (`ibm-plex-mono`)           | 400, 500, 600     | normal         | latin, latin-ext, cyrillic, cyrillic-ext, vietnamese                   |
+| Fraunces (`fraunces`)                     | 100–900 variable  | normal, italic | latin, latin-ext, vietnamese                                           |
+| Cormorant Garamond (`cormorant-garamond`) | 300–700 variable  | normal, italic | latin, latin-ext, cyrillic, cyrillic-ext, vietnamese                   |
+| DM Sans (`dm-sans`)                       | 100–1000 variable | normal         | latin, latin-ext                                                       |
+| Geist (`geist`)                           | 100–900 variable  | normal         | latin, latin-ext, cyrillic, cyrillic-ext, vietnamese                   |
+| Geist Mono (`geist-mono`)                 | 100–900 variable  | normal         | latin, latin-ext, cyrillic, cyrillic-ext, symbols2, vietnamese         |
+| JetBrains Mono (`jetbrains-mono`)         | 100–800 variable  | normal         | latin, latin-ext, cyrillic, cyrillic-ext, greek, vietnamese            |
+| Montserrat (`montserrat`)                 | 100–900 variable  | normal         | latin, latin-ext, cyrillic, cyrillic-ext, vietnamese                   |
 
 `next/font` takes only literal options in the calling module, and one call
 carries one `unicode-range`, so an app gets its font module from a command
@@ -235,7 +239,7 @@ user agent.
 Every AI and infrastructure company competes inside the same dark-canvas
 grotesque convention, where the winner is whoever has the largest design budget.
 A high-contrast serif exits that comparison: it reads institutional rather than
-startup, which is exactly right for a stack whose product is *legitimacy* —
+startup, which is exactly right for a stack whose product is _legitimacy_ —
 signed votes, verifiable treasuries, an append-only audit trail.
 
 ---
@@ -264,15 +268,15 @@ export const brand = defineBrand({
 });
 ```
 
-| Where it shows | Read it from |
-| --- | --- |
-| Header and footer (`@bitbaum/sitekit` `SiteMasthead`, `SiteFooter`) | `chrome={brandChrome(brand)}` |
-| Root layout title template, description, share card | `export const metadata = brandMetadata(brand)` |
-| A page title | `brand.title('Pricing')` → `Pricing · OrangeCat` |
-| Colour | `<html {...brandHtmlAttributes(brand)}>` → `data-brand`, see "Brand themes" |
-| Logo | `brand.mark` (MARKS[slug], or null), see "Marks" |
-| Mail sender | `brand.emailFrom()` → `OrangeCat <notifications@orangecat.ch>` |
-| Translated text | the message says `{brand}`; pass `brandMessageValues(brand)` |
+| Where it shows                                                      | Read it from                                                                |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Header and footer (`@bitbaum/sitekit` `SiteMasthead`, `SiteFooter`) | `chrome={brandChrome(brand)}`                                               |
+| Root layout title template, description, share card                 | `export const metadata = brandMetadata(brand)`                              |
+| A page title                                                        | `brand.title('Pricing')` → `Pricing · OrangeCat`                            |
+| Colour                                                              | `<html {...brandHtmlAttributes(brand)}>` → `data-brand`, see "Brand themes" |
+| Logo                                                                | `brand.mark` (MARKS[slug], or null), see "Marks"                            |
+| Mail sender                                                         | `brand.emailFrom()` → `OrangeCat <notifications@orangecat.ch>`              |
+| Translated text                                                     | the message says `{brand}`; pass `brandMessageValues(brand)`                |
 
 `defineBrand` validates once and names every problem at once (`BrandError`).
 
@@ -310,10 +314,14 @@ surfaces, text and geometry stay shared. The Tailwind preset needs no change:
 `bg-accent`, `text-on-accent` and `hover:bg-accent-hover` read the same
 variables. The glow behind `.public-backdrop` is 10 % of the active accent.
 
-| Brand | `data-brand` | Accent | Label | Hover (light / dark) |
-|---|---|---|---|---|
-| OrangeCat, Loki | none (the default) | `#ff5c00` | near-black (6.10:1) | `#e44d00` / `#ff7a33` |
-| Solon | `solon` | the theme's ink / paper (`--text-primary`) | `--text-inverted` | `#333333` / `#d4d4d4` |
+The themes there are: `solon` (monochrome: the theme's own ink and paper) and
+`djoyride` (starlight gold: `#e8c07a` on the dark page, `#7a5113` on the light
+one).
+
+| Brand           | `data-brand`       | Accent                                     | Label               | Hover (light / dark)  |
+| --------------- | ------------------ | ------------------------------------------ | ------------------- | --------------------- |
+| OrangeCat, Loki | none (the default) | `#ff5c00`                                  | near-black (6.10:1) | `#e44d00` / `#ff7a33` |
+| Solon           | `solon`            | the theme's ink / paper (`--text-primary`) | `--text-inverted`   | `#333333` / `#d4d4d4` |
 
 Solon is monochrome, in the register of SpaceX and xAI: its accent is near-black
 on the light theme and near-white on the dark one, and the label on it flips the
@@ -349,7 +357,7 @@ To replace a mark, or add one for a new product, export the logo as plain
 SVG (outlined text, flattened transforms) and run:
 
 ```bash
-pnpm run marks:import <slug> path/to/logo.svg [--name "Name"] [--motion draw|spin|turn|none]
+pnpm run marks:import <slug> path/to/logo.svg [--name "Name"] [--motion draw|spin|turn|none] [--icon-ink "#rrggbb"]
 ```
 
 It keeps the geometry and drops the colours. It refuses transforms, masks,

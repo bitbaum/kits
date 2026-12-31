@@ -5,6 +5,17 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.10.0 — 2026-12-31
+
+- **Djoyride** (the music product, until now Klangy) joins the family. Its
+  mark is in `marks`: a record in the shape of a D, a filled shape with rings
+  inside like its siblings', the rings off-centre the way a rotorelief's are.
+  Its theme is `[data-brand='djoyride']`: starlight gold, the gold itself on
+  the dark page and the darker gold that reads as text on the light one, both
+  pinned in `test/contrast.test.js`.
+- `marks:import` takes `--icon-ink "#rrggbb"`: a new mark's own colour on the
+  app-icon tile no longer needs a hand edit of a generated file.
+
 ## 1.9.2 — 2026-12-23
 
 - **`border-subtle` and `divide-subtle` are real classes.** The preset named

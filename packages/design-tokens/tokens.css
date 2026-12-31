@@ -374,6 +374,26 @@
   --accent-hover: #d4d4d4;
 }
 
+/* Djoyride — starlight gold, the one accent of its player: the gold itself on
+   the dark page, where the product lives, and the darker gold that can be read
+   as text on the light one. Measured: #e8c07a on the dark page 11.2:1 with a
+   near-black label at 10.7:1; #7a5113 on the light page 6.7:1 with a white
+   label at 7.0:1. The hover steps toward the page in both. Another colour for
+   Djoyride is an edit to these two blocks and to the pairings pinned in
+   test/contrast.test.js. */
+[data-brand='djoyride'] {
+  --public-accent: #7a5113;
+  --accent-primary: var(--public-accent);
+  --accent-hover: #8f6119;
+  --on-accent: 0 0% 100%;
+}
+
+.dark[data-brand='djoyride'] {
+  --public-accent: #e8c07a;
+  --accent-hover: #d4a95c;
+  --on-accent: 0 0% 8%;
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
    SHARED PRIMITIVES — the chrome all three products present.
    ══════════════════════════════════════════════════════════════════════════ */

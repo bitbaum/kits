@@ -95,17 +95,24 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const args = process.argv
     .slice(2)
-    .filter((a, i, all) => !a.startsWith('--') && !['--name', '--motion'].includes(all[i - 1]));
+    .filter(
+      (a, i, all) =>
+        !a.startsWith('--') && !['--name', '--motion', '--icon-ink'].includes(all[i - 1]),
+    );
   const [slug, file] = args;
   if (!slug || !file)
     fail(
-      'usage: pnpm run marks:import <slug> <file.svg> [--name "Name"] [--motion draw|spin|turn|none]',
+      'usage: pnpm run marks:import <slug> <file.svg> [--name "Name"] [--motion draw|spin|turn|none] [--icon-ink "#rrggbb"]',
     );
   if (!/^[a-z0-9][a-z0-9-]*$/.test(slug))
     fail(`"${slug}" is not a fleet slug: lowercase letters, digits and dashes`);
   const motion = option('motion');
   if (motion && !['draw', 'spin', 'turn', 'none'].includes(motion))
     fail(`--motion must be draw, spin, turn or none (got "${motion}")`);
+
+  const iconInk = option('icon-ink');
+  if (iconInk && !/^#[0-9a-f]{6}$/i.test(iconInk))
+    fail(`--icon-ink must be a colour like #e8c07a (got "${iconInk}")`);
 
   /** @type {Record<string, unknown> | undefined} */
   let previous;
@@ -133,7 +140,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     name,
     source: `drawn — imported from ${basename(file)}`,
     motion: motion ?? previous?.motion ?? 'draw',
-    ...(previous?.iconInk ? { iconInk: previous.iconInk } : {}),
+    ...((iconInk ?? previous?.iconInk) ? { iconInk: iconInk ?? previous?.iconInk } : {}),
     viewBox: geometry.viewBox,
     strokeWidth: geometry.strokeWidth,
     shapes: geometry.shapes,
