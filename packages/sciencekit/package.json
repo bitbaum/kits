@@ -1,7 +1,7 @@
 {
   "name": "@bitbaum/sciencekit",
-  "version": "0.1.0",
-  "description": "Find new research by topic in the open science databases: request builders and parsers for OpenAlex, arXiv, NSF, OpenAIRE and DOE awards, one item shape with every number as the source reported it, relevance rules, de-duplication by DOI and arXiv id, a fetch that keeps each source’s pace, and newSince(query, date). No database, no React, no dependencies.",
+  "version": "0.2.0",
+  "description": "Find and serve new research by topic from the open science databases: request builders and parsers for OpenAlex, arXiv, NSF, OpenAIRE and DOE awards, relevance rules, de-duplication, polite pacing, live Frontier snapshots, arXiv paper text extraction, facet filtering, and a token-driven React <FrontierView />. Zero runtime dependencies; React optional.",
   "license": "MIT",
   "author": "Cato",
   "homepage": "https://github.com/bitbaum/kits/tree/main/packages/sciencekit#readme",
@@ -16,14 +16,17 @@
   "keywords": [
     "science",
     "research",
+    "frontier",
     "papers",
     "arxiv",
     "openalex",
     "grants",
-    "headless"
+    "react"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "packageManager": "pnpm@11.25.0",
   "engines": {
     "node": ">=20"
@@ -33,12 +36,32 @@
     "provenance": true
   },
   "files": [
-    "dist"
+    "dist",
+    "styles.css",
+    "README.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./frontier": {
+      "types": "./dist/frontier-entry.d.ts",
+      "default": "./dist/frontier-entry.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./styles.css": "./styles.css"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
     }
   },
   "scripts": {
@@ -54,9 +77,11 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.4.1",
+    "@types/react": "^19.3.0",
     "eslint": "^10.9.1",
     "globals": "^17.12.0",
     "prettier": "3.10.0",
+    "react": "^19.3.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.69.0"
   }

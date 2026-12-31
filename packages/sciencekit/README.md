@@ -11,7 +11,7 @@ across sources, and a fetch that does not get the fleet blocked. This package
 is that, extracted from Substrata's science pipeline (December 2026) with its
 output unchanged.
 
-No database, no React, no dependencies. Node 20 or later (it uses `fetch`).
+No database, no runtime dependencies; React (`>=18`) is optional for `<FrontierView />`.
 
 ```ts
 import { newSince, snippet } from "@bitbaum/sciencekit";
@@ -59,6 +59,44 @@ Which topics to search and what counts as context; where results are stored;
 what a result means for the app (Substrata's pipeline stage is Substrata's);
 labels and layout. `ScienceItem.authors` is new in this package: Substrata's
 table has no column for it and ignores it.
+
+## Frontier (`@bitbaum/sciencekit/frontier` & `@bitbaum/sciencekit/react`)
+
+Extracted from Tlonix's Frontier pipeline so any product can publish a live,
+self-refreshing research frontier on its own topics:
+
+```ts
+import { createFrontier, createFrontierSearch, frontierLive } from "@bitbaum/sciencekit/frontier";
+
+export const frontier = createFrontier({
+  topics,
+  live: frontierLive(process.env, "MYAPP_FRONTIER"),
+  seed: () => seedSnapshot,
+  search: createFrontierSearch({
+    contact: "https://example.org/contact",
+    name: "MyApp frontier",
+  }),
+});
+```
+
+Render it in any Next.js / React app with `@bitbaum/sciencekit/react` and
+`@bitbaum/sciencekit/styles.css` (built on `@bitbaum/design-tokens`):
+
+```tsx
+import { FrontierView } from "@bitbaum/sciencekit/react";
+import "@bitbaum/sciencekit/styles.css";
+
+<FrontierView frontier={frontier.current()} topics={topics} />;
+```
+
+- **Moderated venues only:** `UNMODERATED_VENUES` filters out unmoderated dumps
+  while keeping arXiv and edited journals/conferences.
+- **Non-blocking refresh:** `current()` serves immediately from memory/seed and
+  refreshes in the background every 6 hours (`REFRESH_MS`); failed topics keep
+  their previous in-window papers.
+- **Safe paper text reader:** `createPaperReader()` extracts plain text (with
+  LaTeX math `alttext` preserved and bibliography stripped) strictly from
+  validated `arxiv:<id>` URLs.
 
 ## Tests
 
