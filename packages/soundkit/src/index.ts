@@ -334,6 +334,7 @@ export { LANGS, langFrom, langOf, bare, saidIn, lexiconFor, type Lang, type Said
 export { commandIn, type Command } from "./command.js";
 export { endingIn, SLEEPY, type Ending } from "./ending.js";
 export { RESTFUL, restOf, suddenOf } from "./rest.js";
+export { chapterAt, chaptersOf, dropsOf, type Chapter, type ChapterKind } from "./chapters.js";
 export {
   BAR_STEPS,
   barBeatOf,
