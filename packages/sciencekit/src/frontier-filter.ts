@@ -1,3 +1,4 @@
+import { createSearch } from "@bitbaum/searchkit";
 import type { FrontierPaper } from "./frontier.ts";
 
 export type FrontierSort = "newest" | "oldest" | "title";
@@ -18,21 +19,6 @@ export interface FrontierFilterResult {
   topicCounts: Record<string, number>;
   whenCounts: { 3: number; 7: number };
   reviewCounts: { reviewed: number; preprint: number };
-}
-
-function fold(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
-
-function matchesSearch(paper: FrontierPaper, tokens: readonly string[]): boolean {
-  if (tokens.length === 0) return true;
-  const hay = fold(
-    `${paper.title} ${paper.authors.join(" ")} ${paper.where} ${paper.excerpt} ${paper.abstract ?? ""}`,
-  );
-  return tokens.every((tok) => hay.includes(tok));
 }
 
 function dayCutoff(now: Date, days: number): string {
@@ -59,7 +45,8 @@ function matchesTopic(paper: FrontierPaper, topic: string | null | undefined): b
 }
 
 /**
- * Filter, search, sort, and compute lifted facet counts for a Frontier paper list.
+ * Filter, typo-tolerantly search (via `@bitbaum/searchkit`), sort, and compute
+ * lifted facet counts for a Frontier paper list.
  * Each facet's counts are computed with that facet's own selection lifted so
  * visitors always see how many sibling matches exist.
  */
@@ -68,11 +55,21 @@ export function filterFrontierPapers(
   query: FrontierFilterQuery,
   now: Date = new Date(),
 ): FrontierFilterResult {
-  const tokens = fold(query.q ?? "")
-    .split(/\s+/)
-    .filter(Boolean);
+  const trimmedQuery = (query.q ?? "").trim();
 
-  const bySearch = papers.filter((p) => matchesSearch(p, tokens));
+  const bySearch: readonly FrontierPaper[] = trimmedQuery
+    ? createSearch(papers, {
+        fields: [
+          { name: "title", get: (p) => p.title },
+          { name: "authors", get: (p) => p.authors.join(" ") },
+          { name: "where", get: (p) => p.where },
+          { name: "excerpt", get: (p) => p.excerpt },
+          { name: "abstract", get: (p) => p.abstract ?? "" },
+        ],
+      })
+        .search(trimmedQuery, { limit: papers.length })
+        .map((hit) => hit.item)
+    : papers;
 
   const topicCounts: Record<string, number> = {};
   for (const p of bySearch) {

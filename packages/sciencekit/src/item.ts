@@ -4,7 +4,7 @@
  * anywhere is the source's number on the day it was fetched, never ours.
  */
 
-export const SCIENCE_SOURCES = ["openalex", "arxiv", "nsf", "openaire", "doe"] as const;
+export const SCIENCE_SOURCES = ["openalex", "arxiv", "iacr", "nsf", "openaire", "doe"] as const;
 export type ScienceSource = (typeof SCIENCE_SOURCES)[number];
 
 export type ItemKind = "paper" | "preprint" | "grant" | "patent";

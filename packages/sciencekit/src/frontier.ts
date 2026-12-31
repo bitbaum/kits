@@ -1,7 +1,7 @@
-import { arxivIdOf } from "./dedupe.ts";
+import { arxivIdOf, iacrIdOf } from "./dedupe.ts";
 import type { Collected } from "./fetch.ts";
 import type { ScienceItem, ScienceQuery } from "./item.ts";
-import { newSince } from "./new-since.ts";
+import { newSince, type NewSinceSource } from "./new-since.ts";
 import { snippet, titleKey } from "./relevance.ts";
 
 /**
@@ -84,6 +84,8 @@ const ISO_DAY = /^\d{4}-\d\d-\d\d/;
 export function paperId(item: Pick<ScienceItem, "id" | "doi" | "url" | "title">): string {
   const arxiv = arxivIdOf(item);
   if (arxiv) return `arxiv:${arxiv}`;
+  const iacr = iacrIdOf(item);
+  if (iacr) return `iacr:${iacr}`;
   if (item.doi) return `doi:${item.doi.toLowerCase()}`;
   return `title:${titleKey(item.title)}`;
 }
@@ -107,7 +109,12 @@ export function toPaper(
   const at = Date.parse(`${day}T00:00:00Z`);
   if (!(at <= now.getTime()) || at < now.getTime() - (windowDays + 1) * DAY) return null;
   const arxiv = item.source === "arxiv" || /^arxiv\b/i.test(item.venue ?? "");
-  const where = arxiv ? "arXiv" : (item.venue?.replace(/\s+/g, " ").trim() ?? "");
+  const iacr = item.source === "iacr" || /^iacr\b/i.test(item.venue ?? "");
+  const where = arxiv
+    ? "arXiv"
+    : iacr
+      ? "IACR ePrint"
+      : (item.venue?.replace(/\s+/g, " ").trim() ?? "");
   if (!where || UNMODERATED_VENUES.test(where)) return null;
   const abstract = (item.abstract ?? "").replace(/\s+/g, " ").trim().slice(0, abstractChars);
   return {
@@ -118,7 +125,7 @@ export function toPaper(
     moreAuthors: Math.max(0, item.authors.length - 3),
     where,
     publishedOn: day,
-    preprint: arxiv || item.kind === "preprint",
+    preprint: arxiv || iacr || item.kind === "preprint",
     topics: [topic],
     excerpt: item.abstract ? snippet(item.abstract, 280) : "",
     ...(abstract ? { abstract } : {}),
@@ -212,6 +219,7 @@ export interface FrontierSearchOptions {
   contact: string;
   name: string;
   apiKey?: string;
+  sources?: readonly NewSinceSource[];
   limit?: number;
   minRelevance?: number;
 }
@@ -222,6 +230,7 @@ export function createFrontierSearch(options: FrontierSearchOptions): GatherFron
       contact: options.contact,
       name: options.name,
       ...(options.apiKey ? { apiKey: options.apiKey } : {}),
+      ...(options.sources ? { sources: options.sources } : {}),
       limit: options.limit ?? PER_TOPIC,
       minRelevance: options.minRelevance ?? MIN_SCORE,
     });

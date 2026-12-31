@@ -44,6 +44,7 @@ for (const p of items) console.log(p.publishedOn, p.title, p.authors[0], p.url, 
 | --- | --- | --- | --- |
 | [OpenAlex](https://docs.openalex.org) | `openAlexUrl(q, now, "recent" \| "cited", { contact, apiKey?, since?, perPage? })` | `parseOpenAlex` | Newest over two years (40) or most cited over five (15) unless `since`/`perPage` say otherwise. Abstracts rebuilt from the inverted index. |
 | [arXiv](https://info.arxiv.org/help/api) | `arxivUrl(q, { maxResults?, since?, until? })` | `parseArxiv` | Title or abstract, newest submissions first; `since` adds `submittedDate`. Ids without version. |
+| [IACR ePrint](https://eprint.iacr.org/) | `IACR_RSS_URL` | `parseIacrRss` | CC0 cryptology preprints moderated by IACR; opt-in via `sources: ["openalex", "arxiv", "iacr"]` in `newSince` / `createFrontierSearch`. |
 | [NSF awards](https://resources.research.gov/common/webapi/awardapisearch-v1.htm) | `nsfUrl(phrase, now)` | `parseNsf` | One phrase per call: NSF drops every hit when quoted phrases are OR-ed. Three years. |
 | [OpenAIRE](https://graph.openaire.eu/docs/apis/graph-api/) | `openAireUrl(phrase, now)` | `parseOpenAire` | EU CORDIS and national funders; NSF's copies skipped. On 2026-12-19 the endpoint answered 405 (see CHANGELOG). |
 | [USAspending](https://api.usaspending.gov) (US DOE) | `usaSpendingBody(q, now)` to `USASPENDING_URL` | `parseUsaSpending` | DOE grants and cooperative agreements; ARPA-E marked by its award prefix. |

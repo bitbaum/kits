@@ -1,0 +1,94 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0">
+  <channel>
+    <title>Cryptology ePrint Archive</title>
+    <link>https://eprint.iacr.org/rss/rss.xml</link>
+    <description>The Cryptology ePrint Archive provides rapid access to recent
+      research in cryptology. Papers have been placed here by the
+      authors and did not undergo any refereeing process other than
+      verifying that the work seems to be within the scope of
+      cryptology and meets some minimal acceptance criteria and
+      publishing conditions.</description>
+    <atom:link href="https://eprint.iacr.org/rss/rss.xml" rel="self"/>
+    <category>Applications</category>
+    <category>Cryptographic protocols</category>
+    <category>Foundations</category>
+    <category>Implementation</category>
+    <category>Secret-key cryptography</category>
+    <category>Public-key cryptography</category>
+    <category>Attacks and cryptanalysis</category>
+    <copyright>Metadata is available under the CC0 license https://creativecommons.org/publicdomain/zero/1.0/. Each article has a PDF with different license specified for each one.</copyright>
+    <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
+    <generator>None of your business</generator>
+    <image>
+      <url>https://iacr.org/img/logo/iacrlogo_small.png</url>
+      <title>Cryptology ePrint Archive</title>
+      <link>https://eprint.iacr.org/rss/rss.xml</link>
+    </image>
+    <language>en-US</language>
+    <lastBuildDate>Thu, 31 Dec 2026 13:33:25 +0000</lastBuildDate>
+    <ttl>1440</ttl>
+    <item>
+      <title>Capacity of Statistically Non-Malleable Threshold Secret Sharing</title>
+      <link>https://eprint.iacr.org/2026/3647</link>
+      <description><![CDATA[We determine the capacity of statistically non-malleable threshold secret sharing with perfect privacy and exact reconstruction. Measured against the longest share, the optimal asymptotic rate under individual tampering is one. For every $2\le t\le n\le 2^k$, our explicit scheme shares any prescribed $k$-bit secret using $k+O(\log^6 k)$ bits per share.
+
+Under joint tampering, each of two parties sees fewer than $t$ shares. Their views may overlap. They may exchange at most $c$ bits in total before replacing disjoint parts of the reconstruction input. For $c=O(k)$ we achieve $k+c+O(\log^6 k)$ bits per share. If the error is at most $1/8$, every share needs at least $k+c$ bits even for one-way communication and simulation of the reconstructed value alone. Thus the capacity is $1/(1+\alpha)$ when $c/k\to\alpha<\infty$.
+
+Both schemes have statistical error at most $k^{-\log k}$. We tag a masked secret with Blackthorn's sumset extractor and share the resulting word by Shamir's scheme. For each reconstruction set we reduce tampering to a protocol on two additive shares without increasing communication. Decoding uses only the sum of the outputs, so the dealer can use the same encoding for every set.]]></description>
+      <guid isPermaLink="true">https://eprint.iacr.org/2026/3647</guid>
+      <category>Foundations</category>
+      <enclosure url="https://eprint.iacr.org/2026/3647.pdf" length="211728" type="application/pdf"/>
+      <pubDate>Sat, 26 Dec 2026 16:49:37 +0000</pubDate>
+      <dc:creator>Xukun Wang</dc:creator>
+      <dc:creator>Hu Tan</dc:creator>
+      <dc:rights>https://creativecommons.org/licenses/by/4.0/</dc:rights>
+    </item>
+    <item>
+      <title>Limits of Pseudorandom Codes under Adaptive Corruption</title>
+      <link>https://eprint.iacr.org/2026/2882</link>
+      <description><![CDATA[Pseudorandom codes (PRCs) hide messages in strings that look uniformly random
+to anyone without the decoder key. If the key may be stolen after some codewords
+have been sent, security requires that these codewords and the stolen key be
+indistinguishable from uniform strings, chosen independently of the messages,
+together with a key that decodes each of them to its message. We call producing
+such a key \emph{opening} the codewords, and ask how many key bits it takes.
+
+We first show that every adaptively secure PRC yields a \emph{$q$-use code} with
+the same key length, namely its opened key together with the $q$ uniform strings it
+opens. Lower bounds for these information-theoretic objects therefore hold
+unconditionally and apply to every adaptively secure PRC, including current designs
+based on hardness assumptions.
+
+We then show that every opening costs key bits beyond the opened message:
+$\omega(\log\lambda)$ without errors, $\frac{1}{\rho^2}\cdot\omega(\log\lambda)$ under random noise of correlation $\rho$, and, for every alphabet, a constant fraction of the codeword if every error pattern up to a constant fraction of the length must be corrected, even when an unbounded adversary chooses it with the key. We call the last cost the robustness tax. As for non-committing encryption, adaptively secure PRCs thus need an a-priori bound on the number of openings, but each opening costs more, because of the tension between soundness and robustness: a sound key must reject almost all strings, yet accept a region around each uniformly random codeword. 
+
+We show simple stateful codes meet these bounds and yield stateful PRCs with perfect bounded adaptive security. Stateless codes are also possible under random noise for a bounded number of codewords. We show this by constructing a sparse parity code, which is stateless and has statistical bounded adaptive security, whose key is within a polylogarithmic factor of the bound, and whose codewords grow with the number of openings.
+
+Finally, unlike for non-committing encryption, a programmable random oracle cannot pay this cost under noise. Errors move the decoder's queries away from any programmed point, so for decoders with non-adaptive oracle queries, every opening must still be paid for in key bits or in programmed points that the decoder reads on a noticeable fraction of inputs.]]></description>
+      <guid isPermaLink="true">https://eprint.iacr.org/2026/2882</guid>
+      <category>Foundations</category>
+      <enclosure url="https://eprint.iacr.org/2026/2882.pdf" length="1018513" type="application/pdf"/>
+      <pubDate>Thu, 12 Nov 2026 17:09:24 +0000</pubDate>
+      <dc:creator>Ganyuan Cao</dc:creator>
+      <dc:rights>https://creativecommons.org/licenses/by/4.0/</dc:rights>
+    </item>
+    <item>
+      <title>Incrementally Verifiable Computation in the Random Oracle Model</title>
+      <link>https://eprint.iacr.org/2026/3552</link>
+      <description><![CDATA[Incrementally verifiable computation (IVC), introduced by Valiant (2008), allows a verifier to check a long computation without replaying it. At each step, the prover updates a short proof that the current state is reachable from the initial state.
+
+Valiant asked whether IVC is possible in the random oracle model (ROM). He proposed a construction that recursively composes proofs of knowledge. Instantiating it with the computationally sound proofs of Micali (2000) would require a non-black-box use of the random oracle. This approach was later ruled out in the ROM. More generally, \emph{Valiant's conjecture} states that IVC for deterministic computations (IVC for P) is impossible in the ROM.
+
+We disprove this conjecture by giving the first construction of IVC for P from a random oracle alone. We also implement a variant of our construction. On iterated SHA-256, our implementation is competitive with existing IVC implementations.
+
+What about IVC for NP? Here the prover receives a local witness at each step. Assuming one-way functions exist, we rule out IVC for NP with black-box knowledge soundness in the ROM. This leaves open whether IVC for NP with ordinary soundness is possible.]]></description>
+      <guid isPermaLink="true">https://eprint.iacr.org/2026/3552</guid>
+      <category>Foundations</category>
+      <enclosure url="https://eprint.iacr.org/2026/3552.pdf" length="973390" type="application/pdf"/>
+      <pubDate>Tue, 22 Dec 2026 21:34:19 +0000</pubDate>
+      <dc:creator>Ziyi Guan</dc:creator>
+      <dc:rights>https://creativecommons.org/licenses/by/4.0/</dc:rights>
+    </item>
+  </channel>
+</rss>

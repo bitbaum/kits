@@ -587,6 +587,10 @@ importers:
         version: 6.0.3
 
   packages/sciencekit:
+    dependencies:
+      '@bitbaum/searchkit':
+        specifier: workspace:^
+        version: link:../searchkit
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
