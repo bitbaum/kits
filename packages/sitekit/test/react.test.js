@@ -87,6 +87,8 @@ test('every section kind renders its content', () => {
     '#hours',
     'id="hours"',
     'Mon–Fri',
+    // a cell says which column it is in, for a host that stacks rows on a phone
+    'data-label="Hours"',
     'Holidays differ.',
     'Learned in Lyon.',
     '«Every croissant tells.»',
