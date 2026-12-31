@@ -5,6 +5,25 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.10.0 — 2026-12-31
+
+- **Djoyride** (the music product, until now Klangy) joins the family. Its
+  mark is in `marks`: a record in the shape of a D, a filled shape with rings
+  inside like its siblings', the rings off-centre the way a rotorelief's are.
+  Its theme is `[data-brand='djoyride']`: starlight gold, the gold itself on
+  the dark page and the darker gold that reads as text on the light one, both
+  pinned in `test/contrast.test.js`.
+- **The brand check can look further** (`"scan"`, `"extensions"` under
+  `bitbaum.brand` in package.json): a product names folders of its own to look
+  in as well, and kinds of file besides code and JSON. Klangy's name was typed
+  about 1500 times in a static player and written content that the check never
+  saw. Both are opt-in; nothing else is counted differently.
+- **A renamed product keeps being found** (`formerly` on a mark, `--formerly`
+  on `marks:import`): `markFor('klangy')` answers Djoyride's mark, since the
+  repository and the registers carry the old slug until they are renamed too.
+- `marks:import` takes `--icon-ink "#rrggbb"`: a new mark's own colour on the
+  app-icon tile no longer needs a hand edit of a generated file.
+
 ## 1.9.2 — 2026-12-23
 
 - **`border-subtle` and `divide-subtle` are real classes.** The preset named

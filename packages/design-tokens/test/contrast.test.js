@@ -268,6 +268,38 @@ for (const theme of /** @type {const} */ (['light', 'dark'])) {
   });
 }
 
+for (const theme of /** @type {const} */ (['light', 'dark'])) {
+  test(`Djoyride ${theme}: gold that reads on the page, under its label, and in its hover`, () => {
+    const selector = theme === 'dark' ? `.dark[data-brand='djoyride']` : `[data-brand='djoyride']`;
+    const page = hslTripleToRgb(
+      theme === 'dark' ? blockValue('.dark', '--surface-page') : tokenValue('--surface-page'),
+    );
+    assert.equal(blockValue(selector, '--public-accent'), theme === 'dark' ? '#e8c07a' : '#7a5113');
+    const accent = hexToRgb(blockValue(selector, '--public-accent'));
+    const hover = hexToRgb(blockValue(selector, '--accent-hover'));
+    const label = hslTripleToRgb(blockValue(selector, '--on-accent'));
+    assert.ok(ratio(accent, page) >= AA_NORMAL, `accent on the page is ${ratio(accent, page)}`);
+    assert.ok(ratio(label, accent) >= AA_NORMAL, `label on the accent is ${ratio(label, accent)}`);
+    assert.ok(ratio(label, hover) >= AA_NORMAL, `label on the hover is ${ratio(label, hover)}`);
+    assert.ok(
+      Math.abs(luminance(hover) - luminance(page)) < Math.abs(luminance(accent) - luminance(page)),
+      'the hover must sit between the accent and the page',
+    );
+  });
+}
+
+test('Djoyride: its mark is a record in the shape of a D, in its own gold', async () => {
+  const { MARKS, iconSvg } = await import('../marks/index.mjs');
+  const mark = MARKS.djoyride;
+  assert.equal(mark.name, 'Djoyride');
+  assert.equal(mark.iconInk, '#e8c07a');
+  assert.deepEqual(
+    mark.shapes.map((s) => s.paint),
+    ['fill', 'stroke', 'stroke', 'fill'],
+  );
+  assert.match(iconSvg(mark), /#e8c07a/);
+});
+
 test("Solon: its mark is the authorised owl, drawn in the fleet's near-white ink", async () => {
   const { MARKS } = await import('../marks/index.mjs');
   const mark = MARKS.solon;
