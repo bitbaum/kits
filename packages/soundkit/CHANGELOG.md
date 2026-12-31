@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.38.1 — 2026-12-31
+
+- A beat grid is often a sixteenth or an eighth off the drum it was found
+  from. `barBeatOf` now turns the pattern to where the drums fall, so that what
+  is kept can be shown as it sounds: the bass drum of a techno record on the
+  four beats, not between them. `barKind` and `floorOf` read both the same.
+
 ## 0.38.0 — 2026-12-31
 
 **The drums of a bar.** A new measurement, and the first one that says how a

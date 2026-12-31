@@ -80,6 +80,10 @@ test("it is read the same whichever beat the bar begins on, and with a grid a si
   assert.equal(barKind(turned), "back");
   const late = heard([0, 4, 8, 12], [4, 12], [2, 6, 10, 14], BEAT / 4);
   assert.equal(barKind(late), "four");
+  assert.ok(
+    (late.low[0] as number) > 0.5 && (late.low[1] as number) < 0.2,
+    "and it is kept with its drums on the beats",
+  );
   assert.ok(Math.abs(floorOf(late) - floorOf(TECHNO)) < 0.15);
 });
 
