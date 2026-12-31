@@ -294,7 +294,8 @@ export const GUIDES = {
         spot: 'next', // <section data-guide="next">
         task: 'See who needs you first',
         lost: 'Who has waited longest, across mail and notes.',
-        text: 'The start page names the one next step and why.',
+        text: 'The start page names the one next step. It also says why.',
+        shots: ['next', 'why'], // the close-up for each sentence
         points: ['The reason stands beside it', 'Below is what comes after'], // read, not spoken
         try: 'Open the first one.',
       },
@@ -303,9 +304,16 @@ export const GUIDES = {
 } satisfies GuideSet;
 ```
 
-- In the product: `<GuideCard guides offer label isHere go voice words end />` from
-  `@bitbaum/sitekit/guide/react` plus `@bitbaum/sitekit/guide.css`. `isHere` says
-  whether a step's page is open, `go` opens it; both are the product's router.
+- In the product: `<GuideFilm guides offer label isHere go voice words end />` from
+  `@bitbaum/sitekit/guide/react` plus `@bitbaum/sitekit/guide.css`. It plays the
+  walkthrough over the real page: the page moves to the part a sentence is about,
+  that part stays bright, and the sentence stands on dark glass below. Touching
+  the page hands it over; one button goes on. `isHere` says whether a step's page
+  is open, `go` opens it; both are the product's router. An element may carry
+  several names, `data-guide="next why"`. A close-up that is not on the page is
+  replaced by the whole part. Tokens: `--sk-film-glow`, `--sk-film-glass`,
+  `--sk-film-shade`, and `--sk-film-top` for the height of a fixed header.
 - On the website: `<GuideSteps guide words picture />`.
 - The voice: `MODEL=voice.onnx sitekit-guide-voice src/guides.ts public/voice`.
+  Without `MODEL` it only writes `cues.json`, when each sentence is said.
 - In a test: `expect(guideProblems(GUIDES, { marked, spoken })).toEqual([])`.

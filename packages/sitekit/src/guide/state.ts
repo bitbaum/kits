@@ -9,6 +9,8 @@ import type { GuideRun } from './index.js';
 export interface GuideState {
   run: GuideRun | null;
   sound: boolean;
+  /** Playing, standing still, or out of the way while somebody uses the page. */
+  mode: 'play' | 'hold' | 'look';
   /** Guides already finished, so none is offered twice. */
   seen: string[];
   /** Closed once: never offered again by itself. */
@@ -16,7 +18,7 @@ export interface GuideState {
 }
 
 const KEY = 'sitekit-guide';
-const START: GuideState = { run: null, sound: false, seen: [], quiet: false };
+const START: GuideState = { run: null, sound: false, mode: 'play', seen: [], quiet: false };
 const listeners = new Set<() => void>();
 let raw: string | null = null;
 let parsed: GuideState = START;
@@ -50,9 +52,9 @@ export function setGuide(change: Partial<GuideState>): void {
   for (const listener of listeners) listener();
 }
 
-/** Open a guide at its first card, for a «Show me around» button. */
+/** Open a guide at its beginning, for a «Show me around» button. */
 export function openGuide(id: string): void {
-  setGuide({ run: { id, step: -1 }, quiet: false });
+  setGuide({ run: { id, step: -1 }, mode: 'play', quiet: false });
 }
 
 function subscribe(listener: () => void) {

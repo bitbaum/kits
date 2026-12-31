@@ -1,4 +1,5 @@
-/* @bitbaum/sitekit/guide.css: the walkthrough card and its list on a website.
+/* @bitbaum/sitekit/guide.css: the walkthrough film, the card at its end, and its
+   list on a website.
    Every value is a variable with a plain default; a product sets its own. */
 .sk-guide,
 .sk-guide-steps {
@@ -38,6 +39,7 @@
   }
 }
 @media print {
+  .sk-film,
   .sk-guide {
     display: none;
   }
@@ -85,65 +87,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.sk-guide-title {
-  margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  line-height: 1.35;
-  text-wrap: balance;
-}
-.sk-guide-title--big {
-  font-size: 1.125rem;
-}
-.sk-guide-text {
-  margin: 0.25rem 0 0;
-  font-size: 0.9375rem;
-  line-height: 1.4;
-}
-.sk-guide-look {
-  margin-top: 0.5rem;
-  font-size: 0.9375rem;
-}
-.sk-guide-look p {
-  margin: 0 0 0.25rem;
-  font-weight: 600;
-  color: var(--_accent);
-}
-.sk-guide-look ul {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-  padding-inline-start: 1.125rem;
-  list-style: disc;
-}
-.sk-guide-try {
-  margin: 0.75rem 0 0;
-  padding: 0.75rem;
-  border-radius: 0.5rem;
-  background: var(--_subtle);
-  font-size: 0.9375rem;
-}
-.sk-guide-note {
-  margin: 0.25rem 0 0;
-  font-size: 0.875rem;
-  color: var(--_muted);
-}
-.sk-guide-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.375rem;
-}
-.sk-guide-next {
-  margin-inline-start: auto;
-}
-.sk-guide-choice {
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
 .sk-guide-wide {
   width: 100%;
   margin-top: 0.25rem;
@@ -169,30 +112,6 @@
 .sk-guide-btn:disabled {
   opacity: 0.6;
 }
-/* A phone shows the page: the card is the task, its sentence and one row of
-   buttons. The rest unfolds, and whoever wanders off keeps only the way back. */
-@media (max-width: 1023px) {
-  .sk-guide-roomy,
-  .sk-guide-extras:not(.sk-guide-extras--open),
-  .sk-guide--away .sk-guide-text,
-  .sk-guide--away .sk-guide-extras {
-    display: none;
-  }
-}
-@media (min-width: 1024px) {
-  .sk-guide-narrow {
-    display: none;
-  }
-  .sk-guide-text {
-    font-size: 1rem;
-    line-height: 1.5;
-  }
-  .sk-guide-actions,
-  .sk-guide-choice {
-    margin-top: 1rem;
-  }
-}
-
 .sk-guide-steps {
   display: grid;
   gap: clamp(3rem, 8vw, 6rem);
@@ -258,4 +177,243 @@
 }
 .sk-guide-helps dt {
   color: var(--_accent);
+}
+
+/* The film: the page itself, one part of it in the light, the words on glass. */
+.sk-film {
+  --_glass: var(--sk-film-glass, rgb(9 20 24 / 0.5));
+  --_words: var(--sk-film-words, #fff);
+  --_shade: var(--sk-film-shade, rgb(9 20 24 / 0.46));
+  --_glow: var(--sk-film-glow, #7dd3fc);
+  position: fixed;
+  z-index: var(--sk-guide-layer, 60);
+  inset: 0;
+  color: var(--_words);
+  pointer-events: none;
+}
+/* Room to bring the last part of a page above the words. */
+body:has(.sk-film--on) {
+  padding-bottom: 16rem;
+}
+/* The opening dims the whole page, until a part of it is in the light. */
+.sk-film[data-opening] {
+  background: var(--_shade);
+}
+.sk-film-light {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--sk-guide-ring-radius, 0.875rem);
+  box-shadow:
+    0 0 0 2px var(--_glow),
+    0 0 28px 4px color-mix(in srgb, var(--_glow) 55%, transparent),
+    0 0 0 200vmax var(--_shade);
+  transition: opacity 0.45s ease;
+  will-change: transform, width, height;
+}
+.sk-film-room {
+  position: absolute;
+  inset: var(--sk-film-top, 1rem) 0 0;
+}
+.sk-film-glass {
+  position: absolute;
+  bottom: max(0.625rem, env(safe-area-inset-bottom));
+  inset-inline: 0.625rem;
+  max-width: 46rem;
+  margin-inline: auto;
+  padding: 0.75rem 0.5rem 0.25rem 1rem;
+  border-radius: 1.25rem;
+  background: var(--_glass);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(9px) saturate(1.5);
+  pointer-events: auto;
+  touch-action: none;
+  animation: sk-film-in 0.5s ease both;
+}
+.sk-film-progress {
+  display: flex;
+  gap: 0.25rem;
+  margin-inline-end: 0.5rem;
+}
+.sk-film-progress span {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.28);
+}
+.sk-film-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--_words);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.6s ease;
+}
+.sk-film-progress [data-state='seen'] i {
+  transform: none;
+}
+.sk-film-over {
+  margin: 0.5rem 0.5rem 0 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.86;
+}
+/* Three lines on a phone, always: the page does not jump with each sentence. */
+.sk-film-line {
+  display: flow-root;
+  margin: 0.125rem 0.5rem 0 0;
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);
+  text-wrap: pretty;
+}
+.sk-film-progress ~ .sk-film-line {
+  min-height: 3.9em;
+}
+.sk-film-line--task {
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.sk-film-progress ~ .sk-film-line--task {
+  min-height: 3.0875em;
+}
+.sk-film-line span {
+  animation: sk-film-word 0.45s ease both;
+}
+.sk-film-line strong {
+  color: var(--_glow);
+}
+.sk-film-note {
+  margin: 0.375rem 0.5rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  opacity: 0.86;
+}
+.sk-film-buttons {
+  display: flex;
+  align-items: center;
+  margin-inline-start: -0.625rem;
+}
+.sk-film-gap {
+  flex: 1;
+}
+.sk-film button {
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sk-film button:focus-visible {
+  outline: 2px solid var(--_glow);
+  outline-offset: -2px;
+}
+.sk-film .sk-film-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  flex-shrink: 0;
+}
+.sk-film .sk-film-icon:hover,
+.sk-film .sk-film-quiet:hover {
+  background: rgb(255 255 255 / 0.16);
+}
+.sk-film svg {
+  width: 1.375rem;
+  height: 1.375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sk-film .sk-film-try,
+.sk-film .sk-film-other {
+  padding: 0.25rem 1rem;
+  background: rgb(255 255 255 / 0.18);
+}
+.sk-film .sk-film-try {
+  margin-inline-start: 0.25rem;
+  white-space: nowrap;
+}
+.sk-film-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0.5rem 0.5rem 0;
+}
+.sk-film .sk-film-start {
+  padding: 0.25rem 1.25rem;
+  background: var(--_words);
+  color: #0b1a1e;
+}
+.sk-film .sk-film-quiet {
+  padding: 0.25rem 0.75rem;
+}
+.sk-film-glass--small {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  bottom: var(--sk-guide-bottom, 0.75rem);
+  padding: 0.125rem;
+}
+.sk-film .sk-film-resume {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem 0.25rem 1rem;
+}
+@media (min-width: 1024px) {
+  .sk-film-glass {
+    bottom: 1.75rem;
+    padding: 1rem 0.75rem 0.5rem 1.5rem;
+  }
+  .sk-film-glass--small {
+    bottom: 1.5rem;
+    padding: 0.25rem;
+  }
+  .sk-film-line {
+    font-size: 1.375rem;
+  }
+  .sk-film-line--task {
+    font-size: 1.75rem;
+  }
+  .sk-film-progress ~ .sk-film-line {
+    min-height: 2.6em;
+  }
+  .sk-film-progress ~ .sk-film-line--task {
+    min-height: 2.045em;
+  }
+}
+@keyframes sk-film-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+@keyframes sk-film-word {
+  from {
+    opacity: 0.12;
+    filter: blur(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-film-glass,
+  .sk-film-line span {
+    animation: none;
+  }
+  .sk-film-light,
+  .sk-film-progress i {
+    transition: none;
+  }
 }
