@@ -241,7 +241,7 @@ test('somebody who comes back every day is not offered what they closed', async 
   const tomorrow = await page.context().newPage();
   tomorrow.setDefaultTimeout(8000);
   await tomorrow.goto(`${ORIGIN}/?remember`);
-  await tomorrow.getByText('Something else 1', { exact: true }).waitFor();
+  await tomorrow.getByText('Something else 3', { exact: true }).waitFor();
   assert.equal(await tomorrow.getByTestId('guide').count(), 0);
   // A demo that does not ask for it offers its walkthrough in every new tab.
   await tomorrow.goto(`${ORIGIN}/`);
