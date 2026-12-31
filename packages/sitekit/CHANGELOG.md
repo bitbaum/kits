@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.20.2 — 2026-12-31
+
+- **`GuideFilm`: the camera goes after its part.** When the page shifted while it loaded, the light stayed and cut off the heading it was about. At the top of a page the light may reach the edge, where no header covers anything.
+
 ## 0.20.1 — 2026-12-31
 
 - **`GuideFilm`: the opening is smaller, and a side column is no blind spot.** «Look around on my own» is now the cross at the end of the row, so on a phone the opening takes at most 28 % of the height instead of a third. A part inside a sticky column was scrolled for and never lit; it is lit where it stays.
