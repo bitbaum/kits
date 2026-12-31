@@ -58,6 +58,11 @@ test("a beat, a voice and glare take rest away; nothing is said where nothing wa
     restOf({ vocals, sound: { ...calm, ...more } }) ?? -1;
   assert.ok(rest({}) > 0.85);
   assert.ok(rest({ steady: 0.9, hard: 18 }) < 0.5);
+  // drums that are struck softly are a pulse all the same: soft drum and bass is no lullaby
+  assert.ok(rest({ steady: 0.9, hard: 8, drums: 0.4 }) < 0.5);
+  // a machine that hums in time without drums stays what it was, and so does a drum nobody counts to
+  assert.ok(rest({ steady: 0.9, hard: 8, drums: 0.05 }) > 0.7);
+  assert.equal(rest({ steady: 0.2, drums: 0.4 }), rest({}));
   assert.ok(rest({}, true) < rest({}));
   assert.ok(rest({ bright: 1 }) < rest({}));
   assert.ok(rest({ sudden: [30, 35] }) === 0);
