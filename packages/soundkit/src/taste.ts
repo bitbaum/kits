@@ -5,6 +5,12 @@
  * end, leaves early, picks by hand, keeps or loves says something about that
  * piece, and through how pieces sound and what they are, about its neighbours.
  *
+ * What a play says depends on when it was left and on whether anybody listened.
+ * About a quarter of all plays on a large service are skipped within five
+ * seconds and half before the end (Lamere 2014; Montecchio et al., PLOS ONE
+ * 2020): leaving at once says "not this, not now", leaving after a good listen
+ * says more. And what plays while somebody falls asleep says nothing at all.
+ *
  * Three rules keep it useful:
  *   - every offer has a reason a person can check ("close to X, which you love");
  *   - what it is unsure about it tries now and then, as far as the listener
@@ -21,8 +27,9 @@ import { drawSeed, seeded } from "./order.js";
 export type HeardBefore = {
   /** Times it was played for more than a moment. */
   n: number;
-  /** Of those, heard (nearly) to the end; left early. */
+  /** Of those, heard (nearly) to the end. */
   through: number;
+  /** How much it was left: each leaving counts by when it happened (`leftBy`). */
   left: number;
   /** Times it was asked for by name. */
   chosen: number;
@@ -33,18 +40,42 @@ export type HeardBefore = {
 };
 export type Taste = Record<string, HeardBefore>;
 
+/** Before this many seconds a leaving says little about the piece. */
+export const SOON = 30;
+/**
+ * How much one leaving says against a piece, 0 to 1: nothing for skipping past
+ * it or hearing it (nearly) out, little in the first half minute, everything
+ * after a real listen, and half where more than half of it was heard.
+ */
+export const leftBy = (heard: number, of: number): number => {
+  const share = of > 0 ? heard / of : 0;
+  if (!(heard >= 5) || share >= 0.7) return 0;
+  if (heard < SOON) return 0.3;
+  return share < 0.5 ? 1 : 0.5;
+};
+
+/** On one streaming service, listening on rose with every hearing of a new track up to about this many, and fell after (Sguerra et al., RecSys 2022). */
+export const WORN = 12;
+/**
+ * Days a piece rests after it was heard, before it is offered as if new: a
+ * piece that is still growing on somebody comes back soon, one that was heard a
+ * dozen times rests for three weeks.
+ */
+export const restDays = (n: number): number => (n < 5 ? 2 : n < WORN ? 6 : 21);
+
 const clean = (raw: unknown): Taste => {
   const out: Taste = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
-  const num = (v: unknown) =>
-    typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+  const part = (v: unknown) =>
+    typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0;
+  const num = (v: unknown) => Math.floor(part(v));
   for (const [id, v] of Object.entries(raw as Record<string, unknown>)) {
     if (!v || typeof v !== "object") continue;
     const h = v as Record<string, unknown>;
     out[id] = {
       n: num(h.n),
       through: num(h.through),
-      left: num(h.left),
+      left: part(h.left),
       chosen: num(h.chosen),
       ...(h.kept === true ? { kept: true } : {}),
       day: num(h.day),
@@ -55,8 +86,14 @@ const clean = (raw: unknown): Taste => {
 
 export type TasteStore = {
   all(): Taste;
-  /** A piece was left, or ended: `heard` seconds of `of`. `chosen`: it had been asked for by name. */
-  played(id: string, o: { heard: number; of: number; chosen?: boolean; day: number }): void;
+  /**
+   * A piece was left, or ended: `heard` seconds of `of`. `chosen`: it had been asked for by name.
+   * `aside`: it ran while nobody listened for it (music to fall asleep to), and is not remembered.
+   */
+  played(
+    id: string,
+    o: { heard: number; of: number; chosen?: boolean; day: number; aside?: boolean },
+  ): void;
   /** Every piece that is in a playlist now. */
   keep(ids: Iterable<string>): void;
   /** Forget everything. */
@@ -90,15 +127,15 @@ export function tasteStore(
   const blank = (): HeardBefore => ({ n: 0, through: 0, left: 0, chosen: 0, day: 0 });
   return {
     all: read,
-    played(id, { heard, of, chosen, day }) {
-      // skipping past something says nothing about it
-      if (!(heard >= 5) && !chosen) return;
+    played(id, { heard, of, chosen, day, aside }) {
+      // skipping past something says nothing about it, and neither does what ran beside sleep
+      if (aside || (!(heard >= 5) && !chosen)) return;
       const t = { ...read() };
       const h = { ...(t[id] ?? blank()) };
       const share = of > 0 ? heard / of : 0;
       h.n++;
       if (share >= 0.7) h.through++;
-      else if (share < 0.25 && heard < 60) h.left++;
+      else h.left = Math.round((h.left + leftBy(heard, of)) * 100) / 100;
       if (chosen) h.chosen++;
       h.day = day;
       t[id] = h;
@@ -258,8 +295,8 @@ export function recommender(tracks: readonly Track[], m: Matcher = matcher(track
       const known = !!h?.n || liked.has(t.id);
       const fits = list.length ? belongs(t, list) : null;
       const now = o.moment ? o.moment(t) / top : 0;
-      // heard yesterday is not news
-      const fresh = h?.n ? Math.min(1, Math.max(0, day - h.day) / 6) : 1;
+      // heard yesterday is not news, and what was heard a dozen times rests longer
+      const fresh = h?.n ? Math.min(1, Math.max(0, day - h.day) / restDays(h.n)) : 1;
       const parts = {
         like: (1 - 0.5 * adventure) * like,
         fits: fits ? 1.6 * (fits.fit - 0.5) : 0,

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.44.0 — 2026-12-31
+
+**What a play says depends on when it was left, and on whether anybody listened.**
+Three things from reading what large services have counted.
+
+- **A leaving counts by when it happened** (`leftBy`). Until now only an early
+  leaving counted against a piece, and a late one not at all: the wrong way round.
+  About a quarter of all plays are skipped within five seconds and half before the
+  end (Lamere 2014; Montecchio et al., PLOS ONE 2020), so leaving in the first half
+  minute (`SOON`) says "not this, not now" and counts 0.3; after a real listen it
+  counts fully; where more than half was heard, half. `HeardBefore.left` is a sum
+  of those and no longer a whole number; what was kept before reads as it was.
+- **What ran beside sleep is not remembered.** `TasteStore.played` takes `aside`:
+  a piece that played to its end while somebody fell asleep is not a piece they
+  love.
+- **A piece that was heard a dozen times rests.** On one streaming service
+  listening on rose with each hearing of a new track up to about twelve, and fell
+  after (Sguerra et al., RecSys 2022). In `offers` a piece heard fewer than five
+  times is news again after two days, up to twelve times (`WORN`) after six as
+  before, and from then on after three weeks (`restDays`).
+
 ## 0.43.0 — 2026-12-31
 
 **The DJ does what real mixes show: it bends records less, and repeats the plain way over.**

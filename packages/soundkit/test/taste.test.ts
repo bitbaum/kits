@@ -2,11 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   bestOrder,
+  leftBy,
   makeSet,
   opinions,
   placeFor,
   playlistStore,
   recommender,
+  restDays,
   tasteStore,
   type Track,
 } from "@bitbaum/soundkit";
@@ -70,6 +72,47 @@ test("what is heard to the end, left early and kept becomes an opinion", () => {
   assert.deepEqual(s.all(), {});
 });
 
+test("a leaving counts by when it happened", () => {
+  assert.equal(leftBy(3, 200), 0, "skipped past");
+  assert.equal(leftBy(12, 200), 0.3, "in the first half minute: not this, not now");
+  assert.equal(leftBy(70, 200), 1, "after a real listen");
+  assert.equal(leftBy(120, 200), 0.5, "more than half of it was heard");
+  assert.equal(leftBy(190, 200), 0, "heard out");
+  assert.equal(leftBy(40, 0), 1, "a length that is not known");
+  const s = tasteStore(box());
+  s.played("soon", { heard: 12, of: 200, day: 1 });
+  s.played("late", { heard: 70, of: 200, day: 1 });
+  const o = opinions(s.all());
+  assert.ok((o.get("late") as number) < (o.get("soon") as number));
+  assert.ok((o.get("soon") as number) < 0);
+  // three times at once is less than once after a listen
+  const t = tasteStore(box());
+  for (let i = 0; i < 3; i++) t.played("x", { heard: 10, of: 200, day: 1 });
+  assert.equal(t.all().x?.left, 0.9);
+});
+
+test("what ran beside sleep is not remembered", () => {
+  const s = tasteStore(box());
+  s.played("a", { heard: 200, of: 200, day: 1, aside: true });
+  s.played("b", { heard: 40, of: 200, day: 1, aside: true, chosen: true });
+  assert.deepEqual(s.all(), {});
+});
+
+test("a piece heard a dozen times rests longer than one that is new to somebody", () => {
+  assert.ok(restDays(2) < restDays(8) && restDays(8) < restDays(12));
+  const r = recommender(tracks);
+  const heard = (n: number) => ({ n, through: n, left: 0, chosen: 0, day: 10 });
+  const place = (n: number, day: number) =>
+    r
+      .offers({ taste: { "1-0": heard(n) }, adventure: 0, limit: 36, day })
+      .findIndex((x) => x.track.id === "1-0");
+  // five days on, the one heard three times is back near the top and the worn one is not
+  assert.ok(place(3, 15) <= 2, `${place(3, 15)}`);
+  assert.ok(place(12, 15) > place(3, 15), `${place(12, 15)} ${place(3, 15)}`);
+  // and after its three weeks it is offered again
+  assert.ok(place(12, 31) < place(12, 15), `${place(12, 31)} ${place(12, 15)}`);
+});
+
 test("a broken memory is an empty one", () => {
   const st = box();
   st.setItem("soundkit:taste", '{"a":{"n":"x","day":-3},"b":7}');
@@ -83,7 +126,8 @@ test("offers follow the taste, say why, and never what was sent away", () => {
   const s = tasteStore(box());
   for (const id of ["1-0", "1-1", "1-2"])
     s.played(id, { heard: 200, of: 200, chosen: true, day: 1 });
-  for (const id of ["0-0", "0-1"]) s.played(id, { heard: 10, of: 200, day: 1 });
+  // listened to for a good minute, and then left
+  for (const id of ["0-0", "0-1"]) s.played(id, { heard: 70, of: 200, day: 1 });
   const o = r.offers({ taste: s.all(), hidden: ["1-5"], adventure: 0, limit: 6, day: 2 });
   assert.equal(o.length, 6);
   assert.ok(
