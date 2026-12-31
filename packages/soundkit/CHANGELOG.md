@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.41.2 — 2026-12-31
+
+**The player keeps a jump that is asked for before the file is there.**
+`seek()` right after `pick()` or `next()` was lost: the place was only looked at
+when the file was asked for, and by then nobody had named one. So "play this
+record from its second chapter" began at the beginning unless the record was
+playing already. Now the place is taken when the file's length is known,
+whoever named it and whenever.
+
 ## 0.41.1 — 2026-12-31
 
 **Listening together: a skip is heard at once.** `catchUp` took a listener in

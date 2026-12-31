@@ -353,6 +353,45 @@ function hands() {
 const soon = () => new Promise<void>((r) => setTimeout(r, 0));
 const named = (name: string) => Object.assign(new Error(name), { name });
 
+test("player: a jump asked for before the file is there is made when it is", async () => {
+  const audio = fakeAudio();
+  const p = createPlayer({
+    catalogue: cat,
+    audio: audio as AudioLike,
+    src: (t) => `audio/${t.id}.mp3`,
+    session: memory(),
+    local: memory(),
+    frame: instant,
+  });
+  await p.play();
+  audio.readyState = 4;
+  audio.fire("loadedmetadata");
+  assert.equal(audio.currentTime, 0, "nothing was asked for: it begins at its beginning");
+
+  // another piece is chosen, and in the same breath a place in it (a chapter's button does that)
+  const other = tracks.find((t) => t.id !== p.track().id && t.seconds > 60) as Track;
+  audio.readyState = 0; // as a browser has it the moment it is given another file
+  p.pick(other.id);
+  p.seek(40);
+  assert.equal(p.track().id, other.id);
+  assert.equal(p.position(), 40, "until the file is there, it is where it will be");
+  audio.readyState = 1;
+  audio.fire("loadedmetadata");
+  assert.equal(audio.currentTime, 40);
+  audio.currentTime = 55;
+  audio.fire("loadedmetadata");
+  assert.equal(audio.currentTime, 55, "and only once");
+
+  // the last of several counts, and none of them reaches past the end
+  audio.readyState = 0;
+  p.next();
+  p.seek(10);
+  p.seek(1e6);
+  audio.readyState = 1;
+  audio.fire("loadedmetadata");
+  assert.equal(audio.currentTime, p.track().seconds - 0.5);
+});
+
 test("player: the first piece can be named before the press, and is the one that plays", async () => {
   const audio = fakeAudio();
   const session = memory();

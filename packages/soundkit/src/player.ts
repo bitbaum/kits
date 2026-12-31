@@ -296,18 +296,7 @@ export function createPlayer(o: PlayerOptions): Player {
     if (!audio.src || broken) {
       if (broken) resumeAt = position();
       broken = false;
-      audio.src = o.src(track());
-      if (resumeAt) {
-        const at = resumeAt;
-        audio.addEventListener(
-          "loadedmetadata",
-          () => {
-            audio.currentTime = at;
-            resumeAt = 0;
-          },
-          { once: true },
-        );
-      }
+      audio.src = o.src(track()); // where it is to begin (`resumeAt`) is set when the file is there
     }
     started = true;
     fadeId++;
@@ -542,7 +531,15 @@ export function createPlayer(o: PlayerOptions): Player {
     emit("ready");
   });
   audio.addEventListener("error", fail);
-  audio.addEventListener("loadedmetadata", () => emit("time"));
+  audio.addEventListener("loadedmetadata", () => {
+    // A place asked for before the file was there: a visit that is resumed, a
+    // broken file asked for again, or a jump right after the piece was chosen.
+    if (resumeAt > 0) {
+      audio.currentTime = Math.min(resumeAt, Math.max(0, duration() - 0.5));
+      resumeAt = 0;
+    }
+    emit("time");
+  });
   audio.addEventListener("timeupdate", () => {
     late = false;
     emit("time");
