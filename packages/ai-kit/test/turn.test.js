@@ -406,3 +406,110 @@ test("once the free day is spent, no link drawing on it is asked until the next 
   c.add(13 * 3600_000);
   assert.equal(m.freeDaySpent(other), false);
 });
+
+// ---------------------------------------------------------------------------
+// Hedging (`hedgeMs`). Live 2026-12-31 (Heidi): two free links that never spoke
+// cost 20 s each before a third was asked. A silent link now gets company.
+// ---------------------------------------------------------------------------
+
+const sleep = (ms, signal) =>
+  new Promise((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => {
+      clearTimeout(t);
+      reject(new Error("aborted"));
+    });
+  });
+
+test("hedge: a silent first link gets company, and the one that speaks first wins", async () => {
+  const asked = [];
+  let aborted = false;
+  const started = Date.now();
+  const done = await walkWithBudget({
+    links: [slow, big, small],
+    budgetMs: 10_000,
+    hedgeMs: 30,
+    attempt: async (link, _ms, alive, signal) => {
+      asked.push(link.model);
+      if (link === slow) {
+        signal.addEventListener("abort", () => (aborted = true));
+        await sleep(5_000, signal);
+        return "late";
+      }
+      await sleep(10, signal);
+      alive();
+      await sleep(10, signal);
+      return `from ${link.model}`;
+    },
+  });
+  assert.equal(done.value, "from big");
+  assert.equal(done.link, big);
+  assert.deepEqual(asked, ["thinker:free", "big"], "the third link is never started");
+  assert.equal(aborted, true, "the silent link is told to stop");
+  assert.ok(Date.now() - started < 1_000, "not the silent link's whole limit");
+});
+
+test("hedge: a first link that speaks in time is never raced", async () => {
+  const asked = [];
+  const done = await walkWithBudget({
+    links: [big, small],
+    budgetMs: 10_000,
+    hedgeMs: 50,
+    attempt: async (link, _ms, alive, signal) => {
+      asked.push(link.model);
+      alive();
+      await sleep(120, signal);
+      return link.model;
+    },
+  });
+  assert.equal(done.value, "big");
+  assert.deepEqual(asked, ["big"], "speaking stops the hedge, however long the answer takes");
+});
+
+test("hedge: a failure moves on at once, and all failing is still ChainExhausted", async () => {
+  const asked = [];
+  const done = await walkWithBudget({
+    links: [big, small],
+    budgetMs: 10_000,
+    hedgeMs: 5_000,
+    attempt: async (link) => {
+      asked.push(link.model);
+      if (link === big) throw new Error("503");
+      return "ok";
+    },
+  });
+  assert.equal(done.value, "ok");
+  assert.deepEqual(asked, ["big", "small"]);
+  await assert.rejects(
+    walkWithBudget({
+      links: [big, small],
+      budgetMs: 10_000,
+      hedgeMs: 20,
+      attempt: async () => {
+        throw new Error("down");
+      },
+    }),
+    (e) => e instanceof ChainExhaustedError && e.failures.length === 2,
+  );
+});
+
+test("hedge: a link that lost the race is not held against it (runTurn)", async () => {
+  const memory = createTurnMemory();
+  const result = await runTurn({
+    chain: [slow, big],
+    keepOrder: true,
+    memory,
+    hedgeMs: 30,
+    attempt: async (link, ask, turn) => {
+      if (link === slow) {
+        await sleep(5_000, ask.signal);
+        return "late";
+      }
+      turn.alive();
+      return "quick";
+    },
+  });
+  assert.equal(result.value, "quick");
+  assert.equal(memory.benchedUntil(slow), 0, "stopped, not slow: no bench");
+  assert.deepEqual(result.skipped, []);
+});

@@ -136,6 +136,7 @@ export {
   LINK_MS,
   THINKING_MS,
   LAST_MS,
+  HEDGE_MS,
   TURN_MS,
   FLEET_BUSY_MS,
   type TurnMemory,

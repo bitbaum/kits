@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.71.2 — 2026-12-31 — the model chip reads as part of the header
+
+- **`ModelChip` is written like the header it sits in.** It was the mono face in capitals, up to nine rem wide: «GPT-OSS-120B» read as a debug tag between the menu and the title, and on a phone it squeezed the conversation's title to three letters (seen on Heidi). It now uses the header's own face and case, is at most 8 rem wide (5.5 rem on a phone), and gives way before the title does. Styles only; no markup or prop changed.
+
 ## 0.71.1 — 2026-12-29 — a mode is a thumb's size
 
 - **Fix: under a finger, a composer's `modes` are 44px high and 8px apart.** They were 32px high and 4px apart, the only control of the box under a thumb's size (seen on heidi's phone, where the two choose between translating and talking). Under a mouse they are the small pills they were. The rule is in the embedded sheet too, so a widget with modes gets it (10,973 of its 11,000 bytes).
