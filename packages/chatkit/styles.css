@@ -3670,18 +3670,22 @@ a.ck-turn-chip:hover {
 /* The model button in a chat's header, and the sheet it opens (ModelSheet).
    In the full sheet: a product that offers its own model uses ChatApp or
    loads styles.css, and the embedded sheet is at its transfer budget. */
+/* Written like the rest of the header, not like a code label: it was the
+   mono face in capitals («GPT-OSS-120B»), nine rem wide, and read as a debug
+   tag bolted between the menu and the title, which it also squeezed to three
+   letters on a phone (Heidi, 2026-12-31). A model's name is a name. */
 .ck-model-chip {
+  flex-shrink: 1;
   min-width: 0;
-  max-width: 9rem;
-  font-family: var(--ck-mono);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  max-width: 8rem;
+  font-size: 0.8125rem;
   color: var(--ck-fg-2);
 }
-.ck-model-chip.ck-model-own {
-  text-transform: none;
-  letter-spacing: 0;
+@media (max-width: 30rem) {
+  /* On a phone the title comes first: the chip keeps a readable stub and the sheet has the full name. */
+  .ck-model-chip {
+    max-width: 5.5rem;
+  }
 }
 .ck-model-name {
   min-width: 0;
