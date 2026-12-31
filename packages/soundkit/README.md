@@ -706,6 +706,25 @@ two phrases in a row below 0.75.
 `"next"`: a question about the DJ's own work is answered from the plan and from what was done,
 not by a model that would have to guess.
 
+### The drums of a bar
+
+Two records at one speed can still not follow each other without the floor
+noticing: a techno record strikes low on all four beats, a dubstep record once,
+with one snare half a bar later. `barBeatOf` measures that from the recording
+and the beats that are known of it; the catalogue keeps it as `sound.bar`.
+
+```ts
+const bar = barBeatOf(samples, 22050, heard); // null where it is not counted in four
+track.sound.bar = packBarBeat(bar); // 48 characters
+
+barKind(bar); // "four" | "back" | "half" | "free"
+floorOf(bar); // 0 to 1: how much the low drum stands on all four beats
+barsAlike(a, b); // { fit, kinds, floor }, or null where one was never measured
+```
+
+`chooseNext` uses it by itself, and gives `"bar"` as a reason where both stand
+on the floor.
+
 ## A set for a place and an hour
 
 ```ts
