@@ -15,6 +15,7 @@ import {
   type Heard,
   type Sound,
   type Track,
+  type WayOver,
 } from "@bitbaum/soundkit";
 
 const NOTES = [90, 5, 40, 5, 70, 50, 5, 80, 5, 60, 5, 30];
@@ -86,7 +87,15 @@ test("two clocks are never heard together, and what was composed to end may end"
   assert.equal(wayOver(track("drone", 0.2), old, { beat: "floats", comes: "under" }).why, "veil");
 });
 
-test("not the same way twice in a row", () => {
+test("by the book the plain way is gone three times, then another one, and then the plain one again", () => {
+  const step = { beat: "step", comes: "drums" } as const;
+  const [a, b] = [techno("a", 0.5), techno("b", 0.5)];
+  const ways: WayOver[] = [];
+  for (let i = 0; i < 9; i++) ways.unshift(wayOver(a, b, step, { ways }).style);
+  assert.deepEqual(ways.reverse().join(" "), "bass bass bass filter bass bass bass filter bass");
+});
+
+test("a set that plays around goes no way twice in a row", () => {
   const step = { beat: "step", comes: "drums" } as const;
   const [a, b] = [techno("a", 0.4), techno("b", 0.6)];
   const first = wayOver(a, b, step, { play: 0.5 });
