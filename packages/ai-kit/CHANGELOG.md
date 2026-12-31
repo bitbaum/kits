@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 1.49.0 — 2026-12-31
+
+- **A silent link gets company (`hedgeMs`).** `walkWithBudget` and `runTurn` asked one link at a time, each for its whole limit: live on Heidi on 2026-12-31 two free links that never said a word cost 20 s each before a third was asked, and the reader got «could not answer». With `hedgeMs` set (`HEDGE_MS`, 4 s, is a good value) a link that has not called `alive()` by then is joined by the next one, at most two at a time; the first to speak leads, the other is aborted through the new `signal` (the attempt's fourth argument, `TurnAttempt.signal` in `runTurn`) and is not benched for it. A failure before anyone speaks still starts the next link at once. Off by default: it is only right for an attempt that reports its first word, passes `signal` on and shows nothing before then. Without `hedgeMs` nothing changes.
+
 ## 1.48.1 — 2026-12-28
 
 - **A turn that asked nobody says so in its message.** `TurnUnanswered` took the text of `ChainExhaustedError`, which for a call without failures reads «every provider is missing its key». That is true of a server without any link and of nothing else: a call that stepped back (`deferred`), found every link at its limit (`crowded`) or could not stay with its model (`gone`) was logged as a missing key, and sent whoever read the log looking for one. The message now names what happened and, when a refusal said, when the first link is back. `reason` and `retryAt` are unchanged, and they stay what code should read.
