@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.46.0 — 2026-12-31
+
+**A set that goes somewhere.** "A little more techno", said while a set plays, used
+to mean the next record. Now it is a place the set walks to.
+
+- **A heading** (`headingFor`, `headingBy`). From a wish ("techno", "like Satie",
+  "something calm") or from a steer ("darker", "much calmer") comes a `Heading`: for
+  every piece how near it is to that place, 0 to 1, by whether it answers the wish,
+  then by what kind of music it is, then by how it sounds. A piece that does not
+  answer the wish is never quite there (0.8 at most). `by: 0.5` is "a little": half
+  of what is left from the record that plays.
+- **The DJ takes steps** (`DjOptions.heading`, `DjChoice.nears`). `chooseNext` likes
+  a record that is a stride nearer (a quarter of the way) and likes a leap no better
+  than a stride; beyond a stride and a half the leap pays. On the way every record
+  is a step, taken over a seam that holds where there is one, and the set may leave
+  its kind of music for it. Once there, it stays. Everything else it weighs is as it
+  was: how well two records follow, a jolt in how awake it is, a record bent out of
+  its speed. Without a heading nothing changes.
+- **The way there** (`wayThere`, `hasArrived`): the records the DJ would play until
+  it has arrived, to show somebody before it happens. On Klangy's catalogue of 205,
+  from Satie's first Gymnopédie to techno is three records, through a piano piece
+  called ambient and an electronic one without a hard beat; no record is bent by
+  more than 6% and no step in how awake it is exceeds 0.2.
+- `followersOf`: every piece that may follow one, each as well as it would. A set
+  that is going somewhere looks at all of them and not at the dozen that fit best.
+
 ## 0.45.0 — 2026-12-31
 
 **For a page in a language without word lists: Russian, Japanese, Chinese.**

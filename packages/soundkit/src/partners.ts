@@ -215,6 +215,24 @@ export const partnerOf = (a: Track, t: Track, o: PartnerOptions = {}): Partner |
   asPartner(a, t, o)[0] ?? null;
 
 /**
+ * Every piece that may come after `a`, each as well as it would: nothing is left out for being offered beside it
+ * already, and none is held back for sounding like another. For whoever has to find a way through the whole
+ * catalogue (`chooseNext` with a heading), where `partnersFor` shows a few of each kind to a person.
+ */
+export function followersOf(a: Track, pool: readonly Track[], o: PartnerOptions = {}): Partner[] {
+  if (!a.sound?.notes) return [];
+  const without = new Set([a.id, ...(o.without ?? [])]);
+  const out: Partner[] = [];
+  for (const t of pool) {
+    if (without.has(t.id)) continue;
+    const ways = asPartner(a, t, o).filter((p) => p.kind === "step" || p.kind === "next");
+    const best = ways.sort((x, y) => y.suits - x.suits)[0];
+    if (best) out.push(best);
+  }
+  return out;
+}
+
+/**
  * What goes with `a`, by what it brings; the kinds in the order in which they
  * are worth offering, and none that has nothing to offer. The last is what may
  * follow it (`next`), and the last of those is one nobody would expect (`turn`).

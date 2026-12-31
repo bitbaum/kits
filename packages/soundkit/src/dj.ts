@@ -28,7 +28,14 @@ import type { BeatFit, Comes, NotesFit } from "./fit.js";
 import type { Heard } from "./hear.js";
 import type { Matcher, Reason } from "./match.js";
 import type { Pad } from "./pads.js";
-import { crossing, partnersFor, type Partner, type PartnerOptions } from "./partners.js";
+import {
+  crossing,
+  followersOf,
+  partnersFor,
+  type Partner,
+  type PartnerOptions,
+} from "./partners.js";
+import { STRIDE, type Heading } from "./heading.js";
 import { barsAlike } from "./barbeat.js";
 import { beatIn, energyOf } from "./sound.js";
 import { inStep, RUN, waysOver, type DjWay, type WayCase, type WayOffer } from "./ways.js";
@@ -53,6 +60,8 @@ export type DjChoice = {
   because: DjBecause[];
   /** It leaves one kind of music for another: worth a word before it happens. */
   crosses?: { from: string; to: string };
+  /** Where the set has a heading: how near this one is to it (0–1), and how much nearer than the record before. */
+  nears?: { at: number; by: number };
 };
 
 /** Where the old one is left, in seconds of it: at its end, where it thins out, or where a phrase begins. */
@@ -103,6 +112,11 @@ export type DjOptions = Omit<PartnerOptions, "cost" | "each" | "take"> & {
   keep?: boolean;
   /** 0 = by the book, 1 = anything for the fun of it. Without it 0: nothing is done to a record that nobody asked for. */
   play?: number;
+  /**
+   * Where the set is going (`headingFor`): the next record is to be a step nearer, and once it is there, to stay.
+   * It may leave its kind of music for that, one step at a time.
+   */
+  heading?: Pick<Heading, "near" | "goal">;
 };
 
 /** How playful a set is where nobody said. */
@@ -125,6 +139,20 @@ const BAR = -0.4;
  */
 const RATE_MOST = 0.03;
 const RATE_COSTS = 3;
+/**
+ * What a full stride towards where the set is heading is worth: more than a direction it would like to take
+ * (0.12), less than a jolt costs. A record that turns back pays, and one that has arrived and leaves pays more.
+ */
+const NEARER = 0.45;
+const BACK = 0.8;
+const STAYS_THERE = 0.9;
+/** A record that is nearer by more than a stride and a half is a leap, and pays for what is beyond. */
+const LEAP = 1.5;
+const LEAPS = 1.4;
+/** On the way every record is a step: at least this much of a stride, or of the longest step there is. */
+const STEP_LEAST = 0.4;
+/** A step is taken over a seam that holds: below this two records only follow each other where there is no other way on. */
+const SEAM_LEAST = 0.45;
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 
@@ -148,12 +176,28 @@ export function aimAfter(heard: readonly Track[]): DjFeel {
 /** What may follow `a`, the best first, and then others that go elsewhere. */
 export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjChoice[] {
   const aim = o.aim ?? aimAfter([a, ...(o.before ?? [])]);
-  const kinds = partnersFor(a, pool, { ...o, cost: o.matcher.cost, each: 12 });
+  // on the way somewhere every record is looked at: the way may lead past the dozen that fit best
+  const kinds = o.heading
+    ? [{ kind: "next" as const, list: followersOf(a, pool, { ...o, cost: o.matcher.cost }) }]
+    : partnersFor(a, pool, { ...o, cost: o.matcher.cost, each: 12 });
   const found = new Map<string, { choice: DjChoice; value: number }>();
   // a set is at home in the kinds of its last few records: going back to one of them leaves nothing
   const lately = (o.before ?? []).slice(0, 3);
   const leaves = (t: Track) => (lately.some((x) => !crossing(x, t)) ? null : crossing(a, t));
   const running = beatIn(a.sound) > 0;
+  const heading = o.heading;
+  const here = heading ? heading.near(a) : 0;
+  const there = !!heading && here >= heading.goal - 0.02;
+  /** What a record gains or pays for where it stands on the way. */
+  const drawn = (t: Track) => {
+    if (!heading) return 0;
+    const by = heading.near(t) - here;
+    // there: whatever is as near stays, whatever leaves pays for it
+    if (there) return -STAYS_THERE * Math.max(0, heading.goal - heading.near(t));
+    return by < 0
+      ? BACK * by
+      : (NEARER * Math.min(by, STRIDE)) / STRIDE - LEAPS * Math.max(0, by - LEAP * STRIDE);
+  };
   for (const { kind, list } of kinds) {
     // a beat or a ground lies under this one, it does not follow it
     if (kind !== "next" && kind !== "step") continue;
@@ -177,6 +221,7 @@ export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjCh
         // and so is a bar that moves otherwise: four on the floor into a bar that has no floor, or the other way
         BAR * (bars ? 1 - bars.fit : 0) +
         (feel === aim ? 0.12 : 0) +
+        drawn(t) +
         // who dances goes on dancing
         (running ? (together ? 0.15 : beatIn(t.sound) ? 0 : -0.15) : 0);
       const known = found.get(t.id);
@@ -194,14 +239,25 @@ export function chooseNext(a: Track, pool: readonly Track[], o: DjOptions): DjCh
             !!bars && bars.fit >= 0.8 && Math.min(...bars.floor) >= 0.3,
           ),
           ...(leaves(t) ? { crosses: leaves(t)! } : {}),
+          ...(heading ? { nears: { at: heading.near(t), by: heading.near(t) - here } } : {}),
         },
         value,
       });
     }
   }
-  const all = [...found.values()].sort((x, y) => y.value - x.value);
+  let all = [...found.values()].sort((x, y) => y.value - x.value);
+  if (heading && !there) {
+    // a set that is going somewhere does not stand still as long as there is a way on
+    const longest = Math.max(0, ...all.map((x) => x.choice.nears?.by ?? 0));
+    const least = STEP_LEAST * Math.min(STRIDE, longest);
+    const steps = longest > 0.05 ? all.filter((x) => (x.choice.nears?.by ?? 0) >= least) : [];
+    const hold = steps.filter((x) => x.choice.partner.suits >= SEAM_LEAST);
+    if (steps.length) all = hold.length ? hold : steps;
+  }
   const roams = o.keep === false || aim === "turns";
-  const home = roams ? [] : all.filter((x) => !x.choice.crosses);
+  // on the way somewhere a set may leave its kind, where that is a step nearer; there, it is at home again
+  const onward = (x: DjChoice) => !!heading && !there && (x.nears?.by ?? 0) > 0.04;
+  const home = roams ? [] : all.filter((x) => !x.choice.crosses || onward(x.choice));
   const [first, ...rest] = home.length ? home : all;
   if (!first) return [];
   const out = [first.choice];
