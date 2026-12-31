@@ -104,11 +104,33 @@ async function lit(page, light, spot, what) {
   assert.fail(`${what}: the light is not on «${spot}» ${JSON.stringify(boxes)}`);
 }
 
+test('a part in a side column that stays is lit where it is', async () => {
+  const { page, light, press, line } = await open(1440);
+  await page.evaluate(() => {
+    const side = document.createElement('div');
+    side.dataset.guide = 'why';
+    side.textContent = 'English';
+    side.style.cssText = 'position: sticky; top: 740px; width: 120px; height: 40px';
+    document.body.prepend(side);
+  });
+  await press('Without sound');
+  await line(1);
+  await press('Pause');
+  await page.waitForTimeout(1500);
+  const lamp = await light.boundingBox();
+  const part = await page.getByText('English').boundingBox();
+  assert.ok(Math.abs(lamp.y + 4 - part.y) < 2, `the light is at ${lamp.y}, the part at ${part.y}`);
+  assert.ok(Math.abs(lamp.height - 8 - part.height) < 2);
+  assert.equal(await light.evaluate((element) => element.style.opacity), '1');
+});
+
 for (const width of [390, 1440]) {
   test(`the film plays by itself, with its voice, at ${width}`, async () => {
     const { page, voices, film, light, press, line } = await open(width);
     await film.getByText('Too much to remember?').waitFor();
     assert.deepEqual(voices, [], 'nothing speaks before it is asked to');
+    const opening = await page.locator('.sk-film-glass').boundingBox();
+    assert.ok(opening.height <= 800 * 0.28, `the opening is ${Math.round(opening.height)} high`);
     await photo(page, `offer-${width}`);
     await press('With sound');
     // Stand still on each line to look at it: the film itself does not wait.

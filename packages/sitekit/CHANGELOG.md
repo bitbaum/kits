@@ -5,6 +5,10 @@ linked below. Git commit dates are source dates, not inferred npm publication
 dates. A GitHub release does not itself establish npm publication.
 Application adoption and deployment evidence are tracked separately.
 
+## 0.20.1 — 2026-12-31
+
+- **`GuideFilm`: the opening is smaller, and a side column is no blind spot.** «Look around on my own» is now the cross at the end of the row, so on a phone the opening takes at most 28 % of the height instead of a third. A part inside a sticky column was scrolled for and never lit; it is lit where it stays.
+
 ## 0.20.0 — 2026-12-31
 
 - **`@bitbaum/sitekit/guide`: the walkthrough is a film of the real product.** `GuideFilm` replaces `GuideCard`. The page moves to the part each sentence is about (`shots`, one name for each sentence), a light glides there while the rest dims, and the words appear on half-transparent glass as they are said. It plays by itself, can be paused and stepped through, and gives way at the first touch of the page. The card covered what it talked about and stood still. Words `more`, `less`, `look` and `again` are gone; `play`, `pause` and `tryNow` are new. `points` are for the website's list only.

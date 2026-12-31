@@ -357,9 +357,8 @@ export function GuideFilm({
               >
                 {voice ? w.withoutSound : w.next}
               </button>
-              <button type="button" onClick={close} className="sk-film-quiet">
-                {w.alone}
-              </button>
+              <span className="sk-film-gap" />
+              <IconButton icon="close" label={w.alone} onPress={close} />
             </div>
           </>
         )}
