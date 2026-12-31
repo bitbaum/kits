@@ -2,8 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { currentStep, guideProblems, voiceLines } from '@bitbaum/sitekit/guide';
-import { GUIDE_WORDS, GuideCard, GuideSteps } from '@bitbaum/sitekit/guide/react';
+import {
+  beatAt,
+  beatsOf,
+  currentStep,
+  guideProblems,
+  sentences,
+  timeline,
+  voiceLines,
+} from '@bitbaum/sitekit/guide';
+import { GUIDE_WORDS, GuideFilm, GuideSteps } from '@bitbaum/sitekit/guide/react';
 
 const step = (over) => ({
   path: '/',
@@ -77,9 +85,48 @@ test('points and things to try are short, few, listed on the page and never spok
     assert.ok(said.includes(part), said);
 });
 
-test('the opening card says how long it takes', () => {
+test('a step is a film: its task, a line for each sentence, and what to try', () => {
+  assert.deepEqual(sentences('Who waits? The list says so. It took 2.5 days.'), [
+    'Who waits?',
+    'The list says so.',
+    'It took 2.5 days.',
+  ]);
+  const beats = beatsOf(step({ text: 'One. Two.', shots: ['a', 'b'], try: 'Send it.' }));
+  assert.deepEqual(
+    beats.map(({ say, spot, kind }) => [say, spot, kind]),
+    [
+      ['Answer', 'next', 'task'],
+      ['One.', 'a', 'text'],
+      ['Two.', 'b', 'text'],
+      ['Send it.', 'next', 'try'],
+    ],
+  );
+  // With a voice the lines follow it; the thing to try comes after it.
+  const marked = timeline(beats, { duration: 4, starts: [0, 1, 2.5] });
+  assert.deepEqual(marked.slice(0, 4), [0, 1, 2.5, 4]);
+  assert.deepEqual(
+    [0, 1.2, 3, 4.1, 99].map((at) => beatAt(marked, at)),
+    [0, 1, 2, 3, 3],
+  );
+  // A recording without marks: by the letters. No voice: by reading.
+  const shared = timeline(beats, { duration: 14 });
+  assert.deepEqual(shared.slice(0, 4), [0, 6 * (14 / 14), 10, 14]);
+  assert.ok(timeline(beats).every((at, i, all) => i === 0 || at > all[i - 1]));
+});
+
+test('close-ups are one for each sentence and really there', () => {
+  const said = guideProblems(
+    { coach: { ...guide, steps: [step({ shots: ['a', 'b'] }), step()] } },
+    { marked: ['next', 'a', 'person'] },
+  ).join('\n');
+  for (const part of ['2 shots for 1 sentences', 'nothing is marked data-guide="b"'])
+    assert.ok(said.includes(part), said);
+  assert.ok(!said.includes('"a" is used by no step'), said);
+});
+
+test('the opening says how long it takes', () => {
   assert.match(GUIDE_WORDS.en.length(5), /5 steps, about a minute/);
-  assert.match(GUIDE_WORDS.de.length(9), /9 Schritte, etwa 2 Minuten/);
+  assert.match(GUIDE_WORDS.de.length(9), /9 Schritte, etwa 3 Minuten/);
 });
 
 test('walking on by yourself moves the guide one step, never more', () => {
@@ -90,8 +137,8 @@ test('walking on by yourself moves the guide one step, never more', () => {
   assert.equal(currentStep(guide, -1, at('/')), -1);
 });
 
-test('the card says nothing on the server, the list says everything', () => {
-  const card = h(GuideCard, {
+test('the film says nothing on the server, the list says everything', () => {
+  const card = h(GuideFilm, {
     guides: { coach: guide },
     offer: 'coach',
     label: () => 'Coach',
