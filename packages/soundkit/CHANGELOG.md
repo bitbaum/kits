@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.42.1 — 2026-12-31
+
+**A steady beat with drums in it is not music to fall asleep to.** `restOf`
+counted a beat only by how hard its strokes are, so drum and bass with soft
+drums passed for restful (one such record was among the 24 restful ones of 185).
+A beat that is counted (`steady`) and has drums in it (`Sound.drums`) now takes
+up to 0.35 away, in full from a drum share of 0.4: listeners rate music with a
+clearer pulse as keeping awake (Kirk et al. 2025). Music without a counted beat,
+and a beat without drums, are rated as before.
+
 ## 0.42.0 — 2026-12-31
 
 **A record comes in on the first bar of one of its own phrases, and breaks
