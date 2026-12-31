@@ -31,6 +31,7 @@ test("every listener works out the same place from the room and the clock", () =
     left: 90,
     before: null,
     next: "b",
+    beforeSeconds: 0,
   });
   assert.equal(whereabouts(room(), seconds, 1_030_000)?.position, 40);
   // a piece has ended: nobody had to say so
@@ -89,6 +90,20 @@ test("where one piece ends and the next begins, a moment ahead or behind is ther
   assert.equal(catchUp(middle, { id: "b", position: 0, playing: true })?.pick, "a");
   // and whoever stands still at the seam is brought along
   assert.equal(catchUp(begun, { id: "a", position: 99.8, playing: false })?.pick, "b");
+});
+
+test("somebody skipped a piece: who is in the middle of it goes along at once", () => {
+  // a was at 0:40 when somebody pressed next: the room is half a second into b
+  const skipped = whereabouts(room({ at: 1, from: 0 }), seconds, 1_000_500)!;
+  assert.equal(skipped.beforeSeconds, 100);
+  assert.deepEqual(catchUp(skipped, { id: "a", position: 40, playing: true }), {
+    pick: "b",
+    seek: 0.5,
+    play: true,
+  });
+  // and somebody went back: who is well into the next piece goes back with them
+  const back = whereabouts(room({ at: 0, from: 99 }), seconds, 1_000_000)!;
+  assert.equal(catchUp(back, { id: "b", position: 60, playing: true })?.pick, "a");
 });
 
 test("standing still, both show the same place exactly", () => {

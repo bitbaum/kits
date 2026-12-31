@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.41.1 — 2026-12-31
+
+**Listening together: a skip is heard at once.** `catchUp` took a listener in
+the middle of a piece for one who is "a moment behind at the seam" whenever
+somebody had just skipped to the next piece, and left them there for the first
+seconds of it. Being a moment apart now counts only where it can be true: in the
+last seconds of the one piece and the first of the other. `Whereabouts` says how
+long the piece before is (`beforeSeconds`).
+
 ## 0.41.0 — 2026-12-31
 
 **Listening together.** `together.ts`: what a room of listeners agrees on, and

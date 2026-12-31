@@ -33,6 +33,8 @@ export type Whereabouts = {
   /** The piece before this one and the piece after it, where there is one. */
   before: string | null;
   next: string | null;
+  /** How long the piece before is, in seconds; 0 where there is none. */
+  beforeSeconds: number;
 };
 
 /** What one listener hears. */
@@ -80,6 +82,7 @@ export function whereabouts(
     left: Math.max(0, long(at) - position),
     before: ids[at - 1] ?? null,
     next: ids[at + 1] ?? null,
+    beforeSeconds: at > 0 ? long(at - 1) : 0,
   });
   if (!room.playing) return there(Math.min(from, long(at) || from), false);
   let position = from + Math.max(0, now - room.since) / 1000;
@@ -98,9 +101,13 @@ export function whereabouts(
  */
 export function catchUp(where: Whereabouts, mine: Listening, within = 0.6): CatchUp | null {
   if (mine.id !== where.id) {
-    // at the seam between two pieces, one player is a moment ahead of another: both are there
-    const ahead = mine.id === where.next && where.left < SEAM;
-    const behind = mine.id === where.before && where.position < SEAM;
+    // At the seam between two pieces, one player is a moment ahead of another: both are there.
+    // Only at the seam: whoever is in the middle of the piece before has not heard that somebody skipped it.
+    const ahead = mine.id === where.next && where.left < SEAM && mine.position < 2 * SEAM;
+    const behind =
+      mine.id === where.before &&
+      where.position < SEAM &&
+      mine.position > where.beforeSeconds - 2 * SEAM;
     if (where.playing && mine.playing && (ahead || behind)) return null;
     return { pick: where.id, seek: where.position, play: where.playing };
   }
