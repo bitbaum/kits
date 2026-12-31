@@ -832,6 +832,25 @@ const wish = gift ? asGift(readWish(gift.words, catalogue), said) : readWish(sai
 makeSet(catalogue, said, { wish }); // warm, and no New Year's party
 ```
 
+### Listening together
+
+People in different places hear the same music at the same moment. A room is
+five values that anybody may hold; where its music is, each listener works out
+alone from them and a clock they share:
+
+```ts
+const room: Room = { ids, at: 0, from: 12, since: serverNow, playing: true };
+const where = whereabouts(room, (id) => lengthOf(id), Date.now() + apart); // apart: clockApart(...)
+const todo = catchUp(where, { id, position, playing }); // null: you are there
+if (todo?.pick) player.pick(todo.pick);
+// somebody skips: what they hear is the room from now, and it is sent to the others
+send(roomOf(room.ids, { id, position, playing }, Date.now() + apart, room.at));
+```
+
+Nothing is sent while a room simply plays, and nobody has to say that a piece
+has ended. The keeper of rooms takes what arrives through `cleanRoom` and
+stamps `since` with its own clock.
+
 ## However it is said
 
 A list knows the sentences somebody thought of. People say "crank up the tension", "hol
