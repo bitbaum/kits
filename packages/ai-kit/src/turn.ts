@@ -77,6 +77,16 @@ export const LAST_MS = 25_000;
 export const TURN_MS = 40_000;
 /** Below this a link is not worth starting: the answer cannot arrive. */
 const MIN_MS = 2_000;
+/**
+ * With `hedgeMs`: ask the next link too when the one being asked has not said
+ * a word by then. Measured live 2026-12-31 (Heidi): a sequential walk over free
+ * links spent 20 s + 20 s on two that never spoke before a third was asked, and
+ * the reader got nothing. Free links that answer at all usually speak within
+ * 2–4 s, so a slow one now costs this, not its whole limit.
+ */
+export const HEDGE_MS = 4_000;
+/** At most this many links are asked at once while hedging: a race, not a stampede on one shared key. */
+const HEDGE_PARALLEL = 2;
 
 /**
  * How long a link sits out after it did not serve; doubles with each strike in
@@ -317,6 +327,8 @@ export interface TurnAttempt {
   timeoutMs: number;
   /** `maxTokens` inside this link's learned output limit (`TurnMemory.cap`). */
   maxTokens: number | undefined;
+  /** Aborts when the turn no longer wants this link (`hedgeMs`: another spoke first). Pass it to `complete()`/`completeStream()`. */
+  signal: AbortSignal;
 }
 
 /**
@@ -330,8 +342,20 @@ export async function walkWithBudget<T>(options: {
   budgetMs: number;
   linkMs?: number | ((link: Link) => number);
   lastMs?: number;
-  /** `alive()` says the first word has come: that moment, not the end of a long answer, is what `ms` reports. */
-  attempt: (link: Link, timeoutMs: number, alive: () => void) => Promise<T>;
+  /**
+   * `alive()` says the first word has come: that moment, not the end of a long answer, is what `ms` reports.
+   * `signal` aborts when the walk no longer wants this link (another won the race, `hedgeMs`): pass it on.
+   */
+  attempt: (link: Link, timeoutMs: number, alive: () => void, signal: AbortSignal) => Promise<T>;
+  /**
+   * Hedge: when the link being asked has not called `alive()` within this
+   * many ms, ask the next as well; the first to speak wins and the others are
+   * aborted through `signal`. Off by default, because it is only safe for an
+   * attempt that calls `alive()` on its first word, passes `signal` on, and
+   * shows nothing before `alive()` (a loser must not have written). `HEDGE_MS`
+   * is a good value.
+   */
+  hedgeMs?: number;
   /** An error that ends the walk at once: a cancelled request, text already shown, a tool that already ran. */
   fatal?: (error: unknown) => boolean;
   memory?: TurnMemory;
@@ -340,6 +364,8 @@ export async function walkWithBudget<T>(options: {
   const now = options.now ?? Date.now;
   const linkMs = options.linkMs ?? ((link: Link) => (thinksFirst(link) ? THINKING_MS : LINK_MS));
   const lastMs = options.lastMs ?? LAST_MS;
+  if (options.hedgeMs !== undefined && options.links.length > 1)
+    return walkHedged(options, now, linkMs, lastMs);
   const deadline = now() + options.budgetMs;
   const failures: ChainAttemptFailure[] = [];
   for (let i = 0; i < options.links.length; i++) {
@@ -356,9 +382,14 @@ export async function walkWithBudget<T>(options: {
     const started = now();
     let first: number | null = null;
     try {
-      const value = await options.attempt(link, timeoutMs, () => {
-        first ??= now();
-      });
+      const value = await options.attempt(
+        link,
+        timeoutMs,
+        () => {
+          first ??= now();
+        },
+        new AbortController().signal,
+      );
       const ms = (first ?? now()) - started;
       options.memory?.served(link, ms);
       return { value, link, ms };
@@ -372,6 +403,114 @@ export async function walkWithBudget<T>(options: {
     }
   }
   throw new ChainExhaustedError(failures);
+}
+
+type WalkOptions<T> = Parameters<typeof walkWithBudget<T>>[0];
+
+/**
+ * `walkWithBudget` with a hedge: the same limits per link and the same budget,
+ * but a link that is silent after `hedgeMs` gets company. The first link to
+ * speak (`alive()`) leads: every other is aborted and no more are started; the
+ * leader's answer, or its failure, decides. A failure before anyone speaks
+ * starts the next link at once.
+ */
+function walkHedged<T>(
+  options: WalkOptions<T>,
+  now: () => number,
+  linkMs: number | ((link: Link) => number),
+  lastMs: number,
+): Promise<{ value: T; link: Link; ms: number }> {
+  const deadline = now() + options.budgetMs;
+  const failures: ChainAttemptFailure[] = [];
+  type Run = { link: Link; ctrl: AbortController; started: number; first: number | null };
+  const running = new Set<Run>();
+  let next = 0;
+  let leader: Run | null = null;
+  let settled = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  return new Promise((resolve, reject) => {
+    const finish = (done: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      for (const r of running) r.ctrl.abort();
+      running.clear();
+      done();
+    };
+    const exhausted = () => finish(() => reject(new ChainExhaustedError(failures)));
+    const arm = () => {
+      clearTimeout(timer);
+      if (leader || next >= options.links.length) return;
+      timer = setTimeout(() => {
+        if (!leader && running.size < HEDGE_PARALLEL) start();
+      }, options.hedgeMs);
+    };
+    const start = (): void => {
+      if (settled || leader) return;
+      if (next >= options.links.length) {
+        if (running.size === 0) exhausted();
+        return;
+      }
+      const i = next;
+      const left = deadline - now();
+      // The first link is always asked, however short the budget is.
+      if (i > 0 && left < MIN_MS) {
+        next = options.links.length;
+        if (running.size === 0) exhausted();
+        return;
+      }
+      next += 1;
+      const link = options.links[i]!;
+      const last = i === options.links.length - 1;
+      const own = typeof linkMs === "function" ? linkMs(link) : linkMs;
+      const limit = !last ? own : options.linkMs === undefined ? lastMs : Math.max(lastMs, own);
+      const timeoutMs = Math.max(MIN_MS, Math.min(left, limit));
+      const run: Run = { link, ctrl: new AbortController(), started: now(), first: null };
+      running.add(run);
+      const alive = () => {
+        if (settled || run.first !== null || !running.has(run)) return;
+        run.first = now();
+        if (leader) return;
+        leader = run;
+        clearTimeout(timer);
+        for (const r of running) {
+          if (r === run) continue;
+          r.ctrl.abort();
+          running.delete(r);
+        }
+      };
+      Promise.resolve()
+        .then(() => options.attempt(link, timeoutMs, alive, run.ctrl.signal))
+        .then(
+          (value) => {
+            // A loser aborted by the walk: its late answer is nobody's.
+            if (settled || !running.has(run)) return;
+            const ms = (run.first ?? now()) - run.started;
+            options.memory?.served(link, ms);
+            finish(() => resolve({ value, link, ms }));
+          },
+          (error: unknown) => {
+            if (settled || !running.has(run)) return;
+            running.delete(run);
+            if (options.fatal?.(error)) {
+              finish(() => reject(error));
+              return;
+            }
+            failures.push(
+              ...(error instanceof ChainExhaustedError
+                ? error.failures
+                : [{ link, message: error instanceof Error ? error.message : String(error) }]),
+            );
+            if (leader === run) leader = null;
+            if (running.size < HEDGE_PARALLEL) start();
+            if (running.size === 0 && !settled) exhausted();
+          },
+        );
+      arm();
+    };
+    start();
+  });
 }
 
 /** Why a turn got no answer, in terms a screen can say. */
@@ -430,6 +569,8 @@ export interface RunTurnOptions<T> extends Omit<PlanTurnOptions, "now" | "busyEl
   memory?: TurnMemory;
   /** The whole turn. Default `TURN_MS`. */
   budgetMs?: number;
+  /** Ask the next link too when one is silent this long (`walkWithBudget` `hedgeMs`; `HEDGE_MS` is a good value). Off by default. */
+  hedgeMs?: number;
   linkMs?: number | ((link: Link) => number);
   lastMs?: number;
   /** What the caller would ask every link for; each link gets it inside its own limit. */
@@ -509,19 +650,20 @@ export async function runTurn<T>(options: RunTurnOptions<T>): Promise<TurnResult
   const failed = (link: Link, error: Error) => {
     skipped.push({ link, kind: memory.failed(link, error) });
   };
-  const ask = async (link: Link, timeoutMs: number, alive: () => void) => {
+  const ask = async (link: Link, timeoutMs: number, alive: () => void, signal: AbortSignal) => {
     const reported = skipped.length;
     try {
       return await options.attempt(
         link,
-        { timeoutMs, maxTokens: memory.cap(link, options.maxTokens) },
+        { timeoutMs, maxTokens: memory.cap(link, options.maxTokens), signal },
         { failed, alive },
       );
     } catch (error) {
       // A person who pressed Stop, or a tool that already ran: nothing to hold against the link.
+      // Nor a link that lost a hedge race (`signal`): it was stopped, not slow.
       // Otherwise an error the attempt only threw is recorded here, so the memory learns either way.
       const told = skipped.slice(reported).some((x) => x.link === link);
-      if (!options.fatal?.(error) && !told) failed(link, error as Error);
+      if (!options.fatal?.(error) && !told && !signal.aborted) failed(link, error as Error);
       throw error;
     }
   };
@@ -531,6 +673,7 @@ export async function runTurn<T>(options: RunTurnOptions<T>): Promise<TurnResult
       budgetMs: options.budgetMs ?? TURN_MS,
       linkMs: options.linkMs,
       lastMs: options.lastMs,
+      hedgeMs: options.hedgeMs,
       memory,
       now,
       fatal: options.fatal,
