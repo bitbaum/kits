@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.42.0 — 2026-12-31
+
+**A record comes in on the first bar of one of its own phrases, and breaks
+loose as the other one is gone.** `fitOver` chose where the new record begins
+among all its bars, by how loud it is there and how its notes stand to the
+other's. Of 37 pairs of beat records that the DJ lays over each other, the new
+one began on the first bar of one of its eight-bar phrases in 16: in the others
+its own changes fell into the middle of the other one's phrases, which is heard
+as chance. A record with chapters (`chaptersOf`) now begins only on such a bar,
+and not in its way out: 37 of 37.
+
+New option `beats`: how long the way over lasts. With it a place counts for
+more where a full part of the new record begins on the very beat the way over
+ends on, most where it breaks loose there; what leads up to it has to be there,
+no break of its own may lie on the way, and a place that would leave it alone
+in a break or in its way in counts for less. `Fit.lands` says what was hit:
+`"drop"`, `"full"` or `null`. On the same pairs it lands in 8 of 37 (before:
+none, and nothing aimed), and in 36 of 37 the new record is in a full part when
+it is left alone.
+
+Music without a steady beat has no chapters, and for it nothing changes.
+
 ## 0.41.2 — 2026-12-31
 
 **The player keeps a jump that is asked for before the file is there.**

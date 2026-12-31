@@ -264,6 +264,66 @@ test("fit: two beats go in step, one bass at a time; two that cannot follow one 
   assert.deepEqual([voices.room.is, voices.comes], ["voices", "after"]);
 });
 
+/** A beat record of two minutes at 120, built of stretches of bars that are as full as they say. */
+const built = (parts: [bars: number, full: number][]) => {
+  const full = parts.flatMap(([bars, l]) => Array.from({ length: bars * 4 }, () => l));
+  assert.equal(full.length, 240);
+  return heard(C, {
+    ...DRUMS,
+    bpm: 120,
+    loud: full.map((l) => 0.8 * l),
+    bass: full.map((l) => 0.6 * l),
+  });
+};
+
+test("fit: a record built in chapters comes in on the first bar of one of its phrases, and breaks loose as the other is gone", () => {
+  const a = {
+    heard: heard(C, { ...DRUMS, bpm: 120, bass: Array(240).fill(0.6) }),
+    at: 32,
+    drums: 0.4,
+  };
+  // in for eight bars, sixteen that play, then it breaks loose; a break, and all of it again
+  const b = {
+    heard: built([
+      [8, 0.2],
+      [8, 0.75],
+      [8, 0.62],
+      [16, 1],
+      [8, 0.3],
+      [12, 1],
+    ]),
+    drums: 0.4,
+  };
+  const BAR = 2;
+  // told nothing about the way over, it begins where all of it plays
+  const plain = fitOver(a, b);
+  assert.equal(plain.comes, "drums");
+  assert.deepEqual([plain.from, plain.lands], [24 * BAR, null]);
+  // sixteen bars of a way over: it comes in sixteen bars before it breaks loose
+  const lands = fitOver(a, b, { beats: 64 });
+  assert.deepEqual([lands.from, lands.lands], [8 * BAR, "drop"]);
+  // never where the way over would end in its break, with the other one gone
+  for (const beats of [16, 32, 64, 128]) {
+    const f = fitOver(a, b, { beats });
+    assert.equal((f.from / BAR) % 8, 0, `${beats} beats: bar ${f.from / BAR}`);
+    const alone = f.from / BAR + beats / 4;
+    assert.ok(alone < 40 || alone >= 48, `${beats} beats: alone in its break`);
+  }
+  // wherever the other one is, the first bar of a phrase
+  for (const at of [0, 7, 21.5, 44, 63])
+    assert.equal((fitOver({ ...a, at }, b, { beats: 32 }).from / BAR) % 8, 0);
+  // one that plays already stays where it is
+  assert.equal(fitOver(a, b, { from: 13.3, beats: 64 }).from, 13.3);
+  // the other runs at half the tempo: its 32 beats take as long as 64 of this one
+  const slow = { ...a, heard: heard(C, { ...DRUMS, bpm: 60, bass: Array(120).fill(0.6) }) };
+  assert.deepEqual(
+    [fitOver(slow, b, { beats: 32 }).from, fitOver(slow, b, { beats: 32 }).lands],
+    [8 * BAR, "drop"],
+  );
+  // and a piece that somebody plays has no chapters: nothing is aimed at
+  assert.equal(fitOver(a, { heard: heard(C, PIANO) }, { beats: 64 }).lands, null);
+});
+
 test("fit: with no drums to give, what is soft lies below what is struck", () => {
   const [piano, choir] = [heard(C, PIANO), heard(C, CHOIR)];
   const under = fitOver({ heard: piano, at: 0 }, { heard: choir });
