@@ -33,6 +33,13 @@ export { LOCKS };
 export const AGREE = 0.115;
 /** As much as a piece rubs against itself a semitone up. */
 export const RUBS = 0.24;
+/**
+ * Semitones a recording's notes are moved by themselves, up or down, at most. In
+ * 1,557 recorded DJ mixes 2.5 plays in 100 were moved to another key at all (Kim
+ * et al., ISMIR 2020): where one semitone is not enough, another record is the
+ * answer. A hand may still move one further.
+ */
+export const NOTES_MOST = 1;
 /** A recording is bent by a fifth of its speed at most: further, and it is no longer itself. */
 const BEND_MOST = 0.2;
 /** Where strokes rise by less than so many dB, nothing can be heard falling out of time. */
@@ -110,7 +117,7 @@ export type PlayingNow = {
 };
 
 export type FitOptions = {
-  /** Semitones it may be moved, up or down. Default 3. */
+  /** Semitones it may be moved, up or down. Default `NOTES_MOST`. */
   most?: number;
   /** Seconds that are compared. Default 16. */
   seconds?: number;
@@ -274,7 +281,7 @@ export function fitOver(
   const comes = comesAs({ ...a.heard, ...a }, { ...b.heard, ...b }, beat.is);
   // of drums alone the notes say nothing, and who comes after comes as they are
   const alone = comes === "drums" || comes === "after";
-  const most = alone ? 0 : (o.most ?? 3);
+  const most = alone ? 0 : (o.most ?? NOTES_MOST);
   /** How much of the two harmonies is heard at once, 0 to 1. */
   const both = alone ? 0 : comes === "over" && a.drums ? 1 + BACK : 1;
   const mine = secondsOf(b.heard);

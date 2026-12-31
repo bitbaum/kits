@@ -202,6 +202,10 @@ export {
 export {
   tasteStore,
   opinions,
+  leftBy,
+  restDays,
+  SOON,
+  WORN,
   recommender,
   placeFor,
   bestOrder,
